@@ -7,8 +7,8 @@
   <title>全球金融风险雷达 · Global Financial Risk Radar</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Noto+Serif+SC:wght@400;500;600;700;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
-  <link rel="stylesheet" href="assets/styles.css?v=oil-route-estimates-20261127" />
-  <script src="scripts/modules/weekly-homepage.js?v=oil-route-estimates-20261127"></script>
+  <link rel="stylesheet" href="assets/styles.css?v=crack-display-20261129" />
+  <script src="scripts/modules/weekly-homepage.js?v=crack-display-20261129"></script>
 </head>
 <body class="gfrr-data-loading">
   <nav class="page-bookmarks" aria-label="站内页面切换">
@@ -91,7 +91,7 @@
         <div class="wow-label">本期关键变化 · Week-over-Week</div>
         <h3>能源链加压，信用反向证据，地缘结构升档 <em>· this issue's deltas</em></h3>
         <div class="wow-grid">
-          <div class="wow-item"><span class="wow-tag is-up">▲ 风险升高 · 通胀与能源</span><div class="wow-text"><span id="wow-item-1-text">布伦特原油(Brent)周内 +6.2，裂解价差(Crack Spread)同步走阔到 48.37。</span><span class="wow-source" id="wow-item-1-source">炼油价差 4 周变化 +19.87</span></div></div>
+          <div class="wow-item"><span class="wow-tag is-gap">通胀与能源</span><div class="wow-text"><span id="wow-item-1-text">缺少同日可比报价，暂不判断裂解价差变化。</span><span class="wow-source" id="wow-item-1-source">能源价差 · 待核验</span></div></div>
           <div class="wow-item"><span class="wow-tag is-down">▼ 风险下降 · 信用</span><div class="wow-text"><span id="wow-item-2-text">高收益债利差(HY OAS)周内收窄，与波动率指数(VIX)同步走低。信用市场不验证恐慌。</span><span class="wow-source" id="wow-item-2-source">信用与波动率反向证据</span></div></div>
           <div class="wow-item"><span class="wow-tag is-up">▲ 风险升高 · 地缘</span><div class="wow-text"><span id="wow-item-3-text">世界秩序压力(World Order)升档至多战区压力 持续第 2 周。</span><span class="wow-source" id="wow-item-3-source">世界秩序状态变化</span></div></div>
           <div class="wow-item"><span class="wow-tag is-flat">政策价差观察</span><div class="wow-text"><span id="wow-item-4-text">近月期货隐含利率与目标区间中值差待核验。</span><span class="wow-source" id="wow-item-4-source">美联储(Fed)政策定价差</span></div></div>
@@ -341,10 +341,10 @@
         <!-- C1: 通胀与能源 -->
         <div class="reader-cat-block">
           <div class="reader-cat-header"><h3>通胀与能源</h3><span class="en">INFLATION & ENERGY</span><span class="counts">7 张 · <span class="red">3 红</span> · <span class="yellow">2 黄</span> · 2 OBS</span></div>
-          <p class="cat-intro">能源是当前主线第一环。布伦特原油(Brent)的现货代理和各月份期货须核对观察日，跨口径差值不能直接解释为现货溢价；裂解价差(Crack Spread)是能源向下游柴油 / 汽油传导的中间证据；美国制造业景气(ISM PMI)看美国制造业能否消化能源成本；消费者物价(CPI) / 美国油价(WTI)提供通胀与油价基准的直接读数；运输冲击确认因子把咽喉流量、路线级运费与市场确认拆开观察,并显示 owner-approved free-proxy 旧模型低权重主分影响（不计入OFR）。</p>
+          <p class="cat-intro">能源是当前主线第一环。布伦特原油(Brent)的现货代理和各月份期货须核对观察日，跨口径差值不能直接解释为现货溢价；裂解价差(Crack Spread)需配对同日的原油和成品油报价；美国制造业景气(ISM PMI)看美国制造业能否消化能源成本；消费者物价(CPI) / 美国油价(WTI)提供通胀与油价基准的直接读数；运输冲击确认因子把咽喉流量、路线级运费与市场确认拆开观察,并显示 owner-approved free-proxy 旧模型低权重主分影响（不计入OFR）。</p>
           <div class="card-grid">
             <article class="indicator-card" id="card-c1-brent"><div class="status-bar red" id="c1-brent-status"></div><div class="head"><div><div class="name-en">Brent</div><div class="name-zh">布伦特原油</div></div><span class="badge red" id="c1-brent-badge">RED</span></div><div class="number"><span id="c1-brent-number">—</span><span class="unit" id="c1-brent-unit">USD/bbl</span></div><div class="aux" id="c1-brent-aux">来源口径与观察日待核验</div><div class="agg-rows"><div><span class="k">公开现货代理 EIA</span> · <span class="v" id="c1-brent-eia">—</span></div><div><span class="k">期货／市场代理</span> · <span class="v" id="c1-brent-futures">—</span></div><div><span class="k">ICE 延迟期货</span> · <span class="v" id="c1-brent-ice">—</span></div><div><span class="k">同日代理差</span> · <span class="v" id="c1-brent-spread">—</span></div><div><span class="k">比较边界</span> · <span class="v" id="c1-brent-divergence">—</span></div></div><p class="note" id="c1-brent-note">现货代理、连续近月与指定月份期货分别阅读；观察日或合约月份未核实，不直接比较价差。</p><div class="meta"><span>阈值 &gt;100 红</span><span>能源价格证据链</span></div></article>
-            <article class="indicator-card" id="card-c1-crack"><div class="status-bar red" id="c1-crack-status"></div><div class="head"><div><div class="name-en">Crack spread</div><div class="name-zh">炼油价差(Crack Spread)</div></div><span class="badge red" id="c1-crack-badge">RED</span></div><div class="number"><span id="c1-crack-number">48.37</span><span class="unit" id="c1-crack-unit">USD/bbl</span></div><div class="aux" id="c1-crack-aux">超低硫柴油(ULSD) × 42 − 布伦特原油(Brent) · 4 周变化 +19.87</div><p class="note" id="c1-crack-note">炼油利润扩张说明能源向汽油 / 柴油传导。布伦特原油(Brent) → 消费者物价(CPI)的中间证据。状态: 供应紧张。</p><div class="meta"><span>阈值 &gt;40 红</span><span>炼油价差与 4 周变化</span></div></article>
+            <article class="indicator-card" id="card-c1-crack"><div class="status-bar pending" id="c1-crack-status"></div><div class="head"><div><div class="name-en">Crack spread</div><div class="name-zh">炼油价差(Crack Spread)</div></div><span class="badge pending" id="c1-crack-badge">待核验</span></div><div class="number"><span id="c1-crack-number">—</span><span class="unit" id="c1-crack-unit">USD/bbl</span></div><div class="aux" id="c1-crack-aux">—</div><p class="note" id="c1-crack-note">缺少同日可比报价，暂不判断裂解价差变化。</p><div class="meta"><span>同日成品油与原油报价</span></div></article>
             <article class="indicator-card" id="card-c1-ism"><div class="status-bar yellow" id="c1-ism-status"></div><div class="head"><div><div class="name-en">ISM PMI</div><div class="name-zh">美国制造业景气(ISM PMI)</div></div><span class="badge yellow" id="c1-ism-badge">YELLOW</span></div><div class="number" id="c1-ism-number">52.7</div><div class="aux" id="c1-ism-aux">3 月动量 +0.1 · regime: 中性偏扩张</div><p class="note" id="c1-ism-note">制造业读数仍在扩张线之上，但增速放缓，能源成本难被需求消化。</p><div class="meta"><span>阈值 &lt;45 红</span><span>制造业景气(PMI)</span></div></article>
             <article class="indicator-card" id="card-c1-cpi"><div class="status-bar yellow" id="c1-cpi-status"></div><div class="head"><div><div class="name-en">CPI</div><div class="name-zh">美国消费者物价(CPI)</div></div><span class="badge yellow" id="c1-cpi-badge">YELLOW</span></div><div class="number"><span id="c1-cpi-number">3.8</span><span class="unit" id="c1-cpi-unit">% YoY</span></div><div class="aux" id="c1-cpi-aux">核心通胀(Core CPI) +2.7% YoY · 月环比(MoM) +0.6%</div><p class="note" id="c1-cpi-note">圣路易斯联储(FRED)总体与核心消费者物价(CPI)月频公开数据。主显同比(YoY)。</p><div class="meta"><span>实时</span><span>FRED CPIAUCSL + CPILFESL</span></div></article>
             <article class="indicator-card" id="card-c1-wti"><div class="status-bar red" id="c1-wti-status"></div><div class="head"><div><div class="name-en">WTI</div><div class="name-zh">美国油价基准</div></div><span class="badge red" id="c1-wti-badge">RED</span></div><div class="number"><span id="c1-wti-number">112</span><span class="unit" id="c1-wti-unit">USD/bbl</span></div><div class="aux" id="c1-wti-aux">近5日 —</div><p class="note" id="c1-wti-note">配 Brent 看美欧能源分化。FRED daily WTI 可能滞后,近5日为相对最新 FRED 点。</p><div class="meta"><span>实时</span><span>FRED DCOILWTICO</span></div></article>
@@ -911,6 +911,6 @@
       </div>
     </footer>
   </div>
-  <script type="module" src="scripts/app.js?v=oil-route-estimates-20261127"></script>
+  <script type="module" src="scripts/app.js?v=crack-display-20261129"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
-﻿import { fmtNumSafe, riskColor, trendClass } from './config.js?v=oil-route-estimates-20261127';
-import { classifyFreshnessLevel, computeAgeMinutes } from './freshness.js?v=oil-route-estimates-20261127';
+﻿import { fmtNumSafe, riskColor, trendClass } from './config.js?v=crack-display-20261129';
+import { classifyFreshnessLevel, computeAgeMinutes } from './freshness.js?v=crack-display-20261129';
 
 export function normalizeHealthLevel(level) {
   switch (level) {

@@ -1,4 +1,4 @@
-﻿import { formatFiniteNumber } from './format.js?v=oil-route-estimates-20261127';
+﻿import { formatFiniteNumber } from './format.js?v=crack-display-20261129';
 
 export const dataUrl = './data/radar-data.json';
 export const historyUrl = './data/radar-history.json';
