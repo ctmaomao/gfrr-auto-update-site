@@ -77,15 +77,39 @@ export async function reviewPagesDeployment({ repository, sourceSha, token, forc
   }
 }
 
-// ADR-0109: green Macro budget pauses are not publications. Only authenticated
+const EDITORIAL_SKIP = new Map([
+  ['Macro Risk Editorial Refresh', {
+    kind: 'macro', job: 'macro-risk-editorial-refresh', checkout: 'Checkout repository',
+    success: ['Preflight editorial contracts', 'Confirm network and cost authorization'],
+    skipped: ['Verify expected skip stayed side-effect free', 'Admit one refresh for current upstream data',
+      'Prepare transient artifact directory', 'Collect near-7-day macro news', 'Build compact editorial evidence pack',
+      'Review editorial quality', 'Project production layer', 'Write production editorial layer',
+      'Validate final production data', 'Commit refreshed macro editorial if changed']
+  }],
+  ['Bubble Watch Weekly Editorial Refresh', {
+    kind: 'bubble', job: 'bubble-watch-weekly-editorial-refresh', checkout: 'Checkout latest main',
+    success: ['Preflight workflow and provider contracts'],
+    skipped: ['Require manual cost acknowledgement', 'Revalidate reserved recheck after acquiring writer lock',
+      'Collect bounded weekly news context', 'Build compact provider input', 'Hard-check compact provider input',
+      'Review and project display-only production layer', 'Write weekly editorial field',
+      'Validate final data and repository contracts', 'Commit refreshed weekly editorial',
+      'Prepare receipt-grant review candidate', 'Upload receipt-grant review candidate',
+      'Verify expected no-credible-news skip stayed side-effect free']
+  }]
+]);
+
+// ADR-0109: green editorial budget pauses are not publications. Only authenticated
 // GitHub run/attempt/job/step metadata can establish this no-op; summaries and
 // uploaded artifacts are not trusted as deployment admission evidence.
 export async function reviewMacroBudgetSkip({ repository, eventName, event, token,
   fetchImpl = fetch, timeoutMs = 6000 }) {
   const publish = reason => ({ shouldPublish: true, reason });
-  if (eventName !== 'workflow_run' || event?.workflow_run?.name !== 'Macro Risk Editorial Refresh') return publish('not_macro_budget_skip');
-  const validRun = run => run?.name === 'Macro Risk Editorial Refresh'
-    && run?.path === '.github/workflows/macro-risk-editorial-refresh.yml'
+  const name = event?.workflow_run?.name;
+  const policy = EDITORIAL_SKIP.get(name);
+  if (eventName !== 'workflow_run' || !policy) return publish('not_macro_budget_skip');
+  const unverified = () => publish(`${policy.kind}_skip_unverified`);
+  const validRun = run => run?.name === name
+    && run?.path === `.github/workflows/${policy.job}.yml`
     && run?.repository?.full_name === repository && run?.head_repository?.full_name === repository
     && run?.head_branch === 'main' && SHA.test(run?.head_sha ?? '')
     && run?.event === 'workflow_run' && run?.status === 'completed' && run?.conclusion === 'success'
@@ -94,46 +118,44 @@ export async function reviewMacroBudgetSkip({ repository, eventName, event, toke
     && Number.isSafeInteger(run?.run_attempt) && run.run_attempt > 0;
   const trigger = event?.workflow_run;
   if (repository !== 'ctmaomao/gfrr-auto-update-site' || !token || event?.action !== 'completed'
-    || event?.repository?.full_name !== repository || !validRun(trigger)) return publish('macro_skip_unverified');
+    || event?.repository?.full_name !== repository || !validRun(trigger)) return unverified();
   try {
     const base = `https://api.github.com/repos/${repository}/actions/runs/${trigger.id}/attempts/${trigger.run_attempt}`;
     const run = await readJson(base, token, fetchImpl, timeoutMs);
     if (!validRun(run) || run.id !== trigger.id || run.run_attempt !== trigger.run_attempt
-      || run.workflow_id !== trigger.workflow_id || run.head_sha !== trigger.head_sha) return publish('macro_skip_unverified');
+      || run.workflow_id !== trigger.workflow_id || run.head_sha !== trigger.head_sha) return unverified();
     const data = await readJson(`${base}/jobs?per_page=100`, token, fetchImpl, timeoutMs);
-    if (data?.total_count !== 1 || !Array.isArray(data.jobs) || data.jobs.length !== 1) return publish('macro_skip_unverified');
+    if (data?.total_count !== 1 || !Array.isArray(data.jobs) || data.jobs.length !== 1) return unverified();
     const job = data.jobs[0];
-    if (!Number.isSafeInteger(job?.id) || job.id <= 0 || job.name !== 'macro-risk-editorial-refresh' || job.run_id !== run.id || job.run_attempt !== run.run_attempt || job.head_sha !== run.head_sha
-      || job.status !== 'completed' || job.conclusion !== 'success' || !Array.isArray(job.steps)) return publish('macro_skip_unverified');
+    if (!Number.isSafeInteger(job?.id) || job.id <= 0 || job.name !== policy.job || job.run_id !== run.id || job.run_attempt !== run.run_attempt || job.head_sha !== run.head_sha
+      || job.status !== 'completed' || job.conclusion !== 'success' || !Array.isArray(job.steps)) return unverified();
     const matches = (name, conclusion) => {
       const steps = job.steps.filter(step => step.name === name);
       return steps.length === 1 && steps[0].status === 'completed' && steps[0].conclusion === conclusion;
     };
-    const successfulSteps = ['Checkout repository', 'Sync latest main before refresh', 'Setup Node.js',
-      'Install dependencies', 'Preflight editorial contracts', 'Confirm network and cost authorization',
+    const successfulSteps = [policy.checkout, 'Sync latest main before refresh', 'Setup Node.js',
+      'Install dependencies', ...policy.success,
       'Check shared CNY budget before discovery',
       'Verify uninitialized monthly budget skip stayed side-effect free',
       'Prepare safe editorial diagnostic receipt', 'Upload safe editorial diagnostic receipt'];
-    const skippedSteps = ['Verify expected skip stayed side-effect free', 'Admit one refresh for current upstream data', 'Prepare transient artifact directory',
-        'Collect near-7-day macro news', 'Build compact editorial evidence pack',
-        'Run one DeepSeek editorial call', 'Review editorial quality', 'Project production layer',
-        'Write production editorial layer', 'Validate final production data', 'Protected path assertion',
-        'Commit refreshed macro editorial if changed'];
+    const skippedSteps = ['Run one DeepSeek editorial call', 'Protected path assertion', ...policy.skipped];
     // Exact success allowlist: a new/renamed action requires review here. Only
     // runner bookkeeping/post-cleanup names are extra; arbitrary successful
     // steps, duplicate names and mixed-attempt job evidence cannot prove no-op.
     const allowed = new Map([...successfulSteps.map(name => [name, 'success']),
       ...skippedSteps.map(name => [name, 'skipped']),
-      ...['Set up job', 'Post Setup Node.js', 'Post Checkout repository', 'Complete job'].map(name => [name, 'success'])]);
+      ...['Set up job', `Post ${policy.checkout}`, 'Complete job'].map(name => [name, 'success'])]);
     if (!successfulSteps.every(name => matches(name, 'success')) || !skippedSteps.every(name => matches(name, 'skipped'))
       || new Set(job.steps.map(step => step.name)).size !== job.steps.length
       || new Set(job.steps.map(step => step.number)).size !== job.steps.length
-      || job.steps.some(step => !Number.isSafeInteger(step.number) || step.number <= 0 || step.status !== 'completed' || !allowed.has(step.name)
-        || step.conclusion !== allowed.get(step.name))) return publish('macro_skip_unverified');
-    return { shouldPublish: false, reason: 'macro_monthly_budget_uninitialized_no_publication' };
+      || job.steps.some(step => !Number.isSafeInteger(step.number) || step.number <= 0 || step.status !== 'completed'
+        || (step.name === 'Post Setup Node.js'
+          ? !['success', ...(policy.kind === 'bubble' ? ['skipped'] : [])].includes(step.conclusion)
+          : !allowed.has(step.name) || step.conclusion !== allowed.get(step.name)))) return unverified();
+    return { shouldPublish: false, reason: `${policy.kind}_monthly_budget_uninitialized_no_publication` };
   } catch {
     // Missing/failed inspection preserves existing checked publication behavior.
-    return publish('macro_skip_metadata_unavailable');
+    return publish(`${policy.kind}_skip_metadata_unavailable`);
   }
 }
 

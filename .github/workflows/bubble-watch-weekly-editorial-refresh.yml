@@ -92,6 +92,7 @@ jobs:
           npm run check:bubble-watch-weekly-editorial-provider-path
 
       - name: Check shared CNY budget before discovery
+        id: budget_preflight
         env:
           DEEPSEEK_BUDGET_GITHUB_TOKEN: ${{ github.token }}
           DEEPSEEK_BUDGET_SELECTION: ${{ github.event_name == 'workflow_dispatch' && inputs.budget_selection || 'monthly' }}
@@ -111,10 +112,11 @@ jobs:
           if [ "$DEEPSEEK_BUDGET_SELECTION" = "editorial-bubble-receipt-20261112-v1" ]; then
             test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           fi
-          node scripts/review-deepseek-budget.mjs --require-eligible
+          node scripts/review-deepseek-budget.mjs --require-eligible --allow-uninitialized-monthly-skip
 
       - name: Revalidate reserved recheck after acquiring writer lock
         id: recheck_admission
+        if: steps.budget_preflight.outputs.budget_eligible == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           RECHECK_WEEK: ${{ inputs.recheck_week }}
@@ -260,16 +262,34 @@ jobs:
           echo "SKIPPED_NO_CREDIBLE_NEWS: no DeepSeek call and no production write."
 
 
+      - name: Verify uninitialized monthly budget skip stayed side-effect free
+        id: budget_skip_verification
+        if: steps.budget_preflight.outputs.budget_disposition == 'expected_skip'
+        env:
+          ADMISSION_OUTCOME: ${{ steps.recheck_admission.outcome }}
+          PROVIDER_OUTCOME: ${{ steps.editorial_provider.outcome }}
+          SAVE_OUTCOME: ${{ steps.editorial_save.outcome }}
+        run: |
+          set -euo pipefail
+          test "$ADMISSION_OUTCOME/$PROVIDER_OUTCOME/$SAVE_OUTCOME" = skipped/skipped/skipped
+          test ! -e manual-artifacts/bubble-watch-weekly-editorial
+          git diff --quiet --exit-code
+          git diff --cached --quiet --exit-code
+
       # ADR-0103 remains the default; the selected receipt grant retains only the allowlisted review candidate above.
       - name: Prepare safe editorial diagnostic receipt
         if: always()
         id: diagnostic_receipt
         env:
-          DEEPSEEK_BUDGET_SELECTION: ${{ inputs.budget_selection }}
+          DEEPSEEK_BUDGET_SELECTION: ${{ github.event_name == 'workflow_dispatch' && inputs.budget_selection || 'monthly' }}
           EDITORIAL_PROVIDER_OUTCOME: ${{ steps.editorial_provider.outcome }}
           EDITORIAL_REVIEW_OUTCOME: ${{ steps.editorial_review.outcome }}
           EDITORIAL_WRITER_OUTCOME: ${{ steps.editorial_writer.outcome }}
           EDITORIAL_SAVE_OUTCOME: ${{ steps.editorial_save.outcome }}
+          EDITORIAL_BUDGET_OUTCOME: ${{ steps.budget_preflight.outcome }}
+          EDITORIAL_BUDGET_DISPOSITION: ${{ steps.budget_preflight.outputs.budget_disposition }}
+          EDITORIAL_BUDGET_REASON: ${{ steps.budget_preflight.outputs.budget_reason }}
+          EDITORIAL_BUDGET_SKIP_VERIFICATION: ${{ steps.budget_skip_verification.outcome }}
         run: node scripts/write-editorial-diagnostic-receipt.mjs --consumer bubble
 
       - name: Upload safe editorial diagnostic receipt

@@ -72,3 +72,15 @@ coordinator. No production JSON, source collection, account balance, provider ca
 workflow rerun, ledger initialization or remote mutation is part of local tests.
 Future natural runs provide runtime acceptance; no paid refresh is used to test
 notification behavior.
+
+## 2026-11-30 extension: automatic Bubble editorial
+
+[Run 46382009614](https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/46382009614)
+stopped before search, provider or data writes because the same monthly budget
+is uninitialized. Extend the same dual-empty skip to the exact Bubble automatic
+workflow and consumer pair. Manual and one-shot calls, mismatched workflow
+identity, and partial or invalid configuration still fail closed. The Actions
+receipt records the pause; it does not qualify for a Wednesday retry. Both
+publish listeners reuse the authenticated no-op proof for the exact Bubble
+job. Unknown evidence and genuine publication take the existing checked path.
+This changes no provider permissions, budget, or scoring.

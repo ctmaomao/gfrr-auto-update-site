@@ -57,6 +57,18 @@ test('all weekly attempts count, not only latest skip', () => {
   assert.equal(decideRecheck(context), 'current_editorial_exists');
 });
 
+test('a successful budget pause is not evidence of a no-news result and cannot reserve a retry', () => {
+  const { run, context } = fixture();
+  const steps = ['Check shared CNY budget before discovery', 'Verify uninitialized monthly budget skip stayed side-effect free',
+    'Revalidate reserved recheck after acquiring writer lock', 'Collect bounded weekly news context',
+    PROVIDER_STEP, 'Write weekly editorial field', 'Commit refreshed weekly editorial']
+    .map((name, index) => ({ name, status: 'completed', conclusion: index < 2 ? 'success' : 'skipped' }));
+  const auto = { ...run, event: 'workflow_run' };
+  const observation = classifyRun({ run: auto, steps });
+  assert.deepEqual(observation, { reason: 'unverified', providerCalled: false, credibleCount: null });
+  assert.notEqual(decideRecheck({ ...context, observation, runs: [{ ...auto, evidence: observation }] }), 'reserve');
+});
+
 test('durable reservation survives dispatch ambiguity, duplicate triggers and admission', () => {
   const { context } = fixture();
   context.state.reservations['2026-09-14'] = { token: '456', asOfDate: date, sourceRunId: '123', admittedRunId: null };

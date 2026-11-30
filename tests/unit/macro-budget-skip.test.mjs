@@ -3,6 +3,7 @@ import test from 'node:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { digest, POLICY_DIGEST } from '../../scripts/lib/deepseek-budget.mjs';
 import { reviewMacroBudgetSkip } from '../../scripts/review-pages-deployment.mjs';
@@ -52,6 +53,26 @@ test('only opted-in automatic Macro monthly dual-empty configuration skips befor
     assert.match(result.stdout, /"reads":0/u);
     assert.match(result.outputs, /budget_eligible=false\nbudget_disposition=expected_skip\nbudget_reason=deepseek_budget_uninitialized/u);
     assert.match(result.summary, /expected_skip; reason=deepseek_budget_uninitialized/u);
+  }
+});
+
+test('Bubble automatic monthly skip requires the exact Bubble workflow and consumer pairing', () => {
+  const bubble = {
+    GITHUB_WORKFLOW_REF: `${repository}/.github/workflows/bubble-watch-weekly-editorial-refresh.yml@refs/heads/main`,
+    DEEPSEEK_BUDGET_CONSUMER: 'bubble-editorial'
+  };
+  const result = budgetCli({ env: bubble }); privateFree(result);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /"reads":0/u);
+  assert.match(result.outputs, /budget_eligible=false\nbudget_disposition=expected_skip\nbudget_reason=deepseek_budget_uninitialized/u);
+  for (const env of [
+    { ...bubble, GITHUB_EVENT_NAME: 'workflow_dispatch' },
+    { ...bubble, DEEPSEEK_BUDGET_PRICE_REVIEW_SHA256: 'b'.repeat(64) },
+    { ...bubble, DEEPSEEK_BUDGET_CONSUMER: 'macro-editorial' }
+  ]) {
+    const negative = budgetCli({ env }); privateFree(negative);
+    assert.equal(negative.status, 1);
+    assert.doesNotMatch(negative.outputs, /expected_skip/u);
   }
 });
 
@@ -151,7 +172,7 @@ test('Actions refuses every sensitive prepare form before reading files or makin
   }
 });
 
-function metadata() {
+function metadata(kind = 'macro') {
   const run = { name: 'Macro Risk Editorial Refresh', path: '.github/workflows/macro-risk-editorial-refresh.yml',
     repository: { full_name: repository }, head_repository: { full_name: repository },
     head_branch: 'main', head_sha: sha, event: 'workflow_run', status: 'completed', conclusion: 'success',
@@ -166,6 +187,23 @@ function metadata() {
       'Project production layer', 'Write production editorial layer', 'Validate final production data',
       'Protected path assertion', 'Commit refreshed macro editorial if changed'].map(name => step(name, 'skipped'))
   ].map((value, index) => ({ ...value, number: index + 1 })) };
+  if (kind === 'bubble') {
+    run.name = 'Bubble Watch Weekly Editorial Refresh';
+    job.name = 'bubble-watch-weekly-editorial-refresh';
+    run.path = `.github/workflows/${job.name}.yml`;
+    job.steps = [
+      ...['Checkout latest main', 'Sync latest main before refresh', 'Setup Node.js', 'Install dependencies',
+        'Preflight workflow and provider contracts', 'Check shared CNY budget before discovery',
+        'Verify uninitialized monthly budget skip stayed side-effect free', 'Prepare safe editorial diagnostic receipt',
+        'Upload safe editorial diagnostic receipt'].map(name => step(name, 'success')),
+      ...['Require manual cost acknowledgement', 'Revalidate reserved recheck after acquiring writer lock',
+        'Collect bounded weekly news context', 'Build compact provider input', 'Hard-check compact provider input',
+        'Run one DeepSeek editorial call', 'Review and project display-only production layer', 'Write weekly editorial field',
+        'Validate final data and repository contracts', 'Protected path assertion', 'Commit refreshed weekly editorial',
+        'Prepare receipt-grant review candidate', 'Upload receipt-grant review candidate',
+        'Verify expected no-credible-news skip stayed side-effect free', 'Post Setup Node.js'].map(name => step(name, 'skipped'))
+    ].map((value, index) => ({ ...value, number: index + 1 }));
+  }
   return { event: { action: 'completed', repository: { full_name: repository }, workflow_run: run },
     values: [structuredClone(run), { total_count: 1, jobs: [job] }] };
 }
@@ -191,6 +229,21 @@ test('publication skip requires exact authenticated run/attempt/head and success
     assert.equal(init.method, 'GET'); assert.equal(init.redirect, 'error');
     assert.ok(init.signal instanceof AbortSignal);
     assert.equal(init.headers.Authorization, `Bearer ${token}`);
+  }
+});
+
+test('Bubble publisher skips only a verified no-op, never a real save or unknown extra step', async () => {
+  const { result, calls } = await publication(metadata('bubble'));
+  assert.deepEqual(result, { shouldPublish: false, reason: 'bubble_monthly_budget_uninitialized_no_publication' });
+  assert.equal(calls.length, 2);
+  for (const mutate of [
+    data => { data.values[1].jobs[0].steps.find(s => s.name === 'Commit refreshed weekly editorial').conclusion = 'success'; },
+    data => { data.values[1].jobs[0].steps.find(s => s.name === 'Verify uninitialized monthly budget skip stayed side-effect free').conclusion = 'skipped'; },
+    data => { data.values[1].jobs[0].steps.push({ name: 'Unknown writer', status: 'completed', conclusion: 'success', number: 100 }); },
+    data => { data.values[0].head_sha = 'b'.repeat(40); }
+  ]) {
+    const data = metadata('bubble'); mutate(data);
+    assert.equal((await publication(data)).result.shouldPublish, true);
   }
 });
 
@@ -257,6 +310,8 @@ test('safe receipts preserve budget pause reason but never infer expected skip f
     assert.equal(receipt.budgetPreflight.expectedSkip, true);
     assert.equal(receipt.budgetPreflight.reason, 'deepseek_budget_uninitialized');
     assert.ok(Object.values(receipt.files).every(file => file.state === 'missing'));
+    const bubble = buildEditorialDiagnosticReceipt({ consumer: 'bubble', root, outcomes, budget, budgetSelection: 'monthly' });
+    assert.equal(bubble.budgetPreflight.expectedSkip, true);
     for (const options of [{ budget: {} }, { budget: { ...budget, skipVerification: 'failure' } }, { budget: { ...budget, outcome: 'failure' } },
       { budget: { ...budget, reason: token } }, { budget: { ...budget, disposition: 'failure' } },
       { outcomes: { ...outcomes, provider: 'success' } }, { consumer: 'bubble' }]) {
@@ -290,12 +345,12 @@ test('workflow budget gate is mandatory, downstream steps remain fail-closed, an
 });
 
 test('both real publication CLI modes stop before deployment metadata on verified skip and keep unknown state publishable', () => {
-  const reviewCli = new URL('../../scripts/review-pages-deployment.mjs', import.meta.url).pathname;
-  for (const args of [[], ['--upstream-only']]) {
+  const reviewCli = fileURLToPath(new URL('../../scripts/review-pages-deployment.mjs', import.meta.url));
+  for (const kind of ['macro', 'bubble']) for (const args of [[], ['--upstream-only']]) {
     for (const verified of [true, false]) {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'macro-publication-cli-'));
       try {
-        const fixture = metadata();
+        const fixture = metadata(kind);
         if (!verified) fixture.values[1].jobs[0].steps[0].conclusion = 'failure';
         fs.writeFileSync(path.join(root, 'event.json'), JSON.stringify(fixture.event));
         fs.writeFileSync(path.join(root, 'preload.mjs'), `
@@ -309,7 +364,7 @@ test('both real publication CLI modes stop before deployment metadata on verifie
           };
           process.on('exit', () => fs.writeFileSync('calls.json', JSON.stringify(calls)));
         `);
-        const result = spawnSync(process.execPath, ['--import', path.join(root, 'preload.mjs'), reviewCli, ...args], {
+        const result = spawnSync(process.execPath, ['--import', pathToFileURL(path.join(root, 'preload.mjs')).href, reviewCli, ...args], {
           cwd: root, encoding: 'utf8', timeout: 15000, env: { ...process.env, GH_TOKEN: token,
             GITHUB_EVENT_NAME: 'workflow_run', GITHUB_REPOSITORY: repository, SOURCE_SHA: sha, FORCE_DEPLOY: '',
             GITHUB_EVENT_PATH: path.join(root, 'event.json'), GITHUB_OUTPUT: path.join(root, 'output'),
