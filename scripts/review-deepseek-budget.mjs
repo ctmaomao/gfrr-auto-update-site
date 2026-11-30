@@ -70,17 +70,20 @@ async function main() {
     && args[1] === '--allow-uninitialized-monthly-skip';
   const requireEligible = (args.length === 1 && args[0] === '--require-eligible') || allowPausedMonthly;
   if (args.length && !requireEligible) throw new Error('unsupported_budget_argument');
-  // ADR-0109: only this explicitly opted-in automatic Macro path can report the
+  // Only the explicitly paired automatic editorial paths can report the
   // known intentional pause. Do not catch budget errors and relabel them skips:
   // missing credentials, partial/malformed config, manual/one-shot runs and every
   // failure after a ledger read retain the existing nonzero exit status.
   const env = process.env;
+  const workflow = { 'macro-editorial': 'macro-risk-editorial-refresh.yml',
+    'bubble-editorial': 'bubble-watch-weekly-editorial-refresh.yml' };
+  const workflowName = Object.hasOwn(workflow, env.DEEPSEEK_BUDGET_CONSUMER)
+    ? workflow[env.DEEPSEEK_BUDGET_CONSUMER] : null;
   if (allowPausedMonthly && env.GITHUB_ACTIONS === 'true'
     && env.GITHUB_REPOSITORY === 'ctmaomao/gfrr-auto-update-site'
     && env.GITHUB_EVENT_NAME === 'workflow_run' && env.GITHUB_REF === 'refs/heads/main'
-    && env.GITHUB_WORKFLOW_REF === 'ctmaomao/gfrr-auto-update-site/.github/workflows/macro-risk-editorial-refresh.yml@refs/heads/main'
+    && workflowName && env.GITHUB_WORKFLOW_REF === `${env.GITHUB_REPOSITORY}/.github/workflows/${workflowName}@refs/heads/main`
     && env.DEEPSEEK_BUDGET_SELECTION === 'monthly'
-    && env.DEEPSEEK_BUDGET_CONSUMER === 'macro-editorial'
     && env.DEEPSEEK_BUDGET_GITHUB_TOKEN
     && !env.DEEPSEEK_BUDGET_GENESIS_SHA && !env.DEEPSEEK_BUDGET_PRICE_REVIEW_SHA256) {
     reportPreflight('expected_skip', 'deepseek_budget_uninitialized');

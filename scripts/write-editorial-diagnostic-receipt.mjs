@@ -47,7 +47,7 @@ export function buildEditorialDiagnosticReceipt({ consumer, root = process.cwd()
       reason: ['eligible_snapshot_only', 'deepseek_budget_uninitialized'].includes(budget.reason) ? budget.reason : 'unknown',
       skipVerification: OUTCOMES.has(budget.skipVerification) ? budget.skipVerification : 'unknown',
       // Unknown/missing/failure receipts never assert an intentional skip.
-      expectedSkip: consumer === 'macro' && budget.outcome === 'success'
+      expectedSkip: (consumer === 'macro' || budgetSelection === 'monthly') && budget.outcome === 'success'
         && budget.disposition === 'expected_skip' && budget.reason === 'deepseek_budget_uninitialized'
         && budget.skipVerification === 'success' && Object.values(inspected).every(file => file.metadata.state === 'missing')
         && Object.values(states).every(value => value === 'skipped')
