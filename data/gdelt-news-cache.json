@@ -1,12 +1,12 @@
 {
   "schemaVersion": "gdelt-news-cache-p37",
   "module": "gdelt-news-cache",
-  "generatedAt": "2026-11-29T07:53:41.016Z",
+  "generatedAt": "2026-11-30T08:59:58.198Z",
   "sourceKey": "gdelt_news_cache",
   "cacheScope": "odp_oil_news_event_watch",
   "status": "error",
   "sourceStatus": "error",
-  "requestMode": "error_cooldown_cache_hit",
+  "requestMode": "rate_limited_last_usable_cache_preserved",
   "source": "GDELT DOC public search",
   "cachePolicy": {
     "ttlMinutes": 1440,
@@ -50,21 +50,21 @@
     "minIntervalMs": 8000,
     "maxRetries": 1,
     "retryAfterCapSeconds": 15,
-    "elapsedMs": 11450,
+    "elapsedMs": 10296,
     "errorCode": "rate_limited"
   },
   "availability": {
     "contractVersion": "gdelt-doc-availability-v1",
     "historyLimit": 64,
-    "latestAttemptAt": "2026-11-29T07:53:29.564Z",
+    "latestAttemptAt": "2026-11-30T08:59:47.902Z",
     "lastLiveSuccessAt": "2026-11-27T08:59:28.660Z",
     "latestOutcome": "rate_limited",
     "windows": {
       "days7": {
-        "attemptCount": 6,
+        "attemptCount": 7,
         "successCount": 2,
-        "failureCount": 4,
-        "successRatePct": 33.3
+        "failureCount": 5,
+        "successRatePct": 28.6
       },
       "days30": {
         "attemptCount": 29,
@@ -74,15 +74,6 @@
       }
     },
     "history": [
-      {
-        "attemptedAt": "2026-09-27T05:39:27.578Z",
-        "outcome": "rate_limited",
-        "attempts": 1,
-        "retryCount": 0,
-        "status": 429,
-        "errorCode": "rate_limited",
-        "elapsedMs": 10536
-      },
       {
         "attemptedAt": "2026-09-28T05:49:34.755Z",
         "outcome": "rate_limited",
@@ -649,11 +640,20 @@
         "status": 429,
         "errorCode": "rate_limited",
         "elapsedMs": 11450
+      },
+      {
+        "attemptedAt": "2026-11-30T08:59:47.902Z",
+        "outcome": "rate_limited",
+        "attempts": 1,
+        "retryCount": 0,
+        "status": 429,
+        "errorCode": "rate_limited",
+        "elapsedMs": 10296
       }
     ]
   },
   "lastFetchFailure": {
-    "at": "2026-11-29T07:53:29.564Z",
+    "at": "2026-11-30T08:59:47.902Z",
     "errorClass": "rate_limited",
     "cooldownHours": 24
   },
