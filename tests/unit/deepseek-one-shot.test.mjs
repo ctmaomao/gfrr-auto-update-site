@@ -139,7 +139,7 @@ test('one-shot store uses separate branch and rejects missing genesis with no in
   await assert.rejects(store.read(), /uninitialized/); assert.equal(requests, 1);
 });
 
-test('offline plan, missing runtime config, and wiring preserve preflight-before-search and default monthly', () => {
+test('offline plan, missing runtime config, and wiring retain historical offline review while production uses weekly count', () => {
   const result = spawnSync(process.execPath, ['scripts/review-deepseek-budget.mjs', '--one-shot-plan'], { encoding: 'utf8' });
   assert.equal(result.status, 0); assert.equal(JSON.parse(result.stdout).providerCalls, 0); assert.equal(JSON.parse(result.stdout).writes, 0);
   const missing = spawnSync(process.execPath, ['scripts/review-deepseek-budget.mjs', '--require-eligible'], {
@@ -147,8 +147,8 @@ test('offline plan, missing runtime config, and wiring preserve preflight-before
   assert.equal(missing.status, 1); assert.match(missing.stderr, /grant_manual_only/u);
   for (const [file, consumer] of [['macro-risk-editorial-refresh.yml', 'macro-editorial'], ['bubble-watch-weekly-editorial-refresh.yml', 'bubble-editorial']]) {
     const source = fs.readFileSync(`.github/workflows/${file}`, 'utf8');
-    assert.match(source, /default: monthly/u);
-    assert.equal(source.split("github.event_name == 'workflow_dispatch' && inputs.budget_selection || 'monthly'").length - 1, 2);
+    assert.doesNotMatch(source, /inputs\.budget_selection|DEEPSEEK_ONE_SHOT_/u);
+    assert.match(source, /DEEPSEEK_BUDGET_SELECTION: weekly-count-v1/u);
     assert.equal(source.split(`DEEPSEEK_BUDGET_CONSUMER: ${consumer}`).length - 1, 2);
     assert.ok(source.indexOf('review-deepseek-budget.mjs --require-eligible') < source.indexOf('TAVILY_API_KEYS:'));
     assert.match(source, /--data-only/u);
@@ -174,13 +174,13 @@ test('price expiry during balance, reservation or final boundary sends zero paid
   }
 });
 
-test('empty or monthly selection keeps old fail-closed gate; unknown selection cannot fall back', () => {
-  for (const selection of ['', 'monthly', 'unknown']) {
+test('legacy and unknown selections cannot dispatch through the shared runtime', () => {
+  for (const selection of ['', 'monthly', GRANT.id, 'editorial-bubble-receipt-20261112-v1', 'unknown']) {
     const code = `globalThis.fetch=()=>{throw Error('NETWORK_FORBIDDEN')}; const {withDeepSeekBudget}=await import('./scripts/lib/deepseek-budget.mjs'); try {await withDeepSeekBudget({},()=>{throw Error('PAID_FORBIDDEN')})} catch(e){console.log(e.budgetCode)}`;
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8',
       env: { PATH: process.env.PATH, DEEPSEEK_BUDGET_SELECTION: selection } });
     assert.equal(result.status, 0);
-    assert.match(result.stdout, selection === 'unknown' ? /grant_manual_only/u : /credentials_missing/u);
+    assert.match(result.stdout, /deepseek_budget_invalid_request/u);
   }
 });
 

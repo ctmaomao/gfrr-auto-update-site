@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { digest, POLICY_DIGEST } from '../../scripts/lib/deepseek-budget.mjs';
 import { reviewMacroBudgetSkip } from '../../scripts/review-pages-deployment.mjs';
 import { buildEditorialDiagnosticReceipt } from '../../scripts/write-editorial-diagnostic-receipt.mjs';
@@ -151,7 +152,7 @@ test('Actions refuses every sensitive prepare form before reading files or makin
   }
 });
 
-function metadata() {
+function metadata(kind = 'macro') {
   const run = { name: 'Macro Risk Editorial Refresh', path: '.github/workflows/macro-risk-editorial-refresh.yml',
     repository: { full_name: repository }, head_repository: { full_name: repository },
     head_branch: 'main', head_sha: sha, event: 'workflow_run', status: 'completed', conclusion: 'success',
@@ -159,13 +160,29 @@ function metadata() {
   const step = (name, conclusion) => ({ name, status: 'completed', conclusion });
   const job = { id: 789, name: 'macro-risk-editorial-refresh', run_id: 123, run_attempt: 1, head_sha: sha, status: 'completed', conclusion: 'success', steps: [
     ...['Checkout repository', 'Sync latest main before refresh', 'Setup Node.js', 'Install dependencies',
-      'Preflight editorial contracts', 'Confirm network and cost authorization', 'Check shared CNY budget before discovery', 'Verify uninitialized monthly budget skip stayed side-effect free',
+      'Preflight editorial contracts', 'Confirm network and cost authorization', 'Check weekly DeepSeek allowance before discovery', 'Verify weekly allowance no-op stayed side-effect free',
       'Prepare safe editorial diagnostic receipt', 'Upload safe editorial diagnostic receipt'].map(name => step(name, 'success')),
     ...['Verify expected skip stayed side-effect free', 'Admit one refresh for current upstream data', 'Prepare transient artifact directory', 'Collect near-7-day macro news',
       'Build compact editorial evidence pack', 'Run one DeepSeek editorial call', 'Review editorial quality',
       'Project production layer', 'Write production editorial layer', 'Validate final production data',
       'Protected path assertion', 'Commit refreshed macro editorial if changed'].map(name => step(name, 'skipped'))
   ].map((value, index) => ({ ...value, number: index + 1 })) };
+  if (kind === 'bubble') {
+    run.name = 'Bubble Watch Weekly Editorial Refresh';
+    job.name = 'bubble-watch-weekly-editorial-refresh';
+    run.path = `.github/workflows/${job.name}.yml`;
+    job.steps = [
+      ...['Checkout latest main', 'Sync latest main before refresh', 'Setup Node.js', 'Install dependencies',
+        'Preflight workflow and provider contracts', 'Check weekly DeepSeek allowance before discovery',
+        'Verify weekly allowance no-op stayed side-effect free', 'Prepare safe editorial diagnostic receipt',
+        'Upload safe editorial diagnostic receipt'].map(name => step(name, 'success')),
+      ...['Require manual cost acknowledgement', 'Revalidate reserved recheck after acquiring writer lock',
+        'Collect bounded weekly news context', 'Build compact provider input', 'Hard-check compact provider input',
+        'Run one DeepSeek editorial call', 'Review and project display-only production layer', 'Write weekly editorial field',
+        'Validate final data and repository contracts', 'Protected path assertion', 'Commit refreshed weekly editorial',
+        'Verify expected no-credible-news skip stayed side-effect free', 'Post Setup Node.js'].map(name => step(name, 'skipped'))
+    ].map((value, index) => ({ ...value, number: index + 1 }));
+  }
   return { event: { action: 'completed', repository: { full_name: repository }, workflow_run: run },
     values: [structuredClone(run), { total_count: 1, jobs: [job] }] };
 }
@@ -182,7 +199,7 @@ async function publication({ event, values } = metadata(), options = {}) {
 
 test('publication skip requires exact authenticated run/attempt/head and successful no-side-effect step evidence', async () => {
   const { result, calls } = await publication();
-  assert.deepEqual(result, { shouldPublish: false, reason: 'macro_monthly_budget_uninitialized_no_publication' });
+  assert.deepEqual(result, { shouldPublish: false, reason: 'macro_weekly_allowance_noop_no_publication' });
   assert.deepEqual(calls.map(({ url }) => url), [
     `https://api.github.com/repos/${repository}/actions/runs/123/attempts/1`,
     `https://api.github.com/repos/${repository}/actions/runs/123/attempts/1/jobs?per_page=100`
@@ -194,9 +211,22 @@ test('publication skip requires exact authenticated run/attempt/head and success
   }
 });
 
-test('foreign, manual, missing and mismatched upstream identity never suppresses publication', async () => {
+test('trusted no-op fixtures match both current workflow step inventories', async () => {
+  for (const kind of ['macro', 'bubble']) {
+    const fixture = metadata(kind);
+    const yaml = fs.readFileSync(fixture.event.workflow_run.path, 'utf8');
+    const stepNames = [...yaml.matchAll(/^\s{6}- name: (.+)$/gmu)].map(m => m[1]).sort();
+    const fixtureNames = fixture.values[1].jobs[0].steps.map(s => s.name)
+      .filter(s => s !== 'Post Setup Node.js').sort();
+    assert.deepEqual(stepNames, fixtureNames);
+    const { result } = await publication(fixture);
+    assert.equal(result.shouldPublish, false);
+  }
+});
+
+test('foreign, scheduled, missing and mismatched upstream identity never suppresses publication', async () => {
   for (const patch of [{ repository: { full_name: 'other/repo' } }, { head_repository: { full_name: 'other/repo' } },
-    { path: '.github/workflows/other.yml' }, { head_branch: 'other' }, { head_sha: 'invalid' }, { event: 'workflow_dispatch' },
+    { path: '.github/workflows/other.yml' }, { head_branch: 'other' }, { head_sha: 'invalid' }, { event: 'schedule' },
     { status: 'in_progress' }, { conclusion: 'failure' }, { id: -1 }, { workflow_id: null }, { run_attempt: 0 }]) {
     const data = metadata(); Object.assign(data.event.workflow_run, patch);
     const { result, calls } = await publication(data); assert.equal(result.shouldPublish, true); assert.equal(calls.length, 0);
@@ -269,7 +299,8 @@ test('safe receipts preserve budget pause reason but never infer expected skip f
 test('workflow budget gate is mandatory, downstream steps remain fail-closed, and both publishers consume the trusted skip review', () => {
   const workflow = fs.readFileSync('.github/workflows/macro-risk-editorial-refresh.yml', 'utf8');
   const blocks = workflow.split(/(?=^      - name:)/mu).slice(1);
-  assert.ok(workflow.includes('node scripts/review-deepseek-budget.mjs --require-eligible --allow-uninitialized-monthly-skip'));
+  assert.ok(workflow.includes('node scripts/review-deepseek-budget.mjs --require-eligible'));
+  assert.ok(workflow.includes('DEEPSEEK_BUDGET_SELECTION: weekly-count-v1'));
   assert.doesNotMatch(workflow, /continue-on-error:/u);
   const admission = blocks.find(block => block.includes('id: admission'));
   assert.ok(admission.includes("if: steps.budget_preflight.outputs.budget_eligible == 'true'"));
@@ -277,7 +308,7 @@ test('workflow budget gate is mandatory, downstream steps remain fail-closed, an
     const block = blocks.find(step => step.startsWith(`      - name: ${name}\n`));
     assert.ok(block?.includes("if: steps.admission.outputs.refresh_allowed == 'true'"), name);
   }
-  const skip = blocks.find(block => block.includes('name: Verify uninitialized monthly budget skip'));
+  const skip = blocks.find(block => block.includes('name: Verify weekly allowance no-op'));
   for (const check of ['test "$ADMISSION_OUTCOME" = skipped', 'test "$PROVIDER_OUTCOME" = skipped', 'test "$SAVE_OUTCOME" = skipped',
     'test ! -e manual-artifacts/macro-risk-editorial', 'git diff --quiet --exit-code', 'git diff --cached --quiet --exit-code']) assert.ok(skip.includes(check));
   const pages = fs.readFileSync('.github/workflows/deploy-static-site-to-pages.yml', 'utf8');
@@ -290,12 +321,13 @@ test('workflow budget gate is mandatory, downstream steps remain fail-closed, an
 });
 
 test('both real publication CLI modes stop before deployment metadata on verified skip and keep unknown state publishable', () => {
-  const reviewCli = new URL('../../scripts/review-pages-deployment.mjs', import.meta.url).pathname;
-  for (const args of [[], ['--upstream-only']]) {
+  const reviewCli = fileURLToPath(new URL('../../scripts/review-pages-deployment.mjs', import.meta.url));
+  for (const kind of ['macro', 'bubble']) for (const args of [[], ['--upstream-only']]) {
     for (const verified of [true, false]) {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'macro-publication-cli-'));
       try {
-        const fixture = metadata();
+        const fixture = metadata(kind);
+        if (kind === 'bubble') for (const run of [fixture.event.workflow_run, fixture.values[0]]) run.event = 'workflow_dispatch';
         if (!verified) fixture.values[1].jobs[0].steps[0].conclusion = 'failure';
         fs.writeFileSync(path.join(root, 'event.json'), JSON.stringify(fixture.event));
         fs.writeFileSync(path.join(root, 'preload.mjs'), `
@@ -309,7 +341,7 @@ test('both real publication CLI modes stop before deployment metadata on verifie
           };
           process.on('exit', () => fs.writeFileSync('calls.json', JSON.stringify(calls)));
         `);
-        const result = spawnSync(process.execPath, ['--import', path.join(root, 'preload.mjs'), reviewCli, ...args], {
+        const result = spawnSync(process.execPath, ['--import', pathToFileURL(path.join(root, 'preload.mjs')).href, reviewCli, ...args], {
           cwd: root, encoding: 'utf8', timeout: 15000, env: { ...process.env, GH_TOKEN: token,
             GITHUB_EVENT_NAME: 'workflow_run', GITHUB_REPOSITORY: repository, SOURCE_SHA: sha, FORCE_DEPLOY: '',
             GITHUB_EVENT_PATH: path.join(root, 'event.json'), GITHUB_OUTPUT: path.join(root, 'output'),

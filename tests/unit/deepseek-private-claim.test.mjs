@@ -122,29 +122,17 @@ test('runtime uses only private secret configuration and exact reviewed source i
     { DEEPSEEK_BUDGET_CONSUMER: 'macro-editorial' }, { GITHUB_EVENT_NAME: 'workflow_run' }])
     assert.throws(() => privateClaimRuntimeConfig({ ...env, ...patch }, NOW), /deepseek_budget_/);
   const routing = fs.readFileSync('scripts/lib/deepseek-budget.mjs', 'utf8');
-  assert.ok(routing.includes("await import('./deepseek-private-claim.mjs')"));
-  assert.ok(!routing.includes('withReceiptBudget'));
+  assert.doesNotMatch(routing, /withPrivateClaimBudget|withReceiptBudget/u);
   const status = fs.readFileSync('scripts/review-deepseek-budget.mjs', 'utf8');
   assert.ok(status.includes('verifyPrivateClaimStatus(privateClaimRuntimeConfig())'));
   assert.ok(!status.includes('verifyReceiptStatus(receiptRuntimeConfig())'));
 });
 
-test('workflow limits private authority to preflight/provider and binds actual checkout', async () => {
-  const { readFileSync } = await import('node:fs');
-  const source = readFileSync('.github/workflows/bubble-watch-weekly-editorial-refresh.yml', 'utf8');
-  const blocks = source.split('\n      - name:').slice(1);
-  for (const secret of ['DEEPSEEK_RECEIPT_PRIVATE_SNAPSHOT', 'DEEPSEEK_RECEIPT_PRIVATE_APPROVAL_SHA256', 'DEEPSEEK_RECEIPT_PRIVATE_PRICE_SHA256']) {
-    const scoped = blocks.filter(block => block.includes(`${secret}:`));
-    assert.equal(scoped.length, 2);
-    assert.ok(scoped.some(block => block.includes('review-deepseek-budget.mjs --require-eligible')));
-    assert.ok(scoped.some(block => block.includes('run:bubble-watch-weekly-editorial-deepseek -- --allow-network')));
-    for (const block of scoped) assert.ok(block.includes(`${secret}: \${{ secrets.${secret} }}`));
-  }
-  assert.ok(source.includes('test "$(git rev-parse HEAD)" = "$GITHUB_SHA"'));
-  assert.doesNotMatch(source, /DEEPSEEK_RECEIPT_20261112_(?:GENESIS_SHA|GRANT_SHA256|PRICE_REVIEW_SHA256)/u);
-  const diagnostic = blocks.find(block => block.includes('id: diagnostic_receipt'));
-  assert.ok(diagnostic.includes('DEEPSEEK_BUDGET_SELECTION: ${{ inputs.budget_selection }}'));
-  assert.doesNotMatch(diagnostic, /DEEPSEEK_RECEIPT_PRIVATE_|DEEPSEEK_API_KEY/u);
+test('production does not expose historical private grant secrets or a separate allowance', () => {
+  const source = fs.readFileSync('.github/workflows/bubble-watch-weekly-editorial-refresh.yml', 'utf8');
+  assert.doesNotMatch(source, /DEEPSEEK_RECEIPT_|inputs\.budget_selection|prepare-bubble-receipt-candidate/u);
+  assert.match(source, /DEEPSEEK_BUDGET_SELECTION: weekly-count-v1/u);
+  assert.equal((source.match(/DEEPSEEK_API_KEY:/gu) || []).length, 1);
 });
 
 test('private provider success log omits usage while ordinary routes retain diagnostics', () => {

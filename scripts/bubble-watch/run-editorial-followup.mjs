@@ -89,7 +89,8 @@ export async function main() {
   }
   const latest = runs[0];
   const observation = latest?.evidence || { reason: 'not_started', providerCalled: null, credibleCount: null };
-  const decision = decideRecheck({ data, state, observation, runs, now, eventName: process.env.GITHUB_EVENT_NAME, attempt });
+  const proposed = decideRecheck({ data, state, observation, runs, now, eventName: process.env.GITHUB_EVENT_NAME, attempt });
+  const decision = proposed === 'reserve' && process.env.DEEPSEEK_WEEKLY_AUTOMATIC !== 'true' ? 'automatic_disabled' : proposed;
   const next = { schemaVersion: STATUS_SCHEMA, asOfDate: data.as_of_date, checkedAt: now,
     sourceRunId: latest ? String(latest.id) : null, sourceRunCreatedAt: latest?.created_at || null,
     ...observation, recheckDecision: decision, reservations: state.reservations };

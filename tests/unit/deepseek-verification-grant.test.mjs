@@ -172,7 +172,7 @@ test('new grant rejects bad balances and request mutation and enforces price and
   }
 });
 
-test('new CLI plan is offline, unknown selections fail, and both existing workflow steps receive only explicit new pins', () => {
+test('new CLI plan is offline, unknown selections fail, and production no longer exposes historical verification pins', () => {
   for (const id of [GRANT.id, selection, 'unknown']) {
     const result = spawnSync(process.execPath, ['scripts/review-deepseek-budget.mjs', '--one-shot-plan', id], { encoding: 'utf8' });
     assert.equal(result.status, id === 'unknown' ? 1 : 0);
@@ -180,13 +180,8 @@ test('new CLI plan is offline, unknown selections fail, and both existing workfl
   }
   for (const file of ['macro-risk-editorial-refresh.yml', 'bubble-watch-weekly-editorial-refresh.yml']) {
     const source = fs.readFileSync(`.github/workflows/${file}`, 'utf8');
-    assert.match(source, /default: monthly/u);
-    assert.equal(source.split(`          - ${selection}`).length - 1, 1);
-    for (const suffix of ['GENESIS_SHA', 'GRANT_SHA256', 'PRICE_REVIEW_SHA256']) {
-      assert.equal(source.split(`DEEPSEEK_VERIFY_20261111_${suffix}: \u0024{{ vars.DEEPSEEK_VERIFY_20261111_${suffix} }}`).length - 1, 2);
-      assert.equal(source.split(`DEEPSEEK_ONE_SHOT_${suffix}: \u0024{{ vars.DEEPSEEK_ONE_SHOT_${suffix} }}`).length - 1, 2);
-    }
-    assert.equal(source.split("github.event_name == 'workflow_dispatch' && inputs.budget_selection || 'monthly'").length - 1, 2);
+    assert.doesNotMatch(source, /inputs\.budget_selection|DEEPSEEK_VERIFY_|DEEPSEEK_ONE_SHOT_/u);
+    assert.match(source, /DEEPSEEK_BUDGET_SELECTION: weekly-count-v1/u);
     assert.ok(source.indexOf('review-deepseek-budget.mjs --require-eligible') < source.indexOf('TAVILY_API_KEYS:'));
     assert.match(source, /--data-only/u);
   }

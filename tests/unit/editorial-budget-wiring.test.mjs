@@ -125,22 +125,19 @@ test('each article workflow checks the shared cap before discovery and scopes bu
     assert.ok(source.indexOf(preflight) < source.indexOf(`npm run ${collector}`));
     assert.ok(source.indexOf(`npm run ${collector}`) < source.indexOf(paid));
     assert.doesNotMatch(preflight, /^        (?:if:|continue-on-error:)/mu, 'budget preflight cannot be bypassed');
-    for (const name of ['DEEPSEEK_BUDGET_GITHUB_TOKEN', 'DEEPSEEK_BUDGET_GENESIS_SHA', 'DEEPSEEK_BUDGET_PRICE_REVIEW_SHA256']) {
+    for (const name of ['DEEPSEEK_BUDGET_GITHUB_TOKEN']) {
       assert.equal((source.match(new RegExp(`${name}:`, 'gu')) || []).length, 2);
       assert.match(preflight, new RegExp(`^          ${name}:`, 'mu'));
       assert.match(paid, new RegExp(`^          ${name}:`, 'mu'));
     }
-    // ADR-0112: only the successful receipt-grant packager may additionally
-    // read the same key offline to reject secrets before retaining evidence.
-    const packagers = blocks.filter(block => block.includes('node scripts/prepare-bubble-receipt-candidate.mjs'));
-    assert.equal(packagers.length, name === 'bubble-watch-weekly-editorial-refresh' ? 1 : 0);
-    for (const packager of packagers) {
-      assert.ok(packager.includes("if: inputs.budget_selection == 'editorial-bubble-receipt-20261112-v1' && steps.editorial_provider.outcome == 'success' && steps.editorial_review.outcome == 'success'"));
-      assert.ok(packager.includes('DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}'));
-      assert.doesNotMatch(packager, /DEEPSEEK_BUDGET_GITHUB_TOKEN|run:.*(?:curl|fetch)|--allow-network/u);
+    assert.doesNotMatch(source, /DEEPSEEK_(?:ONE_SHOT|VERIFY_|RECEIPT_|BUDGET_GENESIS|BUDGET_PRICE)|inputs\.budget_selection/u);
+    assert.match(preflight, /DEEPSEEK_BUDGET_SELECTION: weekly-count-v1/u);
+    assert.match(paid, /DEEPSEEK_BUDGET_SELECTION: weekly-count-v1/u);
+    for (const step of [preflight, paid]) {
+      assert.ok(step.includes('DEEPSEEK_WEEKLY_AUTOMATIC: ${{ vars.DEEPSEEK_WEEKLY_AUTOMATIC }}'));
+      if (name === 'bubble-watch-weekly-editorial-refresh') assert.ok(step.includes('DEEPSEEK_WEEKLY_RECHECK:'));
     }
-    const ordinarySource = packagers.reduce((remaining, block) => remaining.replace(block, ''), source);
-    assert.equal((ordinarySource.match(/DEEPSEEK_API_KEY:/gu) || []).length, 1);
+    assert.equal((source.match(/DEEPSEEK_API_KEY:/gu) || []).length, 1);
     assert.ok(paid.includes('DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}'));
     assert.match(paid, /^        if: .*editorial_ready == 'true'/mu);
     assert.ok(source.includes('cancel-in-progress: false'));
@@ -191,6 +188,7 @@ test('repository endpoint inventory binds every Tavily and Brave search caller t
 test('npm aggregate retains old checks and reaches all new offline budget tests', () => {
   const { scripts } = json('package.json');
   assert.ok(scripts['check:all'].includes('npm run check:tavily-budget'));
+  assert.ok(scripts['check:deepseek-budget'].includes('tests/unit/deepseek-weekly-count.test.mjs'));
   for (const name of ['deepseek-budget', 'free-search-budget', 'editorial-budget-wiring']) {
     assert.ok(scripts['check:all'].includes(`npm run check:${name}`));
     assert.ok(scripts[`check:${name}`].includes(`node --test tests/unit/${name}.test.mjs`));

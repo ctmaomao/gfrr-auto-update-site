@@ -40,16 +40,11 @@ test('actual credential anywhere in retained source data holds without changing 
   assert.throws(() => build(p, { env: { ...env, DEEPSEEK_API_KEY: value } }));
   assert.equal(p.output.headlineZh, value);
 });
-test('candidate grant never writes or pushes; exact successful artifact is short-retention', () => {
+test('the historical candidate grant has no live workflow upload or dispatch selection', () => {
   const text = fs.readFileSync('.github/workflows/bubble-watch-weekly-editorial-refresh.yml', 'utf8');
-  const steps = text.split('\n      - name:');
-  for (const name of ['Write weekly editorial field', 'Protected path assertion', 'Commit refreshed weekly editorial']) {
-    assert.ok(steps.find(s => s.startsWith(` ${name}\n`)).includes(`inputs.budget_selection != '${RECEIPT_GRANT.id}'`));
-  }
-  const candidate = steps.find(s => s.startsWith(' Upload receipt-grant review candidate\n'));
-  assert.ok(candidate.includes(`inputs.budget_selection == '${RECEIPT_GRANT.id}' && steps.receipt_candidate.outcome == 'success'`));
-  assert.ok(candidate.includes('path: manual-artifacts/bubble-watch-weekly-editorial/receipt-review-candidate.json\n'));
-  assert.ok(candidate.includes('retention-days: 3'));
+  assert.ok(!text.includes(RECEIPT_GRANT.id));
+  assert.doesNotMatch(text, /receipt-review-candidate|prepare-bubble-receipt-candidate/u);
+  assert.match(text, /path: manual-artifacts\/bubble-watch-weekly-editorial\/safe-diagnostic-receipt\.json/u);
 });
 
 test('retention cap measures exact pretty-printed file bytes including trailing newline', () => {

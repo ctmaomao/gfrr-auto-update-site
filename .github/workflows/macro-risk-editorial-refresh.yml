@@ -13,15 +13,6 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      budget_selection:
-        description: 'Explicit budget authorization (one-shot is additional CNY4.33 total; no retries)'
-        type: choice
-        required: true
-        default: monthly
-        options:
-          - monthly
-          - editorial-additional-20261109-cny433-v1
-          - editorial-verification-20261111-cny433-v1
       allow_network:
         description: "Allow Tavily, Brave, and DeepSeek network calls"
         type: boolean
@@ -31,7 +22,7 @@ on:
         description: "Acknowledge one paid DeepSeek call"
         type: boolean
         required: true
-        default: true
+        default: false
 
 permissions:
   contents: write
@@ -93,21 +84,14 @@ jobs:
             exit 1
           fi
 
-      - name: Check shared CNY budget before discovery
+      - name: Check weekly DeepSeek allowance before discovery
         id: budget_preflight
         env:
           DEEPSEEK_BUDGET_GITHUB_TOKEN: ${{ github.token }}
-          DEEPSEEK_BUDGET_SELECTION: ${{ github.event_name == 'workflow_dispatch' && inputs.budget_selection || 'monthly' }}
+          DEEPSEEK_BUDGET_SELECTION: weekly-count-v1
           DEEPSEEK_BUDGET_CONSUMER: macro-editorial
-          DEEPSEEK_ONE_SHOT_GENESIS_SHA: ${{ vars.DEEPSEEK_ONE_SHOT_GENESIS_SHA }}
-          DEEPSEEK_ONE_SHOT_GRANT_SHA256: ${{ vars.DEEPSEEK_ONE_SHOT_GRANT_SHA256 }}
-          DEEPSEEK_ONE_SHOT_PRICE_REVIEW_SHA256: ${{ vars.DEEPSEEK_ONE_SHOT_PRICE_REVIEW_SHA256 }}
-          DEEPSEEK_VERIFY_20261111_GENESIS_SHA: ${{ vars.DEEPSEEK_VERIFY_20261111_GENESIS_SHA }}
-          DEEPSEEK_VERIFY_20261111_GRANT_SHA256: ${{ vars.DEEPSEEK_VERIFY_20261111_GRANT_SHA256 }}
-          DEEPSEEK_VERIFY_20261111_PRICE_REVIEW_SHA256: ${{ vars.DEEPSEEK_VERIFY_20261111_PRICE_REVIEW_SHA256 }}
-          DEEPSEEK_BUDGET_GENESIS_SHA: ${{ vars.DEEPSEEK_BUDGET_GENESIS_SHA }}
-          DEEPSEEK_BUDGET_PRICE_REVIEW_SHA256: ${{ vars.DEEPSEEK_BUDGET_PRICE_REVIEW_SHA256 }}
-        run: node scripts/review-deepseek-budget.mjs --require-eligible --allow-uninitialized-monthly-skip
+          DEEPSEEK_WEEKLY_AUTOMATIC: ${{ vars.DEEPSEEK_WEEKLY_AUTOMATIC }}
+        run: node scripts/review-deepseek-budget.mjs --require-eligible
 
       - name: Admit one refresh for current upstream data
         id: admission
@@ -142,16 +126,9 @@ jobs:
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           DEEPSEEK_BUDGET_GITHUB_TOKEN: ${{ github.token }}
-          DEEPSEEK_BUDGET_SELECTION: ${{ github.event_name == 'workflow_dispatch' && inputs.budget_selection || 'monthly' }}
+          DEEPSEEK_BUDGET_SELECTION: weekly-count-v1
           DEEPSEEK_BUDGET_CONSUMER: macro-editorial
-          DEEPSEEK_ONE_SHOT_GENESIS_SHA: ${{ vars.DEEPSEEK_ONE_SHOT_GENESIS_SHA }}
-          DEEPSEEK_ONE_SHOT_GRANT_SHA256: ${{ vars.DEEPSEEK_ONE_SHOT_GRANT_SHA256 }}
-          DEEPSEEK_ONE_SHOT_PRICE_REVIEW_SHA256: ${{ vars.DEEPSEEK_ONE_SHOT_PRICE_REVIEW_SHA256 }}
-          DEEPSEEK_VERIFY_20261111_GENESIS_SHA: ${{ vars.DEEPSEEK_VERIFY_20261111_GENESIS_SHA }}
-          DEEPSEEK_VERIFY_20261111_GRANT_SHA256: ${{ vars.DEEPSEEK_VERIFY_20261111_GRANT_SHA256 }}
-          DEEPSEEK_VERIFY_20261111_PRICE_REVIEW_SHA256: ${{ vars.DEEPSEEK_VERIFY_20261111_PRICE_REVIEW_SHA256 }}
-          DEEPSEEK_BUDGET_GENESIS_SHA: ${{ vars.DEEPSEEK_BUDGET_GENESIS_SHA }}
-          DEEPSEEK_BUDGET_PRICE_REVIEW_SHA256: ${{ vars.DEEPSEEK_BUDGET_PRICE_REVIEW_SHA256 }}
+          DEEPSEEK_WEEKLY_AUTOMATIC: ${{ vars.DEEPSEEK_WEEKLY_AUTOMATIC }}
         run: npm run run:macro-risk-editorial-deepseek -- --allow-network
 
       - name: Review editorial quality
@@ -237,7 +214,7 @@ jobs:
           # run never hides an exhausted search budget.
           echo "SKIPPED_NO_CREDIBLE_NEWS or SKIPPED_SEARCH_BUDGET_EXHAUSTED (reason=${{ steps.build_input.outputs.skip_reason }}): no DeepSeek call and no production write."
 
-      - name: Verify uninitialized monthly budget skip stayed side-effect free
+      - name: Verify weekly allowance no-op stayed side-effect free
         id: budget_skip_verification
         if: steps.budget_preflight.outputs.budget_disposition == 'expected_skip'
         env:
@@ -252,13 +229,14 @@ jobs:
           test ! -e manual-artifacts/macro-risk-editorial
           git diff --quiet --exit-code
           git diff --cached --quiet --exit-code
-          echo "SKIPPED_MONTHLY_BUDGET_UNINITIALIZED: no admission reservation, search, provider call, ledger or production write." >> "$GITHUB_STEP_SUMMARY"
+          echo "SKIPPED_WEEKLY_ALLOWANCE: no admission reservation, search, DeepSeek request, slot claim, or production write." >> "$GITHUB_STEP_SUMMARY"
 
       # ADR-0103: no raw input/candidate/review/projection artifacts, even after success.
       - name: Prepare safe editorial diagnostic receipt
         if: always()
         id: diagnostic_receipt
         env:
+          DEEPSEEK_BUDGET_SELECTION: weekly-count-v1
           EDITORIAL_BUDGET_OUTCOME: ${{ steps.budget_preflight.outcome }}
           EDITORIAL_BUDGET_DISPOSITION: ${{ steps.budget_preflight.outputs.budget_disposition }}
           EDITORIAL_BUDGET_SKIP_VERIFICATION: ${{ steps.budget_skip_verification.outcome }}

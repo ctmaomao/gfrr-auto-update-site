@@ -322,31 +322,36 @@ export function validateTokenUsage(usage) {
     || usage.prompt_tokens + usage.completion_tokens !== usage.total_tokens) fail('receipt_unknown');
   return usage;
 }
-export function receipt(result, startedAt, completedAt) {
+export function validateDeepSeekCompletion(result, startedAt, completedAt) {
   // Three audited 2026-11-02 Bubble responses use deepseek-flash for the exact
   // request alias. The generic API identifier does NOT pin the model-card version.
   if (!result || result.model !== POLICY.responseModel) fail('model_changed');
   if (typeof result.id !== 'string' || !result.id || result.id.length > 256
     || result.object !== 'chat.completion' || !integer(result.created)
     || result.created * 1000 < startedAt - 60_000 || result.created * 1000 > completedAt + 60_000) fail('receipt_unknown');
-  // The documented completion payload has no monetary receipt. Do not silently
-  // reinterpret an unexpected cost/currency field or invent one from token usage.
-  if (Object.keys(result).some(k => /cost|currency|billing/iu.test(k))
-    || Object.keys(result.usage || {}).some(k => /cost|currency|billing/iu.test(k))) fail('billing_unknown');
   const u = result.usage;
   if (u?.completion_tokens_details !== undefined
     && (!exact(u.completion_tokens_details, 'reasoning_tokens') || u.completion_tokens_details.reasoning_tokens !== 0)) fail('model_changed');
-  const usage = validateTokenUsage({ prompt_tokens: u?.prompt_tokens, completion_tokens: u?.completion_tokens, total_tokens: u?.total_tokens });
-  if (u.prompt_cache_hit_tokens !== undefined || u.prompt_cache_miss_tokens !== undefined) {
-    if (!integer(u.prompt_cache_hit_tokens) || !integer(u.prompt_cache_miss_tokens)
-      || u.prompt_cache_hit_tokens + u.prompt_cache_miss_tokens !== u.prompt_tokens) fail('receipt_unknown');
-  }
   if (!Array.isArray(result.choices) || result.choices.length !== 1
     || !['stop', 'length', 'content_filter'].includes(result.choices[0]?.finish_reason)
     || result.choices[0]?.message?.role !== 'assistant'
     || !(typeof result.choices[0].message.content === 'string'
       || (result.choices[0].finish_reason === 'content_filter' && result.choices[0].message.content === null))) fail('receipt_unknown');
   if (result.choices[0].message.reasoning_content) fail('model_changed');
+}
+
+export function receipt(result, startedAt, completedAt) {
+  validateDeepSeekCompletion(result, startedAt, completedAt);
+  // The documented completion payload has no monetary receipt. Do not silently
+  // reinterpret an unexpected cost/currency field or invent one from token usage.
+  if (Object.keys(result).some(k => /cost|currency|billing/iu.test(k))
+    || Object.keys(result.usage || {}).some(k => /cost|currency|billing/iu.test(k))) fail('billing_unknown');
+  const u = result.usage;
+  const usage = validateTokenUsage({ prompt_tokens: u?.prompt_tokens, completion_tokens: u?.completion_tokens, total_tokens: u?.total_tokens });
+  if (u.prompt_cache_hit_tokens !== undefined || u.prompt_cache_miss_tokens !== undefined) {
+    if (!integer(u.prompt_cache_hit_tokens) || !integer(u.prompt_cache_miss_tokens)
+      || u.prompt_cache_hit_tokens + u.prompt_cache_miss_tokens !== u.prompt_tokens) fail('receipt_unknown');
+  }
   return { usage, requestIdDigest: digest(result.id) };
 }
 
@@ -688,24 +693,17 @@ export function publicBudgetReport(row) {
   return { status };
 }
 
-let runtime;
 export async function withDeepSeekBudget({ key, payload, consumer }, request) {
   const env = process.env;
-  if (env.DEEPSEEK_BUDGET_SELECTION === 'editorial-bubble-receipt-20261112-v1') {
-    const { withPrivateClaimBudget } = await import('./deepseek-private-claim.mjs');
-    return withPrivateClaimBudget({ key, payload, consumer }, request);
-  }
-  if (env.DEEPSEEK_BUDGET_SELECTION && env.DEEPSEEK_BUDGET_SELECTION !== 'monthly') {
-    const { withOneShotBudget } = await import('./deepseek-one-shot.mjs');
-    return withOneShotBudget({ key, payload, consumer }, request);
-  }
+  // Keep the historical ledger validators available to offline/read-only tooling,
+  // but do not route any article or local manual CLI through a legacy allowance.
   if (env.GITHUB_ACTIONS === 'true' && env.GITHUB_REPOSITORY !== BUDGET_REPOSITORY) fail('wrong_repository');
-  if (!runtime) runtime = createDeepSeekBudget({
-    store: createGithubLedger({ token: env.DEEPSEEK_BUDGET_GITHUB_TOKEN, genesisSha: env.DEEPSEEK_BUDGET_GENESIS_SHA }),
-    approvedReviewDigest: env.DEEPSEEK_BUDGET_PRICE_REVIEW_SHA256,
-    report: row => console.log(`DeepSeek budget: ${JSON.stringify(publicBudgetReport(row))}`)
+  const { createWeeklyCountGate, WEEKLY_SELECTION } = await import('./deepseek-weekly-count.mjs');
+  if (env.DEEPSEEK_BUDGET_SELECTION !== WEEKLY_SELECTION) fail('invalid_request');
+  return createWeeklyCountGate({ env }).send({ key, payload, consumer }, async prepared => {
+    const startedAt = Date.now();
+    const result = await request(prepared);
+    validateDeepSeekCompletion(result, startedAt, Date.now());
+    return result;
   });
-  return runtime({ key, payload, consumer,
-    mode: env.GITHUB_ACTIONS === 'true' && ['schedule', 'workflow_run'].includes(env.GITHUB_EVENT_NAME) ? 'automated' : 'manual',
-    runId: env.GITHUB_ACTIONS === 'true' ? env.GITHUB_RUN_ID : 'local' }, request);
 }

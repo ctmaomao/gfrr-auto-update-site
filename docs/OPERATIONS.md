@@ -160,7 +160,15 @@ v2 的私有 grant 必须含证据与account-plan binding的SHA-256、key指纹�
 
 核对项目key可显式手动选择原 `Tavily Budget Status` workflow的 `brave-key-fingerprint`；默认仍Tavily状态。独立main-only job只给核验步骤两个Brave secrets，仅输出各变量与合并集合的SHA-256前16位、count/missing；无provider/ledger/network诊断。也可在已获授权的环境运行 `npm run review:brave-budget -- --key-fingerprints`，不打印原key。指纹比对仍须私密核验账户/plan归属，多个/缺失/解析有歧义时不能猜测。
 
-[ADR-0090](ADR/0090-shared-editorial-budget-and-free-search.md) 的基础保护继续有效；[ADR-0110](ADR/0110-monthly-cny-ten-and-balance.md) 将 monthly 新 genesis 契约设为两篇文章合计 CNY 10/月，代码上线不代表已经初始化、激活或通过线上验收。所有 key、手动与自动请求共用 `deepseek-usage-ledger`。每次按完整上下文最坏预留 CNY 2.161152，因此零历史负担也至多四次/31天，不能按平时低 token 用量估算可调用次数。成功仍保留全额到完成后31天加152秒；不明失败/取消/崩溃永久保留待核，阻止后续调用，不自动退款、月底重置或删账本。
+#### DeepSeek 每周调用次数（当前生产规则）
+
+宏观解读和 AI 泡沫周评各 **最多 5 次请求/UTC 周**（周一 00:00 UTC 起）；各自手动与自动请求共用同一组名额。次数上限不是执行频率；既有上游、来源、同输入、质量及发布约束仍适用。不再查费用、余额、费率审批或按旧账本预留金额；Tavily/Brave 免费准入不变。
+
+预检只读；有合格输入时，首次运行在发请求前原子创建 `refs/tags/gfrr-deepseek-count-v1/<consumer>/<UTC周一日期>/<1–5>`。只在创建回执明确匹配时发出一次请求。冲突、结果不明或周界变化时不发送；已创建的名额不会因失败、超时或取消释放，不删除或改写标签，也不自动重试。额度耗尽或自动模式关闭是经过验证的无内容跳过；其他真实故障保留红灯。
+
+默认只接受明确确认的一次手动 dispatch；合并和测试不主动调用 DeepSeek。确认旧任务已结束且当前 UTC 周没有未计入的旧请求后，可在获授权时将仓库变量 `DEEPSEEK_WEEKLY_AUTOMATIC=true` 启用原有自动触发（含已保留的 Bubble 补检）；停用变量不会重置次数或恢复旧路径。月度与旧单次记录保留供审计，不能用于在此额度之外调用。
+
+以下旧 DeepSeek 金额、初始化和人工恢复说明为历史审计记录，不是当前生产操作指引；其中 Tavily/Brave 规则仍适用。旧金额设计见 [ADR-0090](ADR/0090-shared-editorial-budget-and-free-search.md) 与 [ADR-0110](ADR/0110-monthly-cny-ten-and-balance.md)。
 
 先运行零网络、零写入的计划检查：
 
@@ -196,7 +204,7 @@ GitHub Actions cron 使用 UTC，但不保证准时或相对顺序。上游名�
 
 调用前以 create-only Git refs 持久预留 UTC 日预算和 Daily 输入键，路径固定 `refs/tags/macro-editorial-budget/v1/day-YYYY-MM-DD` / `input-<sha256>`。这只是保守尝试凭据，不是发布/成功证明；创建不确定、冲突或部分成功不允许调用，也不清除凭据。任何失败、零可信新闻或取消都不自动退还预算；手动 dispatch 的成本确认不绕过同日/同输入去重。严禁为恢复显示自动删除 tag、修改时间戳或重跑已消费周期。跨日仍相同 Daily 输入不重复调用；真正额外恢复需独立审阅与具体授权。无 `--reserve` 的 admission 是只读预检；已有匹配编辑层会在任何 GitHub 请求前跳过。
 
-`Macro Risk Editorial Refresh` 是 `macroRiskEditorialLayer` 的唯一生产写入路径。流程固定为 shared CNY budget preflight → upstream/day/input admission → news discovery → compact input → one DeepSeek call → output contract → quality review → projection → guarded write → live layer check + `check:data` → protected-path assertion。只允许提交 `data/radar-data.json`；Pages 与 EdgeOne 在 workflow 成功后检查/发布，EdgeOne 保留无变化跳过与发布配额。任何 admission skip 的 Summary 明确零 discovery/provider/production write；工作流绿色不能单独证明新判读生成。
+`Macro Risk Editorial Refresh` 是 `macroRiskEditorialLayer` 的唯一生产写入路径。流程固定为 weekly allowance preflight → upstream/day/input admission → news discovery → compact input → weekly slot claim + one DeepSeek call → output contract → quality review → projection → guarded write → live layer check + `check:data` → protected-path assertion。只允许提交 `data/radar-data.json`；Pages 与 EdgeOne 在 workflow 成功后检查/发布，EdgeOne 保留无变化跳过与发布配额。任何 admission skip 的 Summary 明确零 discovery/provider/production write；工作流绿色不能单独证明新判读生成。
 
 普通质量 `warn`（例如只有一条可信新闻或正文偏离 4,000–5,600 字目标但仍在 2,000–6,800 兼容区间）允许只读展示并保留 warning。结构错误、零可信新闻、来源引用断裂、危险操作性文案、provider failure、陈旧/时间错配、路径越界或任何非零生产影响均 hard fail。
 
@@ -334,6 +342,8 @@ Expected result: `External AI provider adapter skeleton: PASS`.
 Non-`none` provider refusal is expected in v28.0K-4C. Do not treat `deepseek` / `openai` refusal as an incident; no API call is expected, no API key should be read. _(历史 K-4C note;此为手动测试 adapter skeleton 行为;生产 `externalAiInterpretationLayer` 现为 visible read-only,见 `docs/DATA_CONTRACT.md` 当前生产契约。)_
 
 ## External AI DeepSeek Manual Artifact Test
+
+此节为历史产物测试流程；直接付费 CLI 已停用。实际 DeepSeek 请求仅可经上述两条受每周次数限制的生产工作流。
 
 Historical K-4D manual API commands below retain their artifact/validator boundaries. ADR-0090 does not fund this third consumer: the current shared gate refuses its paid request even when the historical flags are supplied. Dry-run remains no-network:
 

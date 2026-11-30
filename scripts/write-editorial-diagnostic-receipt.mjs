@@ -35,6 +35,9 @@ export function buildEditorialDiagnosticReceipt({ consumer, root = process.cwd()
   const states = Object.fromEntries(['provider', 'review', 'writer', 'save'].map(key => [key, OUTCOMES.has(outcomes[key]) ? outcomes[key] : 'unknown']));
   const review = inspected.review.parsed;
   const privateClaim = consumer === 'bubble' && budgetSelection === 'editorial-bubble-receipt-20261112-v1';
+  const expectedReasons = budgetSelection === 'weekly-count-v1'
+    ? ['deepseek_count_weekly_limit', 'deepseek_count_automatic_disabled']
+    : consumer === 'macro' ? ['deepseek_budget_uninitialized'] : [];
   return {
     schemaVersion: 'editorial-safe-diagnostic-receipt-v1', consumer,
     rawTextRetained: false, replayPossibleFromReceipt: false,
@@ -44,11 +47,13 @@ export function buildEditorialDiagnosticReceipt({ consumer, root = process.cwd()
     budgetPreflight: {
       outcome: OUTCOMES.has(budget.outcome) ? budget.outcome : 'unknown',
       disposition: ['eligible', 'hold', 'failure', 'expected_skip'].includes(budget.disposition) ? budget.disposition : 'unknown',
-      reason: ['eligible_snapshot_only', 'deepseek_budget_uninitialized'].includes(budget.reason) ? budget.reason : 'unknown',
+      reason: ['eligible_snapshot_only', 'deepseek_budget_uninitialized', 'deepseek_count_weekly_limit', 'deepseek_count_automatic_disabled',
+        'deepseek_count_context_unverified', 'deepseek_count_clock_unknown', 'deepseek_count_store_unverified'
+      ].includes(budget.reason) ? budget.reason : 'unknown',
       skipVerification: OUTCOMES.has(budget.skipVerification) ? budget.skipVerification : 'unknown',
       // Unknown/missing/failure receipts never assert an intentional skip.
-      expectedSkip: consumer === 'macro' && budget.outcome === 'success'
-        && budget.disposition === 'expected_skip' && budget.reason === 'deepseek_budget_uninitialized'
+      expectedSkip: budget.outcome === 'success'
+        && budget.disposition === 'expected_skip' && expectedReasons.includes(budget.reason)
         && budget.skipVerification === 'success' && Object.values(inspected).every(file => file.metadata.state === 'missing')
         && Object.values(states).every(value => value === 'skipped')
     },
