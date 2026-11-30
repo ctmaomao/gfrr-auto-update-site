@@ -7,20 +7,20 @@
     "decisionModelContractVersion": "v27.0",
     "note": "releaseVersion drives user-visible release display; version remains the legacy data contract marker."
   },
-  "updatedAt": "2026-11-29T03:09:14.552Z",
+  "updatedAt": "2026-11-30T03:37:30.467Z",
   "dailyRealtimeInput": {
     "branch": "realtime-data",
-    "commitSha": "650ca5f3daf315720f2cfab36eb21cef6af48e3e",
-    "updatedAt": "2026-11-29T03:09:08.369Z",
+    "commitSha": "e16ce8624755cf510b0994641ab8674061ea126b",
+    "updatedAt": "2026-11-30T03:37:10.648Z",
     "sourceMode": "live",
     "healthScore": 100,
-    "capturedAt": "2026-11-29T03:09:14.552Z"
+    "capturedAt": "2026-11-30T03:37:30.467Z"
   },
   "mainScoreSourcePolicy": {
     "contractVersion": "main-score-source-policy-v1",
     "mode": "wind_paid_invalid_leaf_fallback_v1",
     "status": "skipped_no_candidates",
-    "evaluatedAt": "2026-11-29T03:09:14.552Z",
+    "evaluatedAt": "2026-11-30T03:37:30.467Z",
     "enabledEnvVar": "GFRR_MAIN_SCORE_WIND_FALLBACK",
     "enabled": true,
     "windKeyPresent": true,
@@ -99,7 +99,7 @@
   },
   "divergenceLayer": {
     "contractVersion": "v28.0I-3A",
-    "generatedAt": "2026-11-29T03:09:14.552Z",
+    "generatedAt": "2026-11-30T03:37:30.467Z",
     "score": 50,
     "state": "watch",
     "stateZh": "背离观察",
@@ -290,8 +290,8 @@
             "source": "score",
             "key": "score",
             "labelZh": "综合风险分数",
-            "value": 75,
-            "summaryZh": "综合风险分数 75。"
+            "value": 72,
+            "summaryZh": "综合风险分数 72。"
           },
           {
             "source": "modules",
@@ -404,7 +404,7 @@
   },
   "brentPricingLayer": {
     "contractVersion": "v28.0I-5A",
-    "generatedAt": "2026-11-29T03:09:14.552Z",
+    "generatedAt": "2026-11-30T03:37:30.467Z",
     "mode": "public_proxy_observation",
     "summaryZh": "Brent 公开代理价格层显示，当前主值与公开期货/确认源之间未形成明显异常背离。",
     "selectedBrent": {
@@ -425,8 +425,8 @@
     "futuresProxy": {
       "labelZh": "Brent 期货代理",
       "source": "yahoo",
-      "value": 90.84,
-      "observedAt": "2026-11-27T19:44:58.000Z",
+      "value": 91.5,
+      "observedAt": "2026-11-30T03:26:35.000Z",
       "status": "ok",
       "limitationZh": "该字段为公开期货/市场报价代理，仅用于验证层观察。"
     },
@@ -443,7 +443,7 @@
       "source": "ICE:Brent-Crude-Futures-contract-data",
       "sourceUrl": "https://www.ice.com/products/219/Brent-Crude-Futures/data?marketId=6018430",
       "curveStatus": "live_structure_only",
-      "fetchedAt": "2026-11-29T03:09:14.552Z",
+      "fetchedAt": "2026-11-30T03:37:30.467Z",
       "contracts": [
         {
           "contract": "Jan27",
@@ -512,47 +512,47 @@
       "source": "Yahoo:BZ-monthly-futures",
       "sourceUrl": "https://finance.yahoo.com/quote/BZ=F",
       "curveStatus": "live_proxy_priced",
-      "updatedAt": "2026-11-27T14:30:00.000Z",
-      "frontPrice": 95.44,
+      "updatedAt": "2026-11-30T03:26:35.000Z",
+      "frontPrice": 95.63,
       "backPrice": 80.61,
-      "frontMinusBack": 14.83,
+      "frontMinusBack": 15.02,
       "slopeRegime": "backwardation",
       "contracts": [
         {
           "symbol": "BZF27.NYM",
           "contractMonth": "Jan27",
-          "price": 95.44,
-          "updatedAt": "2026-11-27T14:30:00.000Z"
+          "price": 95.63,
+          "updatedAt": "2026-11-30T01:52:01.000Z"
         },
         {
           "symbol": "BZG27.NYM",
           "contractMonth": "Feb27",
-          "price": 90.84,
-          "updatedAt": "2026-11-27T14:30:00.000Z"
+          "price": 91.5,
+          "updatedAt": "2026-11-30T03:26:35.000Z"
         },
         {
           "symbol": "BZH27.NYM",
           "contractMonth": "Mar27",
-          "price": 88.05,
-          "updatedAt": "2026-11-27T14:30:00.000Z"
+          "price": 88.61,
+          "updatedAt": "2026-11-30T03:26:09.000Z"
         },
         {
           "symbol": "BZJ27.NYM",
           "contractMonth": "Apr27",
-          "price": 85.94,
-          "updatedAt": "2026-11-27T14:30:00.000Z"
+          "price": 86.35,
+          "updatedAt": "2026-11-30T03:10:02.000Z"
         },
         {
           "symbol": "BZK27.NYM",
           "contractMonth": "May27",
-          "price": 84.31,
-          "updatedAt": "2026-11-27T14:30:00.000Z"
+          "price": 84.32,
+          "updatedAt": "2026-11-30T02:13:17.000Z"
         },
         {
           "symbol": "BZM27.NYM",
           "contractMonth": "Jun27",
-          "price": 82.95,
-          "updatedAt": "2026-11-27T14:30:00.000Z"
+          "price": 83.21,
+          "updatedAt": "2026-11-30T02:56:30.000Z"
         },
         {
           "symbol": "BZN27.NYM",
@@ -573,107 +573,107 @@
       "source": "ICE:Brent-Crude-Futures-public-contract-data",
       "sourceUrl": "https://www.ice.com/products/219/Brent-Crude-Futures/data?marketId=6018430",
       "curveStatus": "live_delayed_priced",
-      "updatedAt": "2026-11-27T19:59:00.000Z",
-      "frontPrice": 95.27,
-      "backPrice": 76.91,
-      "frontMinusBack": 18.36,
+      "updatedAt": "2026-11-30T03:27:00.000Z",
+      "frontPrice": 95.96,
+      "backPrice": 77.33,
+      "frontMinusBack": 18.63,
       "slopeRegime": "backwardation",
       "contracts": [
         {
           "marketId": 6018427,
           "contract": "Jan27",
-          "price": 95.27,
-          "volume": 86790,
-          "updatedAt": "2026-11-27T19:59:00.000Z",
-          "changePct": -0.0018
+          "price": 95.96,
+          "volume": 87320,
+          "updatedAt": "2026-11-30T03:26:00.000Z",
+          "changePct": 0.0054
         },
         {
           "marketId": 6018424,
           "contract": "Feb27",
-          "price": 90.79,
-          "volume": 267799,
-          "updatedAt": "2026-11-27T19:59:00.000Z",
-          "changePct": -0.0006
+          "price": 91.52,
+          "volume": 278731,
+          "updatedAt": "2026-11-30T03:27:00.000Z",
+          "changePct": 0.0075
         },
         {
           "marketId": 6018436,
           "contract": "Mar27",
-          "price": 87.98,
-          "volume": 122871,
-          "updatedAt": "2026-11-27T19:59:00.000Z",
-          "changePct": -0.0008
+          "price": 88.63,
+          "volume": 130443,
+          "updatedAt": "2026-11-30T03:25:00.000Z",
+          "changePct": 0.0066
         },
         {
           "marketId": 6018416,
           "contract": "Apr27",
-          "price": 85.84,
-          "volume": 53268,
-          "updatedAt": "2026-11-27T19:59:00.000Z",
-          "changePct": -0.0012
+          "price": 86.45,
+          "volume": 56279,
+          "updatedAt": "2026-11-30T03:24:00.000Z",
+          "changePct": 0.0059
         },
         {
           "marketId": 6018440,
           "contract": "May27",
-          "price": 84.18,
-          "volume": 35077,
-          "updatedAt": "2026-11-27T19:59:00.000Z",
-          "changePct": -0.0015
+          "price": 84.81,
+          "volume": 36002,
+          "updatedAt": "2026-11-30T03:22:00.000Z",
+          "changePct": 0.0059
         },
         {
           "marketId": 6018434,
           "contract": "Jun27",
-          "price": 82.81,
-          "volume": 46164,
-          "updatedAt": "2026-11-27T19:59:00.000Z",
-          "changePct": -0.0017
+          "price": 83.39,
+          "volume": 47399,
+          "updatedAt": "2026-11-30T03:25:00.000Z",
+          "changePct": 0.0053
         },
         {
           "marketId": 6018431,
           "contract": "Jul27",
-          "price": 81.67,
-          "volume": 20108,
-          "updatedAt": "2026-11-27T19:48:00.000Z",
-          "changePct": -0.0007
+          "price": 82.13,
+          "volume": 20416,
+          "updatedAt": "2026-11-30T03:12:00.000Z",
+          "changePct": 0.0049
         },
         {
           "marketId": 6018419,
           "contract": "Aug27",
-          "price": 80.46,
-          "volume": 14501,
-          "updatedAt": "2026-11-27T19:54:00.000Z",
-          "changePct": -0.0019
+          "price": 80.98,
+          "volume": 14629,
+          "updatedAt": "2026-11-30T03:12:00.000Z",
+          "changePct": 0.0046
         },
         {
           "marketId": 6018449,
           "contract": "Sep27",
-          "price": 79.44,
-          "volume": 11947,
-          "updatedAt": "2026-11-27T19:54:00.000Z",
-          "changePct": -0.0018
+          "price": 79.93,
+          "volume": 12104,
+          "updatedAt": "2026-11-30T03:12:00.000Z",
+          "changePct": 0.0044
         },
         {
           "marketId": 6018446,
           "contract": "Oct27",
-          "price": 78.56,
-          "volume": 4281,
-          "updatedAt": "2026-11-27T19:53:00.000Z",
-          "changePct": -0.001
+          "price": 78.94,
+          "volume": 4319,
+          "updatedAt": "2026-11-30T03:07:00.000Z",
+          "changePct": 0.0038
         },
         {
           "marketId": 6018443,
           "contract": "Nov27",
-          "price": 77.75,
-          "volume": 4100,
-          "updatedAt": "2026-11-27T19:53:00.000Z",
-          "changePct": -0.0005
+          "price": 78.12,
+          "volume": 4188,
+          "updatedAt": "2026-11-30T03:25:00.000Z",
+          "changePct": 0.0042
         },
         {
           "marketId": 6018422,
           "contract": "Dec27",
-          "price": 76.91,
-          "volume": 21086,
-          "updatedAt": "2026-11-27T19:54:00.000Z",
-          "changePct": -0.0014
+          "price": 77.33,
+          "volume": 21668,
+          "updatedAt": "2026-11-30T03:25:00.000Z",
+          "changePct": 0.004
         }
       ],
       "limitationZh": "ICE public contract-data lastPrice 是 delayed/last quote；不是 official settlement curve、Platts Dated Brent 或正式实物现货。"
@@ -682,8 +682,8 @@
       {
         "source": "ice",
         "labelZh": "ice",
-        "value": 95.27,
-        "observedAt": "2026-11-27T19:59:00.000Z",
+        "value": 95.96,
+        "observedAt": "2026-11-30T03:26:00.000Z",
         "status": "excluded",
         "role": "diagnostic",
         "participatesInPromotion": false,
@@ -722,7 +722,7 @@
       {
         "source": "oilprice",
         "labelZh": "oilprice",
-        "value": 95.44,
+        "value": 96.04,
         "observedAt": null,
         "status": "excluded",
         "role": "diagnostic",
@@ -732,8 +732,8 @@
       {
         "source": "yahoo",
         "labelZh": "Yahoo BZ=F",
-        "value": 90.84,
-        "observedAt": "2026-11-27T19:44:58.000Z",
+        "value": 91.5,
+        "observedAt": "2026-11-30T03:26:35.000Z",
         "status": "ok",
         "role": "futures_proxy",
         "participatesInPromotion": true,
@@ -757,9 +757,9 @@
     "crackSpreadRegime": "供应紧张",
     "ulsdSourceStatus": "live",
     "proxySpread": {
-      "spotMinusFutures": 0.96,
-      "selectedMinusFutures": 0.96,
-      "maxProxyDivergencePct": 1.049,
+      "spotMinusFutures": 0.3,
+      "selectedMinusFutures": 0.3,
+      "maxProxyDivergencePct": 0.327,
       "status": "normal",
       "statusZh": "公开代理价差正常",
       "interpretationZh": "该价差只用于公开代理价格层审计，不改变 Brent 主值或 promotion。"
@@ -767,10 +767,10 @@
     "promotionAudit": {
       "promotionApplied": false,
       "moveStatus": null,
-      "promotionReason": "consensus-recommended-value-invalid",
+      "promotionReason": "consensus-not-promotable",
       "selectedSource": "fred:DCOILBRENTEU",
       "anchorSource": "fred-anchor",
-      "anchorAgeHours": 123.1525
+      "anchorAgeHours": 147.6197222222222
     },
     "dataGaps": [
       "EIA Europe Brent Spot Price FOB public proxy 已接入；Platts Dated Brent / 正式 Dated Brent 仍未接入。",
@@ -801,10 +801,10 @@
       "affectsPositionGuidance": false
     }
   },
-  "score": 75,
-  "scoreChange1d": 0,
+  "score": 72,
+  "scoreChange1d": -3,
   "scoreChange7d": 19,
-  "scoreChange30d": 7,
+  "scoreChange30d": 4,
   "trendLabel": "风险上升",
   "currentMacroRegime": "金融压力观测",
   "displayInputsBaseline": {
@@ -815,9 +815,9 @@
     "us10y": 4.85,
     "real10y": 2.73,
     "breakeven10y": 2.15,
-    "gold": 3650,
+    "gold": 3691.100098,
     "spx": 7182.78,
-    "asOf": "2026-11-29T03:09:14.552Z"
+    "asOf": "2026-11-30T03:37:30.467Z"
   },
   "topRisks": [
     "布伦特 91.8 美元，能源链条仍在传导。",
@@ -881,21 +881,21 @@
     "contractVersion": "transport-shock-scoring-impact-v1",
     "sourcePath": "macroDrivers.energyTransport.transportShockCandidate",
     "runtimeScoringAuthorized": true,
-    "applied": true,
-    "contributionPct": 3,
+    "applied": false,
+    "contributionPct": 0,
     "maxContributionPct": 3,
     "direction": "transport_shock_pressure_only",
-    "reason": "owner_approved_free_proxy_transport_pressure_low_weight_applied",
+    "reason": "candidate_stale_zero_contribution",
     "scoreBeforeTransport": 72,
-    "scoreAfterTransport": 75,
+    "scoreAfterTransport": 72,
     "sourceStatus": "live",
-    "latestAgeDays": 7,
+    "latestAgeDays": 8,
     "candidateStatus": "elevated_watch",
     "candidateScore": 90,
     "guards": {
       "candidatePresent": true,
       "sourceLive": true,
-      "latestFresh": true,
+      "latestFresh": false,
       "eligibleForMainScore": true,
       "candidateScorePositive": true,
       "pressureStatus": true,
@@ -974,22 +974,22 @@
       "targetUpper": 4,
       "targetMid": 3.875,
       "effectiveFedFundsRate": 3.88,
-      "targetUpdatedAt": "2026-11-28T00:00:00Z",
+      "targetUpdatedAt": "2026-11-29T00:00:00Z",
       "targetRangeObservedAt": {
-        "lower": "2026-11-28",
-        "upper": "2026-11-28"
+        "lower": "2026-11-29",
+        "upper": "2026-11-29"
       },
-      "fedFundsFutureFrontPrice": 96.1225,
-      "fedFundsFutureImpliedRate": 3.877,
-      "futureMinusTargetMid": 0.002,
-      "futureUpdatedAt": "2026-11-27T14:30:00.000Z",
+      "fedFundsFutureFrontPrice": 95.845,
+      "fedFundsFutureImpliedRate": 4.155,
+      "futureMinusTargetMid": 0.28,
+      "futureUpdatedAt": "2026-11-30T02:37:18.000Z",
       "fedFundsFuturesCurve": {
         "source": "Yahoo:ZQ-monthly-futures",
         "curveStatus": "live_proxy_curve",
-        "updatedAt": "2026-11-27T14:30:00.000Z",
+        "updatedAt": "2026-11-30T03:24:48.000Z",
         "frontImpliedRate": 4.055,
-        "backImpliedRate": 4.59,
-        "frontMinusBack": -0.535,
+        "backImpliedRate": 4.595,
+        "frontMinusBack": -0.54,
         "contracts": [
           {
             "symbol": "ZQZ26.CBT",
@@ -997,63 +997,63 @@
             "price": 95.945,
             "impliedRate": 4.055,
             "impliedMinusTargetMid": 0.18,
-            "updatedAt": "2026-11-27T14:30:00.000Z"
+            "updatedAt": "2026-11-30T03:24:48.000Z"
           },
           {
             "symbol": "ZQF27.CBT",
             "contractMonth": "Jan27",
-            "price": 95.855,
-            "impliedRate": 4.145,
-            "impliedMinusTargetMid": 0.27,
-            "updatedAt": "2026-11-27T14:30:00.000Z"
+            "price": 95.845,
+            "impliedRate": 4.155,
+            "impliedMinusTargetMid": 0.28,
+            "updatedAt": "2026-11-30T02:37:18.000Z"
           },
           {
             "symbol": "ZQG27.CBT",
             "contractMonth": "Feb27",
-            "price": 95.71,
-            "impliedRate": 4.29,
-            "impliedMinusTargetMid": 0.415,
-            "updatedAt": "2026-11-27T14:30:00.000Z"
+            "price": 95.7,
+            "impliedRate": 4.3,
+            "impliedMinusTargetMid": 0.425,
+            "updatedAt": "2026-11-30T02:57:03.000Z"
           },
           {
             "symbol": "ZQH27.CBT",
             "contractMonth": "Mar27",
-            "price": 95.635,
-            "impliedRate": 4.365,
-            "impliedMinusTargetMid": 0.49,
-            "updatedAt": "2026-11-27T14:30:00.000Z"
+            "price": 95.625,
+            "impliedRate": 4.375,
+            "impliedMinusTargetMid": 0.5,
+            "updatedAt": "2026-11-30T02:45:52.000Z"
           },
           {
             "symbol": "ZQJ27.CBT",
             "contractMonth": "Apr27",
-            "price": 95.55,
-            "impliedRate": 4.45,
-            "impliedMinusTargetMid": 0.575,
-            "updatedAt": "2026-11-27T14:30:00.000Z"
+            "price": 95.535,
+            "impliedRate": 4.465,
+            "impliedMinusTargetMid": 0.59,
+            "updatedAt": "2026-11-30T03:21:01.000Z"
           },
           {
             "symbol": "ZQK27.CBT",
             "contractMonth": "May27",
-            "price": 95.49,
-            "impliedRate": 4.51,
-            "impliedMinusTargetMid": 0.635,
-            "updatedAt": "2026-11-27T14:30:00.000Z"
+            "price": 95.475,
+            "impliedRate": 4.525,
+            "impliedMinusTargetMid": 0.65,
+            "updatedAt": "2026-11-30T03:10:17.000Z"
           },
           {
             "symbol": "ZQM27.CBT",
             "contractMonth": "Jun27",
-            "price": 95.435,
-            "impliedRate": 4.565,
-            "impliedMinusTargetMid": 0.69,
-            "updatedAt": "2026-11-27T14:30:00.000Z"
+            "price": 95.42,
+            "impliedRate": 4.58,
+            "impliedMinusTargetMid": 0.705,
+            "updatedAt": "2026-11-30T02:50:13.000Z"
           },
           {
             "symbol": "ZQN27.CBT",
             "contractMonth": "Jul27",
-            "price": 95.41,
-            "impliedRate": 4.59,
-            "impliedMinusTargetMid": 0.715,
-            "updatedAt": "2026-11-27T14:30:00.000Z"
+            "price": 95.405,
+            "impliedRate": 4.595,
+            "impliedMinusTargetMid": 0.72,
+            "updatedAt": "2026-11-30T02:17:48.000Z"
           }
         ],
         "limitationZh": "Yahoo 月度 Fed funds futures 为公开政策路径 proxy；不是 OIS forward rate。"
@@ -1061,18 +1061,18 @@
       "sofrFuturesCurve": {
         "source": "Yahoo:SR3-monthly-SOFR-futures",
         "curveStatus": "live_proxy_curve",
-        "updatedAt": "2026-11-27T18:14:59.000Z",
-        "frontImpliedRate": 4.27,
-        "backImpliedRate": 4.645,
+        "updatedAt": "2026-11-30T03:25:54.000Z",
+        "frontImpliedRate": 4.28,
+        "backImpliedRate": 4.655,
         "frontMinusBack": -0.375,
         "contracts": [
           {
             "symbol": "SR3Z26.CME",
             "contractMonth": "Dec26",
-            "price": 95.73,
-            "impliedRate": 4.27,
-            "impliedMinusTargetMid": 0.395,
-            "updatedAt": "2026-11-27T18:14:52.000Z"
+            "price": 95.72,
+            "impliedRate": 4.28,
+            "impliedMinusTargetMid": 0.405,
+            "updatedAt": "2026-11-30T03:25:54.000Z"
           },
           {
             "symbol": "SR3F27.CME",
@@ -1080,7 +1080,7 @@
             "price": 95.62,
             "impliedRate": 4.38,
             "impliedMinusTargetMid": 0.505,
-            "updatedAt": "2026-11-25T20:15:38.000Z"
+            "updatedAt": "2026-11-29T23:02:27.000Z"
           },
           {
             "symbol": "SR3G27.CME",
@@ -1093,10 +1093,10 @@
           {
             "symbol": "SR3H27.CME",
             "contractMonth": "Mar27",
-            "price": 95.475,
-            "impliedRate": 4.525,
-            "impliedMinusTargetMid": 0.65,
-            "updatedAt": "2026-11-27T18:14:59.000Z"
+            "price": 95.46,
+            "impliedRate": 4.54,
+            "impliedMinusTargetMid": 0.665,
+            "updatedAt": "2026-11-30T03:25:25.000Z"
           },
           {
             "symbol": "SR3J27.CME",
@@ -1117,18 +1117,18 @@
           {
             "symbol": "SR3M27.CME",
             "contractMonth": "Jun27",
-            "price": 95.355,
-            "impliedRate": 4.645,
-            "impliedMinusTargetMid": 0.77,
-            "updatedAt": "2026-11-27T18:14:59.000Z"
+            "price": 95.345,
+            "impliedRate": 4.655,
+            "impliedMinusTargetMid": 0.78,
+            "updatedAt": "2026-11-30T03:23:07.000Z"
           },
           {
             "symbol": "SR3U27.CME",
             "contractMonth": "Sep27",
-            "price": 95.355,
-            "impliedRate": 4.645,
-            "impliedMinusTargetMid": 0.77,
-            "updatedAt": "2026-11-27T18:14:56.000Z"
+            "price": 95.345,
+            "impliedRate": 4.655,
+            "impliedMinusTargetMid": 0.78,
+            "updatedAt": "2026-11-30T03:20:00.000Z"
           }
         ],
         "limitationZh": "Yahoo 月度 SR3 Three-Month SOFR futures 为公开担保融资利率曲线 proxy；不是 OIS forward rate。"
@@ -1298,7 +1298,7 @@
         "fomcMinutes": "live",
         "oisForward": "live"
       },
-      "updatedAt": "2026-11-28T01:00:40.447Z",
+      "updatedAt": "2026-11-30T03:25:54.000Z",
       "source": "FRED:DFEDTARL/DFEDTARU/DFF; Yahoo:ZQ=F/ZQ-monthly-futures/SR3-monthly-SOFR-futures; CheckMySwap:USD-OIS-public-curve; FederalReserve:FOMC statement/SEP/minutes",
       "notes": [
         "Fed target range/DFF 来自 FRED；SEP federal funds median、statement 与 minutes 文本来自 federalreserve.gov。",
@@ -1376,8 +1376,8 @@
         "pmi": {
           "httpStatus": 200,
           "landingHttpStatus": 200,
-          "latencyMs": 476,
-          "parsedAt": "2026-11-29T03:09:20.842Z",
+          "latencyMs": 541,
+          "parsedAt": "2026-11-30T03:37:38.481Z",
           "reportUrl": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/pmi/october/",
           "reportMonthLabel": "October"
         }
@@ -1780,7 +1780,7 @@
       ]
     },
     "worldEconomy": {
-      "updatedAt": "2026-11-27T13:00:00.000Z",
+      "updatedAt": "2026-11-30T03:17:14.000Z",
       "source": "Yahoo:^STOXX50E; Yahoo:^N225; Yahoo:^GDAXI; Yahoo:^FTSE; Yahoo:^FCHI; Yahoo:^STOXX; Yahoo:^KS11; Yahoo:^AXJO; Yahoo:^STI; Yahoo:^TWII; Yahoo:^NSEI; Yahoo:^BVSP",
       "sourceStatus": {
         "stoxx50": "live",
@@ -1810,10 +1810,10 @@
       "nikkei225": {
         "symbol": "^N225",
         "labelZh": "日经 225",
-        "price": 58711.1094,
-        "changePct": 0.0403,
+        "price": 59465.2891,
+        "changePct": 0.014,
         "changeWindow": "5d",
-        "updatedAt": "2026-11-27T00:00:00.000Z",
+        "updatedAt": "2026-11-30T00:00:00.000Z",
         "source": "Yahoo:^N225",
         "sourceStatus": "live"
       },
@@ -1860,40 +1860,40 @@
       "kospi": {
         "symbol": "^KS11",
         "labelZh": "韩国 KOSPI",
-        "price": 4915.6802,
-        "changePct": 0.044,
+        "price": 5132.8398,
+        "changePct": 0.0253,
         "changeWindow": "5d",
-        "updatedAt": "2026-11-27T00:00:00.000Z",
+        "updatedAt": "2026-11-30T00:00:00.000Z",
         "source": "Yahoo:^KS11",
         "sourceStatus": "live"
       },
       "asx200": {
         "symbol": "^AXJO",
         "labelZh": "澳洲 ASX 200",
-        "price": 8833.5996,
-        "changePct": 0.0307,
+        "price": 8925,
+        "changePct": 0.0228,
         "changeWindow": "5d",
-        "updatedAt": "2026-11-27T05:55:44.000Z",
+        "updatedAt": "2026-11-30T03:17:14.000Z",
         "source": "Yahoo:^AXJO",
         "sourceStatus": "live"
       },
       "sti": {
         "symbol": "^STI",
         "labelZh": "新加坡 STI",
-        "price": 4995.23,
-        "changePct": 0.0084,
+        "price": 5014.0898,
+        "changePct": 0.0111,
         "changeWindow": "5d",
-        "updatedAt": "2026-11-27T01:00:00.000Z",
+        "updatedAt": "2026-11-30T01:00:00.000Z",
         "source": "Yahoo:^STI",
         "sourceStatus": "live"
       },
       "taiex": {
         "symbol": "^TWII",
         "labelZh": "台湾加权 TAIEX",
-        "price": 39308.0781,
-        "changePct": 0.0678,
+        "price": 40689.3281,
+        "changePct": 0.0141,
         "changeWindow": "5d",
-        "updatedAt": "2026-11-27T01:00:00.000Z",
+        "updatedAt": "2026-11-30T01:00:00.000Z",
         "source": "Yahoo:^TWII",
         "sourceStatus": "live"
       },
@@ -1919,7 +1919,7 @@
       }
     },
     "chinaEquity": {
-      "updatedAt": "2026-11-27T07:00:29.000Z",
+      "updatedAt": "2026-11-30T03:22:30.000Z",
       "source": "Yahoo:000001.SS; Yahoo:^HSI; Yahoo:000300.SS",
       "sourceStatus": {
         "sseComposite": "live",
@@ -1930,36 +1930,36 @@
       "sseComposite": {
         "symbol": "000001.SS",
         "labelZh": "上证综指",
-        "price": 3606.4871,
-        "changePct": 0.0191,
+        "price": 3644.1443,
+        "changePct": 0.027,
         "changeWindow": "5d",
-        "updatedAt": "2026-11-27T01:30:00.000Z",
+        "updatedAt": "2026-11-30T01:30:00.000Z",
         "source": "Yahoo:000001.SS",
         "sourceStatus": "live"
       },
       "hangSeng": {
         "symbol": "^HSI",
         "labelZh": "恒生指数",
-        "price": 22694.7695,
-        "changePct": 0.0139,
+        "price": 22799.9609,
+        "changePct": 0.0261,
         "changeWindow": "5d",
-        "updatedAt": "2026-11-27T01:30:00.000Z",
+        "updatedAt": "2026-11-30T01:30:00.000Z",
         "source": "Yahoo:^HSI",
         "sourceStatus": "live"
       },
       "csi300": {
         "symbol": "000300.SS",
         "labelZh": "沪深 300",
-        "price": 4063.064,
+        "price": 4084.4329,
         "changePct": null,
         "changeWindow": "5d",
-        "updatedAt": "2026-11-27T07:00:29.000Z",
+        "updatedAt": "2026-11-30T03:22:30.000Z",
         "source": "Yahoo:000300.SS",
         "sourceStatus": "live"
       }
     },
     "inflationEnergy": {
-      "updatedAt": "2026-11-27T14:30:00.000Z",
+      "updatedAt": "2026-11-30T03:27:17.000Z",
       "source": "FRED:CPIAUCSL; FRED:CPILFESL; FRED:DCOILWTICO; Yahoo:CL=F",
       "sourceStatus": {
         "cpi": "live",
@@ -2018,10 +2018,10 @@
         "sourceStatus": "live"
       },
       "wtiMarketProxy": {
-        "price": 83.08,
-        "changePct": 0.0363,
+        "price": 83.81,
+        "changePct": 0.0454,
         "changeWindow": "5d",
-        "updatedAt": "2026-11-27T14:30:00.000Z",
+        "updatedAt": "2026-11-30T03:27:17.000Z",
         "source": "Yahoo:CL=F",
         "sourceStatus": "live",
         "basis": "WTI futures market proxy, not official spot",
@@ -2029,7 +2029,7 @@
       }
     },
     "copperGold": {
-      "updatedAt": "2026-11-29T03:08:59Z",
+      "updatedAt": "2026-11-30T03:37:29Z",
       "source": "gold-api:HG; gold-api:XAU",
       "sourceStatus": {
         "copper": "live",
@@ -2043,21 +2043,21 @@
         "price": 5.565,
         "changePct": null,
         "changeWindow": "1d",
-        "updatedAt": "2026-11-29T03:08:59Z",
+        "updatedAt": "2026-11-30T03:37:02Z",
         "source": "gold-api:HG",
         "sourceStatus": "live"
       },
       "gold": {
         "symbol": "XAU",
         "labelZh": "金现货",
-        "price": 3650,
+        "price": 3691.72,
         "changePct": null,
         "changeWindow": "1d",
-        "updatedAt": "2026-11-29T03:08:57Z",
+        "updatedAt": "2026-11-30T03:37:29Z",
         "source": "gold-api:XAU",
         "sourceStatus": "live"
       },
-      "ratio": 0.00152466,
+      "ratio": 0.00150743,
       "ratioChangePct": null,
       "ratioWindow": "1d"
     },
@@ -2077,16 +2077,16 @@
       }
     },
     "cfetsRmb": {
-      "updatedAt": "2026-11-20T00:00:00Z",
+      "updatedAt": "2026-11-27T00:00:00Z",
       "source": "ChinaMoney:CFETS-RmbIdx",
       "sourceStatus": {
         "cfets": "live"
       },
       "notes": "CFETS 人民币篮子指数来自 ChinaMoney 官方 JSON;周频精确篮子,display-only,不进 scoring/decision/execution/position。",
-      "cfets": 104.98,
-      "bis": 112.84,
-      "sdr": 99.72,
-      "latestObsDate": "2026-11-20T00:00:00Z"
+      "cfets": 105.27,
+      "bis": 113.03,
+      "sdr": 99.81,
+      "latestObsDate": "2026-11-27T00:00:00Z"
     },
     "chinaInflation": {
       "updatedAt": "2026-11-09T00:00:00Z",
@@ -2114,17 +2114,17 @@
       }
     },
     "chinaPmi": {
-      "updatedAt": "2026-10-31T00:00:00Z",
+      "updatedAt": "2026-11-30T00:00:00Z",
       "source": "NBS:stats-zxfb; TradingEconomics:China-NBS-Manufacturing-PMI-public-html",
       "sourceStatus": {
         "pmi": "live"
       },
       "notes": "中国制造业 PMI 来自国家统计局发布正文;Trading Economics NBS Manufacturing PMI 公开 HTML 仅作 fallback;display-only,不进 scoring/decision/execution/position。",
       "pmi": {
-        "value": 49.3,
-        "refMonth": "2026-10",
-        "publishedAt": "2026-10-31T00:00:00Z",
-        "updatedAt": "2026-10-31T00:00:00Z",
+        "value": 49.4,
+        "refMonth": "2026-11",
+        "publishedAt": "2026-11-30T00:00:00Z",
+        "updatedAt": "2026-11-30T00:00:00Z",
         "source": "NBS:stats-zxfb",
         "sourceStatus": "live"
       }
@@ -2356,7 +2356,7 @@
     "chinaOmo": {
       "updatedAt": "2026-11-27T09:24:00+08:00",
       "source": "EastMoney:OMO-aggregated-news",
-      "sourceStatus": "live",
+      "sourceStatus": "fallback",
       "notes": "东方财富聚合转载的央行公开市场操作新闻,非 PBOC 官方原始公告;按新闻毛额操作句提取逆回购/正回购期限、利率、操作量,announcementNo 因聚合新闻缺失为 null;display-only,不进 scoring/decision/execution/position,不代表逐机构/逐笔 raw tape。",
       "opDate": "2026-11-27",
       "announcementNo": null,
@@ -2433,7 +2433,7 @@
     "rateVol": {
       "move": 95.3,
       "moveUpdatedAt": "2026-11-27T14:30:00.000Z",
-      "moveAgeDays": 1.53,
+      "moveAgeDays": 2.55,
       "moveRegime": "平静",
       "freshnessStatus": "fresh",
       "source": "Yahoo:^MOVE",
@@ -2460,7 +2460,7 @@
       "source": "EIA:STEO:COPS_OPEC",
       "sourceUrl": "https://www.eia.gov/outlooks/steo/data.php",
       "updatedAt": "2026-11-01T00:00:00.000Z",
-      "fetchedAt": "2026-11-29T03:09:14.552Z",
+      "fetchedAt": "2026-11-30T03:37:30.467Z",
       "limitationZh": "EIA STEO OPEC spare crude capacity 是估算/预测慢变量,不是实时物理闲置桶数、OPEC 官方配额执行或油价预测。",
       "notes": [
         "EIA STEO COPS_OPEC 为 OPEC surplus crude oil production capacity monthly estimate/forecast;display-only,不进 scoring/decision/execution/position。",
@@ -2506,7 +2506,7 @@
       "source": "EIA:STEO:PASC_OECD_T3/T3_STCHANGE_WORLD/PATC_WORLD",
       "sourceUrl": "https://www.eia.gov/outlooks/steo/report/global_oil.php",
       "updatedAt": "2026-11-01T00:00:00.000Z",
-      "fetchedAt": "2026-11-29T03:09:14.552Z",
+      "fetchedAt": "2026-11-30T03:37:30.467Z",
       "series": {
         "oecdCommercialInventory": "PASC_OECD_T3",
         "usCommercialInventory": "PASC_US",
@@ -2535,9 +2535,9 @@
       "usageTermsPinned": "imf_data_terms_pinned",
       "redistributionCaveat": true,
       "latestDate": "2026-11-22",
-      "latestAgeDays": 7,
+      "latestAgeDays": 8,
       "windowDays": 120,
-      "fetchedAt": "2026-11-29T03:09:14.552Z",
+      "fetchedAt": "2026-11-30T03:37:30.467Z",
       "lastEditDate": null,
       "fetchReason": null,
       "chokepoints": {
@@ -3142,7 +3142,7 @@
   "recovery": {
     "degradedMode": false,
     "safeOutput": true,
-    "lastRun": "2026-11-29T03:09:14.552Z",
+    "lastRun": "2026-11-30T03:37:30.467Z",
     "notes": [
       "实时数据源刷新成功。",
       "external-ai-fallback:missing_production_layer"
@@ -3223,8 +3223,8 @@
       "changeBp": 25,
       "changePct": 0.071,
       "windowStatus": "ready",
-      "priorDate": "2026-11-22",
-      "lastDate": "2026-11-29",
+      "priorDate": "2026-11-23",
+      "lastDate": "2026-11-30",
       "observations": 7,
       "targetObservations": 7,
       "windowLabel": "周度变化"
@@ -3235,51 +3235,51 @@
       "observations": 84,
       "targetObservations": 84,
       "windowLabel": "12周",
-      "firstDate": "2026-09-04",
-      "lastDate": "2026-11-29"
+      "firstDate": "2026-09-05",
+      "lastDate": "2026-11-30"
     },
     "privateCreditStressZScore": {
-      "headline": 0.7995,
+      "headline": 0.7654,
       "components": [
         {
           "key": "bdcEtfPrice",
-          "z": -0.0655,
-          "stressZ": 0.0655,
+          "z": -0.0443,
+          "stressZ": 0.0443,
           "direction": "-z",
           "observations": 84
         },
         {
           "key": "pbdcEtfPrice",
-          "z": -0.1189,
-          "stressZ": 0.1189,
+          "z": -0.0974,
+          "stressZ": 0.0974,
           "direction": "-z",
           "observations": 84
         },
         {
           "key": "seniorLoanEtfPrice",
-          "z": -0.2392,
-          "stressZ": 0.2392,
+          "z": -0.2259,
+          "stressZ": 0.2259,
           "direction": "-z",
           "observations": 84
         },
         {
           "key": "intervalFundNavPrice",
-          "z": -0.3298,
-          "stressZ": 0.3298,
+          "z": -0.317,
+          "stressZ": 0.317,
           "direction": "-z",
           "observations": 84
         },
         {
           "key": "hyOas",
-          "z": 1.9285,
-          "stressZ": 1.9285,
+          "z": 1.8723,
+          "stressZ": 1.8723,
           "direction": "+z",
           "observations": 84
         },
         {
           "key": "igOas",
-          "z": 2.1153,
-          "stressZ": 2.1153,
+          "z": 2.0357,
+          "stressZ": 2.0357,
           "direction": "+z",
           "observations": 84
         }
@@ -3292,30 +3292,30 @@
     "spx52wHigh": {
       "value": 7818.93,
       "windowStatus": "partial",
-      "observations": 170,
+      "observations": 171,
       "targetObservations": 364,
       "windowLabel": "52周",
       "firstDate": "2026-05-29",
-      "lastDate": "2026-11-29"
+      "lastDate": "2026-11-30"
     }
   },
   "mainPressureReadout": {
     "contractVersion": "ofr-primary-pressure-observation-v1",
     "modelId": "ofr_fsi_published_index",
-    "asOf": "2026-11-29T03:09:48.545Z",
+    "asOf": "2026-11-30T03:38:12.583Z",
     "status": "available",
     "currentEligible": true,
     "source": {
       "provider": "Office of Financial Research",
       "sourceUrl": "https://www.financialresearch.gov/financial-stress-index/",
       "observedDate": "2026-11-25",
-      "retrievedAt": "2026-11-29T03:09:48.502Z",
+      "retrievedAt": "2026-11-30T03:38:12.514Z",
       "snapshotSha256": "37388fbfa27335449a52a3c2e7937ca3488aa890ecc6497a9e8ab9a8cc127ef0",
       "firstReleaseHistory": false,
       "publicationLagNote": "数据约为两个营业日前，实际观察日单列。"
     },
     "retrieval": {
-      "attemptedAt": "2026-11-29T03:09:48.545Z",
+      "attemptedAt": "2026-11-30T03:38:12.583Z",
       "status": "received",
       "fallbackUsed": false,
       "error": null
@@ -3323,7 +3323,7 @@
     "index": {
       "value": -0.796,
       "observedDate": "2026-11-25",
-      "ageDays": 4,
+      "ageDays": 5,
       "freshnessMaxCalendarDays": 7
     },
     "lastKnown": {
@@ -3542,9 +3542,9 @@
   "scoreRole": "legacy_model_audit_only",
   "legacyModelAudit": {
     "model": "legacy_six_module_tail_floor",
-    "score": 75,
+    "score": 72,
     "baseScore": 54,
-    "sourceDataUpdatedAt": "2026-11-29T03:09:14.552Z",
+    "sourceDataUpdatedAt": "2026-11-30T03:37:30.467Z",
     "historyReference": "radar-history.json and git-published snapshots",
     "currentAdviceGenerated": false
   },
