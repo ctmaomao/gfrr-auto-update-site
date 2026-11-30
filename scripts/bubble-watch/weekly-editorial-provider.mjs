@@ -180,6 +180,7 @@ export function parseWeeklyEditorialProviderContent(content) {
 }
 
 export function classifyProviderFailure(error) {
+  if (/^deepseek_count_[a-z_]+$/u.test(error?.budgetCode || '')) return { category: error.budgetCode, retryAllowedInSameRun: false, recommendedAction: 'Check the weekly slots and workflow status before another run; do not retry automatically.' };
   if (/^deepseek_budget_[a-z_]+$/u.test(error?.budgetCode || '')) return { category: error.budgetCode, retryAllowedInSameRun: false, recommendedAction: 'Keep the paid provider stopped; review the shared budget evidence without retrying.' };
   if (error?.name === 'AbortError' || error?.category === 'provider_timeout') {
     return { category: 'provider_timeout', retryAllowedInSameRun: false, recommendedAction: 'Inspect input size and retry once in a later run.' };

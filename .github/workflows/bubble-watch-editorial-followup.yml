@@ -42,4 +42,5 @@ jobs:
       - name: Record status and reserve at most one Wednesday recheck
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          DEEPSEEK_WEEKLY_AUTOMATIC: ${{ vars.DEEPSEEK_WEEKLY_AUTOMATIC }}
         run: node scripts/bubble-watch/run-editorial-followup.mjs --write

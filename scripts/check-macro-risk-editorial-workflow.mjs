@@ -60,10 +60,10 @@ assert(receiptUploads.length === 1 && receiptUploads[0].includes("if: always() &
 // ADR-0109 adds a narrow pre-network intentional-pause class, not a bypass of
 // any existing cost/content/writer assertion above. Independently review this
 // additive contract together with the CLI and publication admission tests.
-const preflight = workflow.split('- name: Check shared CNY budget before discovery')[1]?.split('\n      - name:')[0];
+const preflight = workflow.split('- name: Check weekly DeepSeek allowance before discovery')[1]?.split('\n      - name:')[0];
 const admission = workflow.split('- name: Admit one refresh for current upstream data')[1]?.split('\n      - name:')[0];
-assert(preflight?.includes('id: budget_preflight') && preflight.includes('--require-eligible --allow-uninitialized-monthly-skip'), 'Macro must explicitly opt into the narrow uninitialized monthly skip');
+assert(preflight?.includes('id: budget_preflight') && preflight.includes('--require-eligible') && preflight.includes('DEEPSEEK_BUDGET_SELECTION: weekly-count-v1'), 'Macro must check the count-only weekly allowance');
 assert(!/continue-on-error:/.test(workflow), 'Macro budget/provider/review/write failures cannot be masked');
 assert(admission?.includes("if: steps.budget_preflight.outputs.budget_eligible == 'true'"), 'no day/input reservation before budget eligibility');
-assert(workflow.includes('Verify uninitialized monthly budget skip stayed side-effect free') && workflow.includes('test ! -e manual-artifacts/macro-risk-editorial'), 'expected budget skip must verify zero discovery/provider artifacts');
+assert(workflow.includes('Verify weekly allowance no-op stayed side-effect free') && workflow.includes('test ! -e manual-artifacts/macro-risk-editorial'), 'expected budget skip must verify zero discovery/provider artifacts');
 assert(workflow.includes('EDITORIAL_BUDGET_REASON: ${{ steps.budget_preflight.outputs.budget_reason }}'), 'safe receipt must retain budget disposition and reason');

@@ -5,7 +5,8 @@ import { GRANT, oneShotSelection, prepareOneShotLedger, verifyOneShotStatus, one
 import { createGithubLedger, POLICY, POLICY_DIGEST, prepareBootstrapLedger, verifyBudgetStatus } from './lib/deepseek-budget.mjs';
 
 // Public diagnostics are a finite vocabulary, never arbitrary exception text.
-const PUBLIC_REASONS = new Set(['eligible_snapshot_only', ...[
+const PUBLIC_REASONS = new Set(['eligible_snapshot_only', 'deepseek_count_weekly_limit', 'deepseek_count_automatic_disabled',
+  'deepseek_count_context_unverified', 'deepseek_count_clock_unknown', 'deepseek_count_store_unverified', ...[
   'balance_unavailable', 'billing_unknown', 'bootstrap_unproven', 'claim_uncertain', 'claim_unproven',
   'clock_rollback', 'clock_unknown', 'contention', 'contract_hold', 'credentials_missing', 'currency_unknown',
   'exposure_changed', 'exposure_unproven', 'grant_consumed', 'grant_expired', 'grant_invalid', 'grant_manual_only',
@@ -75,6 +76,12 @@ async function main() {
   // missing credentials, partial/malformed config, manual/one-shot runs and every
   // failure after a ledger read retain the existing nonzero exit status.
   const env = process.env;
+  if (env.DEEPSEEK_BUDGET_SELECTION === 'weekly-count-v1') {
+    const { createWeeklyCountGate } = await import('./lib/deepseek-weekly-count.mjs');
+    const reason = await createWeeklyCountGate({ env }).status();
+    reportPreflight(reason === 'eligible_snapshot_only' ? 'eligible' : 'expected_skip', reason);
+    return;
+  }
   if (allowPausedMonthly && env.GITHUB_ACTIONS === 'true'
     && env.GITHUB_REPOSITORY === 'ctmaomao/gfrr-auto-update-site'
     && env.GITHUB_EVENT_NAME === 'workflow_run' && env.GITHUB_REF === 'refs/heads/main'

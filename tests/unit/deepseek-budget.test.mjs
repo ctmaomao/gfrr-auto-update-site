@@ -461,13 +461,13 @@ test('ambiguous GitHub ref update never dispatches; a fresh process sees the unr
 });
 
 test('default runtime is disabled without configured authority and rejects foreign workflows before network', async () => {
-  const names = ['DEEPSEEK_BUDGET_GITHUB_TOKEN', 'DEEPSEEK_BUDGET_GENESIS_SHA', 'DEEPSEEK_BUDGET_PRICE_REVIEW_SHA256', 'GITHUB_ACTIONS', 'GITHUB_REPOSITORY'];
+  const names = ['DEEPSEEK_BUDGET_SELECTION', 'DEEPSEEK_BUDGET_GITHUB_TOKEN', 'DEEPSEEK_BUDGET_GENESIS_SHA', 'DEEPSEEK_BUDGET_PRICE_REVIEW_SHA256', 'GITHUB_ACTIONS', 'GITHUB_REPOSITORY'];
   const saved = Object.fromEntries(names.map(name => [name, process.env[name]]));
   const originalFetch = globalThis.fetch;
   globalThis.fetch = () => assert.fail('default fail-closed path must not contact any service');
   try {
     names.forEach(name => { delete process.env[name]; });
-    await assert.rejects(withDeepSeekBudget(context(), () => assert.fail('paid send')), /credentials_missing/);
+    await assert.rejects(withDeepSeekBudget(context(), () => assert.fail('paid send')), /invalid_request/);
     process.env.GITHUB_ACTIONS = 'true'; process.env.GITHUB_REPOSITORY = 'another/repository';
     await assert.rejects(withDeepSeekBudget(context(), () => assert.fail('paid send')), /wrong_repository/);
   } finally {
@@ -877,7 +877,7 @@ test('private APIs remain absent from production callers and workflows', () => {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       const file = path.join(directory, entry.name);
       if (entry.isDirectory()) scan(file);
-      else if (/\.(?:mjs|js|yml|yaml)$/u.test(file) && file !== 'scripts/lib/deepseek-budget.mjs') {
+      else if (/\.(?:mjs|js|yml|yaml)$/u.test(file) && file !== path.join('scripts', 'lib', 'deepseek-budget.mjs')) {
         assert.equal(names.test(fs.readFileSync(file, 'utf8')), false, `offline API referenced by ${file}`);
       }
     }
@@ -898,7 +898,7 @@ test('private write errors hide transport details and cannot initialize or dispa
 });
 
 
-test('production budget report projection is fixed and leaves receipt accounting unchanged', async () => {
+test('historical budget report projection is fixed and leaves receipt accounting unchanged', async () => {
   for (const status of ['complete_unreconciled', 'failed_unknown', 'contract_hold', 'deepseek_budget_receipt_pending']) {
     assert.deepEqual(publicBudgetReport({ status, consumer: 'PRIVATE_CONSUMER', reservationId: 'PRIVATE_ID', reservedMicroCny: 2161152 }), { status });
   }
@@ -914,8 +914,8 @@ test('production budget report projection is fixed and leaves receipt accounting
     assert.equal((await store.read()).ledger.entries.length, 2);
     assert.equal(summarizeLedger((await store.read()).ledger, NOW).reservedMicroCny, POLICY.reserveMicroCny);
   }
-  const source = fs.readFileSync('scripts/lib/deepseek-budget.mjs', 'utf8');
-  assert.match(source, /report: row => console\.log\(`DeepSeek budget: \$\{JSON\.stringify\(publicBudgetReport\(row\)\)\}`\)/u);
+  const runtime = fs.readFileSync('scripts/lib/deepseek-budget.mjs', 'utf8').split('export async function withDeepSeekBudget(')[1];
+  assert.doesNotMatch(runtime, /publicBudgetReport\(|createDeepSeekBudget\(|createGithubLedger\(/u);
 });
 
 test('private Git transport shares one CNY10 ceiling across two keys and fresh clients', async () => {
