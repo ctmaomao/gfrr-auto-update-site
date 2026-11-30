@@ -3,14 +3,14 @@
   "curated": {
     "private_secondary_marks": {
       "status": "green",
-      "value_display": "Anthropic上市后 +8.31% / OpenAI +0.79%",
-      "note": "Anthropic已于11/19上市，原Clarity私募页转向公开市场；11/20市值$1.19T，较IPO定价市值$1.10T高8.31%。OpenAI 11/22 Clarity隐含$1,259.87B，较$1,250B最新轮溢价0.79%。本期切换Anthropic价格发现口径，不与上期私募标价计算WoW。",
-      "asOfDate": "2026-11-22",
+      "value_display": "Anthropic上市后 +14.55% / OpenAI −0.56%",
+      "note": "Anthropic 11/27收于$91.88、市值$1.26T，较$1.10T IPO定价市值高14.55%；OpenAI 11/29 Clarity隐含$1,242.99B，较$1,250B最新轮折价0.56%，周度价格仅回落1.34%。两者均未触发低于锚点5%的转折价，维持绿。",
+      "asOfDate": "2026-11-29",
       "maxAgeDays": 21,
       "cadence": "weekly-editorial",
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "vc_ai_share": {
       "status": "red",
@@ -20,8 +20,8 @@
       "maxAgeDays": 120,
       "cadence": "quarterly",
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22",
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29",
       "sourceObservation": {
         "contract": "bubble-source-observation-v1",
         "basis": "crunchbase_global_quarterly",
@@ -38,58 +38,58 @@
     },
     "ai_ipo_pipeline": {
       "status": "yellow",
-      "value_display": "5 家活跃",
-      "note": "活跃去重名单由6家降至5家，仍为黄。Anthropic 11/19完成上市后退出活跃管道；DayOne 11/20被报道暂停推进、SB Energy 11/19递交S-1/A No.3，均属既有公司状态变化。本周未核实到新增合格AI IPO/SPAC名称。",
-      "asOfDate": "2026-11-22",
+      "value_display": "6 家活跃",
+      "note": "活跃去重名单由5家增至6家，仍为黄。Algobizz 11/25递交F-1，其核心ServeAI/AI员工平台符合AI应用范围，作为本周新增；Nscale虽称可继续保持私有并观察市场，仍未撤回递表。Spirit SPAC Europa未选定目标且无AI限定，排除。",
+      "asOfDate": "2026-11-29",
       "maxAgeDays": 21,
       "cadence": "weekly-editorial",
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "dc_abs_spread": {
       "status": "red",
-      "value_display": "近90天：不可抗力；被迫重定价75–100bp；同basis利差+62bp",
-      "note": "近90天仍含Project Jupiter确认不可抗力；CREFC还确认EdgeCore A-档较初始价格指引被迫走阔约75–100bp，以及五年期single-A数据中心ABS近3个月均值T+257、Q1 T+195，同basis走阔62bp，均满足红灯。EdgeCore $521m最终完成发行是反向证据；连续三周无新定价仅作压力背景，不额外冒充已确认延期。",
-      "asOfDate": "2026-11-22",
+      "value_display": "近90天：不可抗力；Project Jupiter贷款约85折成交；同basis",
+      "note": "近90天仍含Project Jupiter不可抗力、EdgeCore A-档较初始指引被迫走阔约75–100bp，以及五年期single-A数据中心ABS近3个月均值T+257、Q1 T+195的同basis 62bp走阔，红灯不变。本周Reuters进一步报道HSBC以约85%面值出售$300m Project Jupiter贷款；CREFC显示Compass ABS指引由T+195扩大至T+210，且连续第四周无数据中心成交。Compass的15bp本身未达50bp红线，管道仍有两笔在售，避免把无成交直接冒充撤回。",
+      "asOfDate": "2026-11-29",
       "maxAgeDays": 21,
       "cadence": "weekly-editorial",
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "debt_capex_ratio": {
       "status": "red",
-      "value_display": "≥73.5%（≥$735B / $1.0T）",
-      "note": "全口径债务锚改为保守的当前下限：美联储11月报告显示截至10月先进计算相关发债已超过$680B；只加10月后不重叠的已定价/签约/交割融资$54.983B，得到>$734.983B，按$735B下限入账。与Goldman全球2026 AI投资约$1.0T的同口径分母相除为73.5%，转红；$735–782B分子交叉区间对应约66.8–78.2%的宽口径敏感区间。本周新入ChronoScale外部贷款$0.075B，并把同一SpaceX GPU融资从约$40B修正为约$44B；另回补5笔历史漏项，台账下限由$286.560B升至$353.491B。Corvex仅有附条件term sheet、Anthropic $63B尚未发行，未计入。",
-      "asOfDate": "2026-11-22",
+      "value_display": "≥73.5%（>$735.304B / $1.0T）",
+      "note": "本周增量扫描新增两笔已签/交割融资：Applied Digital Delta Forge 1 $0.300B，以及Proxity Loures私募债约$0.0219B，合计$0.3219B；台账下限由$353.491B升至$353.812B。把两笔10月后不重叠融资加入上期完整对账底稿后，年度全口径融资下限由>$734.983B升至>$735.304B；同口径$1.0T分母下比值仍为73.5%、红。本期距11月22日完整对账仅7天，未到28天期限；Firmus、CoreWeave及Compass仍为洽谈、拟发行或暂停，未入账。",
+      "asOfDate": "2026-11-29",
       "maxAgeDays": 120,
       "cadence": "low-frequency-research",
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "neocloud_credit": {
       "status": "green",
-      "value_display": "0项已确认事件",
-      "note": "CoreWeave、Nebius、Nscale、Lambda、Crusoe近90天具名扫描未见新的正式违约、评级下调或Watch/CreditWatch，按契约仍为绿。反向压力很强：Reuters报CoreWeave债券收益率近15%、Nebius可转债收益率超12%；Nscale 11月12日S-1/A披露Anthropic履约融资尚无约束性承诺。这些保留为非合格压力信号，不冒充已确认信用事件；绿灯仅表示严格契约事件数为零，并不表示信用环境温和。",
-      "asOfDate": "2026-11-22",
+      "value_display": "0项已确认正式事件",
+      "note": "CoreWeave、Nebius、Nscale、Lambda、Crusoe近90天具名扫描未见新的正式违约、评级下调或Watch/CreditWatch，严格契约仍为绿。但市场压力显著加深：Reuters 11月25日报道CoreWeave 2031债券收益率接近18%、五年CDS 1,314bp、隐含五年违约概率68%；Microsoft对Nebius/Nscale项目加强审查，Nebius部分第三方产能延后。这些是重要压力信号，但不冒充正式信用事件。",
+      "asOfDate": "2026-11-29",
       "maxAgeDays": 21,
       "cadence": "weekly-editorial",
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "token_volume_mom": {
       "status": "green",
-      "value_display": "+34.9% MoM",
-      "note": "OpenRouter全平台近30日971.4T tokens、前30日720.1T，环比+34.9%；绝对量继续增长且增速由23.0%回升，按加速判绿。",
-      "asOfDate": "2026-11-21",
+      "value_display": "+37.0% MoM",
+      "note": "OpenRouter全平台近30日1036T tokens、前30日756.4T，环比+37.0%；绝对量继续增长且增速由34.9%升至37.0%，按加速判绿。",
+      "asOfDate": "2026-11-28",
       "maxAgeDays": 45,
       "cadence": "monthly-research",
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "token_revenue_ratio": {
       "status": "green",
@@ -102,14 +102,14 @@
     },
     "gpu_rental_price": {
       "status": "green",
-      "value_display": "$3.83/H100·hr",
-      "note": "GetDeploying当前H100 on-demand中位价$3.83/GPU·hr，较上期$3.99下降4.0%，90天趋势仍为+12%；63家供应商、476个价格点未显示普遍供给过剩，绿。",
-      "asOfDate": "2026-11-22",
+      "value_display": "$3.95/H100·hr",
+      "note": "GetDeploying 11月23日周度数据的H100 on-demand供应商中位价为$3.95/GPU·hr，较上期$3.83上涨3.1%；47家供应商、137个报价且四周趋势为正，未显示普遍供给过剩，绿。",
+      "asOfDate": "2026-11-23",
       "maxAgeDays": 21,
       "cadence": "weekly-editorial",
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "arr_2nd_deriv": {
       "status": "red",
@@ -167,8 +167,8 @@
       "maxAgeDays": 120,
       "cadence": "quarterly",
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22",
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29",
       "sourceObservation": {
         "contract": "bubble-source-observation-v1",
         "basis": "kpmg_significant_workforce_adoption",
@@ -189,25 +189,25 @@
     },
     "frontier_progress": {
       "status": "green",
-      "value_display": "ECI +8.68 / 90d",
-      "note": "Epoch ECI滚动SOTA为Claude Fable 5.2 173.4（11/9）；90天增幅8.68、过去一年季均5.09，比值1.705，前后两个90天窗口均非停滞，绿。辅层本周刷新：GPT-6.2 Astra在FrontierMath Erdős达10%（前代对照3%）；Tier 4已100%饱和不作主证。90天严格ECI前沿进入者3个；METR 11/20更新给出TH1.1+TH2约3.61个月倍增，但MCI未见明确总体加速，仅作辅证。",
-      "asOfDate": "2026-11-22",
+      "value_display": "ECI +8.53 / 90d",
+      "note": "Epoch 11月29日更新后的ECI滚动SOTA仍为Claude Fable 5.2 173.16（真实模型日11/9）；90天增幅8.53、过去一年季均5.03，比值1.695，前后两个90天窗口均非停滞，绿。90天严格前沿进入者仍为3个；本周未出现新的严格前沿或困难基准事件，METR 11/20的约3.6个月倍增仅作辅证。上周数值的小幅修订来自Epoch重拟合，不代表能力回落。",
+      "asOfDate": "2026-11-29",
       "maxAgeDays": 35,
       "cadence": "monthly-research",
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "accounting_events": {
       "status": "yellow",
       "value_display": "1 项调查中（NVDA）",
-      "note": "11/16–11/22扫描新增一项调查中事件：Reuters 11/20报道SEC执法人员正审查NVIDIA潜在会计问题；SEC未置评，调查不等于认定违规，按调查中判黄。",
-      "asOfDate": "2026-11-22",
+      "note": "11/23–11/29扫描未发现新的AI会计造假或循环交易事件；Reuters 11/24仍将NVIDIA事项描述为SEC会计调查，范围与时点未明，且未出现重述或执法结论。未决调查仍按黄灯处理。",
+      "asOfDate": "2026-11-29",
       "maxAgeDays": 21,
       "cadence": "weekly-editorial",
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "capex_reaction": {
       "status": "yellow",
@@ -221,45 +221,45 @@
     "ceo_hedging": {
       "status": "yellow",
       "value_display": "近60天 2 项合格表态",
-      "note": "近60天有两项合格对冲表态：Pichai承认瓶颈或宏观冲击可造成过建；Nadella 11/17称过建与欠建可同时发生，微软在部分地方已经过建。两位仍强调长期需求，属部分对冲，判黄。",
-      "asOfDate": "2026-11-22",
+      "note": "近60天仍有两项合格对冲表态：Pichai承认瓶颈或外部宏观冲击可造成过建；Nadella称过建与欠建可同时发生，微软在部分地方已经过建。本周未发现五位具名CEO的新合格表态，维持部分对冲黄灯。",
+      "asOfDate": "2026-11-29",
       "maxAgeDays": 21,
       "cadence": "weekly-editorial",
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     }
   },
   "autoFallback": {
     "cape": {
       "status": "red",
-      "value_display": "36.44x",
-      "note": "11/20收盘CAPE为36.44，较上期39.95回落8.8%，但仍高于35红线。",
-      "asOfDate": "2026-11-20",
+      "value_display": "38.21x",
+      "note": "Multpl当前页11/23实际读数为38.21，较上期36.44回升4.9%，继续高于35红线。",
+      "asOfDate": "2026-11-23",
       "maxAgeDays": 14,
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "top5_weight": {
       "status": "red",
-      "value_display": "25.32%",
-      "note": "11/22预取的单类前五权重合计25.32%（AAPL 7.90/MSFT 5.71/NVDA 4.81/AMZN 4.24/GOOGL 2.66），仍高于25红线；含Alphabet双类为27.83%。",
-      "asOfDate": "2026-11-22",
+      "value_display": "25.53%",
+      "note": "11/29预取的单类前五权重合计25.53%（AAPL 7.83/MSFT 5.50/NVDA 5.46/AMZN 4.13/GOOGL 2.61），较上期25.32%小幅上升并继续高于25红线；含Alphabet双类为27.98%。",
+      "asOfDate": "2026-11-29",
       "maxAgeDays": 14,
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "nvda_fpe": {
       "status": "green",
-      "value_display": "8.65x",
-      "note": "StockAnalysis 11/20收盘页显示NVDA远期PE 8.65x，较上期13.46x下降35.7%，低于30黄线，绿。",
-      "asOfDate": "2026-11-20",
+      "value_display": "10.38x",
+      "note": "StockAnalysis 11/27收盘页显示NVDA远期PE为10.38x，较上期8.65x回升20.0%，但仍明显低于30黄线，维持绿。",
+      "asOfDate": "2026-11-27",
       "maxAgeDays": 14,
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "hyperscaler_capex_yoy": {
       "status": "yellow",
@@ -280,21 +280,23 @@
     },
     "nvda_invest_revenue": {
       "status": "red",
-      "value_display": "≥53.98%（已签可核实下限）",
-      "note": "已签承诺台账下限$163.5524B / 实际LTM收入$302.969B=53.98%，红；本期未见新的已签定量承诺，保留9/17真实锚。担保上限不等于已付现金。",
-      "asOfDate": "2026-11-08",
+      "value_display": "48.11%（已签下限）",
+      "note": "本周新增Embo $110M已完成种子轮，发行人确认NVIDIA参与，但未披露NVIDIA分配额，故台账新增未知金额条目而不把整轮计入分子。已签可核实下限仍为$174.0524B，最新实际LTM收入$361.807B，比率48.11%，红；覆盖仍不完整。",
+      "asOfDate": "2026-11-23",
       "maxAgeDays": 30,
-      "syncedFromUpstream": true
+      "syncedFromUpstream": true,
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "breadth_50d": {
-      "status": "yellow",
-      "value_display": "42.74%",
-      "note": "Investing历史页11/20实际收盘为42.74%，较上期71.37%下降40.1%，落入40–60黄区。",
-      "asOfDate": "2026-11-20",
+      "status": "green",
+      "value_display": "63.41%",
+      "note": "Investing历史页11/27实际收盘为63.41%，较上期42.74%回升20.67个百分点（+48.4%），重新站上60绿线，由黄转绿。",
+      "asOfDate": "2026-11-27",
       "maxAgeDays": 14,
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "spy_vs_rsp_6m": {
       "status": "green",
@@ -305,34 +307,34 @@
       "syncedFromUpstream": true
     },
     "insider_sell_buy": {
-      "status": "red",
-      "value_display": "118.3x",
-      "note": "12家30日公开市场卖出$152.701M、买入$1.291M，比值118.3x，判红；绝对卖出额较上期$120.0M增加27.3%。",
-      "asOfDate": "2026-11-22",
+      "status": "green",
+      "value_display": "2.6x",
+      "note": "12家30日公开市场卖出$322.116M、买入$123.544M，比值2.6x，低于5倍绿线，由红转绿；买盘主要来自PLTR的$122.254M。绝对卖出额仍较上期$152.701M增加111%，避免把比值改善误读为卖压消失。",
+      "asOfDate": "2026-11-29",
       "maxAgeDays": 14,
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "hy_oas": {
       "status": "yellow",
-      "value_display": "352 bps",
-      "note": "FRED预抓取的11月19日观测为352bp，较上期320bp扩大32bp，刚越过350bp黄线，由绿转黄。",
-      "asOfDate": "2026-11-19",
+      "value_display": "377 bps",
+      "note": "FRED预抓取的11月26日观测为377bp，较上期352bp扩大25bp，仍位于350–500bp黄区。",
+      "asOfDate": "2026-11-26",
       "maxAgeDays": 14,
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "fed_policy": {
       "status": "red",
-      "value_display": "12月加息已完全定价；50bp概率10%",
-      "note": "CME 11/20页面称12/9加息25bp已完全定价，且加息50bp概率10%；Investing 11/21备源仍给25bp加息86.4%，方向一致，按隐含加息判红。",
-      "asOfDate": "2026-11-20",
+      "value_display": "12月加息概率97.0%（+25bp）",
+      "note": "11/29期货/OIS读数显示12月9日加息概率97%、维持3%、降息0%，隐含利率由3.875%升至4.13%；11/27 CME FedWatch报道交叉为加息25bp概率99.2%，方向一致，维持红。",
+      "asOfDate": "2026-11-29",
       "maxAgeDays": 14,
       "syncedFromUpstream": true,
-      "reviewAsOfDate": "2026-11-22",
-      "reportAsOfDate": "2026-11-22"
+      "reviewAsOfDate": "2026-11-29",
+      "reportAsOfDate": "2026-11-29"
     },
     "cloud_rpo_growth": {
       "status": "green",
@@ -360,8 +362,8 @@
     "sourceUrl": "https://raw.githubusercontent.com/crystal-xiaoxiao/ai-bubble-monitor/main/docs/data/latest.json",
     "sourceKind": "latest",
     "snapshotName": null,
-    "upstreamAsOf": "2026-11-22",
-    "adoptedCount": 19,
-    "syncedAt": "2026-11-23T07:37:55.753Z"
+    "upstreamAsOf": "2026-11-29",
+    "adoptedCount": 20,
+    "syncedAt": "2026-11-30T08:21:15.558Z"
   }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": "gdelt-bubble-watch-cache-p38",
   "module": "gdelt-bubble-watch-cache",
-  "generatedAt": "2026-11-23T07:40:20.933Z",
+  "generatedAt": "2026-11-30T08:24:10.903Z",
   "sourceKey": "gdelt_bubble_watch_ceo_hedging",
   "cacheScope": "bubble_watch_ceo_hedging",
   "status": "error",
@@ -31,14 +31,14 @@
     "attempts": 2,
     "retryCount": 1,
     "rateLimited": true,
-    "timeout": false,
+    "timeout": true,
     "retryAfterSeconds": null,
     "timeoutMs": 15000,
     "minIntervalMs": 8000,
     "maxRetries": 1,
     "retryAfterCapSeconds": 15,
-    "elapsedMs": 27036,
-    "errorCode": "network_error"
+    "elapsedMs": 31635,
+    "errorCode": "timeout"
   },
   "aggregate": {
     "articleCount": 20
@@ -165,7 +165,7 @@
       "seendate": "20260930T174500Z"
     }
   ],
-  "error": "Bubble Watch CEO hedging GDELT DOC fetch failed after 2 attempt(s)",
+  "error": "Bubble Watch CEO hedging GDELT DOC Bubble Watch CEO hedging GDELT DOC timeout after 15000ms after 2 attempt(s)",
   "promotionEligible": false,
   "productionDisplayApproved": false,
   "productionImpact": {
