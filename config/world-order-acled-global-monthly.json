@@ -2,17 +2,17 @@
   "version": "1.0.0",
   "source": "acled-aggregated-manual-normalized-monthly",
   "sourceName": "ACLED Global Monthly Aggregated Data",
-  "preparedAt": "2026-11-23T08:03:24.442Z",
+  "preparedAt": "2026-11-30T08:54:57.608Z",
   "preparedBy": "github-actions-acled-auto",
-  "asOfDate": "2026-11-13",
+  "asOfDate": "2026-11-20",
   "latestFullYear": 2025,
   "filesIngested": [
     {
       "slug": "demonstration_events_by_country-year",
       "metric": "demonstrations",
       "granularity": "country-year",
-      "filename": "number_of_demonstration_events_by_country-year_as-of-13Nov2026.xlsx",
-      "asOfDate": "2026-11-13",
+      "filename": "number_of_demonstration_events_by_country-year_as-of-20Nov2026.xlsx",
+      "asOfDate": "2026-11-20",
       "yearRange": [
         1997,
         2026
@@ -23,32 +23,32 @@
       "slug": "events_targeting_civilians_by_country-year",
       "metric": "civilianTargeting",
       "granularity": "country-year",
-      "filename": "number_of_events_targeting_civilians_by_country-year_as-of-13Nov2026.xlsx",
-      "asOfDate": "2026-11-13",
+      "filename": "number_of_events_targeting_civilians_by_country-year_as-of-20Nov2026.xlsx",
+      "asOfDate": "2026-11-20",
       "yearRange": [
         1997,
         2026
       ],
-      "rowCount": 2729
+      "rowCount": 2731
     },
     {
       "slug": "political_violence_events_by_country-month-year",
       "metric": "politicalViolenceMonthly",
       "granularity": "country-month-year",
-      "filename": "number_of_political_violence_events_by_country-month-year_as-of-13Nov2026.xlsx",
-      "asOfDate": "2026-11-13",
+      "filename": "number_of_political_violence_events_by_country-month-year_as-of-20Nov2026.xlsx",
+      "asOfDate": "2026-11-20",
       "yearRange": [
         1997,
         2026
       ],
-      "rowCount": 29696
+      "rowCount": 29710
     },
     {
       "slug": "political_violence_events_by_country-year",
       "metric": "politicalViolence",
       "granularity": "country-year",
-      "filename": "number_of_political_violence_events_by_country-year_as-of-13Nov2026.xlsx",
-      "asOfDate": "2026-11-13",
+      "filename": "number_of_political_violence_events_by_country-year_as-of-20Nov2026.xlsx",
+      "asOfDate": "2026-11-20",
       "yearRange": [
         1997,
         2026
@@ -59,20 +59,20 @@
       "slug": "reported_civilian_fatalities_by_country-year",
       "metric": "civilianFatalities",
       "granularity": "country-year",
-      "filename": "number_of_reported_civilian_fatalities_by_country-year_as-of-13Nov2026.xlsx",
-      "asOfDate": "2026-11-13",
+      "filename": "number_of_reported_civilian_fatalities_by_country-year_as-of-20Nov2026.xlsx",
+      "asOfDate": "2026-11-20",
       "yearRange": [
         1997,
         2026
       ],
-      "rowCount": 2729
+      "rowCount": 2731
     },
     {
       "slug": "reported_fatalities_by_country-year",
       "metric": "fatalities",
       "granularity": "country-year",
-      "filename": "number_of_reported_fatalities_by_country-year_as-of-13Nov2026.xlsx",
-      "asOfDate": "2026-11-13",
+      "filename": "number_of_reported_fatalities_by_country-year_as-of-20Nov2026.xlsx",
+      "asOfDate": "2026-11-20",
       "yearRange": [
         1997,
         2026
@@ -81,15 +81,15 @@
     }
   ],
   "global": {
-    "politicalViolenceEventsLatestFullYear": 213760,
-    "politicalViolenceEventsPrior3YearAverage": 175779,
-    "politicalViolenceYoyDelta": 0.216072,
+    "politicalViolenceEventsLatestFullYear": 213571,
+    "politicalViolenceEventsPrior3YearAverage": 175760.666667,
+    "politicalViolenceYoyDelta": 0.215124,
     "demonstrationsLatestFullYear": 161528,
-    "civilianTargetingEventsLatestFullYear": 67457,
-    "civilianTargetingShareLatestFullYear": 0.315574,
-    "fatalitiesLatestFullYear": 248838,
-    "civilianFatalitiesLatestFullYear": 75977,
-    "civilianFatalitiesShareLatestFullYear": 0.305327
+    "civilianTargetingEventsLatestFullYear": 67404,
+    "civilianTargetingShareLatestFullYear": 0.315605,
+    "fatalitiesLatestFullYear": 248320,
+    "civilianFatalitiesLatestFullYear": 76005,
+    "civilianFatalitiesShareLatestFullYear": 0.306077
   },
   "monthlyTrend": {
     "latest12mWindow": [
@@ -100,9 +100,9 @@
       "2024-11",
       "2025-10"
     ],
-    "latest12mEvents": 241813,
-    "prior12mEvents": 216099,
-    "latest12mVsPrior12mDelta": 0.118992
+    "latest12mEvents": 241493,
+    "prior12mEvents": 216005,
+    "latest12mVsPrior12mDelta": 0.117997
   },
   "topEscalatingCountries": [
     {
@@ -136,12 +136,6 @@
       "yoyDelta": 1.409972
     },
     {
-      "country": "Mediterranean Sea",
-      "latestFullYearEvents": 53,
-      "prior3YearAverageEvents": 24.666667,
-      "yoyDelta": 1.148649
-    },
-    {
       "country": "Togo",
       "latestFullYearEvents": 88,
       "prior3YearAverageEvents": 41.333333,
@@ -164,6 +158,12 @@
       "latestFullYearEvents": 6910,
       "prior3YearAverageEvents": 3952.666667,
       "yoyDelta": 0.748187
+    },
+    {
+      "country": "Pakistan",
+      "latestFullYearEvents": 3683,
+      "prior3YearAverageEvents": 2128,
+      "yoyDelta": 0.730733
     }
   ],
   "topFatalitiesCountries": [
@@ -193,7 +193,7 @@
     },
     {
       "country": "Brazil",
-      "fatalities": 9074
+      "fatalities": 9075
     },
     {
       "country": "Syria",
@@ -201,11 +201,11 @@
     },
     {
       "country": "Mexico",
-      "fatalities": 8127
+      "fatalities": 8129
     },
     {
       "country": "Democratic Republic of Congo",
-      "fatalities": 7368
+      "fatalities": 7391
     }
   ],
   "quality": {
