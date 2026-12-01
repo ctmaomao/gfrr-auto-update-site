@@ -89,9 +89,9 @@ async function main() {
     return;
   }
   if (!readiness.editorialReady) {
-    // Zero credible stories with a real provider failure is a source-health
-    // failure, not a bad evidence pack. Name the classified cause here instead of
-    // letting the compact-input validator report a generic missing-story error.
+    // Incomplete source coverage fails closed whether it is deliberate or a
+    // provider error. Keep policy-disabled coverage distinct in the diagnostic,
+    // without promoting it to a successful no-credible-news skip.
     const health = describeProviderHealth(discovery);
     await appendWorkflowFile('GITHUB_STEP_SUMMARY', [
       '### Macro Risk Editorial refresh failed closed',

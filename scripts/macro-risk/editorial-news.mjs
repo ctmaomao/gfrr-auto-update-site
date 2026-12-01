@@ -104,6 +104,31 @@ function providerHeldByBudget(status) {
   return failures.length > 0 && failures.every((run) => run?.providerRequestAttempted === false && BUDGET_HOLD_CODE.test(run?.error || ''));
 }
 
+function completeTopicRuns(status, matches) {
+  const runs = status?.queryRuns;
+  return Array.isArray(runs)
+    && runs.length === EDITORIAL_TOPICS.length
+    && new Set(runs.map((run) => run?.topic)).size === EDITORIAL_TOPICS.length
+    && runs.every((run) => EDITORIAL_TOPICS.includes(run?.topic) && matches(run));
+}
+
+function providerHealthy(status) {
+  return status?.status === 'ok'
+    && status.successCount === EDITORIAL_TOPICS.length
+    && status.failureCount === 0
+    && completeTopicRuns(status, (run) => run.status === 'ok');
+}
+
+function braveDisabledBeforeDispatch(status) {
+  return status?.status === 'error'
+    && status.successCount === 0
+    && status.failureCount === EDITORIAL_TOPICS.length
+    && completeTopicRuns(status, (run) => run.status === 'error'
+      && run.resultCount === 0
+      && run.providerRequestAttempted === false
+      && run.error === 'brave_provider_disabled');
+}
+
 export function assessEditorialNewsReadiness(discovery) {
   const stories = Array.isArray(discovery?.stories) ? discovery.stories : [];
   const officialCount = stories.filter((story) => story?.evidenceStatus === 'official' && evidenceEligibility(story).eligible).length;
@@ -111,15 +136,8 @@ export function assessEditorialNewsReadiness(discovery) {
   const credibleCount = officialCount + crossCheckedCount;
   const providers = ['tavily', 'brave'].map((provider) => discovery?.sourceStatus?.[provider] || {});
   const providerStatuses = providers.map((status) => status.status || 'missing');
-  const searchProvidersHealthy = providers.every((status) => {
-    const runs = Array.isArray(status.queryRuns) ? status.queryRuns : [];
-    return status.status === 'ok'
-      && status.successCount === EDITORIAL_TOPICS.length
-      && status.failureCount === 0
-      && runs.length === EDITORIAL_TOPICS.length
-      && new Set(runs.map((run) => run?.topic)).size === EDITORIAL_TOPICS.length
-      && runs.every((run) => EDITORIAL_TOPICS.includes(run?.topic) && run?.status === 'ok');
-  });
+  const searchProvidersHealthy = providers.every(providerHealthy);
+  const policyLimited = providerHealthy(providers[0]) && braveDisabledBeforeDispatch(providers[1]);
   // Every unhealthy provider must be held by our own budget guard. One real
   // provider failure anywhere keeps the collection a source-health failure.
   const budgetHeld = providers.some(providerHeldByBudget);
@@ -130,7 +148,9 @@ export function assessEditorialNewsReadiness(discovery) {
     expectedSkip: credibleCount === 0 && (searchProvidersHealthy || budgetSkip),
     reason: credibleCount > 0
       ? null
-      : searchProvidersHealthy ? 'no_credible_news' : budgetSkip ? 'search_budget_exhausted' : 'news_source_health_incomplete',
+      : searchProvidersHealthy ? 'no_credible_news'
+        : budgetSkip ? 'search_budget_exhausted'
+          : policyLimited ? 'news_source_policy_incomplete' : 'news_source_health_incomplete',
     credibleCount,
     officialCount,
     crossCheckedCount,
@@ -151,8 +171,9 @@ export function describeProviderHealth(discovery) {
     const count = (value) => (Number.isSafeInteger(value) && value >= 0 ? value : 0);
     return {
       provider,
-      status: typeof status.status === 'string'
-        ? (DIAGNOSTIC_CODE.test(status.status) ? status.status : 'unrecognized')
+      status: provider === 'brave' && braveDisabledBeforeDispatch(status) ? 'skipped_by_policy'
+        : typeof status.status === 'string'
+        ? (DIAGNOSTIC_CODE.test(status.status) && status.status !== 'skipped_by_policy' ? status.status : 'unrecognized')
         : 'missing',
       successCount: count(status.successCount),
       failureCount: count(status.failureCount),
@@ -162,8 +183,9 @@ export function describeProviderHealth(discovery) {
 }
 
 export function formatProviderHealth(health) {
-  return health.map(({ provider, status, failureCount, errors }) =>
-    `${provider}=${status}(failed=${failureCount}${errors.length ? `, errors=${errors.join('|')}` : ''})`).join('; ');
+  return health.map(({ provider, status, failureCount, errors }) => status === 'skipped_by_policy'
+    ? `${provider}=${status}(requests=0, reason=brave_provider_disabled)`
+    : `${provider}=${status}(failed=${failureCount}${errors.length ? `, errors=${errors.join('|')}` : ''})`).join('; ');
 }
 
 export function normalizeProviderStory(raw) {
