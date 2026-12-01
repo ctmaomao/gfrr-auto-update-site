@@ -1,4 +1,5 @@
 import { readJson } from './lib/check-script-helpers.mjs';
+import { matchesOdpBrentSpotPair, validOdpBrentSpotPair } from './realtime/odp-brent-spot-pair.mjs';
 // check-realtime-local-schema.mjs — local fallback/Daily-baseline realtime payload schema guard.
 // This intentionally does not enforce freshness; local realtime may lag Worker runtime.
 
@@ -199,6 +200,12 @@ validateSourceStatus(payload);
 validateSourceDetails(payload);
 validateFieldFreshness(payload);
 validateBrentValidation(payload);
+if (Object.hasOwn(payload,'odpBrentSpotPair')) {
+  const pair = payload.odpBrentSpotPair;
+  assert(!payload.cacheOnly && !payload.unavailable && ['live','live-with-fallback'].includes(payload.sourceMode)
+    && validOdpBrentSpotPair(pair,payload.updatedAt,Date.parse(pair?.receivedAt))
+    && matchesOdpBrentSpotPair(pair,payload.sourceDetails?.brent,payload.values?.brent),'ODP Brent spot pair must match the original live FRED endpoint');
+}
 
 if (errors.length) {
   console.error('Realtime local schema: FAIL');

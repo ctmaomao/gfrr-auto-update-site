@@ -1,6 +1,7 @@
 import { parseObservationTimestamp } from './daily/source-observation.mjs';
 import { isFutureTimestampAge } from './health/timestamp-policy.mjs';
 import { observeBrentReceipt } from './realtime/brent-receipt-metadata.mjs';
+import { ODP_BRENT_FRED, buildOdpBrentSpotPair, matchesOdpBrentSpotPair, validOdpBrentSpotPair } from './realtime/odp-brent-spot-pair.mjs';
 import { goldQuoteRows, sourceTimestampAgeSeconds } from './realtime/gold-quote.mjs';
 import { ICE_BRENT_CONTRACT_DATA_URL, parseIceBrentCandidate } from './realtime/ice-brent-candidate.mjs';
 import { parseFredCsv, parseFredApiObservations } from './lib/fred-observations.mjs';
@@ -512,7 +513,9 @@ async function fetchWithTimeout(url, options = {}) {
       throw new Error(`HTTP ${response.status}`);
     }
     const text = await response.text();
-    const bodyReceivedAt = observer ? clock() : null;
+    const bodyReceivedAt = observer || options.onBody ? clock() : null;
+    try { options.onBody?.(response.redirected || (response.url && response.url !== url) ? null : text, bodyReceivedAt); }
+    catch { /* Optional ODP evidence must never change source retry or selection. */ }
     capture('body', response.status, text, bodyReceivedAt);
     return text;
   } catch (error) {
@@ -548,7 +551,9 @@ export async function fetchRows(descriptor, dependencies = {}) {
     const transportOptions = transport => ({ timeoutMs: REQUEST_TIMEOUT_MS,
       fetchImpl: dependencies.fetchImpl, clock: dependencies.clock,
       researchObserver: descriptor.id === 'DCOILBRENTEU' ? dependencies.researchObserver : null,
-      researchTransport: transport });
+      researchTransport: transport,
+      onBody: descriptor.id === 'DCOILBRENTEU' && descriptor.source === ODP_BRENT_FRED && dependencies.onOdpBrentPair
+        ? (text, receivedAt) => dependencies.onOdpBrentPair(buildOdpBrentSpotPair(text,transport,receivedAt)) : null });
     if (apiKey) {
       try {
         const apiText = await fetchWithTimeout(buildFredApiUrl(descriptor.id, cosd, apiKey), transportOptions('api'));
@@ -1078,15 +1083,18 @@ function normalizeFallbackResult(key, descriptor, prev, critical, error) {
   };
 }
 
-async function resolveMetric(key, spec, prev) {
+async function resolveMetric(key, spec, prev, dependencies = {}) {
   try {
-    const rows = await fetchRows(spec.primary);
-    return normalizeLiveResult(key, spec.primary, rows, { critical: spec.critical });
+    let spotPair;
+    const onOdpBrentPair = key === 'brent' ? pair => { spotPair = pair; } : null;
+    const rows = await fetchRows(spec.primary, { ...dependencies, onOdpBrentPair });
+    const result = normalizeLiveResult(key, spec.primary, rows, { critical: spec.critical });
+    return spotPair && matchesOdpBrentSpotPair(spotPair,result,result.value) ? { ...result, odpBrentSpotPair: spotPair } : result;
   } catch (primaryError) {
     const alternateErrors = [];
     for (const alternate of spec.alternates || []) {
       try {
-        const rows = await fetchRows(alternate);
+        const rows = await fetchRows(alternate, { ...dependencies, onOdpBrentPair: null });
         return normalizeLiveResult(key, alternate, rows, { critical: spec.critical, fallbackUsed: true });
       } catch (alternateError) {
         alternateErrors.push(`${alternate.source}:${stringifyError(alternateError)}`);
@@ -1210,7 +1218,11 @@ function buildPayload(results, prev, brentValidation = null) {
     sourceStatus.brent = 'promoted:public-consensus';
     notes.push(`brent 已从滞后 FRED 锚点晋升为 ${brentPromotion.selectedSource} 多源共识值。`);
   }
+  const spotPair = results.find(result => result.key === 'brent')?.odpBrentSpotPair;
+  const odpBrentSpotPair = !cacheOnly && !unavailable && validOdpBrentSpotPair(spotPair,now,Date.now())
+    && matchesOdpBrentSpotPair(spotPair,sourceDetails.brent,values.brent) ? spotPair : null;
   return {
+    ...(odpBrentSpotPair ? { odpBrentSpotPair } : {}),
     updatedAt: now,
     asOf,
     ageMinutes,
@@ -1321,4 +1333,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
 }
 
 // Pure adapters are exported for offline tests; importing never runs main().
-export { parseObservedAtUtc, computeAgeMinutes, classifyFreshnessLevel, isFreshEnoughForConsensus, prepareBrentCandidatesForConsensus, buildBrentConsensus, buildBrentPromotionDecision, buildPayload };
+export { parseObservedAtUtc, computeAgeMinutes, classifyFreshnessLevel, isFreshEnoughForConsensus, prepareBrentCandidatesForConsensus, buildBrentConsensus, buildBrentPromotionDecision, buildPayload, resolveMetric };

@@ -839,6 +839,8 @@ M-49 在 brentPricingLayer 新增柴油裂解价差字段，扩展能源链条�
 
 ### oil-directional-pressure.json — Oil Directional Pressure (ODP) 独立文件 contract
 
+布伦特四周方向仅用于 ODP：既有 `realtime-data:realtime/market.json` 可选 `odpBrentSpotPair`，仅保留一次成功请求中的两条 [EIA 经 FRED 发布的 DCOILBRENTEU 日度现货](https://fred.stlouisfed.org/series/DCOILBRENTEU)（美元/桶）。`receivedAt` 是响应接收时钟，不是报价或首次发布时间。ODP 仅从 Daily 已记录且属于该分支历史的固定提交回读，确认源、日期、价格相同且非缓存或晋升值，保留原五天时效及 28±10 天窗口；不读旧周报日期、不把期货/EIA 另一响应拼接、不增加请求、不改变主值与评分。缺失或不符则继续不确认方向。原始响应不保存。
+
 ODP 是**独立数据文件** `data/oil-directional-pressure.json`(不在 `radar-data.json` 内),audit-only / display-only 能源专题。evidence + freshness + seasonality 自 PR1 起落地;**PR3 起 `signals` / `finalBias` / `interpretation` 由 classifier 模型填充**(见下「PR3 模型输出」),仍 display-only。
 
 顶层:`schemaVersion` 必须为 `odp-1`;`module` 为 `oil-directional-pressure`;`boundary` 字符串声明 audit-only/display-only 且含「NOT in」scoring 路径;`builtAt` ISO;`ingestion` = `{mode:'A', provider:'EIA API v2', route:'/v2/seriesid/PET.<id>.W'}`。备用批次另报 `{mode:'A-fallback', provider:'EIA DNav', route:'/dnav/pet/hist/LeafHandler.ashx', asOfDate, scheduledReleaseAt}`；八项证据须为同周 `live`、列明正确的 `EIA:dnav:PET.<id>.W` 与原响应 `sourceSha256`，不与 API 混用。
