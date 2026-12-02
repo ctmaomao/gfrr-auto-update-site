@@ -3,7 +3,7 @@
 const PRIMARY_SEARCHES = Object.freeze({
   central_bank_inflation: {
     domain: 'federalreserve.gov',
-    query: 'site:federalreserve.gov/newsevents/ monetary policy economic outlook speech press release'
+    query: 'Federal Reserve dated press releases and speeches on monetary policy, discount rate minutes, economic outlook or bank supervision'
   },
   growth_employment_consumer: {
     domain: 'bls.gov',

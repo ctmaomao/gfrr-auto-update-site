@@ -35,6 +35,7 @@ test('six slots retain broad news and allocate exactly two basic primary searche
     assert.equal(plan.include_raw_content, false);
   }
   assert.deepEqual(plans[0].include_domains, ['federalreserve.gov']);
+  assert.match(plans[0].query, /monetary policy, discount rate minutes, economic outlook or bank supervision/u);
   assert.deepEqual(plans[3].include_domains, ['bls.gov']);
 });
 
@@ -112,6 +113,34 @@ test('actual Tavily collector uses six requests, recovers primary evidence witho
   assert.equal(assessEditorialNewsReadiness(discovery).officialCount, 2);
   assert.deepEqual(validateNewsDiscovery(discovery).errors, []);
   assert.equal(JSON.stringify(discovery).includes('synthetic-test-key'), false);
+});
+
+test('the existing Tavily Fed slot can clear the input evidence gate while Brave is policy-disabled', async (t) => {
+  const { createBraveProviderGate } = await import('../../scripts/lib/brave-provider-cap.mjs');
+  const replayWindow = { generatedAt: '2026-12-01T11:09:00Z', windowStart: '2026-11-24', windowEnd: '2026-12-01' };
+  const official = 'https://www.federalreserve.gov/newsevents/speech/bowman20261125a.htm';
+  const mock = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(url, 'https://api.tavily.com/search');
+    const request = JSON.parse(init.body);
+    return new Response(JSON.stringify({ results: request.include_domains?.[0] === 'federalreserve.gov' ? [
+      { url: official, title: 'Modernizing Banking Supervision: A Shared Agenda for the Americas',
+        content: 'The vice chair discussed supervisory authority to act on material bank risks and noted that uninsured deposits and liquidity preparedness were vulnerabilities at Silicon Valley Bank.' },
+      { url: official.replace('20261125', '20261123'), title: 'Outside the current release window',
+        published_date: '2026-12-01', content: 'An older test result must not be refreshed by its search index timestamp.' },
+      { url: 'https://www.federalreserve.gov/newsevents.htm', title: 'Undated landing page', published_date: '2026-12-01' },
+      { url: official.replace('www.federalreserve.gov', 'federalreserve.gov.example.com'), title: 'Unregistered source' }
+    ] : [] }));
+  });
+  const tavily = await collectProvider('tavily', ['synthetic-test-key'], { budget });
+  const brave = await collectProvider('brave', ['synthetic-test-key'], { braveBudget: createBraveProviderGate({}, {}) });
+  const discovery = buildNewsDiscovery({ ...replayWindow, rawStories: tavily.rows, sourceStatus: { tavily: tavily.status, brave: brave.status } });
+  assert.equal(mock.mock.callCount(), 6);
+  assert.deepEqual(discovery.stories.map(s => [s.id.split(':')[1], s.publishedAt, s.evidenceStatus]),
+    [['central_bank_inflation', '2026-11-25T00:00:00.000Z', 'official']]);
+  assert.deepEqual(validateNewsDiscovery(discovery).errors, []);
+  assert.equal(assessEditorialNewsReadiness(discovery).editorialReady, true);
+  assert.equal(assessEditorialNewsReadiness(discovery).expectedSkip, false);
+  assert.equal(describeProviderHealth(discovery)[1].status, 'skipped_by_policy');
 });
 
 test('actual Brave collector keeps its six news searches', async (t) => {
@@ -232,6 +261,50 @@ test('a budget hold never masks a second real provider failure or a missing key'
   assert.equal(assessEditorialNewsReadiness(withMixedTavily).reason, 'news_source_health_incomplete');
   const withoutBraveKey = { ...held, sourceStatus: { ...held.sourceStatus, brave: { status: 'not_configured', successCount: 0, failureCount: 6, queryRuns: [] } } };
   assert.equal(assessEditorialNewsReadiness(withoutBraveKey).reason, 'news_source_health_incomplete');
+});
+
+test('disabled Brave with fully healthy Tavily is a distinct hard failure, without a provider request', async (t) => {
+  const { createBraveProviderGate } = await import('../../scripts/lib/brave-provider-cap.mjs');
+  const fetch = t.mock.method(globalThis, 'fetch', async () => assert.fail('unexpected provider request'));
+  const { status: brave } = await collectProvider('brave', ['synthetic-offline-key'], { braveBudget: createBraveProviderGate({}, {}) });
+  assert.equal(fetch.mock.callCount(), 0);
+  const discovery = buildNewsDiscovery({ ...window, rawStories: [], sourceStatus: { ...healthy, brave } });
+  const { reason, editorialReady, expectedSkip } = assessEditorialNewsReadiness(discovery);
+  assert.deepEqual({ reason, editorialReady, expectedSkip }, {
+    reason: 'news_source_policy_incomplete', editorialReady: false, expectedSkip: false
+  });
+
+  const malformedCases = [
+    (d) => { d.sourceStatus.tavily.queryRuns[0].status = 'error'; },
+    (d) => { d.sourceStatus.brave.queryRuns[0].providerRequestAttempted = true; },
+    (d) => { delete d.sourceStatus.brave.queryRuns[0].providerRequestAttempted; },
+    (d) => { d.sourceStatus.brave.queryRuns[0].error = 'http_429_rate_limited'; },
+    (d) => { d.sourceStatus.brave.queryRuns[0].error = 'brave_provider_binding_unverified'; },
+    (d) => { d.sourceStatus.brave.status = 'not_configured'; },
+    (d) => { d.sourceStatus.brave.status = 'skipped_by_policy'; },
+    (d) => { d.sourceStatus.brave.queryRuns[0].topic = d.sourceStatus.brave.queryRuns[1].topic; },
+    (d) => { d.sourceStatus.brave.queryRuns.pop(); }
+  ];
+  for (const mutate of malformedCases) {
+    const sample = structuredClone(discovery);
+    mutate(sample);
+    const readiness = assessEditorialNewsReadiness(sample);
+    assert.equal(readiness.reason, 'news_source_health_incomplete');
+    assert.equal(readiness.expectedSkip, false);
+    assert.equal(describeProviderHealth(sample)[1].status === 'skipped_by_policy', sample.sourceStatus.tavily.queryRuns[0].status === 'error');
+  }
+
+  const dir = mkdtempSync(join(tmpdir(), 'gfrr-macro-editorial-'));
+  const file = join(dir, 'news-discovery.json');
+  writeFileSync(file, JSON.stringify(discovery));
+  const result = spawnSync(process.execPath,
+    ['scripts/macro-risk/build-editorial-input.mjs', '--discovery', file, '--allow-expected-news-skip'],
+    { encoding: 'utf8', windowsHide: true, timeout: 20000 });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /news_source_policy_incomplete/);
+  assert.match(result.stderr, /brave=skipped_by_policy\(requests=0, reason=brave_provider_disabled\)/u);
+  assert.doesNotMatch(result.stderr, /brave=error/u);
+  assert.doesNotMatch(result.stdout, /SKIPPED_NO_CREDIBLE_NEWS|editorial input PASS/);
 });
 
 test('a real provider failure fails closed naming the cause, not a generic input error', () => {

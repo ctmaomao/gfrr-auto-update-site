@@ -22,7 +22,7 @@ const originalDomains = [
 const commonPayload = { search_depth: 'basic', max_results: 5, time_range: 'week',
   include_answer: false, include_raw_content: false, include_usage: true };
 const primaryQueries = {
-  central_bank_inflation: 'site:federalreserve.gov/newsevents/ monetary policy economic outlook speech press release',
+  central_bank_inflation: 'Federal Reserve dated press releases and speeches on monetary policy, discount rate minutes, economic outlook or bank supervision',
   growth_employment_consumer: 'site:bls.gov/news.release/archives/ "Employment Situation" payroll unemployment'
 };
 const primaryDomains = { central_bank_inflation: 'federalreserve.gov', growth_employment_consumer: 'bls.gov' };

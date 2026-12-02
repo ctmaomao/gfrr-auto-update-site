@@ -20,6 +20,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { selectEiaWeeklyCohort } from './eia-weekly-fallback.mjs';
 import { parseEiaWeeklyObservations } from './eia-weekly-observations.mjs';
+import { readOdpBrentHistory } from './odp-brent-spot-input.mjs';
 import { oilEvidenceNumber, oilObservationMillis, resolveOdpPriceEvidence, qualifiedBrentHistory } from '../modules/oilEvidenceQuality.js';
 import { classifyAt, evaluateGlobalOverlay, finalizeBias } from './odp-classifier.mjs';
 
@@ -27,7 +28,6 @@ const SCHEMA_VERSION = 'odp-1';
 const ATTRIBUTION_SCHEMA_VERSION = 'odp-attribution-1';
 const OUT_PATH = 'data/oil-directional-pressure.json';
 const RADAR_PATH = 'data/radar-data.json';
-const HISTORY_PATH = 'data/radar-history-full.json';
 const EIA_BASE = 'https://api.eia.gov/v2/seriesid';
 // Weekly WPSR cadence: week-ending Friday + ~5d EIA release lag + up to a 7d
 // inter-release gap + slack. So the latest point is normally up to ~12-14d old
@@ -481,9 +481,12 @@ function buildEiaEvidence(cfg, fetched, builtMs) {
 
 // Reuse already-fetched price/curve fields from radar-data.json (do NOT re-fetch
 // FRED/Yahoo). These stay $/bbl daily-cadence context fields, NOT the physical chain.
-function reuseFromRadar(builtMs, radarInput = null) {
+function reuseFromRadar(builtMs, radarInput) {
   let radar;
-  try { radar = radarInput || JSON.parse(readFileSync(RADAR_PATH, 'utf8')); }
+  try {
+    radar = radarInput === undefined ? JSON.parse(readFileSync(RADAR_PATH, 'utf8')) : radarInput;
+    if (!radar) return { _radarMissing: true };
+  }
   catch { return { _radarMissing: true }; }
   const inflationEnergy = ((radar.macroDrivers || {}).inflationEnergy || {});
   const wti = inflationEnergy.wti || {};
@@ -606,18 +609,10 @@ function globalEnergyContextFromRadar(radar) {
   };
 }
 
-// Crude price direction for the divergence overlay: Brent ~4-week % change from the
-// committed daily radar history (zero-dep reuse). Returns null when the history is
-// missing/short or lacks a point near ~4w ago -> the overlay then emits no false_*.
-function brentChange4wFromHistory(brentPrice, builtMs, historyInput = null) {
-  let history;
-  try { history = historyInput || JSON.parse(readFileSync(HISTORY_PATH, 'utf8')); }
-  catch { return null; }
-  return qualifiedBrentHistory(history, brentPrice, builtMs);
-}
-
+// Direction uses the optional exactly dated spot pair from the selected Daily
+// input. Legacy publication dates cannot substitute for quote dates.
 function priceContextFromReuse(reuse, builtMs, historyInput = null) {
-  const brentWindow = brentChange4wFromHistory(reuse.brentPrice, builtMs, historyInput);
+  const brentWindow = qualifiedBrentHistory(historyInput, reuse.brentPrice, builtMs);
   return { brentWindow, changePct4w:brentWindow?.changePct4w ?? null,
     curveSlopeRegime:reuse.curve?.sourceStatus === 'live' ? reuse.curve.slopeRegime : null };
 }
@@ -663,7 +658,9 @@ async function main() {
         : ` (${ev.fetchReason})`));
   }
 
-  const reuse = reuseFromRadar(builtMs);
+  let radar = null;
+  try { radar = JSON.parse(readFileSync(RADAR_PATH,'utf8')); } catch { /* Reuse stays unavailable. */ }
+  const reuse = reuseFromRadar(builtMs,radar);
   if (reuse._radarMissing) {
     console.log('[odp] WARN: data/radar-data.json unreadable — reuse price/curve fields skipped.');
   } else {
@@ -688,7 +685,7 @@ async function main() {
     ? classifyAt(history, canonicalPeriod)
     : { period: canonicalPeriod, bias: 'insufficient_data', signals: {} };
 
-  const priceContextForModel = priceContextFromReuse(reuse, builtMs);
+  const priceContextForModel = priceContextFromReuse(reuse,builtMs,readOdpBrentHistory(radar?.dailyRealtimeInput,reuse.brentPrice,builtMs));
   const { brentWindow, changePct4w:brentChangePct4w, curveSlopeRegime } = priceContextForModel;
   const crackChange4w = null;
   const reconcile = finalizeBias(physical, priceContextForModel);
@@ -762,7 +759,7 @@ async function main() {
     `brent4w=${brentChangePct4w == null ? 'n/a' : brentChangePct4w + '%'}); builtAt ${builtAt}`);
 }
 
-export { EIA_SERIES, fetchEiaSeries, buildEiaEvidence, reuseFromRadar, priceContextFromReuse, brentChange4wFromHistory, buildAttribution, globalEnergyContextFromRadar, monthlyBackgroundOverlay };
+export { EIA_SERIES, fetchEiaSeries, buildEiaEvidence, reuseFromRadar, priceContextFromReuse, buildAttribution, globalEnergyContextFromRadar, monthlyBackgroundOverlay };
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => {
   console.error('[odp] build failed:', e && e.message ? e.message : e);
   process.exit(1);
