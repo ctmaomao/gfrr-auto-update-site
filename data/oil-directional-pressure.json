@@ -2,7 +2,7 @@
   "schemaVersion": "odp-1",
   "module": "oil-directional-pressure",
   "boundary": "audit-only/display-only; NOT in values/scoring/decisionModel/executionLock/positionGuidance; Global Risk Heatmap independent",
-  "builtAt": "2026-12-01T12:18:04.497Z",
+  "builtAt": "2026-12-02T18:32:16.517Z",
   "ingestion": {
     "mode": "A",
     "provider": "EIA API v2",
@@ -14,7 +14,7 @@
       "unit": "thousand barrels",
       "asOfDate": "2026-11-20",
       "frequency": "weekly",
-      "ageDays": 11.513,
+      "ageDays": 12.773,
       "maxAgeDays": 16,
       "sourceStatus": "live",
       "source": "EIA:api-v2:seriesid:PET.WCESTUS1.W",
@@ -39,7 +39,7 @@
       "unit": "thousand barrels",
       "asOfDate": "2026-11-20",
       "frequency": "weekly",
-      "ageDays": 11.513,
+      "ageDays": 12.773,
       "maxAgeDays": 16,
       "sourceStatus": "live",
       "source": "EIA:api-v2:seriesid:PET.WCSSTUS1.W",
@@ -64,7 +64,7 @@
       "unit": "thousand barrels",
       "asOfDate": "2026-11-20",
       "frequency": "weekly",
-      "ageDays": 11.513,
+      "ageDays": 12.773,
       "maxAgeDays": 16,
       "sourceStatus": "live",
       "source": "EIA:api-v2:seriesid:PET.WDISTUS1.W",
@@ -89,7 +89,7 @@
       "unit": "thousand barrels",
       "asOfDate": "2026-11-20",
       "frequency": "weekly",
-      "ageDays": 11.513,
+      "ageDays": 12.773,
       "maxAgeDays": 16,
       "sourceStatus": "live",
       "source": "EIA:api-v2:seriesid:PET.WGTSTUS1.W",
@@ -114,7 +114,7 @@
       "unit": "percent",
       "asOfDate": "2026-11-20",
       "frequency": "weekly",
-      "ageDays": 11.513,
+      "ageDays": 12.773,
       "maxAgeDays": 16,
       "sourceStatus": "live",
       "source": "EIA:api-v2:seriesid:PET.WPULEUS3.W",
@@ -139,7 +139,7 @@
       "unit": "thousand barrels per day",
       "asOfDate": "2026-11-20",
       "frequency": "weekly",
-      "ageDays": 11.513,
+      "ageDays": 12.773,
       "maxAgeDays": 16,
       "sourceStatus": "live",
       "source": "EIA:api-v2:seriesid:PET.WCRRIUS2.W",
@@ -164,7 +164,7 @@
       "unit": "thousand barrels per day",
       "asOfDate": "2026-11-20",
       "frequency": "weekly",
-      "ageDays": 11.513,
+      "ageDays": 12.773,
       "maxAgeDays": 16,
       "sourceStatus": "live",
       "source": "EIA:api-v2:seriesid:PET.WGFUPUS2.W",
@@ -185,36 +185,37 @@
       "calibrationNoteZh": "用于校准价格、运输、新闻与卫星等更快但更嘈杂的信号。"
     },
     "demandDistillateSupplied": {
-      "value": 3917,
+      "value": null,
       "unit": "thousand barrels per day",
-      "asOfDate": "2026-11-20",
+      "asOfDate": null,
       "frequency": "weekly",
-      "ageDays": 11.513,
+      "ageDays": null,
       "maxAgeDays": 16,
-      "sourceStatus": "live",
+      "sourceStatus": "missing",
       "source": "EIA:api-v2:seriesid:PET.WDIUPUS2.W",
       "sourceUrl": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WDIUPUS2&f=W",
-      "change1w": 132,
-      "change4w": -290,
-      "change13w": 78,
-      "vs5yAvgPct": 0.81,
-      "fiveYrRangePosition": 0.539,
-      "historyWeeks": 1868,
+      "change1w": null,
+      "change4w": null,
+      "change13w": null,
+      "vs5yAvgPct": null,
+      "fiveYrRangePosition": null,
+      "historyWeeks": 0,
       "signalGroup": "demandDestructionRisk",
+      "fetchReason": "timeout",
       "latencyTier": "T2_weekly_official_anchor",
       "latencyTierZh": "T2 周频官方锚",
       "timelinessZh": "低噪声、经过验证、约一周滞后",
       "sourceRole": "official_weekly_physical_anchor",
       "directionalRole": "core_physical_anchor",
-      "directionalUse": "低噪声供需锚点,用于校准较快的市场和事件信号",
+      "directionalUse": "校准低噪声供需锚点;缺失时不得补值或硬判方向",
       "calibrationNoteZh": "用于校准价格、运输、新闻与卫星等更快但更嘈杂的信号。"
     },
     "wtiPrice": {
-      "value": 83.51,
+      "value": 86.7,
       "unit": "$/bbl",
-      "asOfDate": "2026-12-01T05:00:00.000Z",
+      "asOfDate": "2026-12-02T05:00:00.000Z",
       "frequency": "daily",
-      "ageDays": 0.305,
+      "ageDays": 0.565,
       "maxAgeDays": 3,
       "sourceStatus": "live",
       "source": "radar-data:macroDrivers.inflationEnergy.wtiMarketProxy",
@@ -229,7 +230,7 @@
       "officialSpotFallback": {
         "value": 82.24,
         "asOfDate": "2026-11-24T00:00:00Z",
-        "ageDays": 7.513,
+        "ageDays": 8.773,
         "sourceStatus": "live",
         "source": "radar-data:macroDrivers.inflationEnergy.wti",
         "noteZh": "FRED DCOILWTICO 官方 WTI spot 保留为低噪声滞后校准源。"
@@ -241,7 +242,7 @@
       "unit": "$/bbl",
       "asOfDate": "2026-11-24",
       "frequency": "daily",
-      "ageDays": 7.513,
+      "ageDays": 8.773,
       "maxAgeDays": 5,
       "sourceStatus": "stale",
       "source": "radar-data:brentPricingLayer.selectedBrent",
@@ -275,14 +276,14 @@
       "calibrationNoteZh": "用于观察市场是否正在确认或否定周度物理链,不能单独决定方向。"
     },
     "curve": {
-      "value": 13.66,
-      "asOfDate": "2026-11-30T05:00:00.000Z",
-      "ageDays": 1.305,
+      "value": 11.35,
+      "asOfDate": "2026-12-01T05:00:00.000Z",
+      "ageDays": 1.565,
       "maxAgeDays": 4,
       "sourceStatus": "live",
-      "frontMinusBack": 13.66,
-      "frontPrice": 95.66,
-      "backPrice": 82,
+      "frontMinusBack": 11.35,
+      "frontPrice": 95.62,
+      "backPrice": 84.27,
       "slopeRegime": "backwardation",
       "curveStatus": "live_proxy_priced",
       "source": "radar-data:brentPricingLayer.futuresPriceCurve",
@@ -361,93 +362,33 @@
       "fiveYrSameWeekMax": 9334,
       "sampleYears": 5,
       "windowFallback": "exact"
-    },
-    "demandDistillateSupplied": {
-      "weekOfYear": 47,
-      "seasonBucket": "winter_heating",
-      "fiveYrSameWeekMean": 3885.4,
-      "fiveYrSameWeekMin": 3362,
-      "fiveYrSameWeekMax": 4391,
-      "sampleYears": 5,
-      "windowFallback": "exact"
     }
   },
-  "signals": {
-    "inventoryDrawPressure": {
-      "drawAccel": false,
-      "tight": true,
-      "extremeTight": true,
-      "loose": false,
-      "vs5yPct": -3.438543627911096,
-      "rangePos": -0.3797869822485207,
-      "change4w": 8281
-    },
-    "dieselProductStress": {
-      "tight": true,
-      "extremeTight": false,
-      "drawing": false,
-      "vs5yPct": -6.256268606110531,
-      "rangePos": 0.0034043079970289677
-    },
-    "refineryConfirmation": {
-      "utilAvg4w": 95.725,
-      "high": true,
-      "low": false
-    },
-    "sprBufferEffectiveness": {
-      "bufferInsufficient": false,
-      "sprChange4w": -9118,
-      "totalChange4w": -837
-    },
-    "demandDestructionRisk": {
-      "demandFalling": false,
-      "demandDestruction": false,
-      "suppliedAvg4w": 12657.75,
-      "suppliedAvg13w": 12566.076923076922
-    },
-    "futuresCurveConfirmation": "not_used_in_backtest",
-    "priceContext": {
-      "brentChangePct4w": null,
-      "curveSlopeRegime": "backwardation",
-      "crackChange4w": null,
-      "priceDirectionSource": "unavailable",
-      "brentObservedAt": null,
-      "brentStartObservedAt": null,
-      "brentSource": null
-    }
-  },
-  "finalBias": "moderate_bullish",
+  "signals": null,
+  "finalBias": "insufficient_data",
   "interpretation": {
-    "physicalBias": "moderate_bullish",
-    "finalBias": "moderate_bullish",
+    "physicalBias": "insufficient_data",
+    "finalBias": "insufficient_data",
     "divergence": "none",
-    "priceVsPhysical": "unknown",
-    "drivers": [
-      "inventoryDrawPressure"
-    ],
+    "priceVsPhysical": "insufficient_data",
+    "drivers": [],
     "confidence": "low",
-    "dataSufficiency": "full",
+    "dataSufficiency": "insufficient",
     "globalOverlay": {
-      "status": "active",
-      "effect": "neutral",
-      "supplyBuffer": "extremely_tight",
-      "inventoryBalance": "neutral",
-      "demandState": "neutral",
-      "transportRisk": "chokepoint_watch_low_confidence",
+      "status": "not_evaluated",
+      "effect": "insufficient_physical_data",
+      "supplyBuffer": "unavailable",
+      "inventoryBalance": "unavailable",
+      "demandState": "unavailable",
+      "transportRisk": "unavailable",
       "confirmationCount": 0,
       "confidenceAdjustment": "flat",
       "confidence": "low",
-      "drivers": [
-        "opecSpareCapacity",
-        "transportChokepoint"
-      ],
+      "drivers": [],
       "reasons": [
         "EIA STEO 同一体系的月度估算/预测仅作背景，不是独立实测确认，不提高方向置信度。"
       ],
       "sourceWindows": {
-        "inventoryPeriod": "2026-11",
-        "sparePeriod": "2026-11",
-        "transportDate": "2026-11-22",
         "inventoryIsForecast": true,
         "spareIsForecast": true
       },
@@ -456,120 +397,54 @@
     "attribution": {
       "schemaVersion": "odp-attribution-1",
       "boundary": "display-only attribution; qualitative explanation only; NOT in values/scoring/decision/execution/position",
-      "primaryThesis": "周度物理链偏紧但未形成全面极端压力,当前判读为温和上行压力。",
+      "primaryThesis": "周度物理链数据不足,当前不做方向判读。",
       "supportEvidence": [
         {
-          "role": "core_physical_anchor",
-          "label": "商业原油库存偏紧",
-          "stance": "supports_physical_pressure",
+          "role": "data_quality",
+          "label": "主支撑待恢复",
+          "stance": "no_directional_support",
           "evidenceKeys": [
-            "crudeStocksExSpr"
+            "evidence"
           ],
-          "text": "商业原油库存相对 5 年同期偏低并出现去化,这是当前物理压力的主锚之一。"
-        },
-        {
-          "role": "core_physical_anchor",
-          "label": "馏分油库存偏紧",
-          "stance": "supports_product_stress",
-          "evidenceKeys": [
-            "distillateStocks"
-          ],
-          "text": "馏分油库存处在偏紧区间,说明压力不只来自原油库存,还延伸到成品油链条。"
-        },
-        {
-          "role": "core_physical_anchor",
-          "label": "炼厂开工偏高",
-          "stance": "supports_physical_confirmation",
-          "evidenceKeys": [
-            "refineryUtilization",
-            "refinerCrudeInputs"
-          ],
-          "text": "炼厂开工率偏高,与库存去化共同说明需求/加工端仍在消耗物理库存。"
-        },
-        {
-          "role": "market_confirmation",
-          "label": "期限结构仍偏紧",
-          "stance": "confirms_physical_tightness",
-          "evidenceKeys": [
-            "curve"
-          ],
-          "text": "合格的公开期货近月价格高于远月；仅作市场结构背景，不证明现货紧张或后续上涨。"
+          "text": "当前没有完整的同周 EIA 周度物理链,ODP 不生成方向性主支撑。"
         }
       ],
       "counterEvidence": [
         {
           "role": "data_quality",
-          "label": "反证暂未主导",
-          "stance": "no_dominant_counter",
+          "label": "市场代理不补位",
+          "stance": "prevents_proxy_override",
           "evidenceKeys": [
             "brentPrice",
             "curve",
-            "demandGasolineSupplied"
+            "oilNewsEventWatch",
+            "oilThermalWatch"
           ],
-          "text": "当前反向证据不足以覆盖周度物理链,但仍需要继续观察价格结构与需求端。"
+          "text": "价格、新闻和观察层在官方物理锚缺失时不能替代方向判读。"
         }
       ],
       "confidenceCaps": [
         {
           "role": "data_quality",
-          "label": "官方周报天然滞后",
-          "stance": "caps_timeliness",
-          "evidenceKeys": [
-            "crudeStocksExSpr",
-            "distillateStocks"
-          ],
-          "text": "EIA WPSR 是低噪声官方锚,但对当前流向存在发布滞后;不能把抓取时间当成观察时间。"
-        },
-        {
-          "role": "high_frequency_watch",
-          "label": "周度压力不是价格预测",
-          "stance": "keeps_watch_layer_separate",
+          "label": "周度物理链不完整",
+          "stance": "blocks_directional_view",
           "evidenceKeys": [
             "evidence"
           ],
-          "text": "美国周度库存与加工数据反映局部供需压力，不能单独推断全球油价下一步方向。"
+          "text": "EIA 周度锚未满足同周完整条件,因此不把价格、新闻或观察层提升为方向判断。"
         }
       ],
       "viewChangeTriggers": [
         {
           "role": "core_physical_anchor",
-          "label": "物理链转松",
-          "stance": "would_weaken_physical_bias",
+          "label": "恢复同周完整锚点",
+          "stance": "restores_model_input",
           "evidenceKeys": [
             "crudeStocksExSpr",
             "distillateStocks",
             "refineryUtilization"
           ],
-          "text": "若商业原油库存回补、馏分油库存修复、炼厂开工回落同时出现,当前物理偏紧归因会失效。"
-        },
-        {
-          "role": "market_confirmation",
-          "label": "价格结构变化",
-          "stance": "would_confirm_market_easing",
-          "evidenceKeys": [
-            "brentPrice",
-            "curve"
-          ],
-          "text": "若合格的同口径 Brent 继续回落且公开曲线转为 contango，需要重新审视供需偏紧解释。"
-        },
-        {
-          "role": "core_physical_anchor",
-          "label": "需求破坏明确",
-          "stance": "would_cap_or_reverse_view",
-          "evidenceKeys": [
-            "demandGasolineSupplied",
-            "demandDistillateSupplied"
-          ],
-          "text": "若 product supplied 明确转弱并持续,供应紧张叙事需要被需求放缓叙事覆盖。"
-        },
-        {
-          "role": "high_frequency_watch",
-          "label": "月度背景不能替代实测",
-          "stance": "would_raise_event_confidence",
-          "evidenceKeys": [
-            "interpretation.globalOverlay"
-          ],
-          "text": "STEO 月度估算与预测仅供背景阅读；后续判断仍需合格的同周实测与同口径价格观察。"
+          "text": "8 个 EIA 周度源重新同周 live 后,才重新生成物理链方向归因。"
         }
       ]
     },
