@@ -4,6 +4,7 @@ import process from 'node:process';
 
 import { EXTERNAL_AI_BLOCKLIST_GROUPS } from './external-ai/safety-constants.mjs';
 import { assertManualArtifactWritePath } from './lib/check-script-helpers.mjs';
+import { PUBLISHED_SITE_BASES, readPublishedBytes } from './lib/published-site-read.mjs';
 
 const INPUT_VERSION = 'v28.0K-4E-live-site-manual-input';
 const COMPACT_INPUT_VERSION = 'v28.0K-4E-1-live-site-manual-input-compact';
@@ -30,10 +31,10 @@ const ANALYST_SIDECAR_PATHS = {
   worldOrderStress: 'data/world-order-stress.json',
   marketPricing: 'data/market-pricing-metrics.json'
 };
-const ALLOWED_SOURCE_URLS = new Set([
-  'https://ctmaomao.github.io/gfrr-auto-update-site/data/radar-data.json',
-  'https://radar.gfrfinradar.uk/data/radar-data.json'
-]);
+const ALLOWED_SOURCE_URLS = new Set(Object.values(PUBLISHED_SITE_BASES)
+  .map(base => new URL('data/radar-data.json', base).href));
+const LIVE_SOURCE_TIMEOUT_MS = 15_000;
+const LIVE_SOURCE_MAX_BYTES = 2 * 1024 * 1024;
 const EXTERNAL_AI_ARTIFACT_PREFIX = 'manual-artifacts/external-ai/';
 
 function fail(message) {
@@ -1310,16 +1311,16 @@ async function readAllowedLiveRadarData(sourceUrl) {
     throw new Error(`source URL is not allowlisted: ${sourceUrl}`);
   }
 
-  const response = await fetch(sourceUrl, {
-    method: 'GET',
-    redirect: 'follow',
-    headers: {
-      Accept: 'application/json'
-    }
-  });
-  if (!response.ok) throw new Error(`failed to fetch allowlisted source URL: HTTP ${response.status}`);
+  const fetchJson = (url, init) => fetch(url, { ...init, headers: { Accept: 'application/json' } });
+  const { bytes, error, httpStatus } = await readPublishedBytes(
+    sourceUrl, fetchJson, LIVE_SOURCE_TIMEOUT_MS, LIVE_SOURCE_MAX_BYTES
+  );
+  if (error) {
+    const status = httpStatus === null ? '' : ` (HTTP ${httpStatus})`;
+    throw new Error(`allowlisted live radar read failed: ${error}${status}`);
+  }
 
-  const radarData = await response.json();
+  const radarData = JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/u, ''));
   requireObject(radarData, sourceUrl);
   return radarData;
 }
