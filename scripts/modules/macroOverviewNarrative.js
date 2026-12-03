@@ -289,8 +289,6 @@ export function buildMacroOverviewEvidencePack({
   const us10y = finite(baseline.us10y);
   const real10y = finite(baseline.real10y);
   const dxy = finite(baseline.dxy);
-  const crack = finite(brentLayer.crackSpread);
-  const crack4w = finite(brentLayer.crackSpread4wChange);
   const qqqZ = finite(qqq?.zScore);
   const ndxZ = finite(ndx?.zScore);
   const ixicZ = finite(ixic?.zScore);
@@ -345,8 +343,6 @@ export function buildMacroOverviewEvidencePack({
     energyOil: {
       brent,
       brentObservationDate,
-      crack,
-      crack4w,
       oil,
       brentLayerSource: textValue(brentLayer.selectedBrent?.source),
     },
@@ -414,7 +410,7 @@ function buildSections(pack) {
     sourceIndicators: ['displayInputsBaseline.brent', 'brentPricingLayer', 'oil-directional-pressure'],
     summaryZh: oil.available
       ? `油价是本期主叙事的关键证据:布伦特 ${fixed(pack.energyOil.brent, 1)},近 4 周 ${percent(oil.brentChangePct4w)},但 ODP 判为「${oil.finalBiasZh}」,物理层为「${oil.physicalBiasZh}」。商业原油库存较 5 年同期 ${percent(oil.crudeVs5yPct)},馏分油库存 ${percent(oil.distillateVs5yPct)},炼厂 4 周开工 ${fixed(oil.refineryUtilAvg4w, 1)}%;${oilOverlay ? `${oilOverlay.effectZh}(${oilOverlay.confirmationCount ?? 0} 项确认)` : '全球慢变量待确认'}。这意味着油价回落不能直接当作能源风险解除。`
-      : `油价方向压力研判暂不可用,能源链条仅保留布伦特 ${fixed(pack.energyOil.brent, 1)} 与裂解价差 ${fixed(pack.energyOil.crack, 1)} 的公开代理观察。`,
+      : `油价方向压力研判暂不可用,能源链条仅保留布伦特 ${fixed(pack.energyOil.brent, 1)} 的公开代理观察；裂解价差待核验。`,
     compactZh: oilDate + (oil.available
       ? `油价表面近 4 周 ${percent(oil.brentChangePct4w)},但 ODP 为「${oil.finalBiasZh}」;商业原油库存 ${percent(oil.crudeVs5yPct)}、馏分油 ${percent(oil.distillateVs5yPct)},油价回落不能直接视为能源风险解除。`
       : `ODP 暂不可用,能源链条仅保留布伦特与裂解价差观察。`),

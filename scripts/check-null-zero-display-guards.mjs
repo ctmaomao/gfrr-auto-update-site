@@ -129,7 +129,6 @@ function assertMacroOverviewMissingValueDisplayGuards() {
 
   const requiredSnippets = [
     "brent !== null ? brent.toFixed(2) : '—'",
-    "crackSpread !== null ? crackSpread.toFixed(2) : '—'",
     "ismPmi !== null ? ismPmi.toFixed(1) : '—'",
     'signedFixed(qqqZ, 2)',
     "hyOas !== null ? hyOas.toFixed(2) : '—'",

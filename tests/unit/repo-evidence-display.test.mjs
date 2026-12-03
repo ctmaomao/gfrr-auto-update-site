@@ -144,8 +144,8 @@ async function buildRenderApi() {
     ...bindings,
   };
   const context = vm.createContext(sandbox);
-  vm.runInContext(`${body}\n({ renderDetailData, renderC2GlobalLiquidity, renderMacroDriversPillars, deriveNarratives, asNumber, currentValue, signedFixedWithZero, signedFixed })`, context, { filename: 'renderMacroOverview.vm.js' });
-  const api = vm.runInContext('({ renderDetailData, renderC2GlobalLiquidity, renderMacroDriversPillars, deriveNarratives, asNumber, currentValue, signedFixedWithZero, signedFixed })', context);
+  vm.runInContext(`${body}\n({ renderDetailData, renderWowSection, renderC1InflationEnergy, renderC2GlobalLiquidity, renderMacroDriversPillars, deriveNarratives, asNumber, currentValue, signedFixedWithZero, signedFixed })`, context, { filename: 'renderMacroOverview.vm.js' });
+  const api = vm.runInContext('({ renderDetailData, renderWowSection, renderC1InflationEnergy, renderC2GlobalLiquidity, renderMacroDriversPillars, deriveNarratives, asNumber, currentValue, signedFixedWithZero, signedFixed })', context);
   return { api, bindings, elements, elementFor };
 }
 
@@ -358,4 +358,22 @@ test('current independent warnings override legacy signals including empty array
       assert.equal(elementFor('detail-health-structural-dd').textContent, '无激活结构信号');
     }
   }
+});
+
+test('legacy crack spread stays unverified in static and runtime radar copy', async () => {
+  const { api, bindings, elementFor } = await buildRenderApi();
+  const radarData = clone(FIXTURE);
+  Object.assign(radarData.brentPricingLayer, { crackSpread: 59.53, crackSpread4wChange: -44.69, crackSpreadRegime: '供应紧张' });
+  const html = fs.readFileSync(INDEX, 'utf8');
+  for (const id of ['wow-item-1-text', 'c1-crack-note']) {
+    assert.match(html.match(new RegExp('id="' + id + '">([^<]+)'))?.[1] ?? '', /同日可比报价/u);
+  }
+  api.renderWowSection({ radarData });
+  api.renderC1InflationEnergy({ radarData });
+  assert.match(elementFor('wow-item-1-text').textContent, /同日可比报价/u);
+  assert.equal(elementFor('c1-crack-number').textContent, '—');
+  assert.match(elementFor('c1-crack-note').textContent, /同日可比报价/u);
+  assert.match(api.deriveNarratives({ radarData })[0].description, /裂解价差待核验/u);
+  assert.doesNotMatch(api.deriveNarratives({ radarData })[0].description, /59\.53|走阔|供应紧张/u);
+  assert.equal(bindings.buildMacroOverviewNarrativePlan({ radarData }).evidencePack.energyOil.crack, undefined);
 });

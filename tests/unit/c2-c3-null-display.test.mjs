@@ -359,9 +359,11 @@ test('C8 matches appendix snapshot semantics and clears missing values after suc
 });
 
 
-test('guarded C1, private-credit and employment leaves clear after valid observations disappear', () => {
+test('C1 withholds legacy spreads; verified C1, private-credit and employment leaves clear when missing', () => {
   api.renderC1InflationEnergy({ radarData: { brentPricingLayer: { crackSpread: 12, crackSpread4wChange: 2 }, macroDrivers: { consumer: { ismManufacturingPmi: 52 } } } });
-  assert.equal(elementFor('c1-crack-number').textContent, '12.00');
+  assert.equal(elementFor('c1-ism-number').textContent, '52.0');
+  assert.equal(elementFor('c1-crack-number').textContent, '—');
+  assert.equal(elementFor('c1-crack-badge').textContent, '待核验');
   api.renderC1InflationEnergy({ radarData: { brentPricingLayer: { crackSpread: null }, macroDrivers: { consumer: { ismManufacturingPmi: null } } } });
   for (const slug of ['crack', 'ism']) {
     assert.equal(elementFor(`c1-${slug}-number`).textContent, '—');

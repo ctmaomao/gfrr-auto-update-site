@@ -1,4 +1,4 @@
-﻿import { fmtNumSafe } from './config.js?v=oil-route-estimates-20261127';
+﻿import { fmtNumSafe } from './config.js?v=crack-display-20261129';
 
 export const FRESHNESS_WINDOWS = {
   fresh: 30,

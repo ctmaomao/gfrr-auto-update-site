@@ -1,7 +1,7 @@
-import { provenanceTime } from './dataProvenanceView.js?v=oil-route-estimates-20261127';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=oil-route-estimates-20261127';
-import { worldOrderWarningView, tailWarningView } from './independentWarningView.js?v=oil-route-estimates-20261127';
-import { buildFourLaneReadout } from './fourLaneReadout.js?v=oil-route-estimates-20261127';
+import { provenanceTime } from './dataProvenanceView.js?v=crack-display-20261129';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=crack-display-20261129';
+import { worldOrderWarningView, tailWarningView } from './independentWarningView.js?v=crack-display-20261129';
+import { buildFourLaneReadout } from './fourLaneReadout.js?v=crack-display-20261129';
 
 const DAY = 86400000;
 const finite = Number.isFinite;

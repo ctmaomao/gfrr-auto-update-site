@@ -13,7 +13,7 @@ function readText(pathname) {
 
 const radarData = JSON.parse(readText('data/radar-data.json'));
 const runDailyText = readText('scripts/run-daily-pipeline.mjs');
-const matrixText = readText('scripts/modules/buildCrossValidationMatrix.js');
+const { buildCrossValidationMatrix } = await import('./modules/buildCrossValidationMatrix.js');
 const dataContractText = readText('docs/DATA_CONTRACT.md');
 
 const brentLayer = radarData?.brentPricingLayer;
@@ -138,16 +138,15 @@ for (const marker of runDailyMarkers) {
   }
 }
 
-const matrixMarkers = [
-  'const crackSpread = finite(brentLayer.crackSpread);',
-  'DHOILNYH-Brent',
-  '实物供应紧张',
-  '经济需求疲软'
-];
-
-for (const marker of matrixMarkers) {
-  if (!matrixText.includes(marker)) {
-    fail(`scripts/modules/buildCrossValidationMatrix.js missing M-49 marker: ${marker}`);
+// Legacy snapshots (including zero, high, and negative readings) are not dated
+// matched-product evidence and must never produce support or contradiction.
+for (const crackSpread of [null, 0, 30, 59.53, -10]) {
+  const matrix = buildCrossValidationMatrix({ brentPricingLayer: { crackSpread, crackSpread4wChange: -44.69, crackSpreadRegime: '供应紧张' } });
+  const energy = matrix.narratives.find(({ id }) => id === 'energy_shock');
+  const rows = energy?.missingEvidence.filter(({ source }) => source === 'crack_spread') ?? [];
+  if (rows.length !== 1 || rows[0].value !== null ||
+      [...(energy?.supportingEvidence ?? []), ...(energy?.contradictingEvidence ?? [])].some(({ source }) => source === 'crack_spread')) {
+    fail('legacy crack spread must stay missing in cross-validation evidence');
   }
 }
 
