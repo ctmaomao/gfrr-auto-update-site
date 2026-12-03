@@ -1308,7 +1308,7 @@ async function readLocalRadarData(inputPath) {
 
 async function readAllowedLiveRadarData(sourceUrl) {
   if (!ALLOWED_SOURCE_URLS.has(sourceUrl)) {
-    throw new Error(`source URL is not allowlisted: ${sourceUrl}`);
+    throw new Error('source URL is not allowlisted');
   }
 
   const fetchJson = (url, init) => fetch(url, { ...init, headers: { Accept: 'application/json' } });
@@ -1320,8 +1320,14 @@ async function readAllowedLiveRadarData(sourceUrl) {
     throw new Error(`allowlisted live radar read failed: ${error}${status}`);
   }
 
-  const radarData = JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/u, ''));
-  requireObject(radarData, sourceUrl);
+  let radarData;
+  try {
+    radarData = JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/u, ''));
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    throw new Error('allowlisted live radar payload is invalid JSON');
+  }
+  requireObject(radarData, 'allowlisted live radar payload');
   return radarData;
 }
 

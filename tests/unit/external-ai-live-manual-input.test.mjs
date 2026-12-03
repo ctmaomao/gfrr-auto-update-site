@@ -56,7 +56,7 @@ const refusals = [
   ['stalled body', 'return new Response(new ReadableStream({}));', /request_timeout/],
   ['unexpected final URL', 'return {ok: true, status: 200, url: "https://example.invalid/"};', /unexpected_url/],
   ['HTTP error', 'return new Response(null, {status: 503});', /http_error \(HTTP 503\)/],
-  ['malformed JSON', 'return new Response("{");', /failed to read radar data/],
+  ['non-object JSON', 'return new Response("[]");', /allowlisted live radar payload must be a JSON object/],
 ];
 for (const [label, response, error] of refusals) {
   test('bounded manual CLI leaves no artifact for ' + label, t => {
@@ -64,6 +64,12 @@ for (const [label, response, error] of refusals) {
   });
 }
 
-test('manual CLI rejects a non-allowlisted URL without fetching', t => {
-  assert.match(run(t, pages + '?other=1', '', { noWrite: true, rejectFetch: true }), /not allowlisted/);
+test('manual CLI rejects a non-allowlisted URL without fetching or logging it', t => {
+  const diagnostic = run(t, pages + '?other=fixture-marker', '', { noWrite: true, rejectFetch: true });
+  assert.equal(diagnostic.trim(), 'failed to read radar data: source URL is not allowlisted');
+});
+
+test('manual CLI reports invalid JSON without echoing the response body', t => {
+  const diagnostic = run(t, pages, 'return new Response("fixture-marker");', { noWrite: true });
+  assert.equal(diagnostic.trim(), 'failed to read radar data: allowlisted live radar payload is invalid JSON');
 });
