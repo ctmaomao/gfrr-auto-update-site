@@ -51,7 +51,8 @@
   .cycle-section { margin:26px 0; }
 }
 @media (max-width:480px) {
-  .cycles-page .container { padding:12px 14px 24px; }
+  .cycles-page .container, .cycles-page .page-bookmarks { padding-inline:14px; }
+  .cycles-page .container { padding-block:12px 24px; }
   .cycles-page h1.title { font-size:32px; }
   .cycles-page .masthead { margin-bottom:10px; padding-bottom:10px; }
   .cycle-ledger { grid-template-columns:minmax(0,1fr); }
