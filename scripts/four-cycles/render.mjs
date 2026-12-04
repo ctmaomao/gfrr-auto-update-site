@@ -81,7 +81,7 @@ export function render(report, editions) {
   const used = Object.keys(catalog).filter(id => qualifies(id, report.series[id], day));
   const reviewBy = [new Date(Date.parse(day) + 10 * days).toISOString().slice(0, 10), ...used.map(id => expires(id, tail(report.series[id])[0]))].sort()[0];
   const warning = Object.keys(catalog).filter(id => report.series[id]?.status !== 'ok' || !qualifies(id, report.series[id], day)).length;
-  const nav = [['weekly-reports.html', '每周周报'], ['index.html?view=radar', '全球雷达'], ['bubble-watch.html', 'AI泡沫'], ['oil-market.html', '油市观察']];
+  const nav = [['weekly-reports.html', '每周周报'], ['index.html?view=radar', '全球雷达'], ['bubble-watch.html', 'AI泡沫'], ['oil-market.html', '油市观察'], ['four-cycles.html', '四周期嵌套观察']];
   const table = layers.map(l => '<tr><th scope="row">' + link('#' + l.id, l.name) + '</th><td>' + dir(l) + '</td><td>' + l.phase + '</td><td>' + l.scope + '</td></tr>').join('');
   const scales = [[1, '康波'], [3, '房地产'], [6, '产能'], [18, '库存']].map(([n, label]) => '<div class="lane"><span>' + label + ' × ' + n +
     '</span><span aria-hidden="true" class="segments">' + '<i></i>'.repeat(n) + '</span></div>').join('');
@@ -89,9 +89,9 @@ export function render(report, editions) {
   const history = [...editions].reverse().map(e => '<li><strong>' + escape(e.asOf.slice(0, 10)) + '</strong>　' + escape(e.headline) +
     '<br><small>' + escape(e.phases.join(' · ')) + '</small>　' + link('data/four-cycles/' + e.file, '核对当期结论和全部观测') + '</li>').join('');
   return '<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
-    '<title>四周期嵌套观察｜全球金融风险雷达</title><link rel="stylesheet" href="assets/styles.css"><link rel="stylesheet" href="' + asset('assets/four-cycles.css') +
+    '<title>四周期嵌套观察｜全球金融风险雷达</title><link rel="stylesheet" href="' + asset('assets/styles.css') + '"><link rel="stylesheet" href="' + asset('assets/four-cycles.css') +
     '"><script defer src="' + asset('scripts/four-cycles-age.js') + '"></script></head><body class="cycles-page">\n' +
-    '<nav class="page-bookmarks" aria-label="站内页面切换">' + nav.map(([url, label]) => '<a class="pbm" href="' + url + '">' + label + '</a>').join('') +
+    '<nav class="page-bookmarks" aria-label="站内页面切换">' + nav.map(([url, label]) => '<a class="pbm' + (url === 'four-cycles.html' ? ' pbm-active' : '') + '" href="' + url + '"' + (url === 'four-cycles.html' ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') +
     '</nav><main class="container" data-review-by="' + reviewBy + '"><header class="masthead"><div class="cycle-edition">宏观研究 · <span id="edition-label">本期判读</span>　<time>' +
     day + '</time></div><h1 class="title">四周期嵌套观察</h1><p class="cycle-lead">' + escape(headline) + '</p>' +
     '<p class="cycle-watch">下次核对 <a href="#conditions">销售能否消化库存、成交能否带动开工、技术投入能否扩散</a>。</p>' +

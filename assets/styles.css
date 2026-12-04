@@ -760,7 +760,7 @@
      右上角桌面/手机布局一致且 issue-meta 在手机端折行到标题下方不冲突。
      ================================================================ */
   /* Three explicit top-right tabs; same component on all three reader pages. */
-  .page-bookmarks { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:0; position:relative; z-index:1; margin:16px clamp(18px,4vw,48px) 0; }
+  .page-bookmarks { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:0; position:relative; z-index:1; margin:16px auto 0; max-width:1280px; padding-inline:clamp(20px,4vw,48px); }
   .page-bookmarks .pbm { display:block; padding:10px 14px; text-decoration:none; border:1px solid var(--paper-line); border-bottom:2px solid var(--paper-line-strong); color:var(--paper-ink); background:var(--paper-bg); font:13px/1.4 var(--font-serif); }
   .page-bookmarks .pbm + .pbm { border-left:0; }
   .page-bookmarks .pbm-label { position:static; writing-mode:horizontal-tb; }
@@ -768,7 +768,7 @@
   .page-bookmarks .pbm-active { background:var(--paper-ink); color:var(--paper-bg); }
   .page-bookmarks .pbm:hover { text-decoration:underline; text-underline-offset:4px; }
   .page-bookmarks .pbm:focus-visible { outline:2px solid var(--risk-red); outline-offset:3px; }
-  @media(max-width:600px) { .page-bookmarks { margin:12px 18px 0; } .page-bookmarks .pbm { padding:9px 11px; font-size:12px; } }
+  @media(max-width:600px) { .page-bookmarks { margin-top:12px; } .page-bookmarks .pbm { padding:9px clamp(3px,1.25vw,8px); font-size:11px; } }
   @media print { .page-bookmarks { display:none; } }
 
 
@@ -818,6 +818,6 @@
 .oil-market-page caption { text-align:left; padding:12px 0; color:var(--paper-muted); }
 .oil-market-page details { border-top:1px solid var(--paper-line); padding:20px 0; }
 .oil-market-page summary { cursor:pointer; font-family:var(--font-mono); }
-@media(max-width:650px) { .oil-price-layout,.oil-satellite-layout,.oil-three,.oil-route-grid { grid-template-columns:1fr; gap:20px; } .oil-spot { border-right:0; border-bottom:1px solid var(--paper-line); padding:0 0 20px; } .oil-market-page .container { padding:20px; } .oil-market-page th,.oil-market-page td { padding:12px 5px; font-size:12px; } .oil-market-page .page-bookmarks { flex-wrap:wrap; } }
+@media(max-width:650px) { .oil-price-layout,.oil-satellite-layout,.oil-three,.oil-route-grid { grid-template-columns:1fr; gap:20px; } .oil-spot { border-right:0; border-bottom:1px solid var(--paper-line); padding:0 0 20px; } .oil-market-page .container { padding:20px; } .oil-market-page th,.oil-market-page td { padding:12px 5px; font-size:12px; } .oil-market-page .page-bookmarks { padding-inline:20px; } }
 
 .oil-route-bar { display:grid; grid-template-columns:70px minmax(0,1fr); align-items:center; gap:12px; margin:8px 0; font-family:var(--font-mono); font-size:12px; color:var(--paper-muted); }

@@ -37,17 +37,15 @@ const shellStyle = `<style>
   --font-mono:"IBM Plex Mono","SF Mono",Menlo,Consolas,monospace;
   background:var(--paper-bg); color:var(--paper-ink);
 }
-.weekly-site-shell .page-bookmarks { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:0; position:relative; padding:0; border:0; margin:16px clamp(18px,4vw,48px) 0; }
+.weekly-site-shell .page-bookmarks { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:0; position:relative; padding:0; border:0; margin:0; }
 .weekly-site-shell .page-bookmarks .pbm { display:block; padding:10px 14px; border:1px solid var(--paper-line); border-bottom:2px solid var(--paper-line-strong); background:var(--paper-bg); color:var(--paper-ink); font:13px/1.4 var(--font-serif); text-decoration:none; }
 .weekly-site-shell .page-bookmarks .pbm + .pbm { border-left:0; }
 .weekly-site-shell .page-bookmarks .pbm[aria-current="page"] { background:var(--paper-ink); color:var(--paper-bg); }
-.weekly-site-shell .weekly-shell-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:0 18px; margin:8px clamp(18px,4vw,48px) 0; border-bottom:1px solid var(--paper-line); }
+.weekly-site-shell .weekly-shell-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:0 18px; margin:8px 0 0; border-bottom:1px solid var(--paper-line); }
 .weekly-site-shell .weekly-shell-actions a { display:inline-flex; align-items:center; min-height:44px; color:var(--paper-ink); font:13px/1.4 var(--font-mono); text-decoration:underline; text-underline-offset:4px; }
 .weekly-site-shell .page-bookmarks .pbm:hover, .weekly-site-shell .weekly-shell-actions a:hover { text-decoration:underline; text-underline-offset:4px; }
-.weekly-site-shell ~ .skip:not(:focus) { pointer-events:none; }
-.weekly-site-shell .weekly-tools { display:flex; flex-wrap:wrap; gap:0 18px; align-items:center; justify-content:flex-end; margin:0 clamp(18px,4vw,48px); border-bottom:1px solid var(--paper-line); }
-.weekly-site-shell .weekly-tools .weekly-shell-actions { margin:0; border:0; }
-.weekly-site-shell .weekly-research { margin-right:auto; padding:10px 0; color:var(--paper-ink); font:600 14px/1.4 var(--font-serif); text-underline-offset:4px; }
+.weekly-site-shell { padding-block-start:16px; }
+.weekly-shell-fallback { box-sizing:border-box; max-width:52rem; margin-inline:auto; padding-inline:clamp(18px,4vw,36px); }
 .weekly-site-shell a:focus-visible { outline:2px solid var(--paper-line-strong); outline-offset:2px; }
 .weekly-archive { margin:42px 0 0; padding:28px 0; border-top:3px double var(--paper-ink); font-family:var(--font-serif); }
 .weekly-archive h1, .weekly-archive h2 { font-family:var(--font-display); }
@@ -57,17 +55,16 @@ const shellStyle = `<style>
 .weekly-archive p { font-size:14px; }
 .archive-container { max-width:960px; margin:auto; padding:40px 20px; }
 @media(max-width:600px) {
-  .weekly-site-shell .page-bookmarks { margin:12px 18px 0; }
-  .weekly-site-shell .page-bookmarks .pbm { padding:9px 11px; font-size:12px; }
+  .weekly-site-shell { padding-block-start:12px; }
+  .weekly-site-shell .page-bookmarks .pbm { padding:9px clamp(3px,1.25vw,8px); font-size:11px; }
 }
 @media print { .weekly-site-shell { display:none; } }
 </style>`;
 
 function siteShell(prefix, latest) {
-  const navigation = '<nav class="page-bookmarks" aria-label="站内页面切换"><a class="pbm pbm-weekly pbm-active" href="' + prefix + 'weekly-reports.html" aria-current="page">每周周报</a><a class="pbm pbm-radar" href="' + prefix + 'index.html?view=radar">全球雷达</a><a class="pbm pbm-bubble" href="' + prefix + 'bubble-watch.html">AI泡沫</a><a class="pbm pbm-oil" href="' + prefix + 'oil-market.html">油市观察</a></nav>';
+  const navigation = '<nav class="page-bookmarks" aria-label="站内页面切换"><a class="pbm pbm-weekly pbm-active" href="' + prefix + 'weekly-reports.html" aria-current="page">每周周报</a><a class="pbm pbm-radar" href="' + prefix + 'index.html?view=radar">全球雷达</a><a class="pbm pbm-bubble" href="' + prefix + 'bubble-watch.html">AI泡沫</a><a class="pbm pbm-oil" href="' + prefix + 'oil-market.html">油市观察</a><a class="pbm pbm-cycles" href="' + prefix + 'four-cycles.html">四周期嵌套观察</a></nav>';
   const actions = '<nav class="weekly-shell-actions" aria-label="周报操作"><a href="' + prefix + 'weekly-reports.html#history">历史周报</a><a href="' + prefix + 'reports/' + latest + '" download="GFRR_Weekly_' + latest + '">下载单文件HTML</a></nav>';
-  const research = '<a class="weekly-research" href="' + prefix + 'four-cycles.html">四周期嵌套观察</a>';
-  return '<div class="weekly-site-shell">' + navigation + '<div class="weekly-tools">' + research + actions + '</div></div>';
+  return '<div class="weekly-site-shell">' + navigation + actions + '</div>';
 }
 
 export function expectedWeeklyPages({ names = readdirSync(resolve(root, 'reports')), readFile = read } = {}) {
@@ -79,7 +76,8 @@ export function expectedWeeklyPages({ names = readdirSync(resolve(root, 'reports
     latest.slice(0, headCloseStart) + shellStyle + latest.slice(headCloseStart, bodyStart);
   const bodyTag = latest.slice(bodyStart, bodyEnd);
   const body = latest.slice(bodyEnd)
-    .replace(/<nav class="page-bookmarks"[^>]*>[\s\S]*?<\/nav>/i, '');
+    .replace(/<nav class="page-bookmarks"[^>]*>[\s\S]*?<\/nav>/i, '')
+    .replace(/<a\b(?=[^>]*\shref\s*=\s*["']#[^"']+["'])[^>]*>\s*跳到正文\s*<\/a\s*>/giu, '');
   // Only the frozen 2026-11-09 edition has these two legacy site actions.
   // Omit their duplicates from its rendered entry, leaving its original, print control and text alone.
   const article = recent[0] === '2026-11-09.html' ? body
@@ -88,10 +86,16 @@ export function expectedWeeklyPages({ names = readdirSync(resolve(root, 'reports
   function entry(prefix) {
     const archive = '<section class="weekly-archive" id="history"><h2>历史周报</h2><p>最近52期列于此处。更早期次转入历史归档目录，原固定链接和正文继续保留，不自动永久删除。</p><ol>' + archiveHtml(recent, prefix + 'reports/') + '</ol><p><a href="' + prefix + 'reports/archive.html">查看更早期次</a></p></section>';
     const content = prefix ? article : article.replaceAll('href="../', 'href="');
-    return styledHead + bodyTag + siteShell(prefix, recent[0]) + content.replace(/<\/main\s*>/i, close => archive + close);
+    const shell = siteShell(prefix, recent[0]);
+    const withArchive = content.replace(/<\/main\s*>/i, close => archive + close);
+    // Keep the navigation inside the report's own reading width where available.
+    const frame = /<div\s+class=["']issue["'][^>]*>/i;
+    const document = frame.test(withArchive) ? withArchive.replace(frame, opening => opening + shell) :
+      '<div class="weekly-shell-fallback">' + shell + '</div>' + withArchive;
+    return styledHead + bodyTag + document;
   }
   const archiveHead = styledHead.slice(0, title.start) + '<title>历史周报归档｜GFRR</title>' + styledHead.slice(title.end);
-  const older = archiveHead + bodyTag + siteShell('../', recent[0]) + '<main class="archive-container"><section class="weekly-archive"><h1>更早期次归档</h1><p>超过最近52期的正文保留固定日期链接，不自动删除。当前共有 ' + new Set(archived.map(name => name.slice(0, 10))).size + ' 期。</p><ol>' + archiveHtml(archived, '') + '</ol><p><a href="../weekly-reports.html#history">返回最近52期</a></p></section></main></body></html>';
+  const older = archiveHead + bodyTag + '<main class="archive-container">' + siteShell('../', recent[0]) + '<section class="weekly-archive"><h1>更早期次归档</h1><p>超过最近52期的正文保留固定日期链接，不自动删除。当前共有 ' + new Set(archived.map(name => name.slice(0, 10))).size + ' 期。</p><ol>' + archiveHtml(archived, '') + '</ol><p><a href="../weekly-reports.html#history">返回最近52期</a></p></section></main></body></html>';
   const result = new Map([['weekly-reports.html', entry('')], ['weekly-reports/index.html', entry('../')], ['reports/archive.html', older]]);
   // Compatibility copies are deterministic; canonical dated reports are NEVER rewritten here.
   for (const name of [...recent, ...archived]) result.set('weekly-reports/' + name, readFile('reports/' + name));

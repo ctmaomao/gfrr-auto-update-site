@@ -247,8 +247,8 @@
   .error { padding: 40px; background: #fee; border-left: 4px solid var(--red); margin: 32px 0; font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--red); }
 
   /* ── 页面切换书签(与 index.html 共用同一组件契约;统一固定右上角,避免遮挡手机端刊头标题)── */
-  /* Three explicit top-right tabs; same component on all three reader pages. */
-  .page-bookmarks { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:0; position:relative; z-index:1; margin:16px clamp(18px,4vw,48px) 0; }
+  /* Five explicit top-right tabs; same component on all three reader pages. */
+  .page-bookmarks { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:0; position:relative; z-index:1; margin:16px auto 0; max-width:1280px; padding-inline:clamp(20px,4vw,48px); }
   .page-bookmarks .pbm { display:block; padding:10px 14px; text-decoration:none; border:1px solid var(--paper-line); border-bottom:2px solid var(--paper-line-strong); color:var(--paper-ink); background:var(--paper-bg); font:13px/1.4 var(--font-serif); }
   .page-bookmarks .pbm + .pbm { border-left:0; }
   .page-bookmarks .pbm-label { position:static; writing-mode:horizontal-tb; }
@@ -256,7 +256,7 @@
   .page-bookmarks .pbm-active { background:var(--paper-ink); color:var(--paper-bg); }
   .page-bookmarks .pbm:hover { text-decoration:underline; text-underline-offset:4px; }
   .page-bookmarks .pbm:focus-visible { outline:2px solid var(--risk-red); outline-offset:3px; }
-  @media(max-width:600px) { .page-bookmarks { margin:12px 18px 0; } .page-bookmarks .pbm { padding:9px 11px; font-size:12px; } }
+  @media(max-width:600px) { .page-bookmarks { margin-top:12px; } .page-bookmarks .pbm { padding:9px clamp(3px,1.25vw,8px); font-size:11px; } }
   @media print { .page-bookmarks { display:none; } }
 
   /* Independent observations: neutral paper rows, never score cards. */
@@ -279,6 +279,7 @@
 <a class="pbm pbm-radar" href="index.html?view=radar"><span class="pbm-label">全球雷达</span><span class="pbm-dot" aria-hidden="true"></span></a>
 <a class="pbm pbm-bubble pbm-active" href="bubble-watch.html" aria-current="page"><span class="pbm-label">AI泡沫</span><span class="pbm-dot" aria-hidden="true"></span></a>
 <a class="pbm pbm-oil" href="oil-market.html"><span class="pbm-label">油市观察</span><span class="pbm-dot" aria-hidden="true"></span></a>
+<a class="pbm pbm-cycles" href="four-cycles.html"><span class="pbm-label">四周期嵌套观察</span><span class="pbm-dot" aria-hidden="true"></span></a>
 </nav>
 
 <div class="container" id="root">

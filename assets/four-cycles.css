@@ -1,4 +1,4 @@
-.cycles-page main { max-width:1180px; }
+.cycles-page main, .cycles-page .page-bookmarks { max-width:1180px; }
 .cycles-page a { color:var(--paper-ink); text-underline-offset:.22em; }
 .cycles-page a:focus-visible, .cycles-page summary:focus-visible { outline:2px solid var(--paper-ink); outline-offset:3px; }
 .cycles-page .masthead { margin-bottom:18px; }
@@ -51,7 +51,8 @@
   .cycle-section { margin:26px 0; }
 }
 @media (max-width:480px) {
-  .cycles-page .container { padding:12px 14px 24px; }
+  .cycles-page .container, .cycles-page .page-bookmarks { padding-inline:14px; }
+  .cycles-page .container { padding-block:12px 24px; }
   .cycles-page h1.title { font-size:32px; }
   .cycles-page .masthead { margin-bottom:10px; padding-bottom:10px; }
   .cycle-ledger { grid-template-columns:minmax(0,1fr); }
