@@ -1,5 +1,22 @@
 # Data Sources
 
+## 四周期嵌套观察
+
+[四周期专题](../four-cycles.html)属于现有慢变量历史数据层。月、季、年序列保留原始频率，每周五 06:18 UTC 核对发布。指标定义、地区、单位和原文入口见[指标目录](../scripts/four-cycles/catalog.mjs)，共同月份、连续变化、三年生产率和分地区判断见[阶段规则](../scripts/four-cycles/rules.mjs)。
+
+| 来源 | 口径和展示范围 |
+|---|---|
+| [BIS 住宅价格](https://data.bis.org/topics/RPP) | 使用已扣除消费价格影响的季度同比和 BIS 发布的全球加权汇总。显示中国大陆、美国、新西兰、香港，保留各地住宅覆盖差别和国家来源。中文说明由本站撰写。[使用条件](https://data.bis.org/help/legal) |
+| [国家统计局](https://www.stats.gov.cn/sj/zxfb/)、[新西兰统计局](https://www.stats.govt.nz/topics/building/)、[香港土地注册处](https://data.gov.hk/en-data/dataset/hk-lr-data5-landreg) | 中国大陆四项为年初至观察月累计同比，二手房网签由住建部提供。新西兰为季调新住宅许可套数。香港为登记住宅买卖合约总数，未季调，以同比比较。 |
+| 美国 BLS、BEA、Census、美联储，经 [FRED](https://fred.stlouisfed.org/) | 公共统计序列逐项归因。保留真实销售、真实库存和名义金额库存销售比的口径差别。新资本品订单为非国防、剔除飞机的名义金额。实际设备投资为季调年率，其环比为季度水平之比。 |
+| [欧盟统计局企业采用调查](https://ec.europa.eu/eurostat/databrowser/view/isoc_eb_ain2/default/table?lang=en)与[按行业和资产划分的资本形成](https://ec.europa.eu/eurostat/databrowser/view/nama_10_a64_p5/default/table?lang=en) | 采用率分母为有至少 10 名从业者的企业。德国制造、建筑两业设备包含武器系统，软件包含数据库。以 2020 年链式价格比较各自趋势。统计表更新时间与原始调查发布日期分别记录。 |
+| [GFRR 云厂商现金流](../bubble-watch.html) | 只读已通过来源资格检查的四家总现金资本开支同比与五家总资本开支／经营现金流。保留原财季日期、抓取时间及底层来源。公司总支出覆盖多种业务，不能直接量化 AI 投资额或采用企业的收益。 |
+
+运行 `node scripts/four-cycles/build.mjs --dry-run` 预览本次公开数据，`npm run build:four-cycles` 生成 HTML 和一份带内容指纹的[当期存档](../four-cycles.html#history)。每个存档冻结本次取得的历史序列、判断、规则版本及来源元数据。历史图含后续修订，首次编制前缺少实时发布版本。单源超时保留原值和取得时间，到期退出判断。月度、季度、年度及行业年表各自的观察时效见[日期规则](../scripts/four-cycles/periods.mjs)。`npm run check:four-cycles` 离线复核当前规则、归档指纹与页面。
+
+[定时工作流](../.github/workflows/refresh-four-cycles.yml)以只读仓库权限生成候选页面与补丁，供常规 PR 审阅。合并后，Pages 与 EdgeOne 的现有受检白名单分发同一版专题。周报首页导航由生成器维护，固定日期周报保留原稿。
+
+
 2026-11-15 FIRMS source lifecycle repair: [ADR-0086](ADR/0086-oil-thermal-source-retirement.md) supersedes the legacy interpretation of an empty retired S-NPP response as successful current coverage. NOAA-20/21 observations remain available as raw aggregates, not comparable to the old three-source baseline. The current retired frontend is unchanged.
 
 > 2026-10-11 Runtime 恢复：PR #449 已独立审阅并合并来源契约。Daily 的 `resolveShippingFreight` 优先读取官方首页公共 ticker，单次 GET / 8 秒 / 64 KiB / 零重试 / 禁止重定向；失败按指数回退 StockQ 或原缓存，保留真实观测日及来源。只缓存三指数紧凑摘要，不采集路线报价或留存完整原始响应。首次恢复通过同一 resolver 与既有原子写入函数，仅更新 shippingFreight，不运行完整 Daily 或收费 AI。后续沿用既有每日更新频率，不新增 schedule。

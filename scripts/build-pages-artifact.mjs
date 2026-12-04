@@ -10,6 +10,8 @@ const entries = [
   'index.html',
   'bubble-watch.html',
   'oil-market.html',
+  'four-cycles.html',
+  'scripts/four-cycles-age.js',
   'weekly-reports.html',
   'reports',
   'weekly-reports',
@@ -23,6 +25,7 @@ const entries = [
 export function isAllowedPagesArtifactFile(relativePath) {
   const normalized = relativePath.replaceAll('\\', '/');
   if (normalized.split('/').some((part) => part.startsWith('.'))) return false;
+  if (normalized === 'four-cycles.html' || normalized === 'scripts/four-cycles-age.js') return true;
   if (normalized === 'index.html' || normalized === 'bubble-watch.html' || normalized === 'oil-market.html' || normalized === 'weekly-reports.html' || normalized === 'scripts/app.js') return true;
   if (normalized === 'reports/archive.html' || normalized === 'weekly-reports/index.html') return true;
   const [directory, file, nested] = normalized.split('/');

@@ -44,6 +44,10 @@ const shellStyle = `<style>
 .weekly-site-shell .weekly-shell-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:0 18px; margin:8px clamp(18px,4vw,48px) 0; border-bottom:1px solid var(--paper-line); }
 .weekly-site-shell .weekly-shell-actions a { display:inline-flex; align-items:center; min-height:44px; color:var(--paper-ink); font:13px/1.4 var(--font-mono); text-decoration:underline; text-underline-offset:4px; }
 .weekly-site-shell .page-bookmarks .pbm:hover, .weekly-site-shell .weekly-shell-actions a:hover { text-decoration:underline; text-underline-offset:4px; }
+.weekly-site-shell ~ .skip:not(:focus) { pointer-events:none; }
+.weekly-site-shell .weekly-tools { display:flex; flex-wrap:wrap; gap:0 18px; align-items:center; justify-content:flex-end; margin:0 clamp(18px,4vw,48px); border-bottom:1px solid var(--paper-line); }
+.weekly-site-shell .weekly-tools .weekly-shell-actions { margin:0; border:0; }
+.weekly-site-shell .weekly-research { margin-right:auto; padding:10px 0; color:var(--paper-ink); font:600 14px/1.4 var(--font-serif); text-underline-offset:4px; }
 .weekly-site-shell a:focus-visible { outline:2px solid var(--paper-line-strong); outline-offset:2px; }
 .weekly-archive { margin:42px 0 0; padding:28px 0; border-top:3px double var(--paper-ink); font-family:var(--font-serif); }
 .weekly-archive h1, .weekly-archive h2 { font-family:var(--font-display); }
@@ -62,7 +66,8 @@ const shellStyle = `<style>
 function siteShell(prefix, latest) {
   const navigation = '<nav class="page-bookmarks" aria-label="站内页面切换"><a class="pbm pbm-weekly pbm-active" href="' + prefix + 'weekly-reports.html" aria-current="page">每周周报</a><a class="pbm pbm-radar" href="' + prefix + 'index.html?view=radar">全球雷达</a><a class="pbm pbm-bubble" href="' + prefix + 'bubble-watch.html">AI泡沫</a><a class="pbm pbm-oil" href="' + prefix + 'oil-market.html">油市观察</a></nav>';
   const actions = '<nav class="weekly-shell-actions" aria-label="周报操作"><a href="' + prefix + 'weekly-reports.html#history">历史周报</a><a href="' + prefix + 'reports/' + latest + '" download="GFRR_Weekly_' + latest + '">下载单文件HTML</a></nav>';
-  return '<div class="weekly-site-shell">' + navigation + actions + '</div>';
+  const research = '<a class="weekly-research" href="' + prefix + 'four-cycles.html">四周期嵌套观察</a>';
+  return '<div class="weekly-site-shell">' + navigation + '<div class="weekly-tools">' + research + actions + '</div></div>';
 }
 
 export function expectedWeeklyPages({ names = readdirSync(resolve(root, 'reports')), readFile = read } = {}) {

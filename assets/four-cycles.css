@@ -1,0 +1,60 @@
+.cycles-page main { max-width:1180px; }
+.cycles-page a { color:var(--paper-ink); text-underline-offset:.22em; }
+.cycles-page a:focus-visible, .cycles-page summary:focus-visible { outline:2px solid var(--paper-ink); outline-offset:3px; }
+.cycles-page .masthead { margin-bottom:18px; }
+.cycles-page .cycle-lead { max-width:38em; margin:.55em 0 .3em; font:700 clamp(19px,2.7vw,32px)/1.45 var(--font-display); }
+.cycle-edition, .cycle-period, .cycle-direction, .cycle-chart text { font-family:var(--font-mono); }
+.cycle-edition, .cycle-period { font-size:12px; color:var(--paper-muted); }
+.cycle-watch { margin:.4em 0 0; font-size:14px; }
+.cycle-warning { padding:8px 12px; border-left:4px solid var(--risk-yellow); background:var(--paper-bg-canvas); }
+.cycle-cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.cycle-card { display:flex; flex-direction:column; gap:5px; padding:12px 14px; border:1px solid var(--paper-line-strong); text-decoration:none; }
+.cycle-card:hover strong { text-decoration:underline; }
+.cycle-card strong { font:700 20px/1.35 var(--font-display); }
+.cycle-card .cycle-period { margin-top:auto; }
+.cycle-card .cycle-value { font:700 19px/1.25 var(--font-display); }
+.cycle-direction { font-size:12px; }
+.cycle-card .cycle-meta { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px; }
+.cycle-jumps { display:flex; flex-wrap:wrap; gap:8px 20px; padding:12px 0; margin-top:12px; border-bottom:1px solid var(--paper-line); font-size:14px; }
+.cycle-section { margin:36px 0; padding-top:12px; border-top:3px double var(--paper-ink); }
+.cycle-section h2 { font:900 clamp(23px,3.4vw,34px)/1.25 var(--font-display); margin:.25em 0 .45em; }
+.cycle-section h3 { margin:.6em 0; font:700 20px/1.4 var(--font-display); }
+.cycle-section p { max-width:78ch; line-height:1.7; }
+.cycle-grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:28px; align-items:start; }
+.cycle-chart { min-width:0; margin:0; padding:12px; background:var(--paper-bg-canvas); border:1px solid var(--paper-line); }
+.cycle-chart figcaption { font-size:15px; font-weight:700; }
+.cycle-chart svg { display:block; width:100%; height:auto; }
+.cycle-chart text { font-size:11px; fill:var(--paper-muted); }
+.cycle-chart .grid { stroke:var(--paper-line); }
+.cycle-chart .series { fill:none; stroke:var(--risk-red); stroke-width:2; }
+.cycle-chart circle { fill:var(--risk-red); }
+.cycle-table { width:100%; border-collapse:collapse; }
+.cycle-table th, .cycle-table td { text-align:left; vertical-align:top; border-bottom:1px solid var(--paper-line); padding:8px; }
+.cycle-table th { font:600 13px var(--font-mono); }
+.cycle-section summary { cursor:pointer; padding:12px 0; font-weight:700; }
+.cycle-ledger { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 22px; }
+.cycle-ledger article { padding:10px 0; border-top:1px solid var(--paper-line); }
+.cycle-ledger h4, .cycle-ledger p { margin:3px 0; }
+.cycle-ledger p { font-size:13px; }
+.cycle-stale { color:var(--risk-red); }
+.cycle-history li, .cycle-conditions li { padding:.45em 0; }
+.cycle-lanes { display:grid; gap:8px; max-width:680px; }
+.cycle-lanes .lane { display:grid; grid-template-columns:7em minmax(0,1fr); align-items:center; font-size:13px; }
+.cycle-lanes .segments { display:flex; gap:2px; }
+.cycle-lanes i { flex:1; height:10px; background:var(--paper-warm); }
+@media (max-width:720px) {
+  .cycle-cards, .cycle-ledger { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .cycle-grid { grid-template-columns:minmax(0,1fr); gap:14px; }
+  .cycle-card { padding:8px 10px; gap:3px; font-size:13px; }
+  .cycle-card strong { font-size:17px; }
+  .cycle-card .cycle-value { font-size:16px; }
+  .cycle-section { margin:26px 0; }
+}
+@media (max-width:480px) {
+  .cycles-page .container { padding:12px 14px 24px; }
+  .cycles-page h1.title { font-size:32px; }
+  .cycles-page .masthead { margin-bottom:10px; padding-bottom:10px; }
+  .cycle-ledger { grid-template-columns:minmax(0,1fr); }
+  .cycle-table th, .cycle-table td { padding:6px 3px; font-size:12px; overflow-wrap:anywhere; }
+  .cycle-jumps { gap:8px 14px; }
+}
