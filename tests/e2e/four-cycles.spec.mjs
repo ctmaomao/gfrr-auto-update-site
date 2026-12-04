@@ -43,7 +43,7 @@ for (const [site, mount, width] of [['pages', prefix, 390], ['edgeone', '', 1440
     if (qa) await page.screenshot({ path: join(qa, site + '-edition.png') });
     await page.locator('.cycle-card[href="#inventory"]').click();
     await expect(page).toHaveURL(/#inventory$/);
-    await page.locator('#inventory summary').click();
+    await page.locator('#inventory summary').filter({hasText:'项指标、日期与来源'}).click();
     await expect(page.locator('#inventory .cycle-ledger')).toContainText('最近成功取得');
     const source = page.locator('#inventory .cycle-ledger a').first();
     await expect(source).toHaveAttribute('href', /^https:\/\/fred\.stlouisfed\.org\/series\//);
@@ -78,4 +78,129 @@ test('old compiled edition visibly ages even if the update job stops', async ({ 
   await expect(page.locator('#edition-age')).toBeVisible();
   await expect(page.locator('#edition-label')).toHaveText('历史判读');
   expect(await page.locator('[data-expires].cycle-stale').count()).toBeGreaterThan(0);
+});
+
+const mounts = [['GitHub Pages', prefix], ['EdgeOne', '']];
+for (const [host, mount] of mounts) for (const width of [320, 390, 1440]) {
+  test(host + ' ' + width + 'px four chart reading questions and source links', async ({page}) => {
+    await page.setViewportSize({ width, height: width === 1440 ? 940 : 844 });
+    const base = origin + mount + '/';
+    const readJson = async file => {
+      const response = await page.request.get(base + file);
+      expect(response.ok()).toBe(true);
+      return response.json();
+    };
+    const pointer = await readJson('data/four-cycles/current.json');
+    const issue = await readJson('data/four-cycles/' + pointer.file);
+    expect(issue.asOf).toBe(pointer.asOf);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(base + 'four-cycles.html');
+    const card = page.locator('.phase-row');
+    await expect(card).toHaveCount(4);
+    for (const [index, layer] of issue.assessment.layers.entries()) {
+      const label = { up:'向上', down:'向下', flat:'持平', pending:'待确认', mixed:'分化' }[layer.dir];
+      await expect(card.nth(index).locator('.phase-dir')).toContainText(label);
+      await expect(card.nth(index).locator('.phase-evidence')).toContainText(layer.lead.value);
+    }
+    expect((await card.last().boundingBox()).y + (await card.last().boundingBox()).height).toBeLessThan(width === 1440 ? 940 : 844);
+    await expect(page.locator('.cycle-history a').first()).toHaveAttribute('href', 'data/four-cycles/' + pointer.file);
+    await card.nth(1).click();
+    const housing = page.locator('#house-prices');
+    const ids = ['worldPrice','advancedPrice','emergingPrice','chinaPrice','usPrice','nzPrice','hkPrice'];
+    const dates = ids.filter(id => issue.series[id].points.length).map(id => new Map(issue.series[id].points));
+    const quarter = dates[0] && [...dates[0].keys()].filter(d => dates.every(series => series.has(d))).at(-1);
+    if (quarter) {
+      await expect(housing.locator('.figure-meta')).toContainText(quarter.slice(-1) + ' 季度');
+      for (const [id, name] of [['hkPrice','香港'],['nzPrice','新西兰']]) {
+        const value = new Map(issue.series[id].points).get(quarter);
+        const row = housing.locator('.diverging-row').filter({hasText:name});
+        if (Number.isFinite(value)) {
+          expect(Number((await row.locator('b').innerText()).replace('%',''))).toBeCloseTo(value, 2);
+          if (value !== 0) await expect(row.locator('rect')).toHaveClass(value > 0 ? 'rise' : 'fall');
+        }
+      }
+    } else {
+      await expect(housing.locator('.diverging-row rect')).toHaveCount(0);
+      await expect(housing.locator('.figure-meta')).toContainText('观察期待确认');
+    }
+    await expect(housing.getByRole('link').first()).toHaveAttribute('href', /^https:\/\/.*bis\.org\//);
+    const inventory = page.locator('#inventory-evidence');
+    await expect(inventory).toContainText('受访者认为客户手中的货偏低');
+    await expect(inventory).toContainText('实际库存和销售的连续变化');
+    const stocks = ['sales','inventories','ratio'].map(id => new Map(issue.series[id].points));
+    const common = [...stocks[0].keys()].filter(d => stocks.every(m => m.has(d)));
+    await expect(inventory.locator('.recent-months tbody tr')).toHaveCount(common.length ? 3 : 0);
+    if (!common.length) await expect(inventory).toContainText('共同基期缺失');
+    await expect(inventory.locator('#manufacturing-pmi')).toContainText('全球制造业 PMI');
+    await inventory.locator('#manufacturing-pmi a').first().scrollIntoViewIfNeeded();
+    await expect(inventory.locator('#manufacturing-pmi a').first()).toHaveAttribute('href', /^https:\/\/www\.ismworld\.org\//);
+    expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth)).toBe(true);
+    const bubble = await readJson('data/bubble-watch.json');
+    await page.goto(base + 'bubble-watch.html#cloud-capex-evidence');
+    await expect(page.locator('#cloud-capex-evidence')).toBeVisible();
+    if (bubble.indicators.find(i=>i.id==='hyperscaler_capex_yoy')?.as_of) {
+      await expect(page.locator('#cloud-capex-evidence a[href="four-cycles.html#investment-breadth"]')).toBeAttached();
+    }
+    const summary = bubble.summary;
+    await expect(page.locator('#core-signal-mix .core-key b')).toHaveText(['red','yellow','green','unknown'].map(key => String(summary['scoring_' + key + '_count'])));
+    await expect(page.locator('.aux-pressure')).toContainText('辅助压力区间');
+    const archive = await readJson('data/world-outlook.json');
+    const vintage = archive.editions.at(-1);
+    await page.goto(base + 'index.html?view=radar#pressure-path');
+    await expect(page.locator('#pressure-path li')).toHaveCount(7);
+    await expect(page.locator('#world-outlook select option:checked')).toContainText(vintage.edition);
+    await expect(page.locator('#world-debt')).toContainText('一般政府总债务');
+    const when = Number(vintage.edition.slice(0,4));
+    await expect(page.locator('.weo-pairs')).toContainText(String(vintage.series.growth.values[when]));
+    await expect(page.locator('#pressure-path li').filter({hasText:'地产或算力项目再融资'})).toContainText('待验证');
+    // The archived cut is used for testing observable branches even if the next publication is delayed.
+    await page.clock.setFixedTime(new Date(issue.asOf));
+    await page.reload();
+    if (['up','down'].includes(issue.assessment.layers.find(l=>l.id==='capacity')?.dir)) {
+      await expect(page.locator('#pressure-path li').filter({hasText:'广义设备与行业投资'})).toContainText('已观察到');
+    }
+    for (const anchor of await page.locator('#pressure-path li a').all()) {
+      const href = await anchor.getAttribute('href');
+      if (href.startsWith('#')) await expect(page.locator(href)).toBeAttached();
+    }
+    await page.locator('#pressure-path').getByRole('link',{name:'现货与曲线'}).click();
+    await expect(page).toHaveURL(base+'oil-market.html#oil-prices');
+    await expect(page.locator('#oil-prices')).toBeVisible();
+    await expect(page.locator('a[href*="pressure-path"]').first()).toBeAttached();
+    await page.locator('.page-bookmarks a').filter({hasText:'每周周报'}).click();
+    await expect(page.locator('.page-bookmarks a')).toHaveCount(5);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('an unclassified IMF vintage keeps uncertain debt segments visible and carries the archive on a failed update', async ({page}) => {
+  const raw = await (await page.request.get(origin + '/data/world-outlook.json')).json();
+  const cut = raw.editions.at(-1);
+  cut.projectionsFrom = null;
+  raw.lastFailure = cut.obtained;
+  await page.route('**/data/world-outlook.json', route => route.fulfill({json:raw}));
+  await page.goto(origin + '/index.html?view=radar#world-outlook');
+  await expect(page.locator('#world-outlook')).toContainText('最近一次核对未取得新版本');
+  await expect(page.locator('#world-debt path.unclassified').first()).toBeAttached();
+  await expect(page.locator('#world-debt')).toContainText('估计与预测的分界待核');
+});
+test('week 35 core counts stay separate from shadows and a missing week breaks AI history', async ({page}) => {
+  await page.goto(origin + '/bubble-watch.html');
+  await expect(page.locator('#core-signal-mix')).toBeVisible();
+  const sample = await page.evaluate(() => {
+    const summary = {scoring_total_indicators:23,scoring_red_count:4,scoring_yellow_count:8,scoring_green_count:7,scoring_unknown_count:4};
+    const elem = globalThis.document.createElement('div');
+    elem.innerHTML = globalThis.coreSignalMix({summary,issue_number:35,as_of_date:'2026-11-30'},4);
+    globalThis.drawTrend({as_of_date:'2027-01-19',history_seed:[
+      {week:'12-28',red_pct:12,risk_score:21},{week:'01-04',red_pct:16,risk_score:20},{week:'01-18',red_pct:11,risk_score:19}
+    ]});
+    const path = globalThis.document.querySelector('#trend-chart-wrap svg path').getAttribute('d');
+    return {stack:[...elem.querySelectorAll('.core-key b')].map(n=>n.textContent),text:elem.textContent,path};
+  });
+  expect(sample.stack).toEqual(['4','8','7','4']);
+  expect(sample.text).toContain('4 项影子观察');
+  expect(sample.text).not.toContain('待确认%');
+  expect(sample.path.match(/M/g)).toHaveLength(2);
+  expect(sample.path.match(/L/g)).toHaveLength(1);
 });

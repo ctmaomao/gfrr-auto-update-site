@@ -6,11 +6,11 @@ import {
   dataUrl,
   worldOrderStressUrl,
 } from './modules/config.js';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './modules/worldOrderSourceDisplay.js?v=five-page-nav-20261205';
-import { snapshotDisplayHealth } from './modules/snapshotFreshness.js?v=five-page-nav-20261205';
-import { renderOfrPrimary } from './modules/renderOfrPrimary.js?v=five-page-nav-20261205';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './modules/worldOrderSourceDisplay.js?v=cycle-reading-20261205';
+import { snapshotDisplayHealth } from './modules/snapshotFreshness.js?v=cycle-reading-20261205';
+import { renderOfrPrimary } from './modules/renderOfrPrimary.js?v=cycle-reading-20261205';
 
-const APP_VERSION = 'five-page-nav-20261205';
+const APP_VERSION = 'cycle-reading-20261205';
 const RELEASE_VERSION_FALLBACK = 'v28.0.10';
 const MARKET_PRICING_METRICS_URL = './data/market-pricing-metrics.json';
 const RADAR_HISTORY_URL = './data/radar-history.json';
@@ -239,12 +239,17 @@ async function renderLoadedData({ radarData, worldOrderStressData = null, market
   // Stage 4b-1A: 调用 renderMacroOverview (Hero + threshold + pressure-sources)
   let macroOverviewRendered = false;
   try {
-    const { renderMacroOverview } = await import('./modules/renderMacroOverview.js?v=five-page-nav-20261205');
+    const { renderMacroOverview } = await import('./modules/renderMacroOverview.js?v=cycle-reading-20261205');
     renderMacroOverview({ radarData, worldOrderStressData, marketPricingMetricsData, radarHistoryData, oilDirectionalData });
     macroOverviewRendered = true;
   } catch (error) {
     console.error('[app] Failed to import / run renderMacroOverview:', error);
   }
+
+  // Independent display panels use the already loaded radar and oil observations.
+  void import(`./modules/researchPanels.js?v=${APP_VERSION}`)
+    .then(({ renderResearchPanels }) => renderResearchPanels(radarData, oilDirectionalData))
+    .catch(error => console.warn('[app] Research panels unavailable:', error.message));
 
   // PR4: Oil Directional Pressure (ODP) 独立能源专题 — display-only, 独立数据文件。
   try {

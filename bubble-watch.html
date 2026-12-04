@@ -271,6 +271,11 @@
   .market-observation-meta { margin-top:5px; font-family:var(--font-mono); font-size:11px; line-height:1.7; color:var(--muted); overflow-wrap:anywhere; }
   .market-observation-meta a { color:var(--paper-ink); text-decoration:none; border-bottom:1px solid var(--paper-line-strong); }
   @media (max-width:720px) { .market-observation-row { grid-template-columns:1fr; gap:6px; } }
+.core-mix {margin:0 0 20px;padding:12px 0;border-block:1px solid var(--paper-line);min-width:0;}
+.core-mix figcaption {font:700 20px/1.35 var(--font-display);}.core-mix small,.core-key {font:12px/1.5 var(--font-mono);}
+.core-stack,.core-key {display:flex;margin:8px 0;gap:2px;}.core-stack span {text-align:center;min-width:0;line-height:26px;font-family:var(--font-mono);color:var(--paper-bg);}
+.mix-red {background:var(--red);}.mix-yellow {background:var(--yellow);}.mix-green {background:var(--green);}.core-stack .mix-unknown {background:var(--canvas);color:var(--ink);border:1px dashed var(--muted);}
+.core-key {justify-content:space-between;flex-wrap:wrap;}.core-mix p {margin:6px 0;font:14px/1.6 var(--font-serif);}.aux-pressure .axis-bar {background:var(--canvas);height:18px;margin:8px 0;}
 </style>
 </head>
 <body>
@@ -811,6 +816,16 @@ function scoreText(point, range) {
   if (range && Number.isFinite(range.lower) && Number.isFinite(range.upper)) return `${range.lower.toFixed(1)}–${range.upper.toFixed(1)}`;
   return '待确认';
 }
+function coreSignalMix(data, shadowCount) {
+  const s = data.summary;
+  const groups = [['red','红灯',s.scoring_red_count],['yellow','黄灯',s.scoring_yellow_count],['green','绿灯',s.scoring_green_count],['unknown','待确认',s.scoring_unknown_count]];
+  const qualified = s.scoring_total_indicators === 23 && groups.every(g=>Number.isInteger(g[2]) && g[2]>=0) && groups.reduce((sum,g)=>sum+g[2],0)===23;
+  const bar = qualified ? '<div class="core-stack" aria-hidden="true">'+groups.filter(g=>g[2]).map(g=>'<span class="mix-'+g[0]+'" style="flex:'+g[2]+'">'+g[2]+'</span>').join('')+'</div><div class="core-key">'+groups.map(g=>'<span>'+g[1]+' <b>'+g[2]+'</b></span>').join('')+'</div>' : '<p>核心计数待确认。</p>';
+  const range = scoreText(s.weighted_risk_score,s.weighted_risk_score_range);
+  const share = scoreText(s.primary_score_pct,s.primary_score_range_pct);
+  return '<figure id="core-signal-mix" class="core-mix"><figcaption>固定核心 23 项里，有多少亮灯？</figcaption><small>第 '+escapeHtml(data.issue_number)+' 期 · '+escapeHtml(data.as_of_date)+' · 项</small>'+bar+'<p>固定核心红灯比例 '+share+(share==='待确认'?'':'%')+'。另有 '+shadowCount+' 项影子观察。</p></figure>'+
+    '<figure class="core-mix aux-pressure"><figcaption>辅助压力区间</figcaption><div class="axis-bar">'+axisMarker(s.weighted_risk_score,s.weighted_risk_score_range)+'</div><strong>'+range+(range==='待确认'?'':' 分／100')+'</strong><p>计分缺项分别取上下界形成区间。此轴用加权压力分，红灯比例用核心红灯数除以 23。</p><small>'+escapeHtml(data.as_of_date)+' · '+ '<a href="data/bubble-watch.json">本期评分快照</a></small></figure>';
+}
 function axisMarker(point, range) {
   if (typeof point === 'number' && Number.isFinite(point)) return `<div class="marker" style="left:${Math.min(Math.max(point,0.5),99.5)}%"></div>`;
   if (range && Number.isFinite(range.lower) && Number.isFinite(range.upper)) return `<div class="axis-uncertainty" style="left:${range.lower}%;width:${range.upper-range.lower}%" aria-label="待确认区间"></div>`;
@@ -900,6 +915,7 @@ function render(data, editorialStatus = null) {
 
     ${weeklyEditorial ? renderWeeklyEditorial(weeklyEditorial) : renderWeeklyEditorial(eligiblePreviousWeeklyEditorial(data), true)}
 
+    <section class="core-distribution">${coreSignalMix(data, shadowCount)}</section>
     ${((s.stage_score != null || s.stage_score_range) && (s.trigger_score != null || s.trigger_score_range)) ? `
     <section class="axes">
       <div class="axes-header">
@@ -981,7 +997,7 @@ function render(data, editorialStatus = null) {
               const retainedLight = { green: '绿灯', yellow: '黄灯', red: '红灯' }[ind.status] || '待确认';
               const carried = !ind.stale && ind.as_of && data.as_of_date && ind.as_of < data.as_of_date;
               return `
-              <article class="indicator${ind.stale || freshness.cards[indicators.indexOf(ind)].status === 'stale' ? ' stale' : ''}">
+              <article ${ind.id === 'hyperscaler_capex_yoy' ? 'id="cloud-capex-evidence"' : ''} class="indicator${ind.stale || freshness.cards[indicators.indexOf(ind)].status === 'stale' ? ' stale' : ''}">
                 <div class="status-bar ${shownStatus}"></div>
                 <div class="head">
                   <div>
@@ -994,6 +1010,7 @@ function render(data, editorialStatus = null) {
                 <div class="number">${escapeHtml(retainedCredit ? '本期覆盖待确认' : ratioView ? ratioView.value : ind.value_display || ind.value)}</div>
                 <div class="note">${retainedCredit ? `历史快照（${escapeHtml(strictEvidenceDate(ind.as_of) ? ind.as_of : '日期未核实')}）：${escapeHtml(ind.value_display || '未记录')}。已发布总分仍按该快照的${retainedLight}计算。 ` : ''}${escapeHtml(ratioView ? ratioView.note : isArrEvidenceGap(ind)
                   ? (ind.note || '').replace('自动候选最新里程碑', '自动候选的最新 SaaStr 报道日期为') : ind.note)}</div>
+                ${ind.id === 'hyperscaler_capex_yoy' && ind.as_of ? '<p class="note">'+escapeHtml(ind.as_of)+' 的四家总资本开支可与<a href="four-cycles.html#investment-breadth">广义设备及行业投资</a>对读。</p>' : ''}
                 ${arrIssuerContext(ind, data.as_of_date)}
                 ${vcMonthlyContext(ind, data.as_of_date)}
                 ${coverageNotice ? `<div class="note source-coverage-notice">${escapeHtml(coverageNotice)}</div>` : ''}
@@ -1068,21 +1085,24 @@ function render(data, editorialStatus = null) {
 }
 
 // 手写 SVG 双线趋势图(替代 Chart.js:免外部依赖,视觉对齐原页)
-function smoothPath(pts) {
-  if (pts.length < 2) return '';
-  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[Math.max(0, i - 1)];
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-    const p3 = pts[Math.min(pts.length - 1, i + 2)];
-    const c1x = p1.x + (p2.x - p0.x) / 6;
-    const c1y = p1.y + (p2.y - p0.y) / 6;
-    const c2x = p2.x - (p3.x - p1.x) / 6;
-    const c2y = p2.y - (p3.y - p1.y) / 6;
-    d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+// Published weekly labels have month and day. Resolve the year backwards from the issue.
+function issueWeekDates(seed, issueDay) {
+  let cursor = Date.parse(issueDay);
+  const days = [];
+  for (let i = seed.length - 1; i >= 0; i--) {
+    const year = new Date(cursor).getUTCFullYear();
+    let stamp = Date.parse(year + '-' + seed[i].week);
+    if (stamp > cursor) stamp = Date.parse((year - 1) + '-' + seed[i].week);
+    days[i] = stamp;
+    cursor = stamp;
   }
-  return d;
+  return days;
+}
+function weeklyPath(points, days) {
+  return points.map((point, i) => {
+    const joined = i > 0 && days[i] - days[i - 1] <= 7 * 86400000;
+    return (joined ? 'L' : 'M') + point.x.toFixed(1) + ' ' + point.y.toFixed(1);
+  }).join(' ');
 }
 
 const CREDIT_PANELS = [
@@ -1225,7 +1245,9 @@ function drawTrend(data) {
   const padL = 44, padR = 14, padT = 10, padB = 26;
   // Both published series have the full 0–100 domain; never flatten 70–100.
   const ymax = 100;
-  const x = i => padL + (seed.length === 1 ? 0 : i * (W - padL - padR) / (seed.length - 1));
+  const dates = issueWeekDates(seed, data.as_of_date);
+  const span = Math.max(1, dates.at(-1) - dates[0]);
+  const x = i => padL + (dates[i] - dates[0]) * (W - padL - padR) / span;
   const y = v => padT + (1 - Math.min(v, ymax) / ymax) * (H - padT - padB);
 
   let grid = '';
@@ -1255,8 +1277,8 @@ function drawTrend(data) {
   wrap.innerHTML = `
     <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Core-23 红灯比例与黄灯调整压力趋势">
       ${grid}
-      <path d="${smoothPath(ylwPts)}" fill="none" stroke="#A8761A" stroke-width="1.5" stroke-dasharray="3 3"/>
-      <path d="${smoothPath(redPts)}" fill="none" stroke="#7C1D1D" stroke-width="2.5"/>
+      <path d="${weeklyPath(ylwPts, dates)}" fill="none" stroke="#A8761A" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <path d="${weeklyPath(redPts, dates)}" fill="none" stroke="#7C1D1D" stroke-width="2.5"/>
       ${ylwDots}${redDots}
       ${xlabels}
     </svg>
