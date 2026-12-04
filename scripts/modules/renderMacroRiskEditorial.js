@@ -1,4 +1,4 @@
-import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=oil-route-estimates-20261127';
+import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=five-page-nav-20261205';
 
 const MAX_AGE_HOURS = 30;
 

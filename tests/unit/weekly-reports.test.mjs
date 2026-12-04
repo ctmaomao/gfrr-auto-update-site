@@ -83,7 +83,7 @@ test('generated weekly shells supply history and byte-preserving download even i
     assert.equal(toolbar, '<a href="' + prefix + 'weekly-reports.html#history">历史周报</a><a href="' + prefix +
       'reports/' + latest + '" download="GFRR_Weekly_' + latest + '">下载单文件HTML</a>', path);
     const tabs = html.match(/<nav class="page-bookmarks"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
-    assert.equal((tabs.match(/<a /g)||[]).length,4,path);
+    assert.equal((tabs.match(/<a /g)||[]).length,5,path);
     assert.equal((tabs.match(/aria-current="page"/g)||[]).length,1,path);
     assert.ok(html.includes('<body class="original">'), path);
     if (path !== 'reports/archive.html') {
@@ -112,7 +112,8 @@ test('site shells use the same head, title and body boundaries as the original i
   for (const path of ['weekly-reports.html','weekly-reports/index.html','reports/archive.html']) {
     const html = pages.get(path);
     assert.ok(html.includes(meta + comment + css),path);
-    assert.ok(html.includes('</style></head>' + body + '<div class="weekly-site-shell">'),path);
+    assert.ok(html.includes('</style></head>' + body),path);
+    assert.ok(html.includes('<div class="weekly-site-shell">'),path);
     assert.ok(html.includes(path === 'reports/archive.html' ? '<title>历史周报归档｜GFRR</title>' : title),path);
   }
   assert.equal(pages.get('weekly-reports/'+issue),original);
@@ -141,12 +142,12 @@ test('weekly content hash inventory stays strict and bounded for every archive c
 });
 
 
-test('four current pages and weekly subpaths link to oil with one current tab', () => {
-  for (const path of ['index.html','bubble-watch.html','oil-market.html','weekly-reports.html','weekly-reports/index.html','reports/archive.html']) {
+test('five current pages and weekly subpaths share the same tabs with one current tab', () => {
+  for (const path of ['index.html','bubble-watch.html','oil-market.html','four-cycles.html','weekly-reports.html','weekly-reports/index.html','reports/archive.html']) {
     const nav=read(path).match(/<nav class="page-bookmarks"[^>]*>([\s\S]*?)<\/nav>/)[1];
-    assert.equal((nav.match(/<a /g)||[]).length,4,path);
+    assert.equal((nav.match(/<a /g)||[]).length,5,path);
     assert.equal((nav.match(/aria-current="page"/g)||[]).length,1,path);
-    assert.ok(nav.includes('href="'+(path.includes('/')?'../':'')+'oil-market.html"'),path);
+    for (const link of ['oil-market.html', 'four-cycles.html']) assert.ok(nav.includes('href="' + (path.includes('/') ? '../' : '') + link + '"'), path);
   }
 });
 
@@ -154,4 +155,20 @@ test('generated pages enforce the same byte limit before writing', () => {
   assert.doesNotThrow(() => checkWeeklyPageSizes(new Map([['x', 'a'.repeat(2 * 1024 * 1024)]])));
   assert.throws(() => checkWeeklyPageSizes(new Map([['x', 'a'.repeat(2 * 1024 * 1024 + 1)]])), /2 MiB/);
   assert.throws(() => checkWeeklyPageSizes(new Map([['x', '中'.repeat(700000)]])), /2 MiB/);
+});
+
+
+test('weekly viewer removes only the old jump link and positions the tabs within the reading width', () => {
+  const issue = '2026-12-01.html';
+  const original = `<!doctype html><html><head><title>2026-12-01</title></head><body>
+    <a href="#main" class="skip">跳到正文</a><div class="issue"><header>本期刊头</header>
+    <nav class="toc"><a href="#main">本期目录</a></nav><main id="main"><section>正文</section></main>
+    </div></body></html>`;
+  const pages = expectedWeeklyPages({ names: [issue], readFile: () => original });
+  for (const path of ['weekly-reports.html', 'weekly-reports/index.html']) {
+    assert.match(pages.get(path), /<div class="issue"><div class="weekly-site-shell">/);
+    assert.doesNotMatch(pages.get(path), /跳到正文|weekly-research/);
+    assert.match(pages.get(path), /<a href="#main">本期目录<\/a>/);
+  }
+  assert.equal(pages.get('weekly-reports/' + issue), original);
 });
