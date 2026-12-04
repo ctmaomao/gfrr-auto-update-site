@@ -137,8 +137,10 @@ for (const [host, mount] of mounts) for (const width of [320, 390, 1440]) {
     await expect(inventory.locator('#manufacturing-pmi a').first()).toHaveAttribute('href', /^https:\/\/www\.ismworld\.org\//);
     expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth)).toBe(true);
     const bubble = await readJson('data/bubble-watch.json');
-    await page.goto(base + 'bubble-watch.html#cloud-capex-evidence');
-    await expect(page.locator('#cloud-capex-evidence')).toBeVisible();
+    await page.locator('#cloud-capital a').click();
+    const cloud = page.locator('#cloud-capex-evidence');
+    await expect(page).toHaveURL(base + 'bubble-watch.html#cloud-capex-evidence');
+    await expect(cloud).toBeInViewport();
     if (bubble.indicators.find(i=>i.id==='hyperscaler_capex_yoy')?.as_of) {
       await expect(page.locator('#cloud-capex-evidence a[href="four-cycles.html#investment-breadth"]')).toBeAttached();
     }
@@ -164,6 +166,9 @@ for (const [host, mount] of mounts) for (const width of [320, 390, 1440]) {
       const href = await anchor.getAttribute('href');
       if (href.startsWith('#')) await expect(page.locator(href)).toBeAttached();
     }
+    await page.locator('#pressure-path').getByRole('link',{name:'高收益债利差',exact:true}).click();
+    await expect(page.locator('#credit-spreads')).toBeInViewport();
+    await page.goto(base+'index.html?view=radar#pressure-path');
     await page.locator('#pressure-path').getByRole('link',{name:'现货与曲线'}).click();
     await expect(page).toHaveURL(base+'oil-market.html#oil-prices');
     await expect(page.locator('#oil-prices')).toBeVisible();
