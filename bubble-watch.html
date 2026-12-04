@@ -59,7 +59,7 @@
   .big-number .value.range .bound { display:block; font-size:0.75em; }
   .big-number .range-connector { display:block; font:12px "IBM Plex Mono", monospace; letter-spacing:0; margin:6px 0; }
   .status-bar.unknown, .badge.unknown, .status-bar.retained-coverage, .badge.retained-coverage { background:var(--muted); }
-  .axis-uncertainty { position:absolute; top:0; bottom:0; border:2px solid var(--ink); background:transparent; }
+  .axis-uncertainty, .aux-pressure-range { position:absolute; top:0; bottom:0; border:2px solid var(--ink); background:transparent; }
   .big-number .value sup { font-size: 0.4em; vertical-align: super; }
   .big-number .breakdown { font-family: "IBM Plex Mono", monospace; font-size: 12px; margin-top: 12px; opacity: 0.7; line-height: 1.6; }
   .big-number .footer { border-top: 1px solid rgba(251,247,240,0.2); padding-top: 12px; font-family: "IBM Plex Mono", monospace; font-size: 10px; letter-spacing: 0.15em; opacity: 0.5; }
@@ -125,8 +125,8 @@
   .axis-bar .zone.t-red { background: var(--red); }
   .axis-bar .zone-label { font-size: 11px; font-weight: 700; line-height: 1.1; font-family: "Noto Serif SC", serif; }
   .axis-bar .zone-pct { font-family: "IBM Plex Mono", monospace; font-size: 9px; opacity: 0.85; }
-  .axis-bar .marker { position: absolute; top: -6px; bottom: -6px; width: 2px; background: var(--ink); transform: translateX(-50%); }
-  .axis-bar .marker::after { content: ""; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid var(--ink); }
+  .axis-bar .marker, .aux-pressure-point { position: absolute; top: -6px; bottom: -6px; width: 2px; background: var(--ink); transform: translateX(-50%); }
+  .axis-bar .marker::after, .aux-pressure-point::after { content: ""; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid var(--ink); }
   .axis-desc { margin-top: 8px; font-family: "Noto Serif SC", serif; font-size: 12px; color: var(--warm); font-style: italic; line-height: 1.5; }
   .similarity-row { margin-top: 18px; border-top: 1px dashed var(--soft-line); padding-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-family: "IBM Plex Mono", monospace; font-size: 11px; }
   .similarity-row .sim-label { letter-spacing: 0.15em; color: var(--muted); margin-right: 4px; }
@@ -275,7 +275,7 @@
 .core-mix figcaption {font:700 20px/1.35 var(--font-display);}.core-mix small,.core-key {font:12px/1.5 var(--font-mono);}
 .core-stack,.core-key {display:flex;margin:8px 0;gap:2px;}.core-stack span {text-align:center;min-width:0;line-height:26px;font-family:var(--font-mono);color:var(--paper-bg);}
 .mix-red {background:var(--red);}.mix-yellow {background:var(--yellow);}.mix-green {background:var(--green);}.core-stack .mix-unknown {background:var(--canvas);color:var(--ink);border:1px dashed var(--muted);}
-.core-key {justify-content:space-between;flex-wrap:wrap;}.core-mix p {margin:6px 0;font:14px/1.6 var(--font-serif);}.aux-pressure .axis-bar {background:var(--canvas);height:18px;margin:8px 0;}
+.core-key {justify-content:space-between;flex-wrap:wrap;}.core-mix p {margin:6px 0;font:14px/1.6 var(--font-serif);}.aux-pressure .axis-bar {background:var(--canvas);height:18px;margin:8px 0 3px;}.aux-scale {display:flex;justify-content:space-between;font:11px/1.4 var(--font-mono);margin-bottom:6px;}
 </style>
 </head>
 <body>
@@ -824,11 +824,12 @@ function coreSignalMix(data, shadowCount) {
   const range = scoreText(s.weighted_risk_score,s.weighted_risk_score_range);
   const share = scoreText(s.primary_score_pct,s.primary_score_range_pct);
   return '<figure id="core-signal-mix" class="core-mix"><figcaption>固定核心 23 项里，有多少亮灯？</figcaption><small>第 '+escapeHtml(data.issue_number)+' 期 · '+escapeHtml(data.as_of_date)+ ' · <a href="data/bubble-watch.json">GFRR 核心样本（项）</a></small>'+bar+'<p>固定核心红灯比例 '+share+(share==='待确认'?'':'%')+'。另有 '+shadowCount+' 项影子观察。</p></figure>'+
-    '<figure class="core-mix aux-pressure"><figcaption>辅助压力区间</figcaption><div class="axis-bar">'+axisMarker(s.weighted_risk_score,s.weighted_risk_score_range)+'</div><strong>'+range+(range==='待确认'?'':' 分／100')+'</strong><p>计分缺项分别取上下界形成区间。此轴用加权压力分，红灯比例用核心红灯数除以 23。</p><small>'+escapeHtml(data.as_of_date)+' · '+ '<a href="data/bubble-watch.json">本期评分快照</a></small></figure>';
+    '<figure class="core-mix aux-pressure"><figcaption>辅助压力区间</figcaption><div class="axis-bar">'+axisMarker(s.weighted_risk_score,s.weighted_risk_score_range,'auxiliary')+'</div><div class="aux-scale" aria-hidden="true"><span>0</span><span>50</span><span>100 分</span></div><strong>'+range+(range==='待确认'?'':' 分／100')+'</strong><p>计分缺项分别取上下界形成区间。此轴用加权压力分，红灯比例用核心红灯数除以 23。</p><small>'+escapeHtml(data.as_of_date)+' · '+ '<a href="data/bubble-watch.json">本期评分快照</a></small></figure>';
 }
-function axisMarker(point, range) {
-  if (typeof point === 'number' && Number.isFinite(point)) return `<div class="marker" style="left:${Math.min(Math.max(point,0.5),99.5)}%"></div>`;
-  if (range && Number.isFinite(range.lower) && Number.isFinite(range.upper)) return `<div class="axis-uncertainty" style="left:${range.lower}%;width:${range.upper-range.lower}%" aria-label="待确认区间"></div>`;
+function axisMarker(point, range, axis = 'primary') {
+  const auxiliary = axis === 'auxiliary';
+  if (typeof point === 'number' && Number.isFinite(point)) return `<div class="${auxiliary ? 'aux-pressure-point' : 'marker'}" style="left:${Math.min(Math.max(point,0.5),99.5)}%"></div>`;
+  if (range && Number.isFinite(range.lower) && Number.isFinite(range.upper)) return `<div class="${auxiliary ? 'aux-pressure-range' : 'axis-uncertainty'}" style="left:${range.lower}%;width:${range.upper-range.lower}%" aria-label="${auxiliary ? '辅助压力上下界' : '待确认区间'}"></div>`;
   return '';
 }
 function qualifiedEditorialMatchesData(layer, data) {

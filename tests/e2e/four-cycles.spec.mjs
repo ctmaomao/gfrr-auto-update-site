@@ -146,7 +146,12 @@ for (const [host, mount] of mounts) for (const width of [320, 390, 1440]) {
     }
     const summary = bubble.summary;
     await expect(page.locator('#core-signal-mix .core-key b')).toHaveText(['red','yellow','green','unknown'].map(key => String(summary['scoring_' + key + '_count'])));
-    await expect(page.locator('.aux-pressure')).toContainText('辅助压力区间');
+    const auxiliary = page.locator('.aux-pressure');
+    await expect(auxiliary).toContainText('辅助压力区间');
+    if (!Number.isFinite(summary.weighted_risk_score) && summary.weighted_risk_score_range) {
+      await expect(auxiliary.locator('.aux-pressure-range')).toHaveAttribute('aria-label','辅助压力上下界');
+    }
+    await expect(auxiliary.locator('.axis-uncertainty')).toHaveCount(0);
     const archive = await readJson('data/world-outlook.json');
     const vintage = archive.editions.at(-1);
     await page.goto(base + 'index.html?view=radar#pressure-path');
