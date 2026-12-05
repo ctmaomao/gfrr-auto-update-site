@@ -641,7 +641,7 @@ ADR-0122 第 5 节引用的就是这份清单。环境和测法见 F25；「所�
 - weekly update cannot bypass strict validation of the untouched monthly baseline
 - weekly-only strict publication preserves exact monthly bytes and pins; daily claims prevent repeat
 
-**`tests/unit/acled-pair-commit.test.mjs`**（5 个用例；所在检查段 `check:world-order-acled`；原因：待查，现象同上）
+**`tests/unit/acled-pair-commit.test.mjs`**（5 个用例；所在检查段 `check:world-order-acled`；原因：待查，现象是多数用例得到 `hold`，一个在期望 `cleanup_failed` 的地方得到 `pair_commit_hold`）
 
 - cleanup failure revokes a prepared commit and preserves recovery location
 - concurrent HEAD advance after object creation revokes the result and preserves the concurrent commit
@@ -649,7 +649,7 @@ ADR-0122 第 5 节引用的就是这份清单。环境和测法见 F25；「所�
 - one changed track still carries both candidates; semantic no-op creates no objects
 - real Git commit contains the complete pair, exact reviewed bytes and only allowed diffs; no ref changes
 
-**`tests/unit/acled-pair-publication.test.mjs`**（6 个用例；所在检查段 `check:world-order-acled`；原因：待查，现象同上）
+**`tests/unit/acled-pair-publication.test.mjs`**（6 个用例；所在检查段 `check:world-order-acled`；原因：待查，现象是得到 `hold`）
 
 - CAS mutation pins parent, sends exact two reviewed byte strings, and verifies full tree rather than local commit id
 - all ambiguous mutation failures withhold publication confirmation and never retry

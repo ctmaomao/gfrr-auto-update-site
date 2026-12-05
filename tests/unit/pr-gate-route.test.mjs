@@ -38,8 +38,9 @@ test('unknown, empty or malformed input always runs the browser job', () => {
     assert.equal(isNonRuntimePath(file), false, String(file));
   }
   assert.equal(routeChangedFiles(['docs/a.md', '']).browser, true);
-  // Windows separators are normalised before matching, in both directions.
-  assert.equal(isNonRuntimePath('docs\\a.md'), true);
+  // Git never reports a backslash separator, so a path with one always gets the full run.
+  assert.equal(isNonRuntimePath('docs\\a.md'), false);
+  assert.equal(isNonRuntimePath('tests\\unit\\x.js'), false);
   assert.equal(isNonRuntimePath('scripts\\modules\\config.js'), false);
 });
 

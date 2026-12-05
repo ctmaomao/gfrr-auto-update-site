@@ -133,7 +133,7 @@ Pages 部署验证的现状见 .github/workflows/deploy-static-site-to-pages.yml
 merge 前必须独立核对以下三点；任一点失败必须先修复或按既有授权安全回滚，不得跳过。
 
 - **方案一致性**：merge 前独立 reviewer 打开实际文件，核对实施清单与用户授权的目标及 acceptance baseline 一致；在范围内自行选择并解释实现方案，不能以汇报声称一致代替检查，不能擅自扩大目标或改动禁止范围。
-- **Contract checker 完整性**:必须确认 `/goal` 没有为了让 `check:all` PASS 而擅自放宽现有 contract checker。检查方法:在受影响的 contract / checker 文件上跑 `git diff`,确认 assertion 没被删、没被改宽、没被加 skip。Contract checker 的 assertion 变更属于 ADR-level 决策,必须独立 reviewed PR,不得隐藏在 presentation patch 里。[ADR-0122](docs/ADR/0122-ci-tiering-and-checker-retirement.md) 第 3 节已授权的检查器退役批次按其清单规则执行(退役的单位是断言;读取非冻结文件的断言,含否定断言,须迁入保留的检查或在清单里逐条说明),不再逐批另立 ADR,但仍须独立成 PR 并经独立审阅。
+- **Contract checker 完整性**:必须确认 `/goal` 没有为了让 `check:all` PASS 而擅自放宽现有 contract checker。检查方法:在受影响的 contract / checker 文件上跑 `git diff`,确认 assertion 没被删、没被改宽、没被加 skip。Contract checker 的 assertion 变更属于 ADR-level 决策,必须独立 reviewed PR,不得隐藏在 presentation patch 里。[ADR-0122](docs/ADR/0122-ci-tiering-and-checker-retirement.md) 第 3 节已授权的检查器退役批次按其清单规则执行(退役的单位是断言;读取非冻结文件的断言,含否定断言,须迁入保留的检查或在清单里逐条说明这条边界为什么已经不存在),不再逐批另立 ADR,但仍须独立成 PR 并经独立审阅。
 - **Ignore list 显性化**:任何新增的 coverage checker / contract checker 的 ignore list 必须在文件内对每一条 ignore 写明理由(为什么 ignore、对应哪个边界、unlock 路径)。无注释的 ignore 是技术债,不得通过 review。
 
 实施或文档同步任务触发实际审批后，将用户授权目标和已审查方案记录在 PROJECT_BACKLOG.md 对应任务作为 acceptance baseline；只读审计在回复中记录。记录不扩大授权，也无需为记录本身再次请示。

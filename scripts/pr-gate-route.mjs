@@ -21,7 +21,9 @@ const NON_RUNTIME_PATTERNS = [
 
 export function isNonRuntimePath(file) {
   if (typeof file !== 'string' || file === '') return false;
-  const normalized = file.replaceAll('\\', '/');
+  // Git reports forward slashes; a backslash is an odd file name, so it gets the full run.
+  if (file.includes('\\')) return false;
+  const normalized = file;
   if (normalized.startsWith('/') || normalized.split('/').some((part) => part === '..' || part === '')) return false;
   // Belt and braces: nothing that ships in the site is ever non-runtime, whatever its name.
   if (isAllowedPagesArtifactFile(normalized)) return false;
