@@ -9,8 +9,12 @@ import os from 'node:os';
 import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-const SEGMENT = /^npm run (\S+)$/u;
+// Names are limited to these characters so one can be handed to a shell as it is.
+const SEGMENT = /^npm run ([\w:.-]+)$/u;
 const MAX_DEFAULT_CONCURRENCY = 4;
+// Two segments walk the same ignored scratch directory; they have only been measured not to
+// overlap at 4 and 8 at a time, so nothing higher is accepted.
+const MAX_CONCURRENCY = 8;
 
 export function parseCheckAllSegments(scriptText) {
   if (typeof scriptText !== 'string' || scriptText.trim() === '') {
@@ -32,17 +36,21 @@ export function parseCheckAllSegments(scriptText) {
 
 export function resolveConcurrency(requested, available = os.availableParallelism()) {
   if (requested === undefined || requested === null || requested === '') {
-    return Math.max(1, Math.min(MAX_DEFAULT_CONCURRENCY, available));
+    return Number.isInteger(available) && available >= 1 ? Math.min(MAX_DEFAULT_CONCURRENCY, available) : 1;
   }
   const value = Number(requested);
-  if (!Number.isInteger(value) || value < 1 || value > 64) {
-    throw new Error(`Concurrency must be an integer from 1 to 64, got ${JSON.stringify(requested)}`);
+  if (!Number.isInteger(value) || value < 1 || value > MAX_CONCURRENCY) {
+    throw new Error(`Concurrency must be an integer from 1 to ${MAX_CONCURRENCY}, got ${JSON.stringify(requested)}`);
   }
   return value;
 }
 
 // Results keep the declared order whatever order the segments finish in.
 export async function runPool(names, concurrency, runSegment, onResult = () => {}) {
+  // Zero workers would run nothing and leave every result slot empty.
+  if (!Number.isInteger(concurrency) || concurrency < 1) {
+    throw new Error(`runPool needs a whole number of workers of at least 1, got ${String(concurrency)}`);
+  }
   const results = new Array(names.length);
   let next = 0;
   async function worker() {
@@ -65,7 +73,9 @@ export async function runPool(names, concurrency, runSegment, onResult = () => {
   return results;
 }
 
-export function summarize(results) {
+export function summarize(slots) {
+  // A slot without a result is a segment that never ran: a failure, never a pass.
+  const results = Array.from(slots, (result, index) => result ?? { name: `segment ${index + 1}`, code: 1, output: 'This segment did not run.\n', ms: 0 });
   const failed = results.filter((result) => result.code !== 0);
   const lines = [`check:all (parallel): ${results.length - failed.length}/${results.length} segments passed`];
   for (const result of failed) lines.push(`FAILED ${result.name} (exit ${result.code}, ${(result.ms / 1000).toFixed(1)}s)`);
@@ -82,7 +92,11 @@ function spawnSegment(name, children) {
   const npm = npmCommand();
   return new Promise((resolve) => {
     const chunks = [];
-    const child = spawn(npm.command, [...npm.prefix, 'run', name], { stdio: ['ignore', 'pipe', 'pipe'], shell: npm.shell });
+    const stdio = ['ignore', 'pipe', 'pipe'];
+    // With a shell the command goes in as one string: Node deprecates a shell plus an argument list.
+    const child = npm.shell
+      ? spawn(`npm run ${name}`, { stdio, shell: true })
+      : spawn(npm.command, [...npm.prefix, 'run', name], { stdio });
     children.add(child);
     child.stdout.on('data', (chunk) => chunks.push(chunk));
     child.stderr.on('data', (chunk) => chunks.push(chunk));
@@ -115,12 +129,24 @@ async function main() {
   const concurrency = resolveConcurrency(options.concurrency);
   const grouped = process.env.GITHUB_ACTIONS === 'true';
   const children = new Set();
+  const running = new Set();
   for (const signal of ['SIGINT', 'SIGTERM']) {
-    process.on(signal, () => { for (const child of children) child.kill(signal); process.exit(1); });
+    process.on(signal, () => {
+      // The buffered output of unfinished segments is lost here, so at least name them.
+      console.error(`\ncheck:all (parallel): stopped by ${signal} while running: ${[...running].join(', ') || 'nothing'}`);
+      for (const child of children) child.kill(signal);
+      process.exit(1);
+    });
   }
   console.log(`check:all (parallel): ${names.length} segments, ${concurrency} at a time`);
   const startedAt = Date.now();
-  const results = await runPool(names, concurrency, (name) => spawnSegment(name, children), (result) => {
+  const runSegment = async (name) => {
+    running.add(name);
+    // Printed at once, so a live log shows which segments are in flight if one hangs.
+    console.log(`START ${name}`);
+    try { return await spawnSegment(name, children); } finally { running.delete(name); }
+  };
+  const results = await runPool(names, concurrency, runSegment, (result) => {
     const title = `${result.code === 0 ? 'PASS' : 'FAIL'} ${result.name} (${(result.ms / 1000).toFixed(1)}s)`;
     const body = result.output.endsWith('\n') || result.output === '' ? result.output : `${result.output}\n`;
     process.stdout.write(grouped ? `::group::${title}\n${body}::endgroup::\n` : `\n=== ${title} ===\n${body}`);

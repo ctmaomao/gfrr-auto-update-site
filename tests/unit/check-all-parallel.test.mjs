@@ -20,6 +20,10 @@ test('segments that are not a plain npm run, duplicates and an empty chain are r
   assert.throws(() => parseCheckAllSegments('npm run check:a && node scripts/x.mjs'), /not a plain "npm run <name>"/u);
   assert.throws(() => parseCheckAllSegments('npm run check:a -- --flag'), /not a plain/u);
   assert.throws(() => parseCheckAllSegments('npm run check:a; npm run check:b'), /not a plain/u);
+  // A name may reach a shell on Windows, so nothing a shell would interpret is accepted.
+  for (const unsafe of ['npm run check:a|b', 'npm run check:a&b', 'npm run $(x)', 'npm run check:a>b', 'npm run "a"', 'npm run a`b`']) {
+    assert.throws(() => parseCheckAllSegments(unsafe), /not a plain/u, unsafe);
+  }
   assert.throws(() => parseCheckAllSegments('npm run check:a && npm run check:a'), /more than once/u);
   assert.throws(() => parseCheckAllSegments(''), /missing or empty/u);
   assert.throws(() => parseCheckAllSegments(undefined), /missing or empty/u);
@@ -30,7 +34,31 @@ test('concurrency defaults to at most four and rejects unusable values', () => {
   assert.equal(resolveConcurrency('', 2), 2);
   assert.equal(resolveConcurrency(null, 0), 1);
   assert.equal(resolveConcurrency('3', 16), 3);
-  for (const bad of ['0', '-1', '1.5', 'many', '65']) assert.throws(() => resolveConcurrency(bad, 8), /Concurrency must be/u);
+  assert.equal(resolveConcurrency('8', 16), 8);
+  for (const bad of ['0', '-1', '1.5', 'many', '9', '65']) assert.throws(() => resolveConcurrency(bad, 8), /Concurrency must be/u);
+  // A core count that cannot be trusted falls back to one worker, never to none.
+  for (const available of [NaN, null, -2, 2.5, '4', Infinity]) {
+    assert.equal(resolveConcurrency(undefined, available), 1, String(available));
+  }
+});
+
+test('a pool that would start no worker is refused, and a segment without a result is a failure', async () => {
+  let ran = 0;
+  const count = async () => { ran += 1; return { code: 0, output: '' }; };
+  for (const bad of [0, -1, 0.5, NaN, undefined, null, '2', Infinity]) {
+    await assert.rejects(runPool(['a', 'b', 'c'], bad, count), /at least 1/u, String(bad));
+  }
+  assert.equal(ran, 0);
+
+  // Result slots that were never filled must not be counted as passes.
+  const untouched = summarize(new Array(3));
+  assert.equal(untouched.ok, false);
+  assert.equal(untouched.failed.length, 3);
+  assert.match(untouched.text, /0\/3 segments passed/u);
+  const partial = summarize([{ name: 'a', code: 0, output: '', ms: 1 }, undefined]);
+  assert.equal(partial.ok, false);
+  assert.match(partial.text, /1\/2 segments passed/u);
+  assert.match(partial.text, /FAILED segment 2/u);
 });
 
 test('every segment runs after a failure, never more than the limit at once, and results keep declared order', async () => {

@@ -202,6 +202,7 @@ const contracts = [
       'npm run test:e2e'
     ],
     forbidden: [
+      'npm run check:all:parallel --',
       'contents: write',
       'pull_request_target',
       'secrets.',
