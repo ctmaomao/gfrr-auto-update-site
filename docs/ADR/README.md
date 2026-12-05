@@ -199,3 +199,5 @@
 - [ADR-0120: Credit period references](0120-credit-period-reference.md) — exact four-week/calendar-quarter comparisons and bounded SLOOS lookback; preserve unknown changes.
 
 - [ADR-0121: Private budget offline store](0121-private-budget-offline-store.md) — fixed private identity and redacted status; no runtime activation or ledger initialization.
+
+- [ADR-0122: CI tiering and checker retirement](0122-ci-tiering-and-checker-retirement.md) — owner-delegated decisions D1–D7 of the 2026-12-05 maintenance plan: data-tier checks for data refreshes and data-only publishes, hash locks instead of frozen-stage marker checks, unchanged data-contract, budget and independent-review protections; each work package lands as its own PR.

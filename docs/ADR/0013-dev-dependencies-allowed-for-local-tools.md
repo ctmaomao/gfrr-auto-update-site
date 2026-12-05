@@ -4,6 +4,7 @@
 - **Date:** 2026-05-19
 - **Supersedes:** none (refines ADR-0001 scope)
 - **Related:** ADR-0001 (zero-dependencies)
+- **Status pointer (2026-12-05):** the requirement that `npm audit --include=dev` exits 0 is unchanged; [ADR-0122](0122-ci-tiering-and-checker-retirement.md) decision D7 changes only where the audit runs.
 
 ## Context
 
