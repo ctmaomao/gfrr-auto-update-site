@@ -40,7 +40,7 @@ export function resolveOdpPriceEvidence(radar, nowMs = Date.now()) {
   }
   // A snapshot/capture timestamp is not a dated quote. Unknown provenance stays unknown.
   const brent = oilObservation(value, observedAt, 5, nowMs, sourceStatus);
-  const brentAvailable = brent.asOfDate && ['live','ok'].includes(sourceStatus);
+  const brentAvailable = selected.status !== 'fallback' && brent.asOfDate && ['live','ok'].includes(sourceStatus);
   const brentPrice = { ...brent, value:brentAvailable ? brent.value : null, sourceStatus:brentAvailable ? brent.sourceStatus : 'missing', source:'radar-data:brentPricingLayer.selectedBrent', quoteSource:source, unit:'$/bbl' };
   // This legacy field is ULSD change * 42, not the change of a matched two-leg spread.
   // No dated ULSD leg is retained by the current producer, so neither level nor change is qualified.

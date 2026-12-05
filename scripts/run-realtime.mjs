@@ -891,9 +891,14 @@ async function fetchBrentStooqCandidate(fetchedAt) {
   }
 }
 
+function isDirectFredAnchor(result) {
+  return result?.ok === true && result.source === ODP_BRENT_FRED && result.fallbackUsed !== true;
+}
+
 function buildFredAnchorCandidate(brentResult, fetchedAt) {
   const source = 'fred-anchor';
   const delayClass = 'daily-anchor';
+  if (!isDirectFredAnchor(brentResult)) return buildUnavailableCandidate(source, fetchedAt, delayClass, 'no-live-fred-anchor');
   if (!Number.isFinite(brentResult?.value)) {
     return buildUnavailableCandidate(source, fetchedAt, delayClass, 'missing-fred-value');
   }
@@ -970,6 +975,7 @@ function buildBrentPromotionDecision(results, brentValidation, reference = now) 
   if (!brentValidation || !consensus) return { ...base, reason: 'brent-validation-missing' };
   if (!Number.isFinite(anchorValue)) return { ...base, reason: 'fred-anchor-missing' };
   if (anchorAgeHours === null) return { ...base, reason: 'fred-anchor-age-missing' };
+  if (!isDirectFredAnchor(brentResult)) return { ...base, reason: 'no-live-fred-anchor' };
   if (anchorAgeHours <= BRENT_PROMOTION_ANCHOR_STALE_HOURS) {
     return { ...base, reason: 'fred-anchor-fresh-enough' };
   }
@@ -1063,13 +1069,19 @@ function normalizeLiveResult(key, descriptor, rows, { critical, fallbackUsed = f
 function normalizeFallbackResult(key, descriptor, prev, critical, error) {
   const prevValue = prev?.values?.[key];
   const prevChange = prev?.changes?.[`${key}1d`];
-  const prevTimestamp = prev?.sourceDetails?.[key]?.timestamp ?? prev?.lastSuccessAt ?? null;
+  const prevDetail = prev?.sourceDetails?.[key];
+  const prevTimestamp = prevDetail?.timestamp ?? prev?.lastSuccessAt ?? null;
+  const cachedBrentSource = prevDetail?.source;
+  // Only carry a cached instrument identity when it is known. Never use the failed provider as its source.
+  const source = key !== 'brent' ? descriptor.source
+    : !cachedBrentSource || (cachedBrentSource === ODP_BRENT_FRED && prevDetail.timestampKind !== 'observation_date')
+      ? 'unknown:cached-brent' : cachedBrentSource;
   return {
     key,
     ok: false,
     value: Number.isFinite(prevValue) ? prevValue : null,
     change: key === 'gold' || key === 'brent' ? null : (Number.isFinite(prevChange) ? prevChange : 0),
-    source: descriptor.source,
+    source,
     timestamp: prevTimestamp,
     timestampKind: prev?.sourceDetails?.[key]?.timestamp
       ? (prev.sourceDetails[key].timestampKind || 'unknown')
@@ -1079,7 +1091,7 @@ function normalizeFallbackResult(key, descriptor, prev, critical, error) {
     critical,
     freshnessPrepared: true,
     ageSeconds: sourceTimestampAgeSeconds(prevTimestamp),
-    sourceStatusLabel: `fallback:${descriptor.source}:${stringifyError(error)}`
+    sourceStatusLabel: `fallback:${source}:${stringifyError(error)}`
   };
 }
 
@@ -1331,4 +1343,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
 }
 
 // Pure adapters are exported for offline tests; importing never runs main().
-export { parseObservedAtUtc, computeAgeMinutes, classifyFreshnessLevel, isFreshEnoughForConsensus, prepareBrentCandidatesForConsensus, buildBrentConsensus, buildBrentPromotionDecision, buildPayload, resolveMetric };
+export { parseObservedAtUtc, computeAgeMinutes, classifyFreshnessLevel, isFreshEnoughForConsensus, prepareBrentCandidatesForConsensus, buildBrentConsensus, buildBrentPromotionDecision, buildFredAnchorCandidate, buildPayload, resolveMetric };
