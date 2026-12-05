@@ -824,4 +824,15 @@ test('the regression step is positioned after the browser smoke step and cannot 
   const conditionalSteps = [...text.matchAll(/^\s{6}- name:\s*(.+?)\s*\n\s{8}if:\s*(.+)$/gmu)]
     .map((match) => `${match[1]} -> ${match[2].trim()}`);
   assert.deepEqual(conditionalSteps, [], `no step in check-all-pr.yml may be conditionally rescued: ${conditionalSteps.join('; ')}`);
+
+  // The workflow is split into jobs, and each job has its own runner. Both steps must stay in
+  // one job, or the regressions would look for a `_site` that was built on another machine.
+  const between = text.slice(text.indexOf('- name: Run browser smoke'), text.indexOf('- name: Run EdgeOne staging regressions'));
+  assert.doesNotMatch(between, /^ {2}[\w-]+:\s*$/mu, 'the smoke step and the regressions must be in the same job');
+  // ADR-0122 section 2: the one condition in this workflow is the routing decision on that job.
+  // It skips the job, smoke and regressions together, for changes confined to documentation,
+  // unit tests and check scripts; scripts/pr-gate-route.mjs and its unit test define that list.
+  const jobConditions = [...text.matchAll(/^ {4}if:\s*(.+)$/gmu)].map((match) => match[1].trim());
+  assert.deepEqual(jobConditions, ["needs.route.outputs.browser == 'true'"]);
+  assert.match(text, /^ {2}browser:\n {4}needs: route\n(?: {4}#.*\n)* {4}if: needs\.route\.outputs\.browser == 'true'$/mu);
 });

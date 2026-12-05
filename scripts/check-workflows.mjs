@@ -195,11 +195,12 @@ const contracts = [
       'node-version: 24',
       'package-manager-cache: false',
       'npm ci',
-      'npm audit --include=dev',
       'npx --no-install playwright install --with-deps chromium',
       'npm run test:unit:coverage',
       'run: npm run check:all:parallel',
-      'npm run test:e2e'
+      'npm run test:e2e',
+      'run: node scripts/pr-gate-route.mjs',
+      "if: needs.route.outputs.browser == 'true'"
     ],
     forbidden: [
       'npm run check:all:parallel --',
@@ -210,6 +211,35 @@ const contracts = [
       'git commit',
       'deploy-pages',
       'upload-pages-artifact'
+    ]
+  },
+  {
+    // npm audit left the PR gate for this workflow (ADR-0122 D7). It is still a hard gate:
+    // no lower audit level, no omitted dependency group, no step that tolerates a failure.
+    file: '.github/workflows/audit-dependencies.yml',
+    required: [
+      'name: Audit Dependencies',
+      'FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true',
+      'workflow_dispatch:',
+      "cron: '23 3 * * 1'",
+      'pull_request:',
+      '- package.json',
+      '- package-lock.json',
+      'contents: read',
+      'actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10',
+      'actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e',
+      'node-version: 24',
+      'run: npm audit --include=dev'
+    ],
+    forbidden: [
+      'contents: write',
+      'pull_request_target',
+      'secrets.',
+      'git push',
+      'continue-on-error',
+      '--audit-level',
+      '--omit',
+      '|| true'
     ]
   },
   {

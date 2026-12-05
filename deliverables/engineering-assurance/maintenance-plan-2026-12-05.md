@@ -350,7 +350,7 @@ GitHub 上实际有 322 个分支（`git ls-remote --heads origin`），其中 9
 
 ## 5. 需要 owner 拍板的决定
 
-**12-05 更新**：owner 把这七个决定交给 AI 判断并执行，结果记录在 [ADR-0122](../../docs/ADR/0122-ci-tiering-and-checker-retirement.md)。下表和 §6 保留审计时的原始建议；与 ADR-0122 不一致的地方以 ADR-0122 为准，逐项对照见该 ADR 的 Consequences 一节（涉及 D3、D5、D6、D7、F8 和 WP-04、WP-06、WP-08、WP-09、WP-11、WP-15）。
+**12-05 更新**：owner 把这七个决定交给 AI 判断并执行，结果记录在 [ADR-0122](../../docs/ADR/0122-ci-tiering-and-checker-retirement.md)。下表和 §6 保留审计时的原始建议；与 ADR-0122 不一致的地方以 ADR-0122 为准，逐项对照见该 ADR 的 Consequences 一节（涉及 D3、D5、D6、D7、F8、§4 的目标和 WP-03、WP-04、WP-05、WP-06、WP-08、WP-09、WP-11、WP-15）。
 
 | # | 决定 | 我的建议 | 不决定的后果 |
 |---|---|---|---|
@@ -538,7 +538,7 @@ Daily 里 185 行的内嵌脚本移到 `scripts/` 并加单测；给 24 个缺 `
 | PR 门耗时（代码 PR） | 5 分钟 |
 | 阻塞式叶子检查数 | 200 |
 | package.json scripts 数 | 80 |
-| 带定时触发的 workflow 数 | 31（现状）。新增一个定时 workflow 要同时下线一个 |
+| 带定时触发的 workflow 数 | 31（审计时的现状）。新增一个定时 workflow 要同时下线一个。12-05：`npm audit` 从每个 PR 改到 `audit-dependencies.yml`（每周一次）后暂为 32，由后续下线一个定时来还上（候选：与 Recover 第一步重复的 Check Realtime Health 定时） |
 | 单个必读文档 | 60 KB |
 
 新增检查的准入规则：
@@ -627,7 +627,7 @@ npm run lint
 
 ADR-0122 第 5 节引用的就是这份清单。环境和测法见 F25；「所在检查段」是 12-05 在基于 `origin/main` 的干净 worktree 上逐段运行时该文件报红的那一段，「原因」一栏的「待查」表示还没有定位。清单只能缩小：一个用例改成跨平台后，从这里删掉。
 
-**`tests/unit/acled-auto-update.test.mjs`**（11 个用例；所在检查段 `check:world-order-acled`；原因：待查）
+**`tests/unit/acled-auto-update.test.mjs`**（11 个用例；所在检查段 `check:world-order-acled`；原因：待查，现象是在期望其他状态的地方得到 `hold` 或 `execution_hold`）
 
 - Friday weekly unchanged skips mutation; unexpected monthly candidate or request overrun holds
 - claim failure or lost mutation response stops before login, and invalid slots never request
@@ -641,7 +641,7 @@ ADR-0122 第 5 节引用的就是这份清单。环境和测法见 F25；「所�
 - weekly update cannot bypass strict validation of the untouched monthly baseline
 - weekly-only strict publication preserves exact monthly bytes and pins; daily claims prevent repeat
 
-**`tests/unit/acled-pair-commit.test.mjs`**（5 个用例；所在检查段 `check:world-order-acled`；原因：待查）
+**`tests/unit/acled-pair-commit.test.mjs`**（5 个用例；所在检查段 `check:world-order-acled`；原因：待查，现象同上）
 
 - cleanup failure revokes a prepared commit and preserves recovery location
 - concurrent HEAD advance after object creation revokes the result and preserves the concurrent commit
@@ -649,7 +649,7 @@ ADR-0122 第 5 节引用的就是这份清单。环境和测法见 F25；「所�
 - one changed track still carries both candidates; semantic no-op creates no objects
 - real Git commit contains the complete pair, exact reviewed bytes and only allowed diffs; no ref changes
 
-**`tests/unit/acled-pair-publication.test.mjs`**（6 个用例；所在检查段 `check:world-order-acled`；原因：待查）
+**`tests/unit/acled-pair-publication.test.mjs`**（6 个用例；所在检查段 `check:world-order-acled`；原因：待查，现象同上）
 
 - CAS mutation pins parent, sends exact two reviewed byte strings, and verifies full tree rather than local commit id
 - all ambiguous mutation failures withhold publication confirmation and never retry
@@ -669,7 +669,7 @@ ADR-0122 第 5 节引用的就是这份清单。环境和测法见 F25；「所�
 - replay makes existing dependencies usable inside a Git-ignored real directory
 - replay rejects removal or replacement of a previously non-regular docs entry
 
-**`tests/unit/edgeone-source-revision.test.mjs`**（4 个用例；所在检查段 `check:workflows`；原因：待查）
+**`tests/unit/edgeone-source-revision.test.mjs`**（4 个用例；所在检查段 `check:workflows`；原因：待查，现象是得到 `proof_unavailable`）
 
 - admitted World Order completion only early-outs on a whole-tree match
 - ambient Git attributes cannot normalize unequal staging bytes into an equal tree
