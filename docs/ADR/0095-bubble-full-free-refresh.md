@@ -8,6 +8,11 @@ the merged Bubble proof fix, ACLED diagnostics and separate one-shot budget gran
 No provider call, refresh, credential change or production data edit was performed
 while preparing this change.
 
+Status pointer (2026-12-05): the requirement below of a full `check:all` before
+committing the four outputs is superseded by the data-tier rule in
+[ADR-0122](0122-ci-tiering-and-checker-retirement.md) section 2 once the pull request
+migrating this workflow merges; until then it stands.
+
 ## Context
 
 Current Bubble inputs must be refreshed before a separately authorized, bounded

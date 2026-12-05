@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted and merged in PR #514 (`34c2df15`), verified in main on 2026-11-10. The verification paragraph below preserves the pre-merge local receipt; it does not mean that integration is still pending. This decision partially supersedes ADR-0026's generic human-only merge-review requirement and same-scope repeat-confirmation language in current project navigation. The original ADR and historical receipts remain unchanged except for an explicit status pointer. Status pointer (2026-12-05): for the checker-retirement batches defined in [ADR-0122](0122-ci-tiering-and-checker-retirement.md), decision 5's requirement of a separate ADR per assertion change is replaced by that ADR's batch rules; independent review and a separate PR are still required.
+Accepted and merged in PR #514 (`34c2df15`), verified in main on 2026-11-10. The verification paragraph below preserves the pre-merge local receipt; it does not mean that integration is still pending. This decision partially supersedes ADR-0026's generic human-only merge-review requirement and same-scope repeat-confirmation language in current project navigation. The original ADR and historical receipts remain unchanged except for an explicit status pointer. Status pointer (2026-12-05): for the checker-retirement batches defined in [ADR-0122](0122-ci-tiering-and-checker-retirement.md), that ADR is the ADR-level decision required by decision 5's first sentence, so no further ADR is written per batch; a separate, independently reviewed PR is still required. Decision 5's second sentence stands, with two scoped exceptions recorded there: browser smoke on that ADR's non-runtime path whitelist, and where `npm audit` runs.
 
 ## Context
 

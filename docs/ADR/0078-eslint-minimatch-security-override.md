@@ -4,6 +4,8 @@
 
 Proposed implementation for review, 2026-10-31. The owner authorized continuing failure repair and publishing necessary fixes. The owner subsequently explicitly instructed Codex to review on their behalf for this task. Record this as Codex AI review, not independent human review; other contract, budget and release gates remain unchanged.
 
+Status pointer (2026-12-05): `npm audit --include=dev` stays a hard gate with no advisory ignore, lower audit level or force-fix. [ADR-0122](0122-ci-tiering-and-checker-retirement.md) decision D7 changes only where it runs: on pull requests that change `package.json` or `package-lock.json`, plus a scheduled run at least weekly. Until the pull request implementing D7 merges, it runs on every pull request as before.
+
 ## Context
 
 PR #487 CI failed before repository checks at `npm audit --include=dev`: GHSA-g3hv-75wg-m249 affects minimatch below 11.0.1. The existing lockfile resolves 10.2.6 through ESLint 10.11.0 and @eslint/config-array 0.23.5. The same vulnerable lockfile existed on main; it was not introduced by the SEC repair. Current ESLint releases still request minimatch 10.x. `npm audit fix --force` proposes an unrelated breaking ESLint downgrade and is unsuitable.
