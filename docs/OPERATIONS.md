@@ -34,10 +34,10 @@ npm run check:changed
 
 该命令的实际组成以 `package.json` 的 `scripts.check:all` 为准。不要在运维文档中复制完整链路或硬编码检查数量,避免与 `package.json` 漂移。
 
-**数据层检查（ADR-0122 第 2 节）**：数据刷新 workflow 在提交前运行 `npm run check:data-tier`（`scripts/check-data-tier.mjs`）。它比较工作区与上一次提交：
+**数据层检查（ADR-0122 第 2 节）**：数据刷新 workflow 在提交前运行 `npm run check:data-tier`（`scripts/check-data-tier.mjs`）。它比较暂存区、工作区和未跟踪文件与上一次提交：
 
-- 变更的文件全部在脚本里登记的数据文件清单（`DATA_SETS`）内时，跑 `check:all` 的全部检查段，只去掉 `DATA_TIER_SKIPPED_SEGMENTS` 里列出的那些。被去掉的段不读任何登记的数据文件，数据变了它们的结果也不会变。
-- 有任何清单外的文件变更（脚本、页面、配置、未登记的数据文件、未被忽略的新文件），或读不出变更时，跑全量，与 `check:all:parallel` 相同。
+- 变更全部是对脚本里登记的数据文件（`DATA_SETS`）的内容修改时，跑 `check:all` 的全部检查段，只去掉 `DATA_TIER_SKIPPED_SEGMENTS` 里列出的那些。被去掉的段不读任何登记的数据文件，数据变了它们的结果也不会变。
+- 其他情况都跑全量：有清单外的文件变更（脚本、页面、配置、未登记的数据文件、未被忽略的新文件），登记的数据文件被删除、新增或改了文件模式，没有任何变更，或读不出变更。全量与 `check:all:parallel` 相同。
 
 运行日志的第一行会写明这次跑的是哪一层和原因。已接入的 workflow 以 `scripts/check-workflows.mjs` 的 `scopedMainWriterGates` 为准。改动这两份清单前后运行 `npm run review:data-tier-readers`（追踪每段读了哪些数据文件）和 `npm run review:data-tier-readers -- --mutate`（把登记的数据文件临时写坏，确认被跳过的段仍然通过，结束后还原），要在 Linux 上跑，结果写进 PR。这两条命令不属于任何门。
 

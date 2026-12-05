@@ -63,14 +63,15 @@ export function chooseTier(changedFiles) {
   if (other.length > 0) {
     return { tier: 'full', reason: `${other.length} of ${changedFiles.length} changed files are not listed data files, for example ${other[0]}` };
   }
-  if (changedFiles.length === 0) return { tier: 'data', reason: 'nothing differs from the last commit' };
+  // Nothing to commit here could mean the change is already committed, which this cannot see.
+  if (changedFiles.length === 0) return { tier: 'full', reason: 'nothing differs from the last commit' };
   return { tier: 'data', reason: `all ${changedFiles.length} changed files are listed data files` };
 }
 
 export function segmentsForTier(tier, allSegments, skipped = DATA_TIER_SKIPPED_SEGMENTS) {
   if (tier !== 'data') return [...allSegments];
   const unknown = skipped.filter((name) => !allSegments.includes(name));
-  // A stale name means the list no longer describes check:all; do not guess, run everything.
+  // A stale name means the list no longer describes check:all; stop instead of guessing.
   if (unknown.length > 0) throw new Error(`DATA_TIER_SKIPPED_SEGMENTS names segments that are not in check:all: ${unknown.join(', ')}`);
   return allSegments.filter((name) => !skipped.includes(name));
 }
@@ -79,19 +80,36 @@ function runGit(args) {
   return execFileSync('git', ['-c', 'core.quotepath=false', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
-// Staged, unstaged and untracked paths: everything a following `git add` and commit could carry.
+// One entry per `git diff --raw -z` record. Only a content change to a regular file keeps its
+// plain path; a deletion, an addition, a mode or type change is reported with a prefix, so it
+// can never match a listed data path. The skip list was established for content changes only.
+export function parseRawDiff(text) {
+  const fields = text.split('\0');
+  const entries = [];
+  for (let index = 0; index + 1 < fields.length; index += 2) {
+    const [oldMode, newMode, , , status] = fields[index].replace(/^:/u, '').split(' ');
+    const file = fields[index + 1];
+    const plain = status === 'M' && oldMode === '100644' && newMode === '100644';
+    entries.push(plain ? file : `(${status || 'unknown'} ${oldMode}->${newMode}) ${file}`);
+  }
+  return entries;
+}
+
+// Staged, unstaged and untracked paths: everything the following commit could carry. The index
+// is compared separately, because a staged change can be hidden by a working tree that was put back.
 // With `lastCommit` the last commit itself is included, for a candidate that is already committed.
 export function readChangedFiles({ git = runGit, lastCommit = false } = {}) {
   try {
-    const split = (text) => text.split('\0').filter(Boolean);
+    const raw = (...range) => parseRawDiff(git(['diff', '--raw', '--no-renames', '--abbrev=40', '-z', ...range]));
     const files = new Set([
-      ...split(git(['diff', '--name-only', '--no-renames', '-z', 'HEAD'])),
-      ...split(git(['ls-files', '--others', '--exclude-standard', '-z'])),
+      ...raw('--cached', 'HEAD'),
+      ...raw('HEAD'),
+      ...git(['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean).map((file) => `(untracked) ${file}`),
     ]);
     if (lastCommit) {
       const parents = git(['rev-list', '--parents', '-n', '1', 'HEAD']).trim().split(/\s+/u).slice(1);
       if (parents.length !== 1) return null;
-      for (const file of split(git(['diff', '--name-only', '--no-renames', '-z', parents[0], 'HEAD']))) files.add(file);
+      for (const file of raw(parents[0], 'HEAD')) files.add(file);
     }
     return [...files];
   } catch {

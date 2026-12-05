@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  DATA_PATHS, DATA_SETS, DATA_TIER_SKIPPED_SEGMENTS, chooseTier, isDataPath, readChangedFiles, segmentsForTier,
+  DATA_PATHS, DATA_SETS, DATA_TIER_SKIPPED_SEGMENTS, chooseTier, isDataPath, parseRawDiff, readChangedFiles, segmentsForTier,
 } from '../../scripts/check-data-tier.mjs';
 import { readCheckAllSegments } from '../../scripts/check-all-parallel.mjs';
 import { listedPathsRead } from '../../scripts/review-data-tier-readers.mjs';
@@ -31,7 +31,8 @@ test('anything that is not a listed data file is code', () => {
 test('the data tier is chosen only when every changed file is a listed data file', () => {
   assert.equal(chooseTier(['data/oil-thermal-watch.json']).tier, 'data');
   assert.equal(chooseTier(['data/radar-data.json', 'data/radar-history.json']).tier, 'data');
-  assert.equal(chooseTier([]).tier, 'data');
+  // Nothing to commit may mean the change is already committed; that is not known to be data only.
+  assert.equal(chooseTier([]).tier, 'full');
 
   const mixed = chooseTier(['data/oil-thermal-watch.json', 'scripts/app.js']);
   assert.equal(mixed.tier, 'full');
@@ -59,24 +60,58 @@ test('a skipped name that check:all no longer has stops the run instead of being
   assert.ok(segmentsForTier('data', [...allSegments, 'check:new']).includes('check:new'));
 });
 
+const record = (status, file, oldMode = '100644', newMode = '100644') => `:${oldMode} ${newMode} 0000000000000000000000000000000000000000 1111111111111111111111111111111111111111 ${status}\0${file}\0`;
+
+test('only a content change to a regular file keeps its plain path', () => {
+  assert.deepEqual(parseRawDiff(record('M', 'data/oil-thermal-watch.json')), ['data/oil-thermal-watch.json']);
+  for (const raw of [
+    record('D', 'data/oil-thermal-watch.json', '100644', '000000'),
+    record('A', 'data/oil-thermal-watch.json', '000000', '100644'),
+    record('M', 'data/oil-thermal-watch.json', '100644', '100755'),
+    record('T', 'data/oil-thermal-watch.json', '100644', '120000'),
+    record('U', 'data/oil-thermal-watch.json'),
+  ]) {
+    const [entry] = parseRawDiff(raw);
+    assert.equal(isDataPath(entry), false, entry);
+    assert.match(entry, / data\/oil-thermal-watch\.json$/u);
+    assert.equal(chooseTier([entry]).tier, 'full');
+  }
+  assert.deepEqual(parseRawDiff(''), []);
+  assert.deepEqual(parseRawDiff(record('M', 'data/radar-data.json') + record('M', 'scripts/app.js')), ['data/radar-data.json', 'scripts/app.js']);
+});
+
 test('changed files are staged, unstaged and untracked paths; a git failure is unknown', () => {
   const calls = [];
   const git = (args) => {
     calls.push(args.join(' '));
-    if (args[0] === 'diff') return 'data/oil-thermal-watch.json\0';
+    if (args[0] === 'diff' && args.includes('--cached')) return record('M', 'data/oil-thermal-watch.json') + record('M', 'scripts/staged-only.mjs');
+    if (args[0] === 'diff') return record('M', 'data/oil-thermal-watch.json');
     if (args[0] === 'ls-files') return 'notes.txt\0';
     return '';
   };
-  assert.deepEqual(readChangedFiles({ git }), ['data/oil-thermal-watch.json', 'notes.txt']);
-  assert.deepEqual(calls, ['diff --name-only --no-renames -z HEAD', 'ls-files --others --exclude-standard -z']);
+  // The staged script change is seen even though the working tree no longer differs for it.
+  assert.deepEqual(readChangedFiles({ git }), ['data/oil-thermal-watch.json', 'scripts/staged-only.mjs', '(untracked) notes.txt']);
+  assert.deepEqual(calls, [
+    'diff --raw --no-renames --abbrev=40 -z --cached HEAD',
+    'diff --raw --no-renames --abbrev=40 -z HEAD',
+    'ls-files --others --exclude-standard -z',
+  ]);
+  assert.equal(chooseTier(readChangedFiles({ git })).tier, 'full');
   assert.equal(readChangedFiles({ git: () => { throw new Error('no git'); } }), null);
   assert.equal(chooseTier(readChangedFiles({ git: () => { throw new Error('no git'); } })).tier, 'full');
+
+  const dataOnly = (args) => (args[0] === 'diff' ? record('M', 'data/oil-thermal-watch.json') : '');
+  assert.equal(chooseTier(readChangedFiles({ git: dataOnly })).tier, 'data');
+  // An untracked file is never data, even at a listed path.
+  const untracked = (args) => (args[0] === 'ls-files' ? 'data/oil-thermal-watch.json\0' : '');
+  assert.equal(chooseTier(readChangedFiles({ git: untracked })).tier, 'full');
+  assert.equal(chooseTier(readChangedFiles({ git: () => '' })).tier, 'full');
 });
 
 test('with --last-commit the files of the last commit count too, and a merge is unknown', () => {
   const git = (parents) => (args) => {
     if (args[0] === 'rev-list') return `head ${parents}\n`;
-    if (args[0] === 'diff' && args.at(-1) === 'HEAD' && args.at(-2) === 'base') return 'data/radar-data.json\0scripts/app.js\0';
+    if (args[0] === 'diff' && args.at(-1) === 'HEAD' && args.at(-2) === 'base') return record('M', 'data/radar-data.json') + record('M', 'scripts/app.js');
     return '';
   };
   assert.deepEqual(readChangedFiles({ git: git('base'), lastCommit: true }), ['data/radar-data.json', 'scripts/app.js']);
