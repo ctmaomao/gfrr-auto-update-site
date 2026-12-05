@@ -28,4 +28,5 @@ if (issues.size) { console.error([...issues].join('\n')); process.exit(1); }
 if (args.includes('--links-only') || plan.mode === 'none') process.exit(0);
 // npm_execpath avoids shell quoting and Windows npm.cmd execution differences.
 if (!process.env.npm_execpath) throw new Error('Run through npm run check:changed');
-run(process.execPath, [process.env.npm_execpath, 'run', plan.mode === 'full' ? 'check:all' : 'check:docs']);
+// The parallel entry runs exactly the segments of check:all; only the waiting overlaps.
+run(process.execPath, [process.env.npm_execpath, 'run', plan.mode === 'full' ? 'check:all:parallel' : 'check:docs']);
