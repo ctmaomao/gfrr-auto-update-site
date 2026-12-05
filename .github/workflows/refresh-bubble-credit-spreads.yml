@@ -39,8 +39,9 @@ jobs:
         run: node scripts/refresh-bubble-credit-spreads.mjs --write
       - name: Refresh independent market observations (five public requests, no keys)
         run: node scripts/refresh-bubble-market-observations.mjs --write
-      - name: Validate all production contracts before commit
-        run: npm run check:all:parallel
+      # Data tier (ADR-0122): full check list unless only listed data files changed.
+      - name: Validate production contracts before commit
+        run: npm run check:data-tier
       - name: Commit and publish only the verified Bubble display payload
         run: |
           git config user.name "github-actions[bot]"

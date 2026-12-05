@@ -713,9 +713,12 @@ const mainWriterWorkflows = [
 const scopedMainWriterGates = {
   'macro-risk-editorial-refresh.yml': 'npm run check:macro-risk-editorial-live -- --require-layer',
   // Data tier (ADR-0122 section 2): the full list unless only listed data files changed.
+  'refresh-bubble-credit-spreads.yml': 'npm run check:data-tier',
   'refresh-oil-directional-pressure.yml': 'npm run check:data-tier',
   'refresh-oil-news-event-watch.yml': 'npm run check:data-tier',
   'refresh-oil-thermal-watch.yml': 'npm run check:data-tier',
+  'refresh-qqq-market-pricing.yml': 'npm run check:data-tier',
+  'refresh-world-order-stress.yml': 'npm run check:data-tier',
 };
 for (const workflow of mainWriterWorkflows) {
   const file = `.github/workflows/${workflow}`;

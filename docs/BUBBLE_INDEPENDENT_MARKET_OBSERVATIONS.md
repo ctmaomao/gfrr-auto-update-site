@@ -4,6 +4,8 @@
 
 The owner's data-freshness upgrade adds a **display-only** snapshot at `data/bubble-market-observations.json`. This is an extension of the existing `daily_history_layer` collector and `frontend_display_layer`, not a new scoring pipeline. Its four rows reuse existing public providers: Multpl CAPE, StockAnalysis SPY holdings, StockAnalysis NVDA financial statistics, and Yahoo SPY/RSP daily closes. No new paid source or account is introduced. Source availability is not an inference of licensing rights.
 
+> Status pointer (2026-12-06): "complete validation" in the next paragraph is superseded by the data-tier rule in [ADR-0122](ADR/0122-ci-tiering-and-checker-retirement.md) section 2. Before committing, the workflow runs `npm run check:data-tier`: every segment of `check:all` except those that read no listed data file when only listed data files changed, and the full list otherwise. A replay by the publisher still runs the full list.
+
 The existing `Refresh Bubble Credit Spreads` workflow keeps its name, schedule and publication hooks. After its existing three FRED credit requests it collects at most five independent market requests. This reuses the same main-writer queue, complete validation and Pages/guarded EdgeOne publication rather than adding another build schedule. It commits only the existing credit display payload and the new market snapshot. The weekly builder does not read or overwrite the new snapshot.
 
 ## Hard separation and clocks

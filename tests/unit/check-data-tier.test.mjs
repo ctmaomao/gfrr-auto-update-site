@@ -126,6 +126,24 @@ test('reading a directory above a listed file counts as reading the file', () =>
   assert.deepEqual(listedPathsRead([], DATA_PATHS), []);
 });
 
+test('World Order, Bubble credit and QQQ run the data tier once before they commit, without arguments', () => {
+  for (const name of ['refresh-world-order-stress', 'refresh-bubble-credit-spreads', 'refresh-qqq-market-pricing']) {
+    const text = fs.readFileSync(`.github/workflows/${name}.yml`, 'utf8');
+    assert.equal(text.split('npm run check:data-tier\n').length - 1, 1, name);
+    assert.equal(text.includes('npm run check:data-tier --'), false, name);
+    assert.equal(text.includes('npm run check:all:parallel'), false, name);
+    assert.ok(text.indexOf('npm run check:data-tier') < text.indexOf('git commit'), name);
+  }
+});
+
+test('Daily keeps the full list: it rewrites its realtime input, which a skipped segment checks', () => {
+  const text = fs.readFileSync('.github/workflows/build-daily-radar-data.yml', 'utf8');
+  assert.equal(text.includes('npm run check:data-tier'), false);
+  assert.match(text, /npm run check:all:parallel\s+git commit/u);
+  assert.ok(DATA_TIER_SKIPPED_SEGMENTS.includes('check:realtime-local-schema'));
+  assert.equal(isDataPath('realtime/market.json'), false);
+});
+
 test('the three oil refresh workflows run the data tier before they commit, without arguments', () => {
   for (const name of ['refresh-oil-thermal-watch', 'refresh-oil-news-event-watch', 'refresh-oil-directional-pressure']) {
     const text = fs.readFileSync(`.github/workflows/${name}.yml`, 'utf8');

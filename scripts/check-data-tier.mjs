@@ -32,6 +32,8 @@ export const DATA_PATHS = Object.freeze(Object.values(DATA_SETS).flat());
 // `npm run review:data-tier-readers` (file reads, then the same segments against deliberately
 // broken data files). A segment not listed here always runs, so a new segment is covered by
 // default. Add a name only with that evidence; remove a name as soon as the segment reads data.
+// Daily (build-daily-radar-data.yml) does not use this entry: it rewrites realtime/market.json,
+// which check:realtime-local-schema reads, so it keeps the full list.
 export const DATA_TIER_SKIPPED_SEGMENTS = Object.freeze([
   'check:tavily-budget',
   'check:free-search-budget',

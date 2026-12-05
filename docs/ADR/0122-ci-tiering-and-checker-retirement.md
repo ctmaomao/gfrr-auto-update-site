@@ -11,6 +11,7 @@ Proposed（提案）。本 ADR 随所在 PR 经独立 AI 审阅并合并进 main
 - [ADR-0078](0078-eslint-minimatch-security-override.md)「Retain `npm audit --include=dev` as a hard gate」：它仍是硬门，失败即红，不忽略公告、不降级别、不强制修复；[ADR-0013](0013-dev-dependencies-allowed-for-local-tools.md) 要求它退出 0 也不变。变的只是运行位置，见 D7。
 - [ADR-0018](0018-m94-path-c-static-frontend-runtime.md) 决定 3（`scripts/modules/realtime.js` 保持冻结且不接线）：由 D4 替代为删除。重新接入实时叠加层仍须是一个经审阅的独立阶段。AGENTS §1、§3.7 的对应表述和 `check:realtime-js-frozen` 在执行删除的那个 PR 里同步修改，此前原文有效。
 - [ADR-0095](0095-bubble-full-free-refresh.md)「full `check:all` before committing the existing four outputs」：该 workflow 按第 2 节迁到数据层的那个 PR 合并后，由第 2 节替代；迁移前原句有效。它提交的文件里有 `config/bubble-watch-curated.json`，按第 2 节属于代码路径，所以迁移的前提是先给这个文件登记白名单项和对应的数据层检查。
+- [BUBBLE_CREDIT_DAILY_REFRESH_2026_11_12.md](../BUBBLE_CREDIT_DAILY_REFRESH_2026_11_12.md)「full `check:all` before commit」和 [BUBBLE_INDEPENDENT_MARKET_OBSERVATIONS.md](../BUBBLE_INDEPENDENT_MARKET_OBSERVATIONS.md)「complete validation」（都指 `Refresh Bubble Credit Spreads` 提交前的检查）：由第 2 节替代，2026-12-06 补入。发布方重放时重跑全量的要求不变。
 - AGENTS §4、§5、§8、§10 的对应表述改为指向本 ADR。
 
 没有被替代的：[ADR-0090](0090-shared-editorial-budget-and-free-search.md) 和 [ADR-0109](0109-macro-budget-pause-notifications.md) 关于哪些情况算失败、哪些算预期跳过的判定，见第 4 节。

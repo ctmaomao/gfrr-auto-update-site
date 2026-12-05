@@ -146,7 +146,8 @@ test('World Order holds source, config, workflow and concurrent output changes a
 });
 test('World Order workflow validates, uses bounded publisher and conditionally retains only committed production outputs', () => {
   const source = readFileSync(new URL('../../.github/workflows/refresh-world-order-stress.yml', import.meta.url), 'utf8');
-  assert.match(source, /npm run check:all:parallel\s+git commit/);
+  assert.match(source, /npm run check:data-tier\s+git commit/);
+  assert.doesNotMatch(source, /npm run check:data-tier --/);
   assert.match(source, /node scripts\/publish-daily-candidate.mjs --world-order\n/);
   assert.match(source, /failure\(\).*steps.publish_world_order.outputs.candidate_sha != ''/);
   assert.match(source, /node scripts\/publish-daily-candidate.mjs --world-order-receipt/);
@@ -262,7 +263,7 @@ test('Bubble credit workflow keeps no-change successful, dispatches EdgeOne only
   const source = readFileSync(new URL('../../.github/workflows/refresh-bubble-credit-spreads.yml', import.meta.url), 'utf8');
   const block = source.match(/      - name: Commit and publish only the verified Bubble display payload\n        run: \|\n([\s\S]+?)(?=      - name:)/u);
   assert.ok(block);
-  assert.match(source, /npm run check:all:parallel\n      - name: Commit and publish/u);
+  assert.match(source, /npm run check:data-tier\n      - name: Commit and publish/u);
   assert.match(block[1], /git add data\/bubble-watch\.json data\/bubble-market-observations\.json\n          if ! git diff --cached --quiet; then\n            git commit[^\n]+\n            node scripts\/publish-daily-candidate\.mjs --bubble-credit\n          fi\s*$/u);
   assert.match(source, /name: Request the existing guarded custom-domain publisher\n(?:        #[^\n]*\n)?        if: \$\{\{ success\(\) \}\}[\s\S]+?gh workflow run publish-edgeone-release\.yml/u);
   assert.doesNotMatch(source, /git push|git rebase|git reset|continue-on-error|--receipt|upload-artifact|retention-days/u);
