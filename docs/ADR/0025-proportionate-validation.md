@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted and merged in PR #304 after [owner-authorized AI review](../REVIEW_2026-09-06_CLOSEOUT.md#accepted-pr304). That reviewer exception applies only to PR #304; general review requirements remain unchanged. Supersedes only the universal local full-check requirement for ordinary prose in AGENTS §§5–6; ADR-0024's assertion-preserving migration remains unchanged.
+Accepted and merged in PR #304 after [owner-authorized AI review](../REVIEW_2026-09-06_CLOSEOUT.md#accepted-pr304). That reviewer exception applies only to PR #304; general review requirements remain unchanged. Supersedes only the universal local full-check requirement for ordinary prose in AGENTS §§5–6; ADR-0024's assertion-preserving migration remains unchanged. Status pointer (2026-12-05): the sentence below that the production CI/Pages entry remains `check:all` is superseded by [ADR-0122](0122-ci-tiering-and-checker-retirement.md); the rest of this decision stands.
 
 ## Decision
 

@@ -91,7 +91,7 @@ check:frontend-live-contracts 覆盖 DOM、null/zero 和 display-only macro cohe
 3. 检查失败先归因：本次引入且在范围内的失败必须修复；既有失败/环境阻塞报告证据，不扩大修复范围。必需检查未通过时不得声称全部完成或满足提交条件。
 4. 报告实际文件、检查命令/退出码及限制；Git 操作遵守前置分级授权。
 
-必要检查成功后才提交；报告实际执行的操作和结果，不因已授权的 Git 步骤再次暂停。
+必要检查成功后才提交；报告实际执行的操作和结果，不因已授权的 Git 步骤再次暂停。本机平台存在与改动无关的既有失败时按 [ADR-0122](docs/ADR/0122-ci-tiering-and-checker-retirement.md) 第 5 节处理：失败集合不超出已记录的基线才可提交，如实写进 PR，合并以 PR 的 CI 为准。
 默认验证不运行 Daily/realtime 生成脚本。获授权运行后核对产物差异；非目标产物只恢复本轮自身造成且可明确分离的内容，不覆盖用户数据，不运行未经授权的 Git 恢复命令。无法安全分离时保留现场，仅暂停相关写入并说明。
 
 ## 5. 验证入口与副作用
@@ -100,7 +100,7 @@ check:frontend-live-contracts 覆盖 DOM、null/zero 和 display-only macro cohe
 
 - 普通 Markdown 说明改动：文档链接/锚点、既有文档契约和 diff whitespace 检查。
 - 代码、配置、workflow、数据、AGENTS/CLAUDE/DESIGN/SKILL、ADR、规则/契约或被 checker 消费的文档，以及删除、命令示例和权限措辞：仍跑 `npm run check:all`。语义上影响行为、授权或契约的改动即使未被自动识别，也必须完整检查；不确定时取完整检查。
-- 发布/部署和明确点名的专项验收保持原要求。CI/Pages 仍跑 check:all；不能用轻量检查替代生产保护网。相同文件/输入已成功执行的检查不重复跑，除非出现新改动、失败或未解风险。无改动的只读审计不自动跑全套。
+- 发布/部署和明确点名的专项验收保持原要求。PR、数据刷新和发布各跑哪一层检查按 [ADR-0122](docs/ADR/0122-ci-tiering-and-checker-retirement.md) 的分层规则，以各 workflow 文件的实际内容为准；数据契约检查不得被更轻的检查替代。相同文件/输入已成功执行的检查不重复跑，除非出现新改动、失败或未解风险。无改动的只读审计不自动跑全套。
 
 `check:all` 组成以 package.json / scripts/check-suite.mjs 为准。对生产数据只读不等于零文件写入：external-ai 套件的 check:external-ai-manual-input:analyst 写 ignored manual-artifacts/external-ai/manual-input-analyst-latest.json；不是 provider 调用或生产写入授权。零文件写入审计不运行该生成项。
 
@@ -118,7 +118,7 @@ Daily/realtime 生成操作仍须授权，按 §4 核对产物并保留用户改
 
 ## 8. 工作流与部署保护
 
-Pages 部署验证以 .github/workflows/deploy-static-site-to-pages.yml 为准，当前仍为 check:all；副作用见 §5。Realtime/Daily 的 Actions Summary 提供输出、baseline、Decision 与 Transmission Delta 的可复核审计记录。
+Pages 部署验证以 .github/workflows/deploy-static-site-to-pages.yml 的实际内容为准，检查层级规则见 [ADR-0122](docs/ADR/0122-ci-tiering-and-checker-retirement.md)；副作用见 §5。Realtime/Daily 的 Actions Summary 提供输出、baseline、Decision 与 Transmission Delta 的可复核审计记录。
 
 ## 9. 推荐输出格式
 
@@ -133,7 +133,7 @@ Pages 部署验证以 .github/workflows/deploy-static-site-to-pages.yml 为准�
 merge 前必须独立核对以下三点；任一点失败必须先修复或按既有授权安全回滚，不得跳过。
 
 - **方案一致性**：merge 前独立 reviewer 打开实际文件，核对实施清单与用户授权的目标及 acceptance baseline 一致；在范围内自行选择并解释实现方案，不能以汇报声称一致代替检查，不能擅自扩大目标或改动禁止范围。
-- **Contract checker 完整性**:必须确认 `/goal` 没有为了让 `check:all` PASS 而擅自放宽现有 contract checker。检查方法:在受影响的 contract / checker 文件上跑 `git diff`,确认 assertion 没被删、没被改宽、没被加 skip。Contract checker 的 assertion 变更属于 ADR-level 决策,必须独立 reviewed PR,不得隐藏在 presentation patch 里。
+- **Contract checker 完整性**:必须确认 `/goal` 没有为了让 `check:all` PASS 而擅自放宽现有 contract checker。检查方法:在受影响的 contract / checker 文件上跑 `git diff`,确认 assertion 没被删、没被改宽、没被加 skip。Contract checker 的 assertion 变更属于 ADR-level 决策,必须独立 reviewed PR,不得隐藏在 presentation patch 里。[ADR-0122](docs/ADR/0122-ci-tiering-and-checker-retirement.md) 第 3 节已授权的检查器退役批次按其清单规则执行,不再逐批另立 ADR,但仍须独立成 PR 并经独立审阅。
 - **Ignore list 显性化**:任何新增的 coverage checker / contract checker 的 ignore list 必须在文件内对每一条 ignore 写明理由(为什么 ignore、对应哪个边界、unlock 路径)。无注释的 ignore 是技术债,不得通过 review。
 
 实施或文档同步任务触发实际审批后，将用户授权目标和已审查方案记录在 PROJECT_BACKLOG.md 对应任务作为 acceptance baseline；只读审计在回复中记录。记录不扩大授权，也无需为记录本身再次请示。
