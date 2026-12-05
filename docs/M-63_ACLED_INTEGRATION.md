@@ -340,7 +340,7 @@ ADR-0013 was designed exactly for this scenario. The format parser is structural
 
 The parser executes only when the operator manually runs one of the ACLED sanitizers against files already under `manual-artifacts/`. No production runtime or workflow imports `xlsx`.
 
-`npm audit --include=dev` is a PR gate and must exit 0. `npm run check:xlsx-security` additionally locks the official source URL, integrity, dev-only placement, two-file import allowlist and input-boundary markers.
+`npm audit --include=dev` must exit 0. It runs in `.github/workflows/audit-dependencies.yml` on every pull request that changes `package.json` or `package-lock.json`, and once a week (ADR-0122 D7). `npm run check:xlsx-security` additionally locks the official source URL, integrity, dev-only placement, two-file import allowlist and input-boundary markers.
 
 ### Superseded risk acceptance
 

@@ -16,8 +16,54 @@ concurrency:
   group: check-all-pr-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# The three heavy jobs run side by side instead of one after another. A pull request is green
+# when `route`, `unit` and `checks` succeed and `browser` either succeeds or was skipped by `route`.
 jobs:
-  check-all:
+  # Decides whether this change needs the browser job (ADR-0122 section 2).
+  route:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      browser: ${{ steps.route.outputs.browser }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          # The merge commit and its two parents are enough to list what the pull request changes.
+          fetch-depth: 2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Decide which jobs this change needs
+        id: route
+        run: node scripts/pr-gate-route.mjs
+
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+          cache: npm
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run measured unit tests
+        run: npm run test:unit:coverage
+
+  checks:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -39,15 +85,30 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Audit all dependencies
-        run: npm audit --include=dev
-
-      - name: Run measured unit tests
-        run: npm run test:unit:coverage
-
       # Same segments as check:all, read from that script, run side by side.
       - name: Run full check suite
         run: npm run check:all:parallel
+
+  browser:
+    needs: route
+    # Skipped only when every changed file is documentation, a unit test or a check script.
+    if: needs.route.outputs.browser == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+          cache: npm
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Install Chromium
         run: npx --no-install playwright install --with-deps chromium

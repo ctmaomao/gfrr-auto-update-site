@@ -1,0 +1,45 @@
+name: Audit Dependencies
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+# `npm audit` stays a hard gate (ADR-0078, ADR-0122 D7). It runs where its answer can change:
+# when a pull request changes the dependency files, and once a week for advisories published
+# against dependencies that did not change.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 3 * * 1'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - package.json
+      - package-lock.json
+      - .npmrc
+      - .github/workflows/audit-dependencies.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-dependencies-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # Reads package-lock.json; no install is needed.
+      - name: Audit all dependencies
+        run: npm audit --include=dev
