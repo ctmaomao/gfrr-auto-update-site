@@ -1,9 +1,9 @@
 {
   "contractVersion": "v28.0M-91-multi-asset-metrics-1",
   "kind": "market_pricing_metrics_calculation",
-  "generatedAt": "2026-11-28T16:41:28.550Z",
+  "generatedAt": "2026-12-05T16:53:17.129Z",
   "sourceHistoryFile": "data/market-pricing-history.json",
-  "sourceCommit": "a1ed86c4",
+  "sourceCommit": "f74a8d0c",
   "asset": "qqq",
   "windowSize": 60,
   "stdDevFormula": "sample",
@@ -11,11 +11,11 @@
   "zScoreCapped": false,
   "sourceRecordsCount": 522,
   "metricsRecordsCount": 463,
-  "earliestMetricDate": "2018-01-15",
-  "latestMetricDate": "2026-11-27",
+  "earliestMetricDate": "2018-01-22",
+  "latestMetricDate": "2026-12-04",
   "ma60Range": {
-    "min": 139.885,
-    "max": 660.6972
+    "min": 140.8055,
+    "max": 661.779
   },
   "stdDev60Range": {
     "min": 8.6112,
@@ -50,11 +50,11 @@
       "zScoreCapped": false,
       "sourceRecordsCount": 522,
       "metricsRecordsCount": 463,
-      "earliestMetricDate": "2018-01-15",
-      "latestMetricDate": "2026-11-27",
+      "earliestMetricDate": "2018-01-22",
+      "latestMetricDate": "2026-12-04",
       "ma60Range": {
-        "min": 139.885,
-        "max": 660.6972
+        "min": 140.8055,
+        "max": 661.779
       },
       "stdDev60Range": {
         "min": 8.6112,
@@ -85,14 +85,6 @@
         "affectsPositionGuidance": false
       },
       "records": [
-        {
-          "date": "2018-01-15",
-          "isoWeek": "2018-W03",
-          "close": 166.34,
-          "ma60": 139.885,
-          "stdDev60": 12.3429,
-          "zScore": 2.1433
-        },
         {
           "date": "2018-01-22",
           "isoWeek": "2018-W04",
@@ -3782,12 +3774,20 @@
           "zScore": -0.9338
         },
         {
-          "date": "2026-11-27",
+          "date": "2026-11-23",
           "isoWeek": "2026-W48",
           "close": 650.99,
           "ma60": 660.6972,
           "stdDev60": 54.6059,
           "zScore": -0.1778
+        },
+        {
+          "date": "2026-12-04",
+          "isoWeek": "2026-W49",
+          "close": 654.41,
+          "ma60": 661.779,
+          "stdDev60": 53.8086,
+          "zScore": -0.1369
         }
       ]
     },
@@ -11319,14 +11319,6 @@
   },
   "records": [
     {
-      "date": "2018-01-15",
-      "isoWeek": "2018-W03",
-      "close": 166.34,
-      "ma60": 139.885,
-      "stdDev60": 12.3429,
-      "zScore": 2.1433
-    },
-    {
       "date": "2018-01-22",
       "isoWeek": "2018-W04",
       "close": 170.93,
@@ -15015,12 +15007,20 @@
       "zScore": -0.9338
     },
     {
-      "date": "2026-11-27",
+      "date": "2026-11-23",
       "isoWeek": "2026-W48",
       "close": 650.99,
       "ma60": 660.6972,
       "stdDev60": 54.6059,
       "zScore": -0.1778
+    },
+    {
+      "date": "2026-12-04",
+      "isoWeek": "2026-W49",
+      "close": 654.41,
+      "ma60": 661.779,
+      "stdDev60": 53.8086,
+      "zScore": -0.1369
     }
   ]
 }
