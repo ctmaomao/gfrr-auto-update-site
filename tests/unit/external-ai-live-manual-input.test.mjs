@@ -12,7 +12,7 @@ const pages = 'https://ctmaomao.github.io/gfrr-auto-update-site/data/radar-data.
 const edge = 'https://radar.gfrfinradar.uk/data/radar-data.json';
 const output = 'manual-artifacts/external-ai/manual-input-latest.json';
 
-function run(t, url, responseSource, { noWrite = false, rejectFetch = false } = {}) {
+function run(t, url, responseSource, { noWrite = false, rejectFetch = false, onResult = () => {} } = {}) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'gfrr-live-radar-'));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
   const preload = `
@@ -36,6 +36,7 @@ function run(t, url, responseSource, { noWrite = false, rejectFetch = false } = 
     cli, '--source-url', url, '--compact',
   ], { cwd, encoding: 'utf8', timeout: 5000 });
   assert.ifError(result.error);
+  onResult(result);
   assert.equal(result.status, noWrite ? 1 : 0, result.stderr);
   assert.equal(fs.existsSync(path.join(cwd, output)), !noWrite);
   return noWrite ? result.stderr : JSON.parse(fs.readFileSync(path.join(cwd, output), 'utf8'));
@@ -72,4 +73,31 @@ test('manual CLI rejects a non-allowlisted URL without fetching or logging it', 
 test('manual CLI reports invalid JSON without echoing the response body', t => {
   const diagnostic = run(t, pages, 'return new Response("fixture-marker");', { noWrite: true });
   assert.equal(diagnostic.trim(), 'failed to read radar data: allowlisted live radar payload is invalid JSON');
+});
+
+test('manual live success reports only a canonical time or a fixed placeholder', t => {
+  const reference = '2026-12-04T11:10:08.210Z';
+  const cases = [
+    [{ updatedAt: reference }, reference, reference],
+    [{ metadata: { updatedAt: '2026-12-04T11:10:08Z' } }, '2026-12-04T11:10:08.000Z', '2026-12-04T11:10:08Z'],
+    [{ updatedAt: 'fixture-not-a-time' }, 'null', 'fixture-not-a-time'],
+    [{ metadata: { updatedAt: '2026-02-30T11:10:08.210Z' } }, 'null', '2026-02-30T11:10:08.210Z'],
+    [{ dailyRealtimeInput: { updatedAt: { note: 'fixture-not-a-time' } } }, 'null', { note: 'fixture-not-a-time' }],
+  ];
+  for (const [fields, expectedLogValue, inputValue] of cases) {
+    const artifact = run(t, pages, `
+      const payload = JSON.parse(readFileSync(${JSON.stringify(fixture)}, 'utf8'));
+      delete payload.updatedAt;
+      const input = ${JSON.stringify(fields)};
+      if (!input.metadata && payload.metadata) delete payload.metadata.updatedAt;
+      if (!input.dailyRealtimeInput && payload.dailyRealtimeInput) delete payload.dailyRealtimeInput.updatedAt;
+      return new Response(JSON.stringify({ ...payload, ...input }));
+    `, { onResult: ({ stdout, stderr }) => {
+      assert.equal(stderr, '');
+      assert.equal(stdout.split(/\r?\n/u).find(line => line.startsWith('radarDataUpdatedAt: ')),
+        'radarDataUpdatedAt: ' + expectedLogValue);
+      assert.doesNotMatch(stdout, /fixture-not-a-time/u);
+    } });
+    assert.deepEqual(artifact.source.radarDataUpdatedAt, inputValue);
+  }
 });

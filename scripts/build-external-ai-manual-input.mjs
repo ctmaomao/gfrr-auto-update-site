@@ -319,6 +319,14 @@ function extractRadarDataUpdatedAt(radarData) {
   );
 }
 
+function liveTimestampForLog(value) {
+  if (typeof value !== 'string' || (value.length !== 20 && value.length !== 24)) return 'null';
+  const ms = Date.parse(value);
+  if (!Number.isFinite(ms)) return 'null';
+  const canonical = new Date(ms).toISOString();
+  return value === canonical || value === canonical.replace(/\.000Z$/u, 'Z') ? canonical : 'null';
+}
+
 function buildDataHealth(radarData) {
   const direct = getOwn(radarData, 'dataHealth');
   if (direct !== undefined) return direct;
@@ -1473,7 +1481,8 @@ async function main() {
   console.log(`input: ${options.sourceUrl || options.input}`);
   console.log(`output: ${options.output}`);
   console.log(`sourceType: ${artifact.source.type}`);
-  console.log(`radarDataUpdatedAt: ${artifact.source.radarDataUpdatedAt || 'null'}`);
+  const updatedAt = artifact.source.radarDataUpdatedAt;
+  console.log(`radarDataUpdatedAt: ${options.sourceUrl ? liveTimestampForLog(updatedAt) : (updatedAt || 'null')}`);
   console.log(`compact: ${options.compact ? 'true' : 'false'}`);
   console.log(`analystCompactV1: ${options.analystCompactV1 ? 'true' : 'false'}`);
   if (options.compact || options.analystCompactV1) {
