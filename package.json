@@ -422,6 +422,7 @@
     "check:oil-thermal-watch": "node --check scripts/oil-directional/build-oil-thermal-watch.mjs && node --check scripts/check-oil-thermal-watch-contract.mjs && node scripts/check-oil-thermal-watch-contract.mjs && node --test tests/unit/oil-thermal-lifecycle.test.mjs && npm run check:firms-request-policy && npm run check:oil-thermal-targeted-probe",
     "check:oil-directional-zh-copy": "node --check scripts/check-oil-directional-zh-copy.mjs && node scripts/check-oil-directional-zh-copy.mjs",
     "check:odp-news-source-health": "node --check scripts/modules/renderOilDirectional.js && node --test tests/unit/odp-news-source-health.test.mjs",
+    "check:all:parallel": "node scripts/check-all-parallel.mjs",
     "check:changed": "node scripts/check-changed.mjs",
     "review:frontend-asset-version": "node scripts/review-frontend-asset-version.mjs",
     "check:frontend-asset-version": "node --check scripts/review-frontend-asset-version.mjs && node --check scripts/check-frontend-asset-version.mjs && node --test tests/unit/frontend-asset-version.test.mjs && node scripts/check-frontend-asset-version.mjs",

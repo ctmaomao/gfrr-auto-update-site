@@ -198,10 +198,11 @@ const contracts = [
       'npm audit --include=dev',
       'npx --no-install playwright install --with-deps chromium',
       'npm run test:unit:coverage',
-      'npm run check:all',
+      'run: npm run check:all:parallel',
       'npm run test:e2e'
     ],
     forbidden: [
+      'npm run check:all:parallel --',
       'contents: write',
       'pull_request_target',
       'secrets.',

@@ -94,11 +94,14 @@
 | `check:external-ai-manual-input:compact` | 同上，compact 变体 | 同上 |
 | `check:external-ai-manual-scaffold` | 总编排器：含 `manual:external-ai:dry-run` 等手动目标 | 同上；仅作手动入口 |
 
-### 2.6 本地开发者工具（1 项）
+### 2.6 本地开发者工具（2 项）
 
 | 脚本 | 证据 | 处理 |
 |---|---|---|
 | `check:changed` | `node scripts/check-changed.mjs`，按工作区 vs `HEAD` 增量选择文档或完整检查 | 不纳入。它是 `check:all` 的**调用方**，纳入会构成自引用 |
+| `check:all:parallel` | `node scripts/check-all-parallel.mjs`，读取 `check:all` 的段清单并发执行同一组检查 | 不纳入。它不定义任何检查，纳入会构成自引用 |
+
+> 2026-12-05 新增 `check:all:parallel` 后本类为 2 项，未可达总数为 18。其中 `check:all:parallel` 本地和 CI 都用；类别名沿用 `scripts/review-check-all-coverage.mjs` 里的键名，没有改。文首和 §1 的计数（17 项、229 / 246）是当时的实测快照，没有随之改写；当前数字以 `npm run review:check-all-coverage` 的输出为准。
 
 ## 3. meta-checker 需求草案
 
@@ -127,7 +130,7 @@ unlock 路径：若未来引入可控 mock/stub 传输层，可移入 check:all
 
 ### 3.4 当前分类基线
 
-即本文件 §2 的 17 项，逐条附分类。实现位于 `scripts/review-check-all-coverage.mjs`，命令为 `npm run review:check-all-coverage`；它复用 `tests/unit/check-suite-wiring.test.mjs` 的套件展开口径，仅读取 `package.json` 与 `scripts/check-suite.mjs`，不运行被审阅脚本、不联网、不写文件。
+即本文件 §2 的 18 项，逐条附分类。实现位于 `scripts/review-check-all-coverage.mjs`，命令为 `npm run review:check-all-coverage`；它复用 `tests/unit/check-suite-wiring.test.mjs` 的套件展开口径，仅读取 `package.json` 与 `scripts/check-suite.mjs`，不运行被审阅脚本、不联网、不写文件。
 
 ### 3.5 验收条件
 

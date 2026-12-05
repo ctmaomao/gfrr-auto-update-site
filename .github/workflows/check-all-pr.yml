@@ -45,8 +45,9 @@ jobs:
       - name: Run measured unit tests
         run: npm run test:unit:coverage
 
+      # Same segments as check:all, read from that script, run side by side.
       - name: Run full check suite
-        run: npm run check:all
+        run: npm run check:all:parallel
 
       - name: Install Chromium
         run: npx --no-install playwright install --with-deps chromium
