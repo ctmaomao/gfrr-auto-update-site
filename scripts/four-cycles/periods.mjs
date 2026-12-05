@@ -24,6 +24,7 @@ export function shiftPeriod(period, steps) {
 }
 
 export function limitDays(id) {
+  if (['shortRate','longRate'].includes(id)) return 14;
   if (catalog[id].provider === 'bis') return 215; // BIS normally releases five months after quarter end.
   if (catalog[id].provider === 'industry') return 780; // Annual industry accounts can lag two years.
   return { A: 440, Q: 160, M: 100, T: 120 }[catalog[id].frequency];

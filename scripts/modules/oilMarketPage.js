@@ -1,5 +1,5 @@
-import { renderOilDirectional } from './renderOilDirectional.js?v=five-page-nav-20261205';
-import { buildOilMarketView } from './oilMarketModel.js?v=five-page-nav-20261205';
+import { renderOilDirectional } from './renderOilDirectional.js?v=cycle-reading-20261205';
+import { buildOilMarketView } from './oilMarketModel.js?v=cycle-reading-20261205';
 const $=id=>document.getElementById(id);
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
 const fmt=value=>typeof value==='number'&&Number.isFinite(value)?value.toLocaleString('zh-CN',{maximumFractionDigits:2}):'—';
@@ -12,6 +12,8 @@ export function renderOilMarket(input,now=Date.now()) {
  const v=buildOilMarketView(input,now);
  renderOilDirectional({oilData:input.oil,radarData:input.radar,worldOrderStressData:input.worldOrder,oilNewsEventWatchData:input.news});
  $('oil-brent').textContent=fmt(v.brent.value);
+ const pathReference=$('oil-path-reference');
+ if(pathReference) pathReference.textContent=v.brent.value!==null?'布伦特现货锚 '+fmt(v.brent.value)+' 美元／桶，'+clock(v.brent)+'。':'布伦特现货锚待确认。';
  $('oil-brent-meta').textContent=clock(v.brent);
  $('oil-curve').replaceChildren();
  const maximum=Math.max(1,...v.curve.map(row=>row.value || 0));

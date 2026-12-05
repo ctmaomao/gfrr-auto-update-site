@@ -37,7 +37,7 @@ jobs:
       - name: Prepare the reviewed-update input
         run: |
           set -euo pipefail
-          git add -- four-cycles.html data/four-cycles/
+          git add -- four-cycles.html data/four-cycles/ data/world-outlook.json
           mkdir -p "$RUNNER_TEMP/cycle-edition"
           git diff --cached --binary > "$RUNNER_TEMP/cycle-edition/edition.patch"
           git rev-parse HEAD > "$RUNNER_TEMP/cycle-edition/base.txt"

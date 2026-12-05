@@ -13,6 +13,10 @@ const fetchText = async url => {
 const number = raw => typeof raw === 'number' ? raw : typeof raw === 'string' && /^-?\d+(?:\.\d+)?$/.test(raw.trim()) ? Number(raw) : null;
 
 function fredPeriod(date, frequency) {
+  if (frequency === 'T') {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw Error('Invalid daily observation');
+    return date;
+  }
   if (frequency === 'Q') {
     if (!/-(01|04|07|10)-01$/.test(date)) throw new Error('Unexpected quarter');
     return date.slice(0, 4) + '-Q' + Math.ceil(+date.slice(5, 7) / 3);
@@ -21,7 +25,17 @@ function fredPeriod(date, frequency) {
   return date.slice(0, 7);
 }
 
-async function fred(s, get) {
+async function fred(s, get, asOf) {
+  if (s.frequency === 'T') {
+    const end = asOf.slice(0,10);
+    const start = new Date(Date.parse(end) - 120 * 86400000).toISOString().slice(0,10);
+    const csv = await get('https://fred.stlouisfed.org/graph/fredgraph.csv?id=' + s.code + '&cosd=' + start + '&coed=' + end);
+    if (!csv.trimStart().startsWith('observation_date,' + s.code) && !csv.trimStart().startsWith('DATE,' + s.code)) throw Error('Wrong daily FRED series');
+    const points = parseFredCsv(csv).map(row => [fredPeriod(row.date, 'T'), row.value]);
+    const latest = points.at(-1)?.[0];
+    if (!latest || Date.parse(end) - Date.parse(latest) > 14*86400000) throw Error('No recent daily observation');
+    return { points };
+  }
   const html = await get('https://fred.stlouisfed.org/data/' + s.code).catch(() => '');
   if (html.includes(s.code)) {
     const rows = [...html.matchAll(/<th\b[^>]*>\s*(\d{4}-\d\d-\d\d)\s*<\/th>\s*<td\b[^>]*>\s*([-\d.,]+)\s*<\/td>/gi)];
@@ -35,7 +49,7 @@ async function fred(s, get) {
 
 async function bis(s, get, asOf) {
   const start = Number(asOf.slice(0, 4)) - 12;
-  const data = await get('https://stats.bis.org/api/v1/data/WS_SPP/Q.CN+HK+NZ+US+XW.R.771?detail=dataonly&format=csv&startPeriod=' + start + '-Q1');
+  const data = await get('https://stats.bis.org/api/v1/data/WS_SPP/Q.4T+5R+CN+HK+NZ+US+XW.R.771?detail=dataonly&format=csv&startPeriod=' + start + '-Q1');
   const [header, ...lines] = data.trim().split(/\r?\n/);
   const fields = header.split(',');
   const required = ['FREQ', 'REF_AREA', 'VALUE', 'UNIT_MEASURE', 'TIME_PERIOD', 'OBS_VALUE'];

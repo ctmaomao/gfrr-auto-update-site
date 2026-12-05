@@ -1,4 +1,4 @@
-﻿import { fmtNumSafe } from './config.js?v=five-page-nav-20261205';
+﻿import { fmtNumSafe } from './config.js?v=cycle-reading-20261205';
 
 export const FRESHNESS_WINDOWS = {
   fresh: 30,
