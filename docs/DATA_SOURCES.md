@@ -18,7 +18,7 @@
 
 美国 PMI 仅展示可核实的报告与观察月份。全球目录精确匹配 JPMorgan Global Manufacturing PMI，目录发布日期与调查月份分列。ISM 指数有单独转载要求，商业分项缺少合适展示许可时保留原报入口，目前不刊出读数。[ISM 使用条件](https://www.ismworld.org/footer/terms-of-use/) · [S&P Global 报告目录](https://www.pmi.spglobal.com/Public/Release/PressReleases)
 
-未来周报按主题任选一张已构建图。先运行 `npm run build:pages-artifact`，再用 `node scripts/four-cycles/weekly-figure.mjs housing YYYY-MM-DD` 导出带内嵌 PNG、文字读数和编制日期的 HTML 片段，写入当期原稿和下载稿。可选图为 `housing / inventory / capacity / technology / ai / world / debt / transmission`。脚本核对报告截止日，读取本地发布产物，保留原报告随稿阅读的版本。
+未来周报按主题任选一张已构建图。先运行 `npm run build:pages-artifact`，再用 `node scripts/four-cycles/weekly-figure.mjs housing YYYY-MM-DDTHH:mm:ssZ` 导出带内嵌 PNG、文字读数和编制日期的 HTML 片段，写入当期原稿和下载稿。可选图为 `housing / inventory / capacity / technology / ai / world / debt / transmission`。脚本按期次已经确定的 UTC 截止时点核对各图所用快照；只有日期、缺少取得时间或晚于截止的快照不接入。脚本读取本地发布产物，保留原报告随稿阅读的版本。
 
 运行 `node scripts/four-cycles/build.mjs --dry-run` 预览本次公开数据，`npm run build:four-cycles` 生成 HTML 和一份带内容指纹的[当期存档](../four-cycles.html#history)。每个存档冻结本次取得的历史序列、判断、规则版本及来源元数据。历史图含后续修订，首次编制前缺少实时发布版本。单源超时保留原值和取得时间，到期退出判断。月度、季度、年度及行业年表各自的观察时效见[日期规则](../scripts/four-cycles/periods.mjs)。`npm run check:four-cycles` 离线复核当前规则、归档指纹与页面。
 

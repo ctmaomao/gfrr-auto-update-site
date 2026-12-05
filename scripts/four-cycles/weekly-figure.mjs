@@ -13,13 +13,35 @@ const entries = {
   ai:['bubble-watch.html','#core-signal-mix'],world:['index.html?view=radar','#world-outlook figure'],
   debt:['index.html?view=radar','#world-debt'],transmission:['index.html?view=radar','#pressure-path .pressure-stages']
 };
+const utcInstant = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/;
+const utcDay = /^\d{4}-\d\d-\d\d$/;
+function parseClock(value, allowDay = false) {
+  if (typeof value !== 'string') return NaN;
+  const canonical = utcInstant.test(value) ? value.replace(/(?<=:\d\d)Z$/, '.000Z') :
+    allowDay && utcDay.test(value) ? value + 'T00:00:00.000Z' : '';
+  const ms = Date.parse(canonical);
+  return Number.isFinite(ms) && new Date(ms).toISOString() === canonical ? ms : NaN;
+}
+
+export function verifyFigureCutoff(cutoff, availability, observationDay = null) {
+  const ms = parseClock(cutoff);
+  if (!Number.isFinite(ms)) throw Error('Use the exact UTC report cutoff: YYYY-MM-DDTHH:mm:ss[.sss]Z');
+  if (availability.some(value => !(parseClock(value) <= ms)) ||
+      (observationDay !== null && !(parseClock(observationDay, true) <= ms))) {
+    throw Error('Selected data was unavailable by the report cutoff');
+  }
+  return ms;
+}
+
 export async function weeklyFigure(id, cutoff, root=resolve('_site')) {
-  if(!Object.hasOwn(entries,id)||!/^\d{4}-\d\d-\d\d$/.test(cutoff||'') || new Date(cutoff).toISOString().slice(0,10)!==cutoff) throw Error('Select one chart and a valid report date');
+  if (!Object.hasOwn(entries,id)) throw Error('Select one chart');
+  verifyFigureCutoff(cutoff, []);
   const json=file=>JSON.parse(readFileSync(resolve(root,'data',file),'utf8'));
-  const cycle=json('four-cycles/current.json'), bubble=json('bubble-watch.json');
-  const dates=id==='world'||id==='debt'?[json('world-outlook.json').editions.at(-1).obtained]:id==='ai'?[bubble.generated_at,bubble.as_of_date]:
-    id==='transmission'?[cycle.asOf,bubble.credit_spreads?.checkedAt,json('radar-data.json').updatedAt,json('oil-directional-pressure.json').builtAt]:[cycle.asOf];
-  if(dates.some(d=>!d||!Number.isFinite(Date.parse(d))||d.slice(0,10)>cutoff)) throw Error('Selected data was unavailable by the report date');
+  const cycle=()=>json('four-cycles/current.json');
+  const bubble=id==='ai'||id==='transmission'?json('bubble-watch.json'):null;
+  const dates=id==='world'||id==='debt'?[json('world-outlook.json').editions.at(-1).obtained]:id==='ai'?[bubble.generated_at]:
+    id==='transmission'?[cycle().asOf,bubble.generated_at,bubble.credit_spreads?.checkedAt,json('radar-data.json').updatedAt,json('oil-directional-pressure.json').builtAt]:[cycle().asOf];
+  const cutoffMs=verifyFigureCutoff(cutoff, dates, id==='ai' ? (bubble.as_of_date ?? '') : null);
   const server=createStaticServer({root});
   server.listen(0,'127.0.0.1'); await once(server,'listening');
   const origin='http://127.0.0.1:'+server.address().port;
@@ -27,7 +49,7 @@ export async function weeklyFigure(id, cutoff, root=resolve('_site')) {
   try {
     browser=await chromium.launch();
     const page=await browser.newPage({viewport:{width:740,height:900},locale:'zh-CN'});
-    await page.clock.setFixedTime(new Date(cutoff+'T23:59:59Z'));
+    await page.clock.setFixedTime(new Date(cutoffMs));
     await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
     const [path,selector]=entries[id];
     await page.goto(origin+'/'+path,{waitUntil:'networkidle'});

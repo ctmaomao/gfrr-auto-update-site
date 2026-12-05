@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { indexedStocks, houseBars, layerFigures, trend } from '../../scripts/four-cycles/figures.mjs';
+import { verifyFigureCutoff } from '../../scripts/four-cycles/weekly-figure.mjs';
 import { render } from '../../scripts/four-cycles/render.mjs';
 import { pressureNodes } from '../../scripts/modules/researchPanels.js';
 import { worldValues, collectOutlook, indicators } from '../../scripts/four-cycles/world-outlook.mjs';
@@ -54,4 +55,15 @@ test('global survey reference excludes composite PMI and never translates the re
   const wrong=ref('JPMorgan Global Composite PMI','a'.repeat(32));assert.equal(globalManufacturingReference(wrong),null);
   const right=globalManufacturingReference(wrong+ref('JPMorgan Global Manufacturing PMI','b'.repeat(32)));
   assert.match(right.url,/b{32}$/);assert.equal(right.period,null);assert.equal(right.published,'2026-12-01');
+});
+
+test('weekly figures use the exact UTC cutoff, not the whole calendar day',()=>{
+  const cutoff='2026-12-04T20:00:00Z';
+  assert.equal(verifyFigureCutoff(cutoff,['2026-12-04T20:00:00.000Z'],'2026-12-04'),Date.parse(cutoff));
+  assert.equal(verifyFigureCutoff(cutoff,['2026-12-04T19:59:59.999Z']),Date.parse(cutoff));
+  for (const value of ['2026-12-04T20:00:00.001Z','2026-12-04T22:52:15.991Z','2026-12-04','2026-02-30T08:00:00Z', undefined])
+    assert.throws(()=>verifyFigureCutoff(cutoff,[value]),/unavailable/);
+  assert.throws(()=>verifyFigureCutoff('2026-12-04',[]),/exact UTC/);
+  assert.throws(()=>verifyFigureCutoff('2026-02-30T20:00:00Z',[]),/exact UTC/);
+  assert.throws(()=>verifyFigureCutoff(cutoff,['2026-12-04T19:00:00.000Z'],'2026-12-05'),/unavailable/);
 });
