@@ -139,3 +139,32 @@ jobs:
             tests/csp/edgeone-staging.test.mjs \
             tests/csp/edgeone-staging-review.test.mjs \
             tests/csp/generation-gate.test.mjs
+
+  # TEMPORARY evidence job, removed before review.
+  data-tier-evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+          cache: npm
+          package-manager-cache: false
+      - run: npm ci
+      - name: Data tier on an unchanged tree
+        run: npm run check:data-tier
+      - name: Trace readers
+        if: always()
+        run: npm run review:data-tier-readers
+      - name: Skipped segments against broken data
+        if: always()
+        run: npm run review:data-tier-readers -- --mutate
+      - name: Broken thermal data must stop the data tier
+        if: always()
+        run: |
+          git status --short
+          echo '{}' > data/oil-thermal-watch.json
+          if npm run check:data-tier > tier.log 2>&1; then echo "UNEXPECTED PASS"; tail -5 tier.log; exit 1; fi
+          grep -a "check:data-tier:\|^FAILED\|segments passed\|Elapsed" tier.log
