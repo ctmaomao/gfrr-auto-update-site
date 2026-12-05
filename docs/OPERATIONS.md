@@ -707,7 +707,7 @@ Build Realtime Market
 重点看：
 
 - 最近一次是否为 `Scheduled` 或手动触发成功。
-- 运行时间是否接近 `7,17,27,37,47,57 * * * *`。
+- 运行时间是否接近 `17 * * * *`（每小时一次；GitHub 的定时触发在本仓库有数小时的延迟和丢弃，实际次数以 Actions 记录为准）。
 - Summary 中的 `updatedAt`。
 - Summary 中的 `sourceMode`。
 - Summary 中的 `healthScore`。

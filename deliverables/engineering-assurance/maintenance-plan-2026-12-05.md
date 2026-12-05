@@ -445,6 +445,37 @@ GitHub 上实际有 322 个分支（`git ls-remote --heads origin`），其中 9
 - **验收**：对比报告；Daily 的预检仍能在输入过期时自行恢复一次。
 - **回滚**：恢复原 cron。
 
+**12-05 执行记录**
+
+改动前 14 天的基线（2026-11-21 10:00 UTC 到 12-05 10:00 UTC，只数 `schedule` 事件，取自 `gh run list`）：
+
+| workflow | 原设计 | 实际 | 新设计 |
+|---|---|---|---|
+| Build Realtime Market | 每 10 分钟，144 次/天 | 35 次，2.5 次/天 | `17 * * * *`，24 次/天 |
+| Recover Stale Realtime Market | 每 20 分钟，72 次/天 | 35 次，2.5 次/天 | `48 */3 * * *`，8 次/天 |
+| Check Realtime Health | 每 30 分钟，48 次/天 | 35 次，2.5 次/天 | `13 */6 * * *`，4 次/天 |
+| Check Worker Health | 每 30 分钟，48 次/天 | 36 次，2.6 次/天 | `46 */3 * * *`，8 次/天 |
+
+同一时段 Daily（cron 22:30 UTC）14 次定时运行，启动延迟最短 4.0 小时、中位数 5.8 小时、最长 23.2 小时。四个高频 workflow 在这 14 天里没有一次失败。
+
+预期影响（独立审阅者用同一时段、同一口径量了本仓库其他定时 workflow，结论是「设计频率越低，实际次数也略低，但远不成比例」）：
+
+| 设计频率 | 参照的 workflow | 实际每天次数 | 间隔中位数 |
+|---|---|---|---|
+| 每天 48 到 144 次 | 本次改动的四个 | 2.5 到 2.6 | 8.2 到 8.8 小时 |
+| 每天 8 次 | refresh-oil-thermal-watch、gdelt-web-ngrams-sample-collector、publish-edgeone-release | 2.2 到 2.3 | 约 10 小时 |
+| 每天 4 次 | refresh-oil-news-event-watch、check-published-snapshots | 1.7 到 1.9 | 约 12 小时 |
+| 每天 1 次 | Daily、World Order 等 | 0.93 到 1.0 | — |
+
+按这个规律推算：Build Realtime（每天 24 次）大致不变；Recover 和 Check Worker Health（每天 8 次）可能少 12% 到 15%；Check Realtime Health（每天 4 次）可能少 25% 到 30%。所以不能说「次数一定不减少」。能说的是没有数据使用方受影响：Realtime 的新鲜度门槛没有动（90 分钟以上触发恢复）；Daily 的预检在输入超过 180 分钟时自行恢复一次；首页读的是 Daily 快照；Worker 靠 Cloudflare 自己的定时刷新；Check Realtime Health 只是观察，不拦任何东西。Recover 设计成每 3 小时一次并不保证 90 分钟内修复，它过去实际的间隔中位数是 8.8 小时，从来也没有做到过。
+
+怎么判断（合并前写定，之后不改）：
+
+- 只看 Daily。合并满 14 天后用同样的口径量 Daily 定时运行的启动延迟。**14 天中位数低于 4.0 小时（基线里的最小值）才记为「有改善」**；否则记为「假设不成立」，恢复原 cron 没有意义，直接评估正文里的备选方案。
+- 门槛定得高，是因为基线自己的波动就很大：没有做任何改动，前 7 天的中位数是 5.8 小时，后 7 天是 12.6 小时。
+- 同时记录四个 workflow 的实际运行次数（绝对数，不看「离设计有多近」），以及三个没有改动的对照：refresh-oil-thermal-watch、publish-edgeone-release、World Order。对照的间隔如果朝同一方向变，说明变化来自 GitHub，不是这次改动。
+- 延迟按「距最近一个 22:30 UTC」算，超过 24 小时会被算成很短。所以同时数 Daily 的定时运行次数（基线是 14 天 14 次），次数少了就说明有运行被跳过或晚了一整天。
+
 #### WP-00 · 顺手合入 12-02 的遗留
 
 F21 里仍未处理的项各自独立成 PR：CSP receiver 语法检查与单测接线、`force_deploy` 默认改 `false`。lint 见 WP-12。`fetch` 那一项已由 #808 解决，不用再做。
