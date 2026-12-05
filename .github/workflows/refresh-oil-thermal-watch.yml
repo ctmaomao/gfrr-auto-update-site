@@ -57,7 +57,8 @@ jobs:
             diff_status=$?
             if [ "$diff_status" -ne 1 ]; then exit "$diff_status"; fi
           fi
-          npm run check:all:parallel
+          # Data tier (ADR-0122): full check list unless only listed data files changed.
+          npm run check:data-tier
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore: refresh oil thermal watch"

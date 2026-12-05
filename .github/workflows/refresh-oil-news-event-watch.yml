@@ -63,7 +63,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/oil-news-event-watch.json data/gdelt-news-cache.json
           if ! git diff --cached --quiet; then
-            npm run check:all:parallel
+            # Data tier (ADR-0122): full check list unless only listed data files changed.
+            npm run check:data-tier
             git commit -m "chore: refresh oil news event watch"
             git pull --rebase origin "${GITHUB_REF_NAME}"
             git push

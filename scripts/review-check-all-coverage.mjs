@@ -38,9 +38,9 @@ export const EXCEPTION_CATEGORIES = {
     unlock: '若改为只读校验已存在的制品，可移入 check:all。',
   },
   '本地开发者工具': {
-    reason: 'check:changed 是 check:all 的调用方；check:all:parallel 读取 check:all 的段清单并发执行同一组检查。两者纳入都会构成自引用。',
-    boundary: 'check:changed 按工作区增量选择检查范围；check:all:parallel 不定义任何检查，段清单的唯一来源仍是 check:all。',
-    unlock: '不适用；两者都由 check:all 的定义驱动，方向固定。',
+    reason: 'check:changed 是 check:all 的调用方；check:all:parallel 和 check:data-tier 读取 check:all 的段清单并发执行其中的检查段。三者纳入都会构成自引用。',
+    boundary: 'check:changed 按工作区增量选择检查范围；check:all:parallel 和 check:data-tier 不定义任何检查，段清单的唯一来源仍是 check:all。',
+    unlock: '不适用；三者都由 check:all 的定义驱动，方向固定。',
   },
 };
 
@@ -63,7 +63,8 @@ export const EXCEPTION_CLASSIFICATIONS = {
   'check:external-ai-manual-input': '设计上排除 · 写入或需手工制品',
   'check:external-ai-manual-input:compact': '设计上排除 · 写入或需手工制品',
   'check:changed': '本地开发者工具',
-  'check:all:parallel': '本地开发者工具'
+  'check:all:parallel': '本地开发者工具',
+  'check:data-tier': '本地开发者工具'
 };
 
 /**
