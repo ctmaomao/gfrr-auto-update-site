@@ -1,5 +1,7 @@
 # 前端 asset 版本检查器设计记录
 
+> **2026-12-05 更新**：`realtime.js`、`decision.js`、`displayTextBuilders.js`、`health.js` 四个冻结模块已按 [ADR-0122](ADR/0122-ci-tiering-and-checker-retirement.md) D4 删除（可从 tag `archive/frozen-frontend-modules-2026-12-05` 取回），`check:realtime-js-frozen` 和 bump 工具里的冻结清单 `FROZEN_FRONTEND_MODULE_FILES` 随之移除。现在的作用域是入口文件、样式表和 `scripts/modules/` 下的全部模块。下文凡涉及冻结模块的内容都是当时的设计记录，不再对应现行代码。
+
 ## 目的
 
 `AGENTS.md` §1 与 `docs/DATA_CONTRACT.md` 都要求：修改 `index.html`、`scripts/app.js` 或当前入口实际加载的 `scripts/modules/*.js` 时，必须同步执行 `npm run bump:frontend-asset-version`。

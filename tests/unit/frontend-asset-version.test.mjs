@@ -43,7 +43,6 @@ function buildTemplateRepo() {
   fs.writeFileSync(path.join(root, 'assets/styles.css'), 'body { margin: 0; }\n');
   fs.writeFileSync(path.join(root, 'scripts/app.js'), "const APP_VERSION = 'import-1';\n");
   fs.writeFileSync(path.join(root, 'scripts/modules/health.js'), 'export const a = 1;\n');
-  fs.writeFileSync(path.join(root, 'scripts/modules/realtime.js'), '// @frozen M-94 V0 Path C\n');
   commitAll(root, 'initial import');
 
   fs.writeFileSync(path.join(root, 'scripts/app.js'), "const APP_VERSION = 'bump-2';\n");
@@ -85,7 +84,6 @@ function makeRepoWithoutStylesheet(t) {
   fs.writeFileSync(path.join(root, 'index.html'), '<html></html>\n');
   fs.writeFileSync(path.join(root, 'scripts/app.js'), "const APP_VERSION = 'nocss-1';\n");
   fs.writeFileSync(path.join(root, 'scripts/modules/health.js'), 'export const a = 1;\n');
-  fs.writeFileSync(path.join(root, 'scripts/modules/realtime.js'), '// @frozen M-94 V0 Path C\n');
   commitAll(root, 'initial import without a stylesheet');
   fs.writeFileSync(path.join(root, 'scripts/app.js'), "const APP_VERSION = 'nocss-2';\n");
   commitAll(root, 'bump to nocss-2');
@@ -96,12 +94,16 @@ function runChecker(root) {
   return spawnSync(process.execPath, [path.resolve(CHECKER)], { cwd: root, encoding: 'utf8' });
 }
 
-test('scope is derived from the bump tool: entries plus loaded modules minus frozen', () => {
+test('scope is derived from the bump tool: entries plus every module', () => {
   const scope = getFrontendScope();
   assert.deepStrictEqual(scope.entryFiles, ['index.html', 'scripts/app.js']);
-  assert.ok(scope.loadedModules.includes('scripts/modules/health.js'));
-  assert.ok(!scope.loadedModules.includes('scripts/modules/realtime.js'));
-  assert.deepStrictEqual(scope.frozenModules, ['scripts/modules/realtime.js']);
+  assert.ok(scope.loadedModules.includes('scripts/modules/config.js'));
+  assert.equal(scope.derivedFromHelper, true);
+  // ADR-0122 D4 deleted the frozen modules; nothing is excluded from a bump any more.
+  assert.equal('frozenModules' in scope, false);
+  for (const file of ['realtime', 'decision', 'displayTextBuilders', 'health']) {
+    assert.ok(!scope.loadedModules.includes(`scripts/modules/${file}.js`));
+  }
 });
 
 test('a modified loaded module without a bump FAILS in a repository with real version history', (t) => {
@@ -277,11 +279,10 @@ test('a clean working tree passes regardless of history depth', (t) => {
   assert.equal(runChecker(root).status, 0);
 });
 
-test('frozen and out-of-scope changes never fail the gate', (t) => {
+test('out-of-scope changes never fail the gate', (t) => {
   const root = makeRepoWithHistory(t);
   fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
   fs.writeFileSync(path.join(root, 'docs/OPERATIONS.md'), 'note\n');
-  fs.writeFileSync(path.join(root, 'scripts/modules/realtime.js'), '// @frozen M-94 V0 Path C\n// touched\n');
   fs.writeFileSync(path.join(root, 'scripts/check-unrelated.mjs'), 'export {};\n');
 
   const result = evaluateFrontendAssetVersionStatus({ repoRoot: root });
@@ -389,7 +390,6 @@ test('the real repository scope stays consistent with the bump tool', () => {
   assert.ok(result.scopeFiles.includes('assets/styles.css'));
   assert.ok(result.scopeFiles.includes('scripts/modules/renderOilDirectional.js'));
   assert.ok(!result.scopeFiles.includes('scripts/modules/realtime.js'));
-  assert.deepStrictEqual(result.frozenModules, ['scripts/modules/realtime.js']);
   assert.deepStrictEqual(scope.assetFiles, ['assets/styles.css']);
   assert.equal(result.scopeDerivedFromBumpHelper, true);
 });
@@ -425,7 +425,6 @@ test('the full check entry point ends in WATCH, not failure, inside a shallow cl
     "import { getFrontendScope, evaluateFrontendAssetVersionStatus } from '../../scripts/review-frontend-asset-version.mjs';",
     "test('scope is depth invariant and status is not asserted here', () => {",
     "  const scope = getFrontendScope();",
-    '  assert.deepStrictEqual(scope.frozenModules, ["scripts/modules/realtime.js"]);',
     '  assert.ok(scope.loadedModules.includes("scripts/modules/health.js"));',
     "  const result = evaluateFrontendAssetVersionStatus();",
     "  assert.ok(typeof result.status === 'string' && result.status.length > 0);",

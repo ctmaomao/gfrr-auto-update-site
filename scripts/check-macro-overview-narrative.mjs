@@ -58,8 +58,6 @@ function assertBoundaryIsolation() {
   const sourceFiles = [
     'scripts/run-daily-pipeline.mjs',
     'scripts/validate-data.mjs',
-    'scripts/modules/decision.js',
-    'scripts/modules/realtime.js',
     'scripts/modules/buildCrossValidationMatrix.js',
   ];
   for (const file of sourceFiles) {

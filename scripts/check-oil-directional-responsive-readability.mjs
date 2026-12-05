@@ -64,7 +64,6 @@ const app = read('scripts/app.js');
 const packageJson = read('package.json');
 const suite = read('scripts/check-suite.mjs');
 const renderOilDirectional = read('scripts/modules/renderOilDirectional.js');
-const realtime = read('scripts/modules/realtime.js');
 const currentVersion = currentAssetVersion(app);
 
 // Bound the detail contract to its own section, including nested sections.
@@ -183,10 +182,6 @@ for (const marker of [
 ]) {
   const source = marker.startsWith('const APP_VERSION') ? app : radarHtml;
   requireIncludes('asset version', source, marker);
-}
-
-if (currentVersion && realtime.includes(currentVersion)) {
-  fail('scripts/modules/realtime.js is frozen/unconnected and must not be asset-bumped for P46');
 }
 
 requireIncludes('oil page asset version', html, `assets/styles.css?v=${currentVersion}`);
