@@ -441,6 +441,18 @@ Linux CI 上的实测（PR #823 的取证运行 47567647735）：
 
 原验收里的「Oil Thermal 的提交步骤 30 秒内」没有达到：数据层里最慢的一段 `check:oil-directional` 自己就要约 25 秒，而它确实读油类数据，不能去掉。「故意放一个失败的无关单测」没有单独演练：被跳过的段不运行，这一点由单测 `tests/unit/check-data-tier.test.mjs` 断言。接入后的首次真实运行结果待补。
 
+**12-06 执行记录（第二步）**
+
+Daily、World Order、Bubble 信用与市场观察、QQQ 四个刷新也改为在提交前运行 `npm run check:data-tier`，各改一行命令。跳过清单和数据文件清单没有变，第一步的取证覆盖了这四个流程写入的全部数据文件。
+
+没有改的：
+
+- `publish-daily-candidate.mjs` 在 main 已前进时的重放校验仍跑全量。它很少触发，而且重放的树里含别人并发合并的文档或测试改动。
+- Bubble 周更（两个 workflow，提交 `config/bubble-watch-curated.json`，受 ADR-0095 约束）、Bubble 合格证据手动刷新、Bubble 周刊编辑、四周期，仍跑全量。
+- 两个站点的发布（WP-05）仍跑全量。
+
+Bubble 信用和 QQQ 两个流程的检查步骤在 `git add` 之前，入口看到的是未暂存的改动，判定方式相同；数据没有变化时入口走全量，与改动前一致。
+
 #### WP-05 · 发布不再对数据变更重跑全量
 
 - **前置授权**：D1；最好已有 D5。

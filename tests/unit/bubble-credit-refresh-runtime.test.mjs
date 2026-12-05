@@ -56,7 +56,7 @@ test('scheduled independent-display path has no provider credentials, broad buil
   assert.match(workflow, /node scripts\/refresh-bubble-credit-spreads\.mjs --write/u);
   assert.match(workflow, /git add data\/bubble-watch\.json data\/bubble-market-observations\.json\n/u);
   assert.match(workflow, /node scripts\/refresh-bubble-market-observations\.mjs --write/u);
-  assert.ok(workflow.indexOf('npm run check:all:parallel') < workflow.indexOf('git commit'));
+  assert.ok(workflow.indexOf('npm run check:data-tier\n') !== -1 && workflow.indexOf('npm run check:data-tier\n') < workflow.indexOf('git commit'));
   assert.doesNotMatch(workflow, /secrets\.|WIND|DEEPSEEK|TAVILY|BRAVE|build:bubble|workflow_run:|git pull --rebase/u);
   const editorial = fs.readFileSync(new URL('../../.github/workflows/bubble-watch-weekly-editorial-refresh.yml', import.meta.url), 'utf8');
   assert.doesNotMatch(editorial, /Refresh Bubble Credit Spreads/u);

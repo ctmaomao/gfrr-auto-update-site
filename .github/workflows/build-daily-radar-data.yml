@@ -269,7 +269,8 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            npm run check:all:parallel
+            # Data tier (ADR-0122): full check list unless only listed data files changed.
+            npm run check:data-tier
             git commit -m "chore: refresh radar data"
             echo "candidate_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
             node scripts/publish-daily-candidate.mjs

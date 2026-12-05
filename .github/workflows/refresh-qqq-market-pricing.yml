@@ -46,7 +46,8 @@ jobs:
       - name: Recompute market pricing metrics
         run: npm run market-pricing:metrics-calculation:commit
 
-      - run: npm run check:all:parallel
+      # Data tier (ADR-0122): full check list unless only listed data files changed.
+      - run: npm run check:data-tier
 
       - name: Commit
         run: |
