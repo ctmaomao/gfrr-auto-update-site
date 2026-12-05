@@ -12,6 +12,10 @@ export function oilObservationMillis(value) {
   if (calendar.getUTCFullYear() !== year || calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day) return NaN;
   return Date.parse(value);
 }
+export function sameOilObservationDay(a, b) {
+  const day = Math.floor(oilObservationMillis(a) / DAY_MS);
+  return Number.isFinite(day) && day === Math.floor(oilObservationMillis(b) / DAY_MS);
+}
 export function oilObservation(value, asOfDate, maxAgeDays, nowMs = Date.now(), status = 'missing') {
   const number = oilEvidenceNumber(value);
   const observedMs = oilObservationMillis(asOfDate);
@@ -51,12 +55,14 @@ export function resolveOdpPriceEvidence(radar, nowMs = Date.now()) {
   const endpointPricesMatch = endpoints.length === 2 && endpointObservations.every((row, index) =>
     row.sourceStatus === 'live' && row.value === oilEvidenceNumber(index === 0 ? curveInput.frontPrice : curveInput.backPrice));
   const aggregate = oilObservation(curveInput.frontMinusBack, curveInput.updatedAt, 4, nowMs, /^live_/.test(curveInput.curveStatus || '') ? 'live' : 'missing');
-  const curveAvailable = curveHasLegs && endpointPricesMatch && aggregate.sourceStatus === 'live'
+  // Independently fresh Yahoo daily bars must refer to the same UTC observation date.
+  const sameObservationDay = sameOilObservationDay(endpoints[0]?.updatedAt, endpoints[1]?.updatedAt);
+  const curveAvailable = curveHasLegs && endpointPricesMatch && sameObservationDay && aggregate.sourceStatus === 'live'
     && oilEvidenceNumber(curveInput.frontMinusBack) === Number((endpointObservations[0].value - endpointObservations[1].value).toFixed(3));
   const curveDate = curveAvailable ? endpointObservations.reduce((older, row) =>
     oilObservationMillis(row.asOfDate) < oilObservationMillis(older.asOfDate) ? row : older).asOfDate : null;
   const curve = oilObservation(curveAvailable ? curveInput.frontMinusBack : null, curveDate, 4, nowMs, curveAvailable ? 'live' : 'missing');
-  return {brentPrice,crackSpread,curve:{...curve,frontMinusBack:curve.value,frontPrice:oilEvidenceNumber(curveInput.frontPrice),backPrice:oilEvidenceNumber(curveInput.backPrice),slopeRegime:curveInput.slopeRegime || null,curveStatus:curveInput.curveStatus || null,source:'radar-data:brentPricingLayer.futuresPriceCurve'}};
+  return {brentPrice,crackSpread,curve:{...curve,frontMinusBack:curve.value,frontPrice:oilEvidenceNumber(curveInput.frontPrice),backPrice:oilEvidenceNumber(curveInput.backPrice),slopeRegime:curveAvailable ? curveInput.slopeRegime || null : null,curveStatus:curveInput.curveStatus || null,source:'radar-data:brentPricingLayer.futuresPriceCurve'}};
 }
 export function qualifiedBrentHistory(history, brentPrice, nowMs = Date.now()) {
   if (!Array.isArray(history) || brentPrice?.sourceStatus !== 'live') return null;
