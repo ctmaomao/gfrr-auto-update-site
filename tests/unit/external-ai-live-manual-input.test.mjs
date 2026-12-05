@@ -12,7 +12,7 @@ const pages = 'https://ctmaomao.github.io/gfrr-auto-update-site/data/radar-data.
 const edge = 'https://radar.gfrfinradar.uk/data/radar-data.json';
 const output = 'manual-artifacts/external-ai/manual-input-latest.json';
 
-function run(t, url, responseSource, { noWrite = false, rejectFetch = false, onResult = () => {} } = {}) {
+function run(t, url, responseSource, { noWrite = false, rejectFetch = false, onResult = () => {}, mode = '--compact' } = {}) {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'gfrr-live-radar-'));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
   const preload = `
@@ -33,7 +33,7 @@ function run(t, url, responseSource, { noWrite = false, rejectFetch = false, onR
   `;
   const result = spawnSync(process.execPath, [
     '--import', 'data:text/javascript;base64,' + Buffer.from(preload).toString('base64'),
-    cli, '--source-url', url, '--compact',
+    cli, '--source-url', url, mode,
   ], { cwd, encoding: 'utf8', timeout: 5000 });
   assert.ifError(result.error);
   onResult(result);
@@ -100,4 +100,21 @@ test('manual live success reports only a canonical time or a fixed placeholder',
     } });
     assert.deepEqual(artifact.source.radarDataUpdatedAt, inputValue);
   }
+});
+
+test('analyst live read of an ordinary snapshot remains supported', t => {
+  const artifact = run(t, pages, `return new Response(readFileSync(${JSON.stringify(fixture)}));`,
+    { mode: '--analyst-compact-v1' });
+  assert.equal(artifact.source.type, 'allowed_live_url');
+  assert.equal(artifact.boundaries.notProductionData, true);
+});
+
+test('analyst live size refusal is classified without writing a product', t => {
+  const diagnostic = run(t, pages, `
+    const payload = JSON.parse(readFileSync(${JSON.stringify(fixture)}, 'utf8'));
+    payload.macroDrivers = Object.fromEntries(Array.from({ length: 1400 },
+      (_, i) => ['optionalObservation' + i, { status: 'available' }]));
+    return new Response(JSON.stringify(payload));
+  `, { mode: '--analyst-compact-v1', noWrite: true });
+  assert.equal(diagnostic.trim(), 'allowlisted live radar artifact failed: analyst_size_limit');
 });

@@ -42,6 +42,20 @@ function fail(message) {
   process.exitCode = 1;
 }
 
+// Only code-owned classifications may reach stderr after a live payload is read.
+class AnalystArtifactError extends Error {
+  constructor(classification, message) {
+    super(message);
+    this.classification = classification;
+  }
+}
+
+function failArtifact({ sourceUrl }, error, stage) {
+  if (!sourceUrl) return fail(error.message);
+  const classification = error instanceof AnalystArtifactError ? error.classification : stage;
+  fail(`allowlisted live radar artifact failed: ${classification}`);
+}
+
 function parseArgs(argv) {
   const options = {
     source: DEFAULT_SOURCE,
@@ -1219,7 +1233,7 @@ function finalizeAnalystArtifact(artifact) {
 
   const residual = findBlockedString(redacted);
   if (residual) {
-    throw new Error(`analyst input redaction failed; residual blocked ${residual.className} at ${residual.path}`);
+    throw new AnalystArtifactError('redaction_verification_failed', `analyst input redaction failed; residual blocked ${residual.className} at ${residual.path}`);
   }
 
   return redacted;
@@ -1229,7 +1243,7 @@ function assertAnalystArtifactHasNoInternalPaths(artifact) {
   for (const { path: stringPath, value } of collectStringValues(artifact)) {
     for (const marker of ANALYST_FORBIDDEN_INTERNAL_PATH_MARKERS) {
       if (value.includes(marker)) {
-        throw new Error(`analyst input contains forbidden internal path marker "${marker}" at ${stringPath}`);
+        throw new AnalystArtifactError('forbidden_internal_path', `analyst input contains forbidden internal path marker "${marker}" at ${stringPath}`);
       }
     }
   }
@@ -1405,7 +1419,7 @@ function buildAnalystSizeBreakdown(artifact) {
 function assertAnalystArtifactSize(outputText, artifact) {
   const byteLength = Buffer.byteLength(outputText, 'utf8');
   if (byteLength > ANALYST_TARGET_BYTES.fail) {
-    throw new Error(
+    throw new AnalystArtifactError('analyst_size_limit',
       `analyst input artifact exceeds fail budget: ${byteLength} bytes; largestSiteData=${buildAnalystSizeBreakdown(artifact)}`
     );
   }
@@ -1451,21 +1465,22 @@ async function main() {
 
   const sidecars = options.analystCompactV1 ? await readAnalystSidecars(options) : {};
   let artifact;
+  let outputText;
   try {
     artifact = buildManualInputArtifact(radarData, source, options, sidecars);
+    outputText = `${JSON.stringify(artifact, null, 2)}\n`;
   } catch (error) {
-    fail(error.message);
+    failArtifact(options, error, 'build_failed');
     return;
   }
 
-  const outputText = `${JSON.stringify(artifact, null, 2)}\n`;
   let sizeDiagnostics = null;
   if (options.analystCompactV1) {
     try {
       assertAnalystArtifactHasNoInternalPaths(artifact);
       sizeDiagnostics = assertAnalystArtifactSize(outputText, artifact);
     } catch (error) {
-      fail(error.message);
+      failArtifact(options, error, 'validation_failed');
       return;
     }
   }
@@ -1473,7 +1488,7 @@ async function main() {
   try {
     await writeArtifact(options.output, artifact);
   } catch (error) {
-    fail(error.message);
+    failArtifact(options, error, 'write_failed');
     return;
   }
 
