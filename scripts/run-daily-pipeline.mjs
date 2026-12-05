@@ -1396,9 +1396,7 @@ function normalizeBrentStatus(status, value) {
   return 'missing';
 }
 
-function buildBrentConfirmationSources(realtimePayload, selectedBrent) {
-  const validation = realtimePayload?.brentValidation || {};
-  const candidates = Array.isArray(validation.candidates) ? validation.candidates : [];
+function buildBrentConfirmationSources(candidates, selectedBrent) {
   const sources = candidates.map((candidate) => {
     const source = brentCandidateSource(candidate) || 'unknown';
     const value = brentCandidateValue(candidate);
@@ -1418,9 +1416,10 @@ function buildBrentConfirmationSources(realtimePayload, selectedBrent) {
     };
   });
 
-  if (!sources.some((item) => /fred|dcoilbrenteu/iu.test(item.source)) && Number.isFinite(selectedBrent.value)) {
+  if (!sources.some((item) => /fred|dcoilbrenteu/iu.test(item.source)) &&
+      selectedBrent.status !== 'fallback' && /fred|dcoilbrenteu/iu.test(selectedBrent.source || '') && Number.isFinite(selectedBrent.value)) {
     sources.push({
-      source: selectedBrent.source || 'fred:DCOILBRENTEU',
+      source: selectedBrent.source,
       labelZh: 'FRED DCOILBRENTEU',
       value: selectedBrent.value,
       observedAt: selectedBrent.observedAt,
@@ -1470,7 +1469,7 @@ export function selectedBrentObservation(sourceDetails, selectedSource, selected
     .find((value) => parseObservationDate(value, reference) !== null) ?? null;
 }
 
-function buildBrentPricingLayer({
+export function buildBrentPricingLayer({
   realtimePayload,
   displayInputsBaseline,
   dailyRealtimeInput,
@@ -1483,26 +1482,34 @@ function buildBrentPricingLayer({
   const validation = realtimePayload?.brentValidation || {};
   const promotion = validation.promotion || {};
   const consensus = validation.consensus || {};
-  const candidates = Array.isArray(validation.candidates) ? validation.candidates : [];
   const sourceDetails = realtimePayload?.sourceDetails?.brent || {};
+  const cached = isBrentCacheFallback(realtimePayload);
+  const rawCandidates = Array.isArray(validation.candidates) ? validation.candidates : [];
+  // On an older failed snapshot even the apparent FRED confirmation may be the carry-forward value.
+  const candidates = cached
+    ? rawCandidates.filter(candidate => !/fred|dcoilbrenteu/iu.test(brentCandidateSource(candidate) || ''))
+    : rawCandidates;
   const selectedValue = firstFinite(displayInputsBaseline?.brent, realtimePayload?.values?.brent);
-  const selectedSource = firstString(sourceDetails.source, realtimePayload?.sourceStatus?.brent, promotion.selectedSource, consensus.recommendedSource);
+  const reportedSource = firstString(sourceDetails.source, realtimePayload?.sourceStatus?.brent, promotion.selectedSource, consensus.recommendedSource);
+  const selectedSource = cached && (!sourceDetails.source ||
+      (/fred|dcoilbrenteu/iu.test(sourceDetails.source) && sourceDetails.timestampKind !== 'observation_date'))
+    ? 'unknown:cached-brent' : reportedSource;
   const selectedObservedAt = selectedBrentObservation(sourceDetails, selectedSource, selectedValue);
   const selectedBrent = {
     value: selectedValue,
     source: selectedSource,
     observedAt: selectedObservedAt,
-    status: Number.isFinite(selectedValue) ? (String(selectedSource || '').includes('fallback') ? 'fallback' : 'ok') : 'missing',
+    status: Number.isFinite(selectedValue) ? (cached ? 'fallback' : 'ok') : 'missing',
     noteZh: '当前主 Brent 显示值来自现有 Daily / realtime 输入；该层只做公开代理审计，不改变 values.brent。'
   };
 
-  const fredCandidate = findBrentCandidate(candidates, (source) => /fred|dcoilbrenteu/u.test(source));
+  const fredCandidate = findBrentCandidate(candidates.filter(candidate => candidate?.available !== false), (source) => /fred|dcoilbrenteu/u.test(source));
   const yahooCandidate = findBrentCandidate(candidates, (source) => /yahoo|bz=f|bz%3df/u.test(source));
   const teCandidate = findBrentCandidate(candidates, (source) => /tradingeconomics|brent-crude-oil/u.test(source));
   const fredValue = brentCandidateValue(fredCandidate || {});
   const yahooValue = brentCandidateValue(yahooCandidate || {});
   const teValue = brentCandidateValue(teCandidate || {});
-  const selectedIsFred = /fred|dcoilbrenteu/u.test(normalizeBrentSourceName(selectedSource));
+  const selectedIsFred = !cached && /fred|dcoilbrenteu/u.test(normalizeBrentSourceName(selectedSource));
 
   const publicSpotProxy = {
     labelZh: 'Brent 公开现货代理',
@@ -1523,7 +1530,7 @@ function buildBrentPricingLayer({
     limitationZh: '该字段为公开期货/市场报价代理，仅用于验证层观察。'
   };
 
-  const confirmationSources = buildBrentConfirmationSources(realtimePayload, selectedBrent);
+  const confirmationSources = buildBrentConfirmationSources(candidates, selectedBrent);
   const spotMinusFutures = Number.isFinite(publicSpotProxy.value) && Number.isFinite(futuresProxy.value)
     ? +(publicSpotProxy.value - futuresProxy.value).toFixed(3)
     : null;
@@ -10692,6 +10699,19 @@ async function buildFallback() {
   return { data: next, history: prevHistory, historyFull: prevHistoryFull };
 }
 
+function isBrentCacheFallback(rt) {
+  return rt?.sourceDetails?.brent?.ok === false || /^fallback:/u.test(rt?.sourceStatus?.brent || '');
+}
+
+export function suppressIncomparableBrentChange(rt) {
+  const detail = rt.sourceDetails?.brent;
+  const source = rt.sourceStatus?.brent;
+  // Repair older snapshots at the live input boundary, without changing the historical score model.
+  if (detail?.promotionApplied !== true && !isBrentCacheFallback(rt)
+      && !(typeof source === 'string' && /^promoted:/u.test(source))) return rt;
+  return { ...rt, changes: { ...rt.changes, brent1d: null } };
+}
+
 async function build() {
   if (!canUseRealtimePayloadValues(realtime)) throw new Error('main_score_input_publication_hold:realtime_unavailable');
 
@@ -10701,8 +10721,10 @@ async function build() {
   const allMacroMissing = isAllStructuralSourcesMissing(macroDrivers);
   const activeSignals = activeStructuralSignals(macroDrivers);
   const gatingResult = evaluateStructuralGating(macroDrivers);
-  const mainScoreSourceResolution = await resolveMainScoreRuntimeSource(realtime, macroDrivers);
+  const mainScoreSourceResolution = await resolveMainScoreRuntimeSource(suppressIncomparableBrentChange(realtime), macroDrivers);
   const scoringRealtime = mainScoreSourceResolution.realtimePayload;
+  const brentChange = scoringRealtime.changes?.brent1d;
+  const brentTrend = (weight) => Number.isFinite(brentChange) ? clamp(brentChange * weight, -9, 9) : null;
   const sourceModeLabel = SOURCE_MODE_CN[scoringRealtime.sourceMode] || scoringRealtime.sourceMode || '--';
   const hyOasScoreInput = parseMainScoreNumber(scoringRealtime.values?.hyOas);
 
@@ -10845,8 +10867,8 @@ async function build() {
     tailRiskOverlay: risk.tailRiskOverlay,
     transportShockScoringImpact: risk.transportShockScoringImpact,
     moduleTrends: {
-      geopolitical: clamp((scoringRealtime.changes?.brent1d ?? 0) * 2, -9, 9),
-      energy: clamp((scoringRealtime.changes?.brent1d ?? 0) * 3, -9, 9),
+      geopolitical: brentTrend(2),
+      energy: brentTrend(3),
       inflation: clamp((scoringRealtime.changes?.breakeven10y1d ?? 0) * 20, -9, 9),
       liquidity: clamp(((scoringRealtime.changes?.dxy1d ?? 0) * 8) + ((scoringRealtime.changes?.hyOas1d ?? 0) * 10), -9, 9),
       debt: clamp(((scoringRealtime.changes?.us10y1d ?? 0) + (scoringRealtime.changes?.real10y1d ?? 0)) * 20, -9, 9),
@@ -10930,7 +10952,7 @@ async function build() {
       transmissionAcceleration: !Number.isFinite(scoreChange7d) ? '趋势待累计' : scoreChange7d > R.trendThresholds.acceleratingThreshold ? '加快' : scoreChange7d < R.trendThresholds.deceleratingThreshold ? '放缓' : '平稳',
       dominantPath: risk.modules.energy >= risk.modules.liquidity ? '油价 → 通胀 → 利率 → 股票' : '美元 → 信用 → 流动性 → 股票',
       pathChanges: [
-        { label: '油价→通胀', value: clamp(avg([risk.oilRisk, risk.inflationRisk])), delta: clamp((scoringRealtime.changes?.brent1d ?? 0) * 3, -9, 9) },
+        { label: '油价→通胀', value: clamp(avg([risk.oilRisk, risk.inflationRisk])), delta: brentTrend(3) },
         { label: '通胀→利率', value: clamp(avg([risk.inflationRisk, risk.rateRisk])), delta: clamp((scoringRealtime.changes?.breakeven10y1d ?? 0) * 18, -9, 9) },
         { label: '利率→股票', value: clamp(avg([risk.rateRisk, risk.spxRisk])), delta: clamp(((scoringRealtime.changes?.us10y1d ?? 0) * 16) - ((scoringRealtime.changes?.spx1d ?? 0) / 20), -9, 9) },
         { label: '美元→信用', value: clamp(avg([risk.dollarRisk, risk.hyRisk])), delta: clamp(((scoringRealtime.changes?.dxy1d ?? 0) * 8) + ((scoringRealtime.changes?.hyOas1d ?? 0) * 8), -9, 9) },

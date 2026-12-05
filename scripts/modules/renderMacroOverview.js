@@ -8,8 +8,8 @@ import {
   fmtSigned,
   fmtNumSafe,
   fmtDeltaSafe,
-} from './config.js?v=brent-cohort-20261205';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=brent-cohort-20261205';
+} from './config.js?v=brent-move-20261205';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=brent-move-20261205';
 import {
   moduleTone,
   riskBiasZh,
@@ -17,16 +17,16 @@ import {
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=brent-cohort-20261205';
-import { buildMacroOverviewHeadline, buildMacroOverviewVerdictBody } from './macroOverviewNarrative.js?v=brent-cohort-20261205';
-import { scoreAttributionText, classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=brent-cohort-20261205';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=brent-cohort-20261205';
-import { renderTrendSvg } from './renderMacroTrend.js?v=brent-cohort-20261205';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=brent-cohort-20261205';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=brent-cohort-20261205';
-import { renderFourLaneReadout } from './renderFourLaneReadout.js?v=brent-cohort-20261205';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=brent-cohort-20261205';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=brent-cohort-20261205';
+} from './macroOverviewDisplayHelpers.js?v=brent-move-20261205';
+import { buildMacroOverviewHeadline, buildMacroOverviewVerdictBody } from './macroOverviewNarrative.js?v=brent-move-20261205';
+import { scoreAttributionText, classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=brent-move-20261205';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=brent-move-20261205';
+import { renderTrendSvg } from './renderMacroTrend.js?v=brent-move-20261205';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=brent-move-20261205';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=brent-move-20261205';
+import { renderFourLaneReadout } from './renderFourLaneReadout.js?v=brent-move-20261205';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=brent-move-20261205';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=brent-move-20261205';
 
 // ---------- 阈值 + 派生 helper ----------
 
@@ -210,7 +210,7 @@ function renderPressureSources({ radarData }) {
       // 更新 status .status — `${arrow} ${activeText}`
       const statusEl = cardEl.querySelector('.status');
       if (statusEl) {
-        statusEl.textContent = `${trendArrow(trend)} ${cfg.activeText}`;
+        statusEl.textContent = `${trend === null ? "待核验" : trendArrow(trend)} ${cfg.activeText}`;
       }
     }
   } catch (error) {
