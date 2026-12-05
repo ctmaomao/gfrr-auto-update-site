@@ -54,7 +54,7 @@ jobs:
             diff_status=$?
             if [ "$diff_status" -ne 1 ]; then exit "$diff_status"; fi
           fi
-          npm run check:all
+          npm run check:all:parallel
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore: refresh oil directional pressure"

@@ -135,7 +135,7 @@ jobs:
         run: npm ci --include=dev --ignore-scripts
 
       - name: Run full check suite
-        run: npm run check:all
+        run: npm run check:all:parallel
 
       - name: Prepare clean Pages artifact
         env:

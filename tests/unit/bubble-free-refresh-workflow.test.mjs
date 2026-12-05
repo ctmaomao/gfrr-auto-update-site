@@ -39,7 +39,7 @@ test('shared writer, exact output set and full gates precede publication', () =>
     'git commit -m "chore: refresh bubble watch"']) assert.ok(workflow.includes(marker), marker);
   const build = workflow.indexOf('run: npm run build:bubble-watch');
   const commit = workflow.indexOf('git commit');
-  for (const command of ['npm run check:bubble-watch', 'npm run check:gdelt-cache-health', 'npm run check:all']) {
+  for (const command of ['npm run check:bubble-watch', 'npm run check:gdelt-cache-health', 'npm run check:all:parallel']) {
     const index = workflow.indexOf(command);
     assert.ok(index > build && index < commit, command);
   }

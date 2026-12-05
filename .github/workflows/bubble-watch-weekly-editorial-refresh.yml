@@ -159,7 +159,7 @@ jobs:
 
       - name: Validate final data and repository contracts
         if: steps.build_input.outputs.editorial_ready == 'true'
-        run: npm run check:all
+        run: npm run check:all:parallel
 
       - name: Protected path assertion
         if: steps.build_input.outputs.editorial_ready == 'true'

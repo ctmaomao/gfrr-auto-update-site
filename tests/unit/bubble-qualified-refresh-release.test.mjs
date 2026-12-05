@@ -82,7 +82,7 @@ test('production workflow is manual/main-only, secret-free and never dispatches 
  assert.match(workflow,/group: gfrr-main-writer-main/u);assert.match(workflow,/BUBBLE_WATCH_DISABLE_WIND: '1'/u);
  assert.match(workflow,/--refresh-qualified-only --publish-qualified/u);assert.match(workflow,/git add data\/bubble-watch\.json data\/bubble-watch-history\.json/u);
  assert.match(workflow,/git push origin HEAD:main/u);assert.doesNotMatch(workflow,/secrets\.|schedule:|cron:|acknowledge_cost|allow-paid/u);
- assert.ok(workflow.indexOf('npm run check:all')<workflow.indexOf('node scripts/verify-bubble-qualified-refresh.mjs'));
+ assert.ok(workflow.indexOf('npm run check:all:parallel')<workflow.indexOf('node scripts/verify-bubble-qualified-refresh.mjs'));
  assert.ok(workflow.indexOf('node scripts/verify-bubble-qualified-refresh.mjs')<workflow.indexOf('git commit'));
  assert.ok(fs.readFileSync('.github/workflows/deploy-static-site-to-pages.yml','utf8').includes('Refresh Bubble Qualified Evidence'));
  assert.match(workflow,/actions: write/u);assert.match(workflow,/GH_TOKEN: \$\{\{ github\.token \}\}/u);

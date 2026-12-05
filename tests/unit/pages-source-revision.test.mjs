@@ -9,7 +9,7 @@ test('queued production Pages jobs build checked latest-main rather than the tri
   assert.ok(workflow.includes("github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')"));
   assert.match(workflow, /name: Checkout repository[\s\S]*?with:\s+ref: main\s+fetch-depth: 0/u);
   const recorded = workflow.indexOf('source_sha=$(git rev-parse HEAD)');
-  const checked = workflow.indexOf('run: npm run check:all');
+  const checked = workflow.indexOf('run: npm run check:all:parallel');
   const pinned = workflow.indexOf('test "$(git rev-parse HEAD)" = "$SOURCE_SHA"');
   const built = workflow.indexOf('npm run build:pages-artifact');
   assert.ok(recorded >= 0 && recorded < checked && checked < pinned && pinned < built);
@@ -45,7 +45,7 @@ test('Pages reuse is bounded to read-only metadata and inspection failure preser
   assert.ok(review.includes('node scripts/review-pages-deployment.mjs'));
   assert.match(workflow, /deploy:\s+needs: publication_check/u);
   assert.ok(workflow.includes("!cancelled() && (needs.publication_check.result != 'success' || needs.publication_check.outputs.should_deploy != 'false')"));
-  assert.equal((workflow.match(/run: npm run check:all/gu) ?? []).length, 1);
+  assert.equal((workflow.match(/run: npm run check:all:parallel/gu) ?? []).length, 1);
 });
 
 test('Pages main pushes filter backend-only work without losing public or publication inputs', () => {
