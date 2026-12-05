@@ -3,7 +3,7 @@
 - **日期**：2026-12-05
 - **审计对象**：`origin/main` @ `794d7ff9`（PR #814），导出为只读快照后审计；另取 GitHub Actions 近 1000 次运行记录（2026-11-21 至 12-05）
 - **性质**：只读审计的结论与建议。除新增本文件外，没有改动仓库任何文件；审计过程没有触发任何 workflow（把本文送进 main 的文档 PR 会触发 PR 门）
-- **与 12-02 审查的关系**：`code-review-main-fullrepo-2026-12-02.md` 是风险抽样式代码审查，结论是「基线健康、0 阻塞」。本文不重复它，而是回答另一个问题：**为什么交付又慢又容易红，以及怎样把项目瘦下来**。12-02 的 P1 项在 `794d7ff9` 上仍未合入，见 §3.4。注意：12-02 那份审查文件本身没有进入 main（只存在于 owner 本机工作目录），所以 §3.4 的 F21 把它的 P1 项逐条重述了一遍，本文不依赖它也能独立阅读
+- **与 12-02 审查的关系**：`code-review-main-fullrepo-2026-12-02.md` 是风险抽样式代码审查，结论是「基线健康、0 阻塞」。本文不重复它，而是回答另一个问题：**为什么交付又慢又容易红，以及怎样把项目瘦下来**。那份审查里有三项在 main 上仍未处理，见 §3.4 的 F21。注意：12-02 那份审查文件本身没有进入 main（只存在于 owner 本机工作目录），所以 F21 把这三项直接写了出来，本文不依赖它也能独立阅读
 
 ---
 
@@ -26,7 +26,7 @@
 | 生产路径代码（生成、发布、渲染数据实际会执行到的） | 336 个文件，约 7.9 万行 |
 | 非生产脚本（检查、评审、监控、手动工具、研究） | 410 个文件，约 8.9 万行 |
 | 测试 | 359 个文件，约 4.8 万行 |
-| 文档 | 638 个文件，Markdown 合计 3.7 MB |
+| 文档 | `docs/` 下 638 个文件；全仓库 Markdown 355 个文件，合计 3.7 MB |
 | npm scripts | 433 条（package.json 91 KB） |
 | workflow | 49 个，其中 31 个带定时触发 |
 
@@ -35,7 +35,7 @@
 1. **GitHub 的定时触发在这个仓库上被严重稀释，而且逐月恶化。** Daily（cron 22:30 UTC）的实际启动延迟中位数从 7 月的 1.0 小时涨到 12 月的 12.7 小时，最长 23 小时。Realtime 的 cron 是每 10 分钟一次（应 144 次/天），8 月中旬实际 36.7 次/天，12 月第一周只有 1.4 次/天。这不在代码里，原因待核，但有一个低成本的实验可以做（WP-07）。
 2. **同一套 `check:all` 在一次数据刷新里跑三遍。** 刷新提交前一遍，Pages 一遍，EdgeOne 一遍，每遍约 4 分钟。14 天里 `check:all` 在 CI 上跑了约 600 次（估算），绝大多数时候代码一行没变，只是数据 JSON 变了。
 3. **代码检查挡住了数据发布。** 12-05 当天 Daily、World Order、EdgeOne 三条链同时失败，原因是同一个与它们无关的 ACLED 表格清洗单测，夹具里写死的日期满 90 天过期了。结果是线上雷达数据停在 12-04。
-4. **`check:all` 本身一半以上的时间在空等。** 单次 247 秒里，约 142 秒落在 10 个检查段上，这些段的主体是 12 个真的等满 5 到 24 秒墙钟超时的单测。
+4. **`check:all` 本身一半以上的时间在空等。** 单次 247 秒里，约 142 秒落在 10 个检查段上，这些段的主体是 12 个真的在等墙钟超时的单测，每个约 5 到 24 秒。
 
 冗余方面最主要的三个事实：
 
@@ -45,7 +45,7 @@
 
 **好消息**：线上 5 个数据文件与 `origin/main` 逐字节一致；数据契约校验、付费源预算闸门、原子写入、零生产依赖这些真正的保护是扎实的；检查脚本里不存在「数据一旧就红、越红越旧」的死锁（已用拨快时钟的实验验证）。这些都要保留。
 
-**需要 owner 今天知道的一件事**：12-05 的 Daily 在 03:43 UTC 因上述过期夹具失败，#813 在 04:21 UTC 修复后没有重跑。线上雷达数据目前是 12-04 11:10 UTC 的版本。按近期的定时延迟，下一次自然运行可能要到 12-06。是否手动触发 Daily 由你决定（先确认 realtime-data 在 180 分钟内）。
+**12-05 的 Daily**：03:43 UTC 因上述过期夹具失败，#813 在 04:21 UTC 修复后没有自动重跑，线上雷达数据一度停在 12-04 11:10 UTC 的版本。owner 把是否重跑交给 AI 判断后，08:24 UTC 已手动触发（运行 47498918301），08:39 UTC 成功并写入 main。
 
 ---
 
@@ -157,13 +157,13 @@ Realtime（设计 144 次/天）按周的实际次数：8-18 当周 36.7 次/天
 |---|---|---|
 | Audit Bubble Watch Sources | 近 7 次定时运行全红 | 上游站点 403，回退逻辑正常接管。一个永远红的监控等于没有监控 |
 | Macro Risk Editorial Refresh | 3 次失败 | 当天没有新闻通过证据门（`news_source_policy_incomplete`），属于预期内的暂停 |
-| Bubble Watch Weekly Editorial Refresh | 2 次全红 | 失败在「Check shared CNY budget before discovery」，预算闸门触发，属于预期内的暂停 |
+| Bubble Watch Weekly Editorial Refresh | 2 次全红 | 失败在预算预检步骤（当时名为「Check shared CNY budget before discovery」，现已改名），预算闸门触发，属于预期内的暂停 |
 
 门在正确地拒绝，但用退出码 1 来表达「今天不做」，于是红叉里混着真故障和正常暂停。
 
 **F9 · `main` 没有强制的状态检查**
 
-仓库规则集 `main`（id 15906264）只有两条规则：禁止删除、禁止非快进。没有必需的状态检查，也没有要求走 PR。「Check All PR」是否通过不影响能否合并。这回答了 12-02 审查留给 owner 的第 5 项，也解释了为什么全量检查被铺到每条下游路径上：入口不强制，只好处处设防。
+仓库规则集 `main`（id 15906264）只有两条规则：禁止删除、禁止非快进。没有必需的状态检查，也没有要求走 PR。「Check All PR」是否通过不影响能否合并。这回答了 12-02 审查留给 owner 的一个待确认项，也解释了为什么全量检查被铺到每条下游路径上：入口不强制，只好处处设防。
 
 **F10 · EdgeOne 配额**
 
@@ -177,7 +177,7 @@ Realtime（设计 144 次/天）按周的实际次数：8-18 当周 36.7 次/天
 
 - 104 个读文档或别的源码文件作为文本，并含 5 处以上 `.includes()` 断言；全体合计 1588 处。
 - 93 个读 `package.json` 来断言「某个检查已接线」，也就是检查器在检查检查器。
-- `scripts/check-workflows.mjs` 有 2253 行，主体是对 workflow 和脚本文本的字符串断言。例如断言某评审脚本的源码里出现 `'PASS'`、`'WARN'`、`'FAIL'`、`'timeout'` 这些字样。注释里写一句 timeout 就能通过，而把摘要标题改个词就会红。
+- `scripts/check-workflows.mjs` 有 2252 行，主体是对 workflow 和脚本文本的字符串断言。例如断言某评审脚本的源码里出现 `'PASS'`、`'WARN'`、`'FAIL'`、`'timeout'` 这些字样。注释里写一句 timeout 就能通过，而把摘要标题改个词就会红。
 
 这类断言发现真实缺陷的能力很弱，但对任何重构、改名、文档润色都很敏感。`eslint.config.mjs` 的注释自己也承认了后果：格式化工具和自动修复都不能用，因为会破坏检查器断言和文档里的行号引用。
 
@@ -221,14 +221,14 @@ Realtime（设计 144 次/天）按周的实际次数：8-18 当周 36.7 次/天
 
 | 模块 | 行数 | 引用情况 |
 |---|---|---|
-| `scripts/modules/realtime.js` | 998 | 没有任何导入方 |
-| `scripts/modules/decision.js` | 1162 | 只被 `realtime.js` 和一个单测导入 |
-| `scripts/modules/displayTextBuilders.js` | 143 | 只被 `realtime.js` 导入 |
-| `scripts/modules/health.js` | 228 | 只被 `realtime.js` 导入（CSP receiver worker 用的是它自己目录下的同名文件） |
-| `scripts/modules/researchPanels.js` | 176 | 只被单测导入 |
-| `scripts/modules/displayStatusThresholds.js` | 64 | 只被单测导入 |
+| `scripts/modules/realtime.js` | 997 | 没有任何导入方 |
+| `scripts/modules/decision.js` | 1161 | 只被 `realtime.js` 和一个单测导入 |
+| `scripts/modules/displayTextBuilders.js` | 142 | 只被 `realtime.js` 导入 |
+| `scripts/modules/health.js` | 227 | 只被 `realtime.js` 导入（CSP receiver worker 用的是它自己目录下的同名文件） |
+| `scripts/modules/researchPanels.js` | 175 | 只被单测导入 |
+| `scripts/modules/displayStatusThresholds.js` | 63 | 只被单测导入 |
 
-前四个合计 2531 行，自 M-94 起冻结未接入，却由 `check:realtime-js-frozen` 和版本工具里的特判专门守护。对应的模型在数据里也已标记退役（`advicePolicy.mode = retired`）。
+前四个合计 2527 行，自 M-94 起冻结未接入，却由 `check:realtime-js-frozen` 和版本工具里的特判专门守护。对应的模型在数据里也已标记退役（`advicePolicy.mode = retired`）。
 
 **F17 · lint 跑不通，所以进不了 CI**
 
@@ -236,11 +236,12 @@ Realtime（设计 144 次/天）按周的实际次数：8-18 当周 36.7 次/天
 
 - 133 个是非测试代码里的未使用符号，集中在 `run-daily-pipeline.mjs`（36 个，其中 25 个是被吞掉的 `catch (_err)`）、`decision.js`（17）、`renderMacroOverview.js`（14，包括 `renderTrendSvg`、`renderFourLaneReadout`、`renderHero` 等未使用的导入）、`build-bubble-watch.mjs`（12，包括 `crunchbaseWpSearch` 等整段死函数）。
 - 96 个 `no-undef` 全部在 `tests/e2e` 和 `tests/csp`，是配置没给 Playwright 用例里的浏览器回调划作用域造成的误报。
+- 38 个是测试代码里的未使用符号。
 - 4 个重复键经核对无害。
 
 **F18 · 巨型文件**
 
-`run-daily-pipeline.mjs` 11,265 行、406 个函数（`build()` 一个函数 510 行）；`build-bubble-watch.mjs` 5113 行（`summarizeRpoGrowthPanel` 487 行、`main` 430 行）；`validate-data.mjs` 3343 行；`renderMacroOverview.js` 2850 行。AGENTS §3.7 禁止大规模重写前两者，所以只能走「逐族抽取纯函数加等价测试」的路，见 WP-16。
+`run-daily-pipeline.mjs` 11,264 行、406 个函数（`build()` 一个函数 510 行）；`build-bubble-watch.mjs` 5112 行（`summarizeRpoGrowthPanel` 487 行、`main` 430 行）；`validate-data.mjs` 3342 行；`renderMacroOverview.js` 2849 行。AGENTS §3.7 禁止大规模重写 `run-daily-pipeline.mjs`，所以它只能走「逐族抽取纯函数加等价测试」的路，见 WP-16。其余几个文件没有这条限制，但同样适合这种做法。
 
 **F19 · 生产代码里时钟不可注入**
 
@@ -255,9 +256,12 @@ Realtime（设计 144 次/天）按周的实际次数：8-18 当周 36.7 次/天
 - 长期未用的手动 workflow：`external-ai-manual-provider-test.yml`（561 行，上次运行 2026-05-09）、`external-ai-manual-dry-run.yml`（05-08）、`test-api-secrets.yml`（已手动停用）、4 个 ACLED 探测（09-17）、`inspect-bubble-capex-events.yml`（10-16）。
 - `acled-weekly-refresh-reminder.yml` 与 `acled-monthly-refresh-reminder.yml`（185 行和 180 行）结构相同，约三分之二的行一致。
 
-**F21 · 12-02 审查的 P1 项仍未合入**（在 `794d7ff9` 上复核）
+**F21 · 12-02 审查的遗留项**（在 `794d7ff9` 上复核，并按 12-05 的 main 更新）
 
-- `scripts/build-external-ai-manual-input.mjs:1313` 的 `fetch` 仍然没有超时和大小上限。
+- 已解决：`scripts/build-external-ai-manual-input.mjs` 里没有超时和大小上限的 `fetch`。它在审计快照上仍然存在，#808 在 12-05 合并后已改为带 15 秒超时和 2 MiB 上限的读取。
+
+下面三项仍未处理。它们在那份审查里的优先级不同，这里不区分：
+
 - `scripts/check-worker-syntax.mjs:5` 的 `ROOT_DIR` 仍只覆盖 realtime worker；CSP receiver 的单测没有接入任何 npm script。
 - 没有任何 workflow 运行 lint。
 - `deploy-static-site-to-pages.yml:12` 的 `force_deploy` 默认值仍为 `true`。
@@ -275,7 +279,7 @@ Realtime（设计 144 次/天）按周的实际次数：8-18 当周 36.7 次/天
 | `docs/AGENT_DOMAIN_BOUNDARIES.md` | 94 KB | 76 | 3587 字符 |
 | `docs/SIGNAL_INTAKE.md` | 46 KB | 66 | — |
 
-标记只能加不能删，所以文档只涨不缩。做一个数据源任务，按 AGENTS 的必读表要加载约 820 KB 文本，远超一个 agent 能有效利用的上下文。
+标记只能加不能删，所以文档只涨不缩。做一个数据源任务，AGENTS 的必读表点名的文件全文合计约 820 KB。规则只要求读对应段落，但段落边界要 agent 自己在这些大文件里找，实际加载量仍然远超一个 agent 能有效利用的上下文。
 
 **F23 · 「按比例验证」实际上几乎总是全量**
 
@@ -283,7 +287,7 @@ Realtime（设计 144 次/天）按周的实际次数：8-18 当周 36.7 次/天
 
 **F24 · Git 卫生**
 
-远端分支 503 个（238 个已合入 main，220 个超过 30 天无提交）；本地分支 161 个；worktree 64 个；stash 7 个；tag 150 个，其中 143 个是被当作账本状态使用的 `macro-editorial-budget/*` 和 `acled-auto-attempt-v1/*`。审计时 owner 本机的主工作目录停在 `codex/pressure-stage-two-diagnostics`，落后 main 1022 个提交，带 85 项未提交改动（12-02 审查已提示过丢失风险）。
+GitHub 上实际有 322 个分支（`git ls-remote --heads origin`），其中 98 个已完全合入 main，至少 49 个超过 30 天无提交。本机克隆里另有约 180 个早已在 GitHub 上删除、但本地跟踪引用还留着的分支，所以 `git branch -r` 显示 503 个。tag 150 个，其中 143 个是被当作账本状态使用的 `macro-editorial-budget/*` 和 `acled-auto-attempt-v1/*`。owner 本机还有上百个本地分支和数十个 worktree；审计时主工作目录落后 main 一千多个提交，并带有未提交的改动，存在丢失风险。
 
 **F25 · `check:all` 在 Windows 本机跑不绿**
 
@@ -346,19 +350,19 @@ Realtime（设计 144 次/天）按周的实际次数：8-18 当周 36.7 次/天
 
 | # | 决定 | 我的建议 | 不决定的后果 |
 |---|---|---|---|
-| **D1** | 是否批准一份伞形 ADR「CI 分层与检查器退役政策」，一次性授权 Codex 按本计划调整 workflow 中的检查层级、修改相应的布线断言、分批退役冻结阶段检查。同时修订 AGENTS §5、§8 里「CI / Pages 仍跑 check:all」的表述 | 批准。ADR 里写清不变量：`validate-data.mjs` 及数据契约检查不得削弱；每批退役附清单和哈希锁；文件先下线再删除 | 除 WP-01 外的所有工作包都会撞上 AGENTS §3.5 和 §10，Codex 无权推进 |
+| **D1** | 是否批准一份伞形 ADR「CI 分层与检查器退役政策」，一次性授权 Codex 按本计划调整 workflow 中的检查层级、修改相应的布线断言、分批退役冻结阶段检查。同时修订 AGENTS §5、§8 里「CI / Pages 仍跑 check:all」的表述 | 批准。ADR 里写清不变量：`validate-data.mjs` 及数据契约检查不得削弱；每批退役附清单和哈希锁；文件先下线再删除 | 大部分工作包会撞上 AGENTS §5、§8 和 §10（各工作包的「前置授权」写明了是否需要 D1），Codex 无权推进 |
 | **D2** | 是否降低 4 个高频 GitHub cron（realtime 每 10 分钟、recover 每 20 分钟、两个健康检查每 30 分钟） | 降。Realtime 改每小时或只保留按需触发，健康检查改每 6 小时，观察 14 天 | 定时延迟大概率继续恶化；即使假设不成立也没有损失，因为这些运行本来就只兑现了设计次数的百分之几 |
-| **D3** | 旧评分模型的去留：是否继续每天产出 `tradingSystem` / `decisionModel`、是否停用付费 Wind 回退、Transport 检查面是否收缩（即 12-02 审查的第 10 项） | 开一次版本评审。倾向：Transport 族降为归档，119 条 script 和 51 个阻塞检查退出 `check:all` | 约 2.9 万行代码继续为一个已退役的分数服务 |
-| **D4** | 冻结的 `realtime.js` / `decision.js` / `displayTextBuilders.js` / `health.js`：重接还是删除 | 删除（打 tag 留底）。冻结半年未重接，且对应模型已退役 | 2531 行死代码加一个专用检查加版本工具特判长期存在 |
-| **D5** | 是否把 `check-all` 设为 main 的必需状态检查，并要求走 PR | 设。这是把全量检查从下游路径撤走的前提。机器人写数据需要进旁路名单，GitHub 规则集是否支持把 Actions 机器人设为旁路**待核** | 入口不强制，下游就不敢减 |
-| **D6** | Git 清理：238 个已合并远端分支、过期 worktree、当前工作目录 85 项未提交改动的落点 | 先给工作目录做一个不丢东西的落点（wip 分支或命名 stash），再按清单清理 | 丢失风险持续；分支列表不可用 |
+| **D3** | 旧评分模型的去留：是否继续每天产出 `tradingSystem` / `decisionModel`、是否停用付费 Wind 回退、Transport 检查面是否收缩（12-02 审查也提出过这一项） | 开一次版本评审。倾向：Transport 族降为归档，119 条 script 和 51 个阻塞检查退出 `check:all` | 约 2.9 万行代码继续为一个已退役的分数服务 |
+| **D4** | 冻结的 `realtime.js` / `decision.js` / `displayTextBuilders.js` / `health.js`：重接还是删除 | 删除（打 tag 留底）。冻结半年未重接，且对应模型已退役 | 2527 行死代码加一个专用检查加版本工具特判长期存在 |
+| **D5** | 是否把 `check-all` 设为 main 的必需状态检查，并要求走 PR | 设。这是把全量检查从下游路径撤走的前提。机器人写数据需要进旁路名单，GitHub 规则集是否支持把 Actions 机器人设为旁路**待核** | 入口不强制，下游就不敢减。本计划没有为 D5 安排工作包：它是仓库设置操作，决定之后在 WP-03 落地后执行 |
+| **D6** | Git 清理：98 个已合并的远端分支、约 180 个失效的本地跟踪引用、过期 worktree、本机工作目录未提交改动的落点 | 先给工作目录做一个不丢东西的落点（wip 分支或命名 stash），再按清单清理 | 丢失风险持续；分支列表不可用 |
 | **D7** | `npm audit` 是否移出 PR 阻塞门 | 移出。改为每周定时运行，只对 high / critical 提醒 | 外部公告继续随机拦截无关 PR |
 
 ---
 
 ## 6. 工作包
 
-通用规则：一个 WP 一个 PR；基于最新 main；PR 描述里贴验收证据（命令和输出）；触及前端文件时按 AGENTS §1 跑 `bump:frontend-asset-version`；不顺手做其他 WP 的事。
+通用规则：合并本文件不等于批准任何工作包，「前置授权：无」只表示不需要 §5 的决定；一个 WP 一个 PR；基于最新 main；PR 描述里贴验收证据（命令和输出）；触及前端文件时按 AGENTS §1 跑 `bump:frontend-asset-version`；不顺手做其他 WP 的事。
 
 ### 第一阶段：先让交付快起来、稳下来
 
@@ -423,7 +427,7 @@ Realtime（设计 144 次/天）按周的实际次数：8-18 当周 36.7 次/天
 
 - **前置授权**：D1（workflow 文本变更）。
 - **现状**：F8。
-- **做法**：约定两种结局。**暂停**（预算用尽或暂停、当天无合格证据、上游按策略降级）以退出码 0 结束，写入运行摘要并发 `::notice::`。**故障**（契约违反、写入失败、未预期的异常）才以非零退出。Macro 编辑、Bubble 周刊编辑、Audit Bubble Watch Sources 三处按此改。Audit 那一处要么修好 CAPE 和 Crunchbase 两个源，要么把它们登记为预期回退。
+- **做法**：约定两种结局。**暂停**（预算用尽或暂停、当天无合格证据、上游按策略降级）以退出码 0 结束，写入运行摘要并发 `::notice::`。**故障**（契约违反、写入失败、未预期的异常）才以非零退出。Macro 编辑、Bubble 周刊编辑、Audit Bubble Watch Sources 三处按此改。Audit 那一处要么修好 CAPE 和 Crunchbase 两个源，要么把它们登记为预期回退。注意下游：Pages 发布以上游 `workflow_run.conclusion == 'success'` 为条件，Bubble 的后续流程在上游完成时触发。暂停改为退出码 0 之后这些下游会被触发，所以要同时让它们识别「暂停、没有新内容」并跳过，否则会多出空发布。
 - **不做**：不把真实故障降级成提示；不改变任何门的判定条件，只改表达方式。
 - **验收**：构造「无新闻通过」「预算暂停」两个场景，运行为绿并在摘要里写明暂停原因；构造一个契约违反场景，运行为红。
 - **回滚**：还原退出码处理。
@@ -437,9 +441,9 @@ Realtime（设计 144 次/天）按周的实际次数：8-18 当周 36.7 次/天
 - **验收**：对比报告；Daily 的预检仍能在输入过期时自行恢复一次。
 - **回滚**：恢复原 cron。
 
-#### WP-00 · 顺手合入 12-02 的 P1 遗留
+#### WP-00 · 顺手合入 12-02 的遗留
 
-F21 的四项各自独立成 PR：`fetch` 加超时与大小上限、CSP receiver 语法检查与单测接线、`force_deploy` 默认改 `false`。lint 见 WP-12。
+F21 里仍未处理的项各自独立成 PR：CSP receiver 语法检查与单测接线、`force_deploy` 默认改 `false`。lint 见 WP-12。`fetch` 那一项已由 #808 解决，不用再做。
 
 ### 第二阶段：把验证体系瘦下来
 
@@ -468,7 +472,7 @@ F21 的四项各自独立成 PR：`fetch` 加超时与大小上限、CSP receive
 #### WP-12 · lint 转绿并进 CI
 
 1. 给 `tests/e2e/**` 和 `tests/csp/**` 补浏览器作用域，消除 96 个误报。
-2. 清理 133 个未使用符号。`catch (_err)` 改为不带绑定的 `catch`，或者按 12-02 审查第 3 项的建议记录分类后的失败原因。
+2. 清理 133 个未使用符号。`catch (_err)` 改为不带绑定的 `catch`，或者按 12-02 审查的建议记录分类后的失败原因。
 3. `npm run lint` 进 PR 门，先非阻塞观察一周再转阻塞。
 
 验收：`npm run lint` 零错误；被删除的每个符号在 PR 里注明确认无引用的方法。
@@ -481,7 +485,7 @@ F21 的四项各自独立成 PR：`fetch` 加超时与大小上限、CSP receive
 
 #### WP-14 · 删除冻结的死代码
 
-前置 D4。删除 `scripts/modules/` 下的 `realtime.js`、`decision.js`、`displayTextBuilders.js`、`health.js`（注意不要动 CSP receiver 目录下的同名 `health.js`），移除 `check:realtime-js-frozen` 和版本工具里的特判，同步处理引用它们的单测和文本断言。删除前打 tag。`researchPanels.js` 和 `displayStatusThresholds.js` 确认是否仅测试在用，是则连同测试一起处理。验收：所有页面的浏览器冒烟通过；页面可达的模块集合不变。
+前置 D4 和 D1（移除专用检查和文本断言属于检查器变更）。同时要更新 AGENTS §1 里写 `realtime.js` 冻结的那一条和 §3.7 里点名 `decision.js` 的那一条。删除 `scripts/modules/` 下的 `realtime.js`、`decision.js`、`displayTextBuilders.js`、`health.js`（注意不要动 CSP receiver 目录下的同名 `health.js`），移除 `check:realtime-js-frozen` 和版本工具里的特判，同步处理引用它们的单测和文本断言。删除前打 tag。`researchPanels.js` 和 `displayStatusThresholds.js` 确认是否仅测试在用，是则连同测试一起处理。验收：所有页面的浏览器冒烟通过；页面可达的模块集合不变。
 
 #### WP-15 · 旧评分面与 Transport 族
 
@@ -530,7 +534,7 @@ Daily 里 185 行的内嵌脚本移到 `scripts/` 并加单测；给 24 个缺 `
 | PR 门耗时（代码 PR） | 5 分钟 |
 | 阻塞式叶子检查数 | 200 |
 | package.json scripts 数 | 80 |
-| 带定时触发的 workflow 数 | 25 |
+| 带定时触发的 workflow 数 | 31（现状）。新增一个定时 workflow 要同时下线一个 |
 | 单个必读文档 | 60 KB |
 
 新增检查的准入规则：
