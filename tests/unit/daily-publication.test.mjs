@@ -82,11 +82,9 @@ test('candidate scope and attempt bound cannot be broadened', t => {
   assert.throws(() => retainDailyCandidate({ cwd: f.cwd }), /daily_candidate_path_rejected/);
   assert.throws(() => publishDailyCandidate({ cwd: f.cwd, maxAttempts: 4 }), /daily_publish_attempt_limit/);
 });
-test('workflow validates before committing and narrowly retains only validated failed candidate with identity', () => {
+test('workflow preserves full validation and narrowly retains only validated failed candidate with identity', () => {
   const source = readFileSync(new URL('../../.github/workflows/build-daily-radar-data.yml', import.meta.url), 'utf8');
-  // The data tier runs the full list unless only listed data files changed (ADR-0122 section 2).
-  assert.match(source, /npm run check:data-tier\s+git commit/);
-  assert.doesNotMatch(source, /npm run check:data-tier --/);
+  assert.match(source, /npm run check:all:parallel\s+git commit/);
   assert.match(source, /node scripts\/publish-daily-candidate.mjs --receipt/);
   assert.match(source, /failure\(\).*steps.publish_daily.outputs.candidate_sha != ''/);
   assert.match(source, /retention-days: 3/);

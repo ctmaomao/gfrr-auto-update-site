@@ -713,7 +713,6 @@ const mainWriterWorkflows = [
 const scopedMainWriterGates = {
   'macro-risk-editorial-refresh.yml': 'npm run check:macro-risk-editorial-live -- --require-layer',
   // Data tier (ADR-0122 section 2): the full list unless only listed data files changed.
-  'build-daily-radar-data.yml': 'npm run check:data-tier',
   'refresh-bubble-credit-spreads.yml': 'npm run check:data-tier',
   'refresh-oil-directional-pressure.yml': 'npm run check:data-tier',
   'refresh-oil-news-event-watch.yml': 'npm run check:data-tier',

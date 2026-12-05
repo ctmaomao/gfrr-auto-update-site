@@ -443,15 +443,18 @@ Linux CI 上的实测（PR #823 的取证运行 47567647735）：
 
 **12-06 执行记录（第二步）**
 
-Daily、World Order、Bubble 信用与市场观察、QQQ 四个刷新也改为在提交前运行 `npm run check:data-tier`，各改一行命令。跳过清单和数据文件清单没有变，第一步的取证覆盖了这四个流程写入的全部数据文件。
+World Order、Bubble 信用与市场观察、QQQ 三个刷新也改为在提交前运行 `npm run check:data-tier`，各改一行命令。跳过清单和数据文件清单没有变，第一步的取证覆盖了这三个流程写入的全部数据文件。
 
 没有改的：
 
+- **Daily 保持全量。** Daily 运行时会改写已跟踪的 `realtime/market.json`（不提交，也不在数据清单内），而被数据层跳过的 `check:realtime-local-schema` 检查的正是这个文件。所以 Daily 即使换成入口也每次都走全量，没有提速；而且「它刚好会走全量」这层保护是碰巧的，以后有人把这个文件挪走或忽略，Daily 就会在不检查实时输入的情况下提交。要让 Daily 走数据层，得先把 `realtime/market.json` 作为它的输入单独处理（登记为 Daily 的数据路径，并让读它的检查留在 Daily 的数据层里），另开 PR。独立审阅者发现了这一点。
 - `publish-daily-candidate.mjs` 在 main 已前进时的重放校验仍跑全量。它很少触发，而且重放的树里含别人并发合并的文档或测试改动。
 - Bubble 周更（两个 workflow，提交 `config/bubble-watch-curated.json`，受 ADR-0095 约束）、Bubble 合格证据手动刷新、Bubble 周刊编辑、四周期，仍跑全量。
 - 两个站点的发布（WP-05）仍跑全量。
 
 Bubble 信用和 QQQ 两个流程的检查步骤在 `git add` 之前，入口看到的是未暂存的改动，判定方式相同；数据没有变化时入口走全量，与改动前一致。
+
+一个随分层而来的变化（ADR-0122 的 Consequences 已写明代价）：main 没有必需检查，如果 main 在被跳过的 17 段里有红，这些刷新现在仍会提交并推送数据，而原来的全量检查会拦住。Pages 和 EdgeOne 发布前仍跑全量，所以未经全量检查的内容到不了线上。
 
 #### WP-05 · 发布不再对数据变更重跑全量
 
