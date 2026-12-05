@@ -1,0 +1,616 @@
+# GFRR 项目维护计划书（供 Codex 执行）
+
+- **日期**：2026-12-05
+- **审计对象**：`origin/main` @ `794d7ff9`（PR #814），导出为只读快照后审计；另取 GitHub Actions 近 1000 次运行记录（2026-11-21 至 12-05）
+- **性质**：只读审计的结论与建议。除新增本文件外，没有改动仓库任何文件；审计过程没有触发任何 workflow（把本文送进 main 的文档 PR 会触发 PR 门）
+- **与 12-02 审查的关系**：`code-review-main-fullrepo-2026-12-02.md` 是风险抽样式代码审查，结论是「基线健康、0 阻塞」。本文不重复它，而是回答另一个问题：**为什么交付又慢又容易红，以及怎样把项目瘦下来**。12-02 的 P1 项在 `794d7ff9` 上仍未合入，见 §3.4。注意：12-02 那份审查文件本身没有进入 main（只存在于 owner 本机工作目录），所以 §3.4 的 F21 把它的 P1 项逐条重述了一遍，本文不依赖它也能独立阅读
+
+---
+
+## 0. 这份文件怎么用
+
+1. **owner 先读 §1 和 §5**。§5 列出 7 个需要你拍板的决定，其中 D1 是总开关：现行 AGENTS.md 规定「检查器断言变更属于 ADR 级决策」「Pages 仍跑 check:all」，所以本计划的大部分工作包在 D1 记录之前 Codex 无权开工。
+2. **Codex 按 §6 的工作包（WP）逐个执行**。一个 WP 一个 PR，基于最新 main，不叠 PR。每个 WP 写明了前置授权、做法、不做什么、验收方法和回滚方式。
+3. **§7 是防回涨预算**，§8 是执行约束，§9 是证据的复现方法和本次没有验证的东西。
+
+标注「待核」的内容是我没有实测的推断，执行前需要先验证。
+
+---
+
+## 1. 结论
+
+**项目的地基是好的，问题出在「验证和治理」这一层长得比产品本身还大，并且被放在了每一条交付路径上重复执行。**
+
+| 层 | 规模 |
+|---|---|
+| 生产路径代码（生成、发布、渲染数据实际会执行到的） | 336 个文件，约 7.9 万行 |
+| 非生产脚本（检查、评审、监控、手动工具、研究） | 410 个文件，约 8.9 万行 |
+| 测试 | 359 个文件，约 4.8 万行 |
+| 文档 | 638 个文件，Markdown 合计 3.7 MB |
+| npm scripts | 433 条（package.json 91 KB） |
+| workflow | 49 个，其中 31 个带定时触发 |
+
+你感觉到的「推送延迟和出错」有四个可以量化的来源，按影响排序：
+
+1. **GitHub 的定时触发在这个仓库上被严重稀释，而且逐月恶化。** Daily（cron 22:30 UTC）的实际启动延迟中位数从 7 月的 1.0 小时涨到 12 月的 12.7 小时，最长 23 小时。Realtime 的 cron 是每 10 分钟一次（应 144 次/天），8 月中旬实际 36.7 次/天，12 月第一周只有 1.4 次/天。这不在代码里，原因待核，但有一个低成本的实验可以做（WP-07）。
+2. **同一套 `check:all` 在一次数据刷新里跑三遍。** 刷新提交前一遍，Pages 一遍，EdgeOne 一遍，每遍约 4 分钟。14 天里 `check:all` 在 CI 上跑了约 600 次（估算），绝大多数时候代码一行没变，只是数据 JSON 变了。
+3. **代码检查挡住了数据发布。** 12-05 当天 Daily、World Order、EdgeOne 三条链同时失败，原因是同一个与它们无关的 ACLED 表格清洗单测，夹具里写死的日期满 90 天过期了。结果是线上雷达数据停在 12-04。
+4. **`check:all` 本身一半以上的时间在空等。** 单次 247 秒里，约 142 秒落在 10 个检查段上，这些段的主体是 12 个真的等满 5 到 24 秒墙钟超时的单测。
+
+冗余方面最主要的三个事实：
+
+- 221 个检查脚本里，104 个是「把文档或源码当文本读、断言含有某些字符串」的写法，合计 1588 处字符串断言。它们是按模板逐个复制的：`assert` 有 114 份定义，`parseArgs` 111 份（5053 行），`assertAuthorityDocs` 65 份（1741 行）。
+- 65 个检查的名字直接标着过去的项目阶段（design / scaffold / review / proposal / readiness 等），守的是已经冻结的历史产物，却在每次发布时阻塞式执行。
+- Transport / route-freight 这一族有 119 条 npm script、233 个文件、约 2.9 万行代码和 369 KB 文档，在生产里的全部效果是给一个已标记为 `legacy_model_audit_only`、不再生成建议的旧模型分数加 3 分（48 → 51）。
+
+**好消息**：线上 5 个数据文件与 `origin/main` 逐字节一致；数据契约校验、付费源预算闸门、原子写入、零生产依赖这些真正的保护是扎实的；检查脚本里不存在「数据一旧就红、越红越旧」的死锁（已用拨快时钟的实验验证）。这些都要保留。
+
+**需要 owner 今天知道的一件事**：12-05 的 Daily 在 03:43 UTC 因上述过期夹具失败，#813 在 04:21 UTC 修复后没有重跑。线上雷达数据目前是 12-04 11:10 UTC 的版本。按近期的定时延迟，下一次自然运行可能要到 12-06。是否手动触发 Daily 由你决定（先确认 realtime-data 在 180 分钟内）。
+
+---
+
+## 2. 审计方法与边界
+
+| 做了什么 | 怎么做的 |
+|---|---|
+| CI 运行历史 | `gh run list` 取近 1000 次运行，按 workflow 统计失败率与耗时；对 50 次失败或取消的运行逐个取失败步骤和日志 |
+| 定时触发准点率 | Daily 取 150 次、Realtime 取 800 次定时运行，按月、按周对比实际启动时间与 cron；并核对历史提交确认 cron 设置从 7 月起没变过 |
+| `check:all` 构成 | 递归展开 package.json 与 `scripts/check-suite.mjs`，得到 238 次 `npm run`、578 条叶子命令；用一次成功部署的 CI 日志时间戳给每个检查段计时 |
+| 检查脚本性质 | 对 `check:all` 内实际执行的 221 个脚本做静态分类：读不读 `.md`、读不读别的源码文本、`includes()` 断言数、是否读墙钟 |
+| 代码结构 | 文件可达性分析（谁被 workflow / 页面 / npm script 引用）、生产导入图、函数级重复检测 |
+| 时间炸弹实验 | 用预加载脚本把 `Date` 整体拨快，在隔离快照里跑全部 282 个单测文件（+7、+45 天）和 221 个检查脚本（+3、+7、+30 天），与真实时间的结果对比 |
+| lint | 用仓库自己的 `eslint.config.mjs` 规则跑一遍 `scripts tests workers` |
+| 线上一致性 | 抓取 GitHub Pages 上 5 个数据文件，与 `origin/main` 逐字节对比 |
+
+**边界**：这是一次以「冗余和交付摩擦」为主题的审计，不是逐行代码审查。约 20 万行 `.mjs` 没有全读；没有跑 Playwright；没有在 CI 等价环境完整跑 `check:all`；没有核实 GitHub 稀释定时触发的原因。其余未验证项见 §9.3。
+
+---
+
+## 3. 发现与证据
+
+### 3.1 交付延迟
+
+**F1 · 定时触发被稀释（最大的延迟来源）**
+
+| 月份 | Daily 启动延迟（小时，最小 / 中位 / 最大） |
+|---|---|
+| 2026-07 | 0.9 / 1.0 / 1.3 |
+| 2026-08 | 0.3 / 0.6 / 7.7 |
+| 2026-09 | 1.6 / 2.1 / 3.7 |
+| 2026-10 | 1.6 / 2.8 / 4.6 |
+| 2026-11 | 2.8 / 4.6 / 7.7 |
+| 2026-12（5 次） | 5.2 / 12.7 / 23.2 |
+
+Realtime（设计 144 次/天）按周的实际次数：8-18 当周 36.7 次/天，8-25 当周 10.6，9 月约 7，10 月 4 到 6，11 月 3 到 4，12-01 当周 1.4。全仓库每周的定时运行总数从 8 月中旬的 1276 次降到 11 月下旬的 258 次，而同期带定时触发的 workflow 从 24 个增加到 31 个。按现在的 cron 设计，每天应有约 358 次定时事件，实际只兑现约一成。
+
+设计的 358 次里有 312 次（87%）来自 4 个高频 workflow：`build-realtime-market`（144）、`recover-stale-realtime-market`（72）、`check-realtime-health`（48）、`check-worker-health`（48）。而实时行情本来就由 Cloudflare Worker 每 3 分钟自己刷新，Daily 的预检步骤也已经能在输入过期时自行触发一次恢复。
+
+> 待核：GitHub 稀释的原因。8-25 前后有一次断崖式下降，之后缓慢下滑，我没有证据说明是仓库被限流还是平台整体行为。WP-07 用一个可逆的实验来检验「高频 cron 太多」这个假设。
+
+**F2 · 一次数据刷新跑三遍 `check:all`**
+
+各刷新 workflow 的「提交」步骤耗时（成功运行实测）：Oil Thermal 刷新本身 17 秒，提交步骤 218 秒；Daily 生成 30 秒，提交 213 秒；Oil News 提交 252 秒；World Order 提交 222 秒。提交步骤的时间几乎全是 `npm run check:all`。提交之后 Pages（247 秒）和 EdgeOne（238 秒）各自被 `workflow_run` 触发，再各跑一遍。
+
+14 天内：Pages 187 次运行，EdgeOne 202 次，PR 门 112 次，另有约 128 次机器人数据提交。共 15 个 workflow 实际执行 `npm run check:all`（另有 3 个提醒类 workflow 只是在提示文字里提到它）。
+
+14 个写 main 的 workflow 共用一个并发组 `gfrr-main-writer-main`，所以一个 17 秒的刷新会占住全仓库的写锁 4 分多钟。
+
+**F3 · 检查过的树不是推送的树**
+
+`refresh-oil-thermal-watch`、`refresh-oil-news-event-watch`、`refresh-bubble-watch`、`refresh-bubble-watch-free`、`refresh-qqq-market-pricing` 五个 workflow 的顺序是：`check:all` → `git commit` → `git pull --rebase` → `git push`。rebase 之后的树没有再检查，所以这遍昂贵的检查提供的保证比看上去弱。另外仓库里同时存在四种往 main 发布的写法：rebase 后 push、`git push origin HEAD:main`、`publish-daily-candidate.mjs`、以及 ODP 的不带 rebase 的直接 `git push`。
+
+**F4 · `check:all` 的时间构成**（成功部署运行 47486994652，共 247 秒）
+
+| 构成 | 数量 | 耗时 |
+|---|---|---|
+| 超过 10 秒的检查段 | 7 个 | 122 秒 |
+| 3 到 10 秒 | 9 个 | 56 秒 |
+| 1 到 3 秒 | 8 个 | 17 秒 |
+| 不到 1 秒 | 214 个 | 53 秒 |
+
+最慢的段：`check:gdelt-cloud-fetcher-integration` 24.3 秒、`check:acled-admin2-scope` 20.9、`check:acled-hapi-collector` 18.0、`check:acled-pilot` 15.6、`check:acled-admin2` 15.4、`check:acled-annual` 15.2、`check:pipeline-pure-helpers` 12.2、`check:gdelt-source-policy` 9.2。按领域：World Order / ACLED 100 秒，GDELT 40 秒，Transport 14 秒（51 个检查）。
+
+这些段慢的原因是里面的单测真的在等墙钟。下表 12 个用例分布在 10 个检查段里，这 10 段合计 141.6 秒：
+
+| 测试文件 | 用例（节选） | 用例耗时 | 所在检查段（段耗时） |
+|---|---|---|---|
+| `tests/unit/gdelt-cloud-access.test.mjs` | Cloud access failures preserve dated evidence… | 24.0 秒 | `check:gdelt-cloud-fetcher-integration`（24.3） |
+| `tests/unit/acled-pair-publication.test.mjs` | whole-response timeout after mutation… | 15.0 秒 | `check:acled-admin2-scope`（20.9） |
+| `tests/unit/acled-admin2-scope.test.mjs` | whole-response deadline stops ignored abort… | 15.0 秒 | 同上 |
+| `tests/unit/acled-config-review.test.mjs` | stalled stdin terminates within the fixed deadline | 5.1 秒 | 同上 |
+| `tests/unit/acled-hapi-collector.test.mjs` | deadline stops hung fetch and hung streaming body… | 15.0 秒 | `check:acled-hapi-collector`（18.0） |
+| `tests/unit/acled-pilot.test.mjs` | fetch and stalled body obey full request deadlines… | 15.0 秒 | `check:acled-pilot`（15.6） |
+| `tests/unit/acled-admin2.test.mjs` | 15-second budget covers ignored abort… | 15.0 秒 | `check:acled-admin2`（15.4） |
+| `tests/unit/acled-annual.test.mjs` | 15-second deadline covers hung fetch… | 15.0 秒 | `check:acled-annual`（15.2） |
+| `tests/unit/score-system-hardening.test.mjs` | MOVE live and fallback paths reject future observations… | 9.7 秒 | `check:pipeline-pure-helpers`（12.2） |
+| `tests/unit/gdelt-rate-limit-policy.test.mjs` | real oil-news caller persists 429 cooldown… | 8.0 秒 | `check:gdelt-source-policy`（9.2） |
+| `tests/unit/acled-monthly-candidate.test.mjs` | stalled stdin terminates with a sanitized timeout… | 5.0 秒 | `check:acled-monthly-candidate`（5.5） |
+| `tests/unit/bofa-checkpoint.test.mjs` | HTTP failures keep the existing bounded retry count… | 4.8 秒 | `check:macro-drivers-expanded-auto-ingestion`（5.3） |
+
+其他纯冗余：
+
+- `check:all` 里有 307 条 `node --check X`，其中绝大多数紧接着就是 `node X`（执行本身就包含语法解析），而且 `check:syntax` 已经整体扫过一遍。
+- PR 门先用 `test:unit:coverage` 跑全部 282 个单测文件，再在 `check:all` 里重跑其中 187 个。
+- 把 221 个检查脚本在本机以 12 路并行各跑一遍，逐个脚本的耗时之和只有 127 秒，说明串行逐个起 `npm run` 的开销是可以省掉的。
+
+**F5 · PR 门对所有 PR 一视同仁**
+
+一次成功的 PR 运行：单测 104 秒，`check:all` 229 秒，装 Chromium 16 秒，浏览器冒烟 210 秒，合计中位数 9.4 分钟。近 16 天合并了 120 个 PR（日均 7.5 个），其中 39 个（33%）只改了文档，同样跑满全程，包括 Playwright。PR 从创建到合并的中位数是 18 分钟，也就是说等 CI 占了一个 PR 生命周期的一半以上。
+
+### 3.2 交付失败
+
+**F6 · 12-05 事件：过期夹具挡住全部数据发布**
+
+`tests/unit/acled-private-validation.test.mjs` 用写死的 `2026-09-05` 作为周数据日期，而清洗器内部直接读墙钟并有 90 天时效上限。12-05 正好超限。这个测试在 `check:all` 里，而所有数据刷新在提交前都跑 `check:all`，于是 Daily（47474813799）、World Order（47476500205）、EdgeOne（47476886337、47475264878）以及当天的部分 PR（如 47476305613）都因它失败。
+
+修复（#813，`0bd3c80d`）把夹具改成了随真实日期滚动。更稳的做法是让被测代码接受注入的时钟，见 WP-17。
+
+**F7 · PR 门的 12 次失败（14 天，失败率 11%）归类**
+
+- `npm audit --include=dev` 3 次：12-01 一个纯文档 PR 因依赖新公告（critical）被拦，12-05 是 low 级。项目零生产依赖，开发依赖的公告与 PR 内容无关，而且默认阈值是任何级别都失败。
+- 过期夹具至少 1 次（同 F6；同时段另有 1 次单测失败的日志已取不到）。
+- 其余是单测和浏览器冒烟。其中有真实缺陷，也有「workflow 文本变了、文本断言跟着红」的布线类用例。
+
+**F8 · 预期状态被报成故障**
+
+| workflow | 现象 | 实际情况 |
+|---|---|---|
+| Audit Bubble Watch Sources | 近 7 次定时运行全红 | 上游站点 403，回退逻辑正常接管。一个永远红的监控等于没有监控 |
+| Macro Risk Editorial Refresh | 3 次失败 | 当天没有新闻通过证据门（`news_source_policy_incomplete`），属于预期内的暂停 |
+| Bubble Watch Weekly Editorial Refresh | 2 次全红 | 失败在「Check shared CNY budget before discovery」，预算闸门触发，属于预期内的暂停 |
+
+门在正确地拒绝，但用退出码 1 来表达「今天不做」，于是红叉里混着真故障和正常暂停。
+
+**F9 · `main` 没有强制的状态检查**
+
+仓库规则集 `main`（id 15906264）只有两条规则：禁止删除、禁止非快进。没有必需的状态检查，也没有要求走 PR。「Check All PR」是否通过不影响能否合并。这回答了 12-02 审查留给 owner 的第 5 项，也解释了为什么全量检查被铺到每条下游路径上：入口不强制，只好处处设防。
+
+**F10 · EdgeOne 配额**
+
+近 32 天发布仓库有 282 次提交，workflow 里的硬停线是 400。现在不会触发，但日均发布从 9 次涨到 12.5 次就会被自己的配额门挡住。WP-05 减少无效发布后这个风险自然下降。
+
+### 3.3 检查体系的冗余
+
+**F11 · 近一半检查是文本探测器**
+
+`check:all` 实际执行的 221 个脚本（5.5 万行）中：
+
+- 104 个读文档或别的源码文件作为文本，并含 5 处以上 `.includes()` 断言；全体合计 1588 处。
+- 93 个读 `package.json` 来断言「某个检查已接线」，也就是检查器在检查检查器。
+- `scripts/check-workflows.mjs` 有 2253 行，主体是对 workflow 和脚本文本的字符串断言。例如断言某评审脚本的源码里出现 `'PASS'`、`'WARN'`、`'FAIL'`、`'timeout'` 这些字样。注释里写一句 timeout 就能通过，而把摘要标题改个词就会红。
+
+这类断言发现真实缺陷的能力很弱，但对任何重构、改名、文档润色都很敏感。`eslint.config.mjs` 的注释自己也承认了后果：格式化工具和自动修复都不能用，因为会破坏检查器断言和文档里的行号引用。
+
+**F12 · 守着冻结历史的阶段检查**
+
+`check:all` 里 228 个检查名中有 65 个带着过去的阶段词（design 8、scaffold 9、review 31、readiness 7、preflight 3、proposal 2、brief 2 等）。以 `check:transport-shock-confirmation-factor-free-proxy-score-design` 为例，它断言设计文档里含有 `design_only_no_score_write`、`does not approve scoring` 等 12 个字符串，并断言 6 份权威文档里各自含有对应标记。但这个评分后来已经被授权接入（AGENTS §1）。也就是说，一份已被后续决定取代的设计稿，它当时的措辞仍在每次发布时被逐字守护。
+
+**F13 · 模板复制**
+
+| 函数名 | 定义它的文件数 | 不同实现数 | 合计行数 |
+|---|---|---|---|
+| `main` | 253 | 248 | 6048 |
+| `parseArgs` | 111 | 108 | 5053 |
+| `assert` | 114 | 10 | 342 |
+| `readText` | 109 | 14 | 327 |
+| `absolute` | 79 | 2 | 237 |
+| `printSummary` | 73 | 73 | 909 |
+| `assertAuthorityDocs` | 65 | 65 | 1741 |
+| `assertRuntimeRemainsUnwired` | 63 | 63 | 595 |
+| `assertScriptSafety` | 36 | 36 | 745 |
+| `assertFixture` | 32 | 32 | 1000 |
+| `buildReview` | 26 | 26 | 1757 |
+
+在 8 个以上文件里重复定义的辅助函数合计约 2.6 万行。完全相同的函数体有 763 份多余拷贝（3456 行）。共享库 `scripts/lib/check-script-helpers.mjs` 只有 131 行，被 167 个文件引用，但没有收拢这些模板。
+
+**F14 · 按特性族看投入产出**
+
+| 族 | npm scripts | 文件 | 代码行 | 生产效果 |
+|---|---|---|---|---|
+| Transport / route-freight | 119 | 233 | 约 29,000 | 给 `legacyModelAudit` 加 3 分（上限即 3）；`currentAdviceGenerated: false` |
+| ACLED | 32 | 133 | 约 10,400 | 手工 xlsx 标准化，7 个 workflow |
+| GDELT Web NGrams | 34 | 66 | 约 9,400 | 展示层回退与样本采集 |
+
+**F15 · package.json 成了注册表**
+
+433 条 script，其中 145 条从任何 workflow 或 `check:all` 都到达不了（纯手动入口）。`check:bubble-watch` 一条命令 2275 个字符。
+
+### 3.4 代码层面的冗余与错误
+
+**F16 · 没有任何页面加载的前端模块**
+
+| 模块 | 行数 | 引用情况 |
+|---|---|---|
+| `scripts/modules/realtime.js` | 998 | 没有任何导入方 |
+| `scripts/modules/decision.js` | 1162 | 只被 `realtime.js` 和一个单测导入 |
+| `scripts/modules/displayTextBuilders.js` | 143 | 只被 `realtime.js` 导入 |
+| `scripts/modules/health.js` | 228 | 只被 `realtime.js` 导入（CSP receiver worker 用的是它自己目录下的同名文件） |
+| `scripts/modules/researchPanels.js` | 176 | 只被单测导入 |
+| `scripts/modules/displayStatusThresholds.js` | 64 | 只被单测导入 |
+
+前四个合计 2531 行，自 M-94 起冻结未接入，却由 `check:realtime-js-frozen` 和版本工具里的特判专门守护。对应的模型在数据里也已标记退役（`advicePolicy.mode = retired`）。
+
+**F17 · lint 跑不通，所以进不了 CI**
+
+用仓库自己的规则跑出 271 个错误：
+
+- 133 个是非测试代码里的未使用符号，集中在 `run-daily-pipeline.mjs`（36 个，其中 25 个是被吞掉的 `catch (_err)`）、`decision.js`（17）、`renderMacroOverview.js`（14，包括 `renderTrendSvg`、`renderFourLaneReadout`、`renderHero` 等未使用的导入）、`build-bubble-watch.mjs`（12，包括 `crunchbaseWpSearch` 等整段死函数）。
+- 96 个 `no-undef` 全部在 `tests/e2e` 和 `tests/csp`，是配置没给 Playwright 用例里的浏览器回调划作用域造成的误报。
+- 4 个重复键经核对无害。
+
+**F18 · 巨型文件**
+
+`run-daily-pipeline.mjs` 11,265 行、406 个函数（`build()` 一个函数 510 行）；`build-bubble-watch.mjs` 5113 行（`summarizeRpoGrowthPanel` 487 行、`main` 430 行）；`validate-data.mjs` 3343 行；`renderMacroOverview.js` 2850 行。AGENTS §3.7 禁止大规模重写前两者，所以只能走「逐族抽取纯函数加等价测试」的路，见 WP-16。
+
+**F19 · 生产代码里时钟不可注入**
+
+`scripts/world-order/sanitize-acled-weekly.mjs:239` 和 `sanitize-acled-monthly.mjs:313` 直接 `new Date()`。`tests/unit/bubble-qualified-refresh-release.test.mjs` 为了测 `verify-bubble-qualified-refresh.mjs`，不得不往子进程里预加载一个替换 `Date` 的脚本。这就是 F6 那类事件的土壤。
+
+时间炸弹实验的结果：单测在 +7、+45 天下各出现 2 到 3 个新增失败，逐个核对后都是实验方法的假阳性（子进程环境被清空而回到真实时钟，或测试自带时钟预加载与实验冲突）。221 个检查脚本在 +3、+7、+30 天下零新增失败。结论是**目前没有发现第二个已埋好的时间炸弹**，但在子进程里读墙钟的路径这个实验覆盖不到。
+
+**F20 · workflow 卫生**
+
+- `build-daily-radar-data.yml` 里内嵌了一段 185 行的 Node heredoc 生成摘要，应该是一个脚本文件。
+- 49 个 workflow 里 24 个没有任何 `timeout-minutes`。
+- 长期未用的手动 workflow：`external-ai-manual-provider-test.yml`（561 行，上次运行 2026-05-09）、`external-ai-manual-dry-run.yml`（05-08）、`test-api-secrets.yml`（已手动停用）、4 个 ACLED 探测（09-17）、`inspect-bubble-capex-events.yml`（10-16）。
+- `acled-weekly-refresh-reminder.yml` 与 `acled-monthly-refresh-reminder.yml`（185 行和 180 行）结构相同，约三分之二的行一致。
+
+**F21 · 12-02 审查的 P1 项仍未合入**（在 `794d7ff9` 上复核）
+
+- `scripts/build-external-ai-manual-input.mjs:1313` 的 `fetch` 仍然没有超时和大小上限。
+- `scripts/check-worker-syntax.mjs:5` 的 `ROOT_DIR` 仍只覆盖 realtime worker；CSP receiver 的单测没有接入任何 npm script。
+- 没有任何 workflow 运行 lint。
+- `deploy-static-site-to-pages.yml:12` 的 `force_deploy` 默认值仍为 `true`。
+
+### 3.5 文档与流程
+
+**F22 · 文档成了检查器的标记仓库**
+
+| 文档 | 大小 | 把它当文本检索的脚本数 | 最长一行 |
+|---|---|---|---|
+| `docs/DATA_CONTRACT.md` | 386 KB | 88 | 6118 字符 |
+| `docs/DATA_SOURCES.md` | 269 KB | 82 | 7293 字符 |
+| `docs/OPERATIONS.md` | 169 KB | 9 | 1315 字符 |
+| `docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md` | 142 KB | 69 | — |
+| `docs/AGENT_DOMAIN_BOUNDARIES.md` | 94 KB | 76 | 3587 字符 |
+| `docs/SIGNAL_INTAKE.md` | 46 KB | 66 | — |
+
+标记只能加不能删，所以文档只涨不缩。做一个数据源任务，按 AGENTS 的必读表要加载约 820 KB 文本，远超一个 agent 能有效利用的上下文。
+
+**F23 · 「按比例验证」实际上几乎总是全量**
+
+`scripts/lib/doc-change-policy.mjs` 只有 light 和 full 两档，而且文档改动里只要出现一个反引号，或者 `must`、`npm`、`git`、`必须`、`禁止`、`授权` 等任一词，就判为 full。在这个仓库里普通文档改动几乎必然命中。CI 完全不使用它。
+
+**F24 · Git 卫生**
+
+远端分支 503 个（238 个已合入 main，220 个超过 30 天无提交）；本地分支 161 个；worktree 64 个；stash 7 个；tag 150 个，其中 143 个是被当作账本状态使用的 `macro-editorial-budget/*` 和 `acled-auto-attempt-v1/*`。审计时 owner 本机的主工作目录停在 `codex/pressure-stage-two-diagnostics`，落后 main 1022 个提交，带 85 项未提交改动（12-02 审查已提示过丢失风险）。
+
+**F25 · `check:all` 在 Windows 本机跑不绿**
+
+这一条是为本文开文档 PR 时实测到的。环境：基于 `origin/main` 的干净 worktree，Windows 11，Node 24，依赖版本与 lockfile 一致。
+
+逐段运行 `check:all`（失败也继续）：49 段中 44 段通过，5 段失败，分别是 `check:weekly-reports`、`check:workflows`、`check:macro-risk-editorial`、`check:world-order-acled`、`check:bubble-market-observations`，涉及 8 个测试文件、33 个用例。这 8 个文件在审计快照 `794d7ff9` 上同样失败，所以与本文无关。`check:weekly-reports` 排在第 2 段，正常的 `&&` 链跑到约 100 秒就停。
+
+已定位的原因：
+
+- 创建符号链接需要管理员权限或开发者模式，否则报 `EPERM`（`daily-publication.test.mjs`、`editorial-artifact-privacy.test.mjs`）。
+- 用 `#!/bin/sh` 脚本冒充 `git`，并用 `:` 拼接 PATH（`weekly-remote-handoff.test.mjs:176`）。在 Windows 上这个假 `git` 不会被调用。
+- 断言里写死了 `/` 路径分隔符（`bubble-market-observations.test.mjs:79`）。
+
+没有定位的：三个 ACLED 测试文件（22 个用例）和 `edgeone-source-revision.test.mjs`（4 个用例）在临时 Git 仓库夹具里返回 hold 或 `proof_unavailable`，原因待核。
+
+另有 6 个不在 `check:all` 里的单测文件在 Windows 上同样失败（`bubble-credit-refresh-runtime`、`manual-artifact-path`、`steo-forecast-pair`、`thermal-receipt-run`、`transport-path-link`、`brave-oil-news-one-shot`）。
+
+后果：AGENTS 要求必要检查成功后才提交，而按 F23 几乎所有改动都被判为 full 档。在 Windows 本机上这个要求没有人能满足，能跑绿的只有 Linux 环境（CI 或云端 agent）。本机检查在这里起不到提前拦截的作用，只是多等 100 秒再看到一个与改动无关的红叉。
+
+### 3.6 做得对、必须保留的东西
+
+- **`validate-data.mjs` 的数据契约校验**，以及各数据集自己的契约检查。这是唯一真正在看「这次生成的数据对不对」的门。
+- **付费与配额源的预算闸门**（DeepSeek、Tavily、Brave）：先过闸再调用、单次不重试、密钥只走请求头。
+- **生产数据原子写入**与 candidate / receipt 发布链。
+- **零生产依赖**、xlsx 版本锁定、输入防护。
+- **发布一致性**：线上 5 个数据文件与 `origin/main` 逐字节一致。
+- **DOM 契约、空值不转零、中文文案**这三类前端行为检查，以及 Playwright 冒烟。
+- **失败关闭的设计取向本身**。本计划要改的是「门放在哪、多久跑一次、怎么表达暂停」，不是把门拆掉。
+
+---
+
+## 4. 目标状态
+
+一句话：**每个门只守它守得住的东西，并且只在它守的东西变了的时候跑。**
+
+| 层 | 守什么 | 何时跑 | 耗时目标 |
+|---|---|---|---|
+| 数据层 | 本次变更的数据文件是否符合契约 | 数据刷新提交前；数据类发布前 | 30 秒内 |
+| 代码层 | 语法、单测、行为契约、前端冒烟 | 代码进入 main 的入口（PR），以及含代码变更的发布 | PR 5 分钟内 |
+| 冻结产物层 | 已冻结的历史文档和夹具没有被悄悄改动 | 代码层内，用哈希锁一次完成 | 1 秒 |
+| 运维观察层 | 来源健康、采用情况、预算余量 | 定时，非阻塞，只在真故障时报红 | — |
+
+量化目标（以本次实测为基线）：
+
+| 指标 | 现在 | 第一阶段后 | 最终 |
+|---|---|---|---|
+| `check:all` 在 CI 的单次耗时 | 247 秒 | 90 秒以内 | 60 秒以内 |
+| 代码 PR 的门中位耗时 | 9.4 分钟 | 5 分钟以内 | 同左 |
+| 纯文档 PR 的门耗时 | 9.4 分钟 | 2 分钟以内 | 同左 |
+| 数据刷新到两站上线（不含排队） | 约 13 分钟 | 5 分钟以内 | 同左 |
+| CI 每天执行全量检查的次数 | 约 43 | 10 以内 | 同左 |
+| 预期暂停造成的红叉 | 14 天 12 次 | 0 | 0 |
+| `check:all` 的叶子命令数 | 578 | 约 270（去掉重复语法检查） | 200 以内 |
+| package.json scripts 数 | 433 | 不变 | 80 以内 |
+| Daily 启动延迟中位数 | 12.7 小时 | 观察（取决于 WP-07 实验结果） | 2 小时以内 |
+
+---
+
+## 5. 需要 owner 拍板的决定
+
+| # | 决定 | 我的建议 | 不决定的后果 |
+|---|---|---|---|
+| **D1** | 是否批准一份伞形 ADR「CI 分层与检查器退役政策」，一次性授权 Codex 按本计划调整 workflow 中的检查层级、修改相应的布线断言、分批退役冻结阶段检查。同时修订 AGENTS §5、§8 里「CI / Pages 仍跑 check:all」的表述 | 批准。ADR 里写清不变量：`validate-data.mjs` 及数据契约检查不得削弱；每批退役附清单和哈希锁；文件先下线再删除 | 除 WP-01 外的所有工作包都会撞上 AGENTS §3.5 和 §10，Codex 无权推进 |
+| **D2** | 是否降低 4 个高频 GitHub cron（realtime 每 10 分钟、recover 每 20 分钟、两个健康检查每 30 分钟） | 降。Realtime 改每小时或只保留按需触发，健康检查改每 6 小时，观察 14 天 | 定时延迟大概率继续恶化；即使假设不成立也没有损失，因为这些运行本来就只兑现了设计次数的百分之几 |
+| **D3** | 旧评分模型的去留：是否继续每天产出 `tradingSystem` / `decisionModel`、是否停用付费 Wind 回退、Transport 检查面是否收缩（即 12-02 审查的第 10 项） | 开一次版本评审。倾向：Transport 族降为归档，119 条 script 和 51 个阻塞检查退出 `check:all` | 约 2.9 万行代码继续为一个已退役的分数服务 |
+| **D4** | 冻结的 `realtime.js` / `decision.js` / `displayTextBuilders.js` / `health.js`：重接还是删除 | 删除（打 tag 留底）。冻结半年未重接，且对应模型已退役 | 2531 行死代码加一个专用检查加版本工具特判长期存在 |
+| **D5** | 是否把 `check-all` 设为 main 的必需状态检查，并要求走 PR | 设。这是把全量检查从下游路径撤走的前提。机器人写数据需要进旁路名单，GitHub 规则集是否支持把 Actions 机器人设为旁路**待核** | 入口不强制，下游就不敢减 |
+| **D6** | Git 清理：238 个已合并远端分支、过期 worktree、当前工作目录 85 项未提交改动的落点 | 先给工作目录做一个不丢东西的落点（wip 分支或命名 stash），再按清单清理 | 丢失风险持续；分支列表不可用 |
+| **D7** | `npm audit` 是否移出 PR 阻塞门 | 移出。改为每周定时运行，只对 high / critical 提醒 | 外部公告继续随机拦截无关 PR |
+
+---
+
+## 6. 工作包
+
+通用规则：一个 WP 一个 PR；基于最新 main；PR 描述里贴验收证据（命令和输出）；触及前端文件时按 AGENTS §1 跑 `bump:frontend-asset-version`；不顺手做其他 WP 的事。
+
+### 第一阶段：先让交付快起来、稳下来
+
+#### WP-01 · 让慢测试不再等墙钟
+
+- **前置授权**：无。只改测试和超时参数的传入方式，不动任何断言。
+- **现状**：F4 表里的 12 个用例，让 10 个检查段合计耗时约 142 秒。
+- **做法**：给被测函数加可选的 `deadlineMs` / `retryDelayMs` / `cooldownMs` 参数（生产默认值不变），测试里传入几十毫秒的值；或在测试里用 `node:test` 的 `mock.timers`。逐个文件处理，每个文件单独确认用例仍然在验证「超时确实触发、忽略 abort 也会停」。
+- **不做**：不改生产默认超时；不删用例；不把用例标成 skip。
+- **验收**：F4 表里 12 个用例各自耗时小于 1 秒；`node --test tests/unit/*.test.mjs` 的用例总数与改动前相同；CI 上 `check:all` 总耗时下降 100 秒以上。
+- **回滚**：还原该 PR。
+
+#### WP-02 · 去掉重复的语法检查，并行执行检查脚本
+
+- **前置授权**：D1（会改 package.json 的 script 文本，部分布线断言可能要跟着改）。
+- **现状**：307 条 `node --check`；238 次串行 `npm run`。
+- **做法**：
+  1. 先写一个只读的展开脚本，输出 `check:all` 当前的叶子集合（哪些脚本被执行、哪些测试文件被跑），存为基线。
+  2. 删除「`node --check X` 后紧跟 `node X`」里的前一半。只做语法检查而不执行的条目保留，或并入 `check:syntax` 的扫描范围。
+  3. 让 `scripts/check-suite.mjs` 以有限并发（建议 4）执行成员，每个成员的输出缓冲后整段打印，任一失败则整体失败并打印其完整输出。
+  4. 保持 `check:all` 这个入口名和各 `check:*` 名称不变。
+- **不做**：不删任何实际执行的检查；不合并语义不同的检查。
+- **验收**：改动后叶子集合与基线相比，只少了被执行脚本的重复 `--check` 条目，逐条列在 PR 里；`check:all` 在 CI 上 90 秒以内；故意让一个成员失败，确认整体失败且该成员输出完整可读。
+- **回滚**：还原该 PR。
+
+#### WP-03 · PR 门按变更内容分流
+
+- **前置授权**：D1、D7。
+- **现状**：F5、F7。
+- **做法**：
+  1. 第一个 job 用 `git diff --name-only` 判定变更类别并输出（不引入第三方 action）。类别至少分为：仅文档、含前端或发布产物路径、含 workflow、其他代码。无法判定时一律按最严格处理。
+  2. 单测只跑一遍：PR 里保留 `test:unit:coverage`，`check:all` 在 PR 场景下不再重复执行已跑过的单测文件（做法之一是把内嵌的 `node --test` 从 `check:all` 拆到独立的 `test:unit` 层，各 workflow 显式调用两层）。
+  3. Playwright 只在变更含前端或发布产物路径时运行。
+  4. 仅文档的 PR 只跑文档链接、锚点和冻结产物哈希。
+  5. `npm audit` 移到每周定时 workflow，结果写摘要；PR 里不再阻塞。
+- **不做**：不降低覆盖率阈值；不给任何步骤加 `continue-on-error`。
+- **验收**：各造一个样例 PR 验证四种类别的实际执行步骤；纯文档 PR 2 分钟内完成；代码 PR 中位 5 分钟内；改 `index.html` 的 PR 仍然跑 Playwright。
+- **回滚**：还原 workflow 文件。
+
+#### WP-04 · 数据刷新走数据层检查
+
+- **前置授权**：D1（与 AGENTS §5、§8 现行表述冲突，必须先改规则）。
+- **现状**：F2、F3、F6。
+- **做法**：
+  1. 为每个数据集定义它的数据层检查清单，写成一张表放进 PR 供 owner 审。起点建议：`radar-data*` 用 `check:data`；`oil-thermal-watch` 用 `check:oil-thermal-watch`；`world-order-stress` 用 `check:world-order`；`oil-directional-*` 用其 contract 与 freshness 检查；`bubble-watch*` 用 `scripts/check-bubble-watch.mjs`。
+  2. 刷新 workflow 的提交步骤改为：确认暂存区只含该数据集允许的路径 → 跑该数据集的数据层检查 → 提交 → 发布。不再跑 `check:all`。
+  3. 顺序改为先同步 main 再检查再推送，保证检查的就是推送的。统一成一种发布写法（建议复用 `publish-daily-candidate.mjs` 的模式）。
+- **不做**：不放宽任何数据校验；不改生成逻辑；不动预算闸门。
+- **验收**：Oil Thermal 的提交步骤 30 秒内；在一个演练分支上故意放一个失败的无关单测，确认数据刷新不受影响；故意让数据违反契约，确认刷新被拦下且不提交。
+- **回滚**：把提交步骤改回 `npm run check:all`。
+
+#### WP-05 · 发布不再对数据变更重跑全量
+
+- **前置授权**：D1；最好已有 D5。
+- **现状**：F2、F10。
+- **做法**：Pages 与 EdgeOne 的发布 job 先比较「本次要发布的提交」与「上一次成功发布的提交」之间的变更路径。只含数据和内容路径时跑数据层检查加产物构建；含代码时跑全量。上一次发布的提交取不到或比较失败时按全量处理。两个 workflow 共用同一个判定脚本，脚本要有单测。
+- **不做**：不合并两个发布 workflow；不改 EdgeOne 配额门；不改 Pages 重试逻辑。
+- **验收**：一次纯数据刷新后，两站的发布 job 各在 90 秒内完成且未执行全量；一次代码合并后两站仍执行全量；判定脚本对「取不到上次发布」的情况走全量。
+- **回滚**：还原两个 workflow。
+
+#### WP-06 · 预期暂停不报红
+
+- **前置授权**：D1（workflow 文本变更）。
+- **现状**：F8。
+- **做法**：约定两种结局。**暂停**（预算用尽或暂停、当天无合格证据、上游按策略降级）以退出码 0 结束，写入运行摘要并发 `::notice::`。**故障**（契约违反、写入失败、未预期的异常）才以非零退出。Macro 编辑、Bubble 周刊编辑、Audit Bubble Watch Sources 三处按此改。Audit 那一处要么修好 CAPE 和 Crunchbase 两个源，要么把它们登记为预期回退。
+- **不做**：不把真实故障降级成提示；不改变任何门的判定条件，只改表达方式。
+- **验收**：构造「无新闻通过」「预算暂停」两个场景，运行为绿并在摘要里写明暂停原因；构造一个契约违反场景，运行为红。
+- **回滚**：还原退出码处理。
+
+#### WP-07 · 定时减负实验
+
+- **前置授权**：D2。
+- **现状**：F1。
+- **做法**：按 D2 降低 4 个高频 cron。改动前记录 14 天基线（Daily 启动延迟、各 workflow 每天实际定时运行数），改动后再记录 14 天，写一份前后对比。若 Daily 延迟没有改善，把结论记为「假设不成立」，再评估备选方案：由 Cloudflare Worker 的 cron 调用 `workflow_dispatch` 来触发 Daily（需要新增一个最小权限的凭据，另行授权）。
+- **不做**：不动 Worker 自身的刷新；不改 Daily 的预检和恢复逻辑。
+- **验收**：对比报告；Daily 的预检仍能在输入过期时自行恢复一次。
+- **回滚**：恢复原 cron。
+
+#### WP-00 · 顺手合入 12-02 的 P1 遗留
+
+F21 的四项各自独立成 PR：`fetch` 加超时与大小上限、CSP receiver 语法检查与单测接线、`force_deploy` 默认改 `false`。lint 见 WP-12。
+
+### 第二阶段：把验证体系瘦下来
+
+#### WP-08 · 检查清单与分层表
+
+- **前置授权**：D1。
+- **做法**：生成 `config/check-manifest.json`，为每个叶子检查登记：层级（数据 / 代码 / 冻结产物 / 运维观察）、领域、性质（行为 / 数据契约 / 文本标记 / 布线）、它守护的文件、是否已冻结。本次审计的静态分类可以作为初稿（104 个文本探测型、65 个阶段命名型），逐条人工确认。之后 `check:all` 的组成由这张表驱动。
+- **验收**：表覆盖 `check:all` 的全部叶子，无遗漏；每条「冻结」标注附一句理由。
+
+#### WP-09 · 用哈希锁替代冻结产物的标记检查
+
+- **前置授权**：D1；涉及 Transport 族时还要 D3。
+- **现状**：F11、F12。
+- **做法**：新增一个 `check:frozen-artifacts`，对清单里登记的冻结文档和夹具校验 SHA-256。想改冻结产物就必须同时改清单，变更因此在评审里显式可见，这比逐字符串探测更严格也更便宜。然后分批（每批一个领域）把对应的阶段检查从 `check:all` 下线。脚本文件先保留一个发布周期，owner 确认后再删除。
+- **不做**：不下线行为检查和数据契约检查；不改被冻结产物的内容。
+- **验收**：每批 PR 列出下线的检查名、它原来守护的文件、这些文件在哈希清单里的条目；修改任一冻结文件一个字符，`check:frozen-artifacts` 失败。
+
+#### WP-10 · 收拢留下来的检查器的公共函数
+
+只对 WP-09 之后留下的脚本做。把 `assert`、`readText`、`absolute`、`readJson`、`isPlainObject`、`parseArgs` 的通用部分、路径安全判断等收进 `scripts/lib/`。验收：F13 表里这些名字的定义文件数降到个位数；`check:all` 结果不变。
+
+#### WP-11 · package.json 瘦身
+
+`check:all` 由清单驱动之后，单个检查改用 `npm run check -- <名称>` 调用，package.json 只保留人会直接敲的入口。同步更新文档里的命令示例。验收：scripts 数 80 以内；`CLAUDE.md` 和 `AGENTS.md` 里列出的命令全部可用。
+
+#### WP-12 · lint 转绿并进 CI
+
+1. 给 `tests/e2e/**` 和 `tests/csp/**` 补浏览器作用域，消除 96 个误报。
+2. 清理 133 个未使用符号。`catch (_err)` 改为不带绑定的 `catch`，或者按 12-02 审查第 3 项的建议记录分类后的失败原因。
+3. `npm run lint` 进 PR 门，先非阻塞观察一周再转阻塞。
+
+验收：`npm run lint` 零错误；被删除的每个符号在 PR 里注明确认无引用的方法。
+
+#### WP-13 · 文档去标记化与拆分
+
+在 WP-09 解除文档上的字符串断言之后做。把 `DATA_CONTRACT.md`、`DATA_SOURCES.md`、`AGENT_DOMAIN_BOUNDARIES.md` 按领域拆成「现行契约」和「历史记录」，现行部分每个领域 60 KB 以内，AGENTS 的必读表指向拆分后的现行文件。验收：按必读表做一个数据源任务需要加载的文本总量降到 150 KB 以内；文档链接与锚点检查通过。
+
+### 第三阶段：代码结构
+
+#### WP-14 · 删除冻结的死代码
+
+前置 D4。删除 `scripts/modules/` 下的 `realtime.js`、`decision.js`、`displayTextBuilders.js`、`health.js`（注意不要动 CSP receiver 目录下的同名 `health.js`），移除 `check:realtime-js-frozen` 和版本工具里的特判，同步处理引用它们的单测和文本断言。删除前打 tag。`researchPanels.js` 和 `displayStatusThresholds.js` 确认是否仅测试在用，是则连同测试一起处理。验收：所有页面的浏览器冒烟通过；页面可达的模块集合不变。
+
+#### WP-15 · 旧评分面与 Transport 族
+
+前置 D3。按版本评审结论执行。如果结论是收缩，Transport 族整体转为归档状态：退出 `check:all`，三个每日监控 workflow 停用，文档移入历史层。
+
+#### WP-16 · 管线模块化
+
+延续现有的 `check:pipeline-pure-helpers` 路线：每个 PR 从 `run-daily-pipeline.mjs` 抽出一族 `resolve*` 纯函数到 `scripts/daily/`，附「同一份输入、抽取前后输出逐字节相同」的等价测试。目标是主文件降到 4000 行以内。这不是重写，AGENTS §3.7 的限制仍然有效，每族单独授权。
+
+#### WP-17 · 时钟注入与时间炸弹金丝雀
+
+给 `sanitize-acled-weekly.mjs`、`sanitize-acled-monthly.mjs`、`verify-bubble-qualified-refresh.mjs` 等在内部读墙钟的入口加可注入的 `now`，测试改用固定时钟。另加一个每月运行、非阻塞的 workflow：把时钟拨快 30 天和 90 天跑全部单测，新增失败写进摘要。验收：把 `acled-private-validation` 的夹具改回固定日期后测试仍然稳定通过。
+
+#### WP-18 · workflow 清理
+
+Daily 里 185 行的内嵌脚本移到 `scripts/` 并加单测；给 24 个缺 `timeout-minutes` 的 workflow 补上；两个 ACLED 提醒合并为一个带参数的实现；F20 列出的长期未用手动 workflow 逐个向 owner 确认后归档。
+
+### 第四阶段：卫生与防回涨
+
+#### WP-19 · Git 清理
+
+前置 D6。这些是破坏性操作，按 AGENTS 的 Git 分级授权，先向 owner 提供清单和恢复方式，取得针对具体操作的确认后再执行。账本类 tag 另定保留期。
+
+#### WP-20 · 每周运维指标
+
+写一个只读脚本，每周用 `gh` 汇总：各定时 workflow 的启动延迟、按步骤的失败率、`check:all` 耗时、各层检查数量、package.json scripts 数，写入运行摘要。它的用途是让 §7 的预算有据可查。
+
+#### WP-21 · 让本机检查在 Windows 上给出可信结果
+
+- **前置授权**：D1（涉及「提交前必跑检查」在本机的含义）。其中只改路径分隔符和 PATH 拼接方式的部分不改断言含义，可以先做。
+- **现状**：F25。
+- **做法**：逐个处理 F25 的 14 个文件。能跨平台的改成跨平台：路径比较先归一化分隔符，PATH 拼接用 `path.delimiter`。确实依赖平台能力的（符号链接、POSIX shell 包装）在探测到当前环境不具备该能力时显式跳过，并在输出里写明原因。ACLED 和 `edgeone-source-revision` 先查明原因再决定归入哪一类。
+- **不做**：不删用例；不改断言含义；不让 Linux CI 跳过任何用例。
+- **验收**：Windows 上 `npm run check:all` 退出码为 0，输出列出被跳过的用例及原因；Linux CI 上这些文件的通过用例数与改动前相同。
+- **回滚**：还原该 PR。
+
+---
+
+## 7. 防回涨预算
+
+第二阶段完成后，把下面这些数字写进 AGENTS，超出时需要 owner 明确同意：
+
+| 项 | 上限 |
+|---|---|
+| `check:all` 在 CI 的耗时 | 90 秒 |
+| PR 门耗时（代码 PR） | 5 分钟 |
+| 阻塞式叶子检查数 | 200 |
+| package.json scripts 数 | 80 |
+| 带定时触发的 workflow 数 | 25 |
+| 单个必读文档 | 60 KB |
+
+新增检查的准入规则：
+
+1. 必须在清单里登记层级和性质。
+2. **不再新增「断言文档或源码含某字符串」的检查。** 想冻结一份产物，就把它加进哈希清单。
+3. 单测不得等待超过 1 秒的真实时间。
+4. 读当前时间的代码必须能注入时钟。
+5. 一个特性的 design / scaffold / review 阶段产物在特性上线或被取代后，同一个 PR 里把对应的阶段检查转成哈希锁。
+
+---
+
+## 8. Codex 执行约束
+
+**必须**
+
+- 开工前确认该 WP 的前置授权已经由 owner 记录在 `docs/PROJECT_BACKLOG.md` 或 ADR 里。
+- 每个 PR 贴出验收证据：命令、输出、前后对比数字。
+- 下线检查时列清单：检查名、原守护对象、替代保障。
+- 声明完成前按 AGENTS §10 自查三点，结果写进汇报。
+
+**不得**
+
+- 削弱 `validate-data.mjs` 或任何数据契约检查的断言。
+- 为了让某个 WP 通过而顺手放宽它范围之外的检查。
+- 改动评分、决策、仓位逻辑，或内部字段名。
+- 运行 Daily / realtime 生成脚本，或本地构建后提交 `data/*.json`。
+- 在没有 owner 针对具体操作确认的情况下删除文件、分支、worktree 或 tag。
+- 一个 PR 里做多个 WP。
+
+**遇到下面的情况停下来问**
+
+- WP 的做法与某条现行规则冲突，而 D1 的 ADR 没有覆盖到。
+- 验收数字达不到，但继续做需要改动范围之外的东西。
+- 发现某个「冻结」产物其实仍被生产代码读取。
+
+---
+
+## 9. 附录
+
+### 9.1 证据复现
+
+```bash
+# 近 1000 次运行的失败率与耗时
+gh run list --limit 1000 --json databaseId,workflowName,conclusion,event,createdAt,startedAt,updatedAt
+
+# Daily 定时运行的启动时间（与 22:30 UTC 比较）
+gh run list --workflow build-daily-radar-data.yml --event schedule --limit 150 --json createdAt,conclusion
+
+# 某次运行各步骤耗时
+gh run view <run-id> --json jobs
+
+# 分支保护现状
+gh api repos/ctmaomao/gfrr-auto-update-site/rulesets/15906264
+
+# 仓库自带规则的 lint
+npm run lint
+```
+
+`check:all` 的展开、检查脚本分类、函数重复检测、生产导入图、拨快时钟实验都是一次性的分析脚本，没有放进仓库。WP-02 第 1 步要求的展开脚本和 WP-17 的金丝雀会把其中两个变成仓库里的正式工具。
+
+### 9.2 关键运行编号
+
+| 用途 | 运行 |
+|---|---|
+| `check:all` 计时基线（Pages 成功） | 47486994652 |
+| PR 门各步骤耗时 | 47492181687 |
+| 12-05 Daily 失败 | 47474813799 |
+| 12-05 World Order 失败 | 47476500205 |
+| 12-05 EdgeOne 失败 | 47476886337、47475264878 |
+| 纯文档 PR 被 `npm audit` 拦下 | 46581482598 |
+| Macro 编辑「无新闻通过」报红 | 47323374229 |
+| Audit Bubble Watch Sources 报红 | 47280440167 |
+
+### 9.3 本次没有验证的东西
+
+- GitHub 稀释定时触发的原因，以及 workflow 里 `concurrency.queue: max` 的确切语义。
+- GitHub 规则集能否把 Actions 机器人设为必需检查的旁路（影响 D5 的做法）。
+- 在隔离快照（Windows、非完整依赖）里，282 个单测文件有 15 个在真实时间下就失败。开文档 PR 时在完整依赖的 worktree 里复核：14 个仍然失败，属于 Windows 上的固有失败（见 F25）；1 个（`cycle-charts`）是快照缺 `@playwright/test` 造成的。14 个里 ACLED 三个文件和 `edgeone-source-revision` 的失败原因没有查。
+- 没有运行 Playwright，没有在 CI 等价环境完整跑一遍 `check:all`。Windows 本机逐段跑过一遍，结果见 F25。
+- 约 20 万行 `.mjs` 没有逐行阅读。F16 到 F18 是结构性发现，不代表这些文件里没有逻辑缺陷。
+- 「14 天约 600 次 `check:all`」是由各 workflow 运行数加机器人提交数估算的，不是逐次计数。
+- §4 的耗时目标是根据实测构成推算的，没有做原型验证。
