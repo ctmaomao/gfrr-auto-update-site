@@ -1,3 +1,4 @@
+import { sameOilObservationDay } from './modules/oilEvidenceQuality.js';
 import { cartsCalendarComparisons } from './daily/carts-calendar.mjs';
 import { claimsWindow, cachedClaimsWindow } from './daily/claims-windows.mjs';
 import { sentimentPeriods, cachedSentimentPeriods } from './daily/sentiment-periods.mjs';
@@ -2528,7 +2529,7 @@ function buildMissingBrentFuturesPriceCurve() {
   };
 }
 
-function normalizePreviousBrentFuturesPriceCurve(prevCurve) {
+export function normalizePreviousBrentFuturesPriceCurve(prevCurve) {
   if (!prevCurve || typeof prevCurve !== 'object') return buildMissingBrentFuturesPriceCurve();
   const contracts = Array.isArray(prevCurve.contracts)
     ? prevCurve.contracts
@@ -2540,17 +2541,19 @@ function normalizePreviousBrentFuturesPriceCurve(prevCurve) {
         }))
         .filter((contract) => contract.symbol && contract.contractMonth)
     : [];
+  // Keep the raw individual quotes, but never publish an aggregate from different daily bars.
+  const comparable = sameOilObservationDay(contracts[0]?.updatedAt, contracts.at(-1)?.updatedAt) && contracts.length >= 2;
   return {
     source: typeof prevCurve.source === 'string' ? prevCurve.source : 'Yahoo:BZ-monthly-futures',
     sourceUrl: typeof prevCurve.sourceUrl === 'string' ? prevCurve.sourceUrl : null,
-    curveStatus: ['live_proxy_priced', 'fallback_proxy_priced', 'missing'].includes(prevCurve.curveStatus)
+    curveStatus: !comparable ? 'missing' : ['live_proxy_priced', 'fallback_proxy_priced', 'missing'].includes(prevCurve.curveStatus)
       ? prevCurve.curveStatus
       : (contracts.length ? 'fallback_proxy_priced' : 'missing'),
-    updatedAt: typeof prevCurve.updatedAt === 'string' ? prevCurve.updatedAt : null,
+    updatedAt: comparable && typeof prevCurve.updatedAt === 'string' ? prevCurve.updatedAt : null,
     frontPrice: Number.isFinite(prevCurve.frontPrice) ? prevCurve.frontPrice : null,
     backPrice: Number.isFinite(prevCurve.backPrice) ? prevCurve.backPrice : null,
-    frontMinusBack: Number.isFinite(prevCurve.frontMinusBack) ? prevCurve.frontMinusBack : null,
-    slopeRegime: typeof prevCurve.slopeRegime === 'string' ? prevCurve.slopeRegime : '未知',
+    frontMinusBack: comparable && Number.isFinite(prevCurve.frontMinusBack) ? prevCurve.frontMinusBack : null,
+    slopeRegime: comparable && typeof prevCurve.slopeRegime === 'string' ? prevCurve.slopeRegime : '未知',
     contracts,
     limitationZh: typeof prevCurve.limitationZh === 'string'
       ? prevCurve.limitationZh

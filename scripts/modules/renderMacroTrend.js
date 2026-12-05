@@ -1,7 +1,7 @@
 // Responsive Macro Overview trend SVG renderer.
 // Display-only: reads provided snapshots and writes the existing trend DOM contract.
 
-import { $ } from './config.js?v=cycle-reading-20261205';
+import { $ } from './config.js?v=brent-cohort-20261205';
 
 function asNumber(value) {
   if (value === null || value === undefined || typeof value === 'boolean'

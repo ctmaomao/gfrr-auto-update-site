@@ -8,8 +8,8 @@ import {
   fmtSigned,
   fmtNumSafe,
   fmtDeltaSafe,
-} from './config.js?v=cycle-reading-20261205';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=cycle-reading-20261205';
+} from './config.js?v=brent-cohort-20261205';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=brent-cohort-20261205';
 import {
   moduleTone,
   riskBiasZh,
@@ -17,16 +17,16 @@ import {
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=cycle-reading-20261205';
-import { buildMacroOverviewHeadline, buildMacroOverviewVerdictBody } from './macroOverviewNarrative.js?v=cycle-reading-20261205';
-import { scoreAttributionText, classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=cycle-reading-20261205';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=cycle-reading-20261205';
-import { renderTrendSvg } from './renderMacroTrend.js?v=cycle-reading-20261205';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=cycle-reading-20261205';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=cycle-reading-20261205';
-import { renderFourLaneReadout } from './renderFourLaneReadout.js?v=cycle-reading-20261205';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=cycle-reading-20261205';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=cycle-reading-20261205';
+} from './macroOverviewDisplayHelpers.js?v=brent-cohort-20261205';
+import { buildMacroOverviewHeadline, buildMacroOverviewVerdictBody } from './macroOverviewNarrative.js?v=brent-cohort-20261205';
+import { scoreAttributionText, classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=brent-cohort-20261205';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=brent-cohort-20261205';
+import { renderTrendSvg } from './renderMacroTrend.js?v=brent-cohort-20261205';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=brent-cohort-20261205';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=brent-cohort-20261205';
+import { renderFourLaneReadout } from './renderFourLaneReadout.js?v=brent-cohort-20261205';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=brent-cohort-20261205';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=brent-cohort-20261205';
 
 // ---------- 阈值 + 派生 helper ----------
 

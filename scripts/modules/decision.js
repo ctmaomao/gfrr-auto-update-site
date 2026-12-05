@@ -1,5 +1,5 @@
-﻿import { fmtNumSafe, fmtDeltaSafe, trendClass, riskColor } from './config.js?v=cycle-reading-20261205';
-import { formatOnRrpYiUsd } from './format.js?v=cycle-reading-20261205';
+﻿import { fmtNumSafe, fmtDeltaSafe, trendClass, riskColor } from './config.js?v=brent-cohort-20261205';
+import { formatOnRrpYiUsd } from './format.js?v=brent-cohort-20261205';
 
 export const MODULE_LABELS = {
   geopolitical: '地缘政治',
