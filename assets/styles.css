@@ -760,7 +760,7 @@
      右上角桌面/手机布局一致且 issue-meta 在手机端折行到标题下方不冲突。
      ================================================================ */
   /* Three explicit top-right tabs; same component on all three reader pages. */
-  .page-bookmarks { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:0; position:relative; z-index:1; margin:16px clamp(18px,4vw,48px) 0; }
+  .page-bookmarks { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:0; position:relative; z-index:1; margin:16px auto 0; max-width:1280px; padding-inline:clamp(20px,4vw,48px); }
   .page-bookmarks .pbm { display:block; padding:10px 14px; text-decoration:none; border:1px solid var(--paper-line); border-bottom:2px solid var(--paper-line-strong); color:var(--paper-ink); background:var(--paper-bg); font:13px/1.4 var(--font-serif); }
   .page-bookmarks .pbm + .pbm { border-left:0; }
   .page-bookmarks .pbm-label { position:static; writing-mode:horizontal-tb; }
@@ -768,7 +768,7 @@
   .page-bookmarks .pbm-active { background:var(--paper-ink); color:var(--paper-bg); }
   .page-bookmarks .pbm:hover { text-decoration:underline; text-underline-offset:4px; }
   .page-bookmarks .pbm:focus-visible { outline:2px solid var(--risk-red); outline-offset:3px; }
-  @media(max-width:600px) { .page-bookmarks { margin:12px 18px 0; } .page-bookmarks .pbm { padding:9px 11px; font-size:12px; } }
+  @media(max-width:600px) { .page-bookmarks { margin-top:12px; } .page-bookmarks .pbm { padding:9px clamp(3px,1.25vw,8px); font-size:11px; } }
   @media print { .page-bookmarks { display:none; } }
 
 
@@ -818,6 +818,27 @@
 .oil-market-page caption { text-align:left; padding:12px 0; color:var(--paper-muted); }
 .oil-market-page details { border-top:1px solid var(--paper-line); padding:20px 0; }
 .oil-market-page summary { cursor:pointer; font-family:var(--font-mono); }
-@media(max-width:650px) { .oil-price-layout,.oil-satellite-layout,.oil-three,.oil-route-grid { grid-template-columns:1fr; gap:20px; } .oil-spot { border-right:0; border-bottom:1px solid var(--paper-line); padding:0 0 20px; } .oil-market-page .container { padding:20px; } .oil-market-page th,.oil-market-page td { padding:12px 5px; font-size:12px; } .oil-market-page .page-bookmarks { flex-wrap:wrap; } }
+@media(max-width:650px) { .oil-price-layout,.oil-satellite-layout,.oil-three,.oil-route-grid { grid-template-columns:1fr; gap:20px; } .oil-spot { border-right:0; border-bottom:1px solid var(--paper-line); padding:0 0 20px; } .oil-market-page .container { padding:20px; } .oil-market-page th,.oil-market-page td { padding:12px 5px; font-size:12px; } .oil-market-page .page-bookmarks { padding-inline:20px; } }
 
 .oil-route-bar { display:grid; grid-template-columns:70px minmax(0,1fr); align-items:center; gap:12px; margin:8px 0; font-family:var(--font-mono); font-size:12px; color:var(--paper-muted); }
+
+/* Research graphics in the existing World Economy and macro-drivers columns. */
+.reader-research { min-width:0;margin:18px 0;padding:14px 0;border-block:1px solid var(--paper-line);color:var(--paper-ink); }
+.reader-research h4 {font:900 clamp(20px,3vw,28px)/1.3 var(--font-display);margin:0 0 8px;}
+.reader-research p,.research-reference {font:14px/1.65 var(--font-serif);margin:7px 0;}.reader-research a,.research-reference a {color:var(--paper-ink);text-underline-offset:.2em;}
+.weo-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:10px;}
+.weo-grid figure {min-width:0;margin:0;padding:12px;background:var(--paper-bg-canvas);border:1px solid var(--paper-line);}
+.weo-grid figcaption {font:700 18px/1.4 var(--font-display);}.reader-research small,.reader-research label,.reader-research select {font:12px/1.5 var(--font-mono);}
+.reader-research select {color:var(--paper-ink);background:var(--paper-bg);border:1px solid var(--paper-line);max-width:100%;}
+.weo-pairs {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;text-align:center;}
+.weo-pairs div>* {display:block;}.weo-pairs span {font:12px/1.5 var(--font-serif);}.weo-pairs b {font:700 14px var(--font-mono);}
+.weo-grid svg {width:100%;height:auto;display:block;}.weo-grid svg text {font:11px var(--font-mono);fill:var(--paper-muted);}
+.weo-grid .gdp,.weo-grid .debt-dot {fill:var(--paper-ink);}.weo-grid .cpi {fill:var(--paper-bg);stroke:var(--paper-ink);stroke-width:2;}.weo-grid .zero {stroke:var(--paper-line);fill:none;}
+.weo-grid .recorded,.weo-grid .projected {fill:none;stroke:var(--paper-ink);stroke-width:2;}.weo-grid .projected {stroke-dasharray:4 3;}
+.pressure-stages {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px;list-style:none;padding:0;margin:14px 0 0;}
+.pressure-stages li {position:relative;border-top:2px solid var(--paper-ink);padding:8px 0;min-width:0;}.pressure-stages li:not(:last-child)::after {content:'→';position:absolute;right:-16px;top:.45em;color:var(--paper-muted);}
+.path-status {display:inline-block;font:11px/1.5 var(--font-mono);padding:1px 5px;border:1px solid var(--paper-line);}.path-status.counter {color:var(--risk-red);border-color:var(--risk-red);}.path-status.unconfirmed {border-style:dashed;}.path-status.seen {color:var(--paper-bg);background:var(--paper-ink);}
+@media(max-width:760px){.weo-grid,.pressure-stages {grid-template-columns:minmax(0,1fr);}.pressure-stages {gap:10px;}.pressure-stages li:not(:last-child)::after {content:'↓';right:6px;top:auto;bottom:-12px;}.weo-pairs small {font-size:10px;}.weo-grid figure {padding:8px;}}
+
+.weo-grid .unclassified {fill:none;stroke:var(--paper-muted);stroke-width:2;stroke-dasharray:1 4;}
+@media(min-width:761px){.pressure-stages li:nth-child(3n):not(:last-child)::after {content:"↓";right:3px;top:auto;bottom:-15px;}}

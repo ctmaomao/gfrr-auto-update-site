@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { catalog } from '../../scripts/four-cycles/catalog.mjs';
+import { assess } from '../../scripts/four-cycles/rules.mjs';
+import { collect, parseChina, cloudSeries } from '../../scripts/four-cycles/sources.mjs';
+import { expires, normalize, periodEnd } from '../../scripts/four-cycles/periods.mjs';
+import { render } from '../../scripts/four-cycles/render.mjs';
+import { isAllowedPagesArtifactFile } from '../../scripts/build-pages-artifact.mjs';
+
+const day = '2026-12-04T01:00:00.000Z';
+const monthly = (values, dates = ['2026-07', '2026-08', '2026-09']) => ({
+  points: dates.map((p, i) => [p, values[i]]), status: 'ok', fetchedAt: day, url: 'https://example.org',
+});
+const layer = (rows, name, asOf = day) => assess(rows, asOf).layers.find(l => l.id === name);
+const stocks = (a, b, c) => ({ inventories: monthly(a), sales: monthly(b), ratio: monthly(c) });
+
+test('low customer inventories and a PMI above 50 cannot locate the business inventory cycle', () => {
+  const l = layer({ customerInventories: monthly([42, 40, 39]), pmi: monthly([51, 52, 53]) }, 'inventory');
+  assert.equal(l.dir, 'pending');
+  assert.equal(l.lead.period, null);
+  assert.match(l.confidence, /缺少三个月/);
+});
+
+test('two aligned monthly increases in stocks and ratio with falling real sales identify passive accumulation', () => {
+  const l = layer(stocks([100, 101, 102], [103, 102, 101], [1.1, 1.2, 1.3]), 'inventory');
+  assert.equal(l.dir, 'down');
+  assert.match(l.phase, /被动补库/);
+  assert.equal(l.lead.period, '2026-09');
+  assert.match(l.basis, /实际销售降、降/);
+});
+
+test('falling global real prices with recovering local transactions preserve geography and construction divergence', () => {
+  const r = { worldPrice: monthly([-2], ['2026-Q2']), chinaResales: monthly([4], ['2026-10']), chinaStarts: monthly([-6], ['2026-10']) };
+  const l = layer(r, 'housing');
+  assert.equal(l.dir, 'mixed');
+  assert.match(l.phase, /全球实际房价回落，地区分化/);
+  assert.match(l.contrary, /二手房交易网签面积 4/);
+  assert.match(l.basis, /住宅新开工面积 -6/);
+  const localOnly = layer({ worldPrice: r.worldPrice, usSales: monthly([80, 95], ['2025-10', '2026-10']) }, 'housing');
+  assert.match(localOnly.phase, /地区分化/);
+});
+
+test('two quarters of price changes and aligned consecutive local sales and permits change the housing judgment', () => {
+  for (const sign of [1, -1]) {
+    const series = { worldPrice: monthly([sign, sign], ['2026-Q1', '2026-Q2']), usSales: monthly([5, 5 + sign, 5 + 2 * sign]), usPermits: monthly([9, 9 + sign, 9 + 2 * sign]) };
+    assert.match(layer(series, 'housing').phase, sign === 1 ? /美国成交与许可同升/ : /美国成交与许可同降/);
+    series.usPermits.points.pop();
+    assert.match(layer(series, 'housing').phase, /量与建设待核/);
+  }
+});
+
+test('all other inventory quadrants, flat ratio, one reversal and missing months', () => {
+  for (const [a, b, c, name] of [
+    [[1, 2, 3], [1, 2, 3], [1, 1, 1], '主动补库'],
+    [[3, 2, 1], [3, 2, 1], [1, 1, 1], '主动去库'],
+    [[3, 2, 1], [1, 2, 3], [3, 2, 1], '被动去库'],
+    [[1, 2, 3], [3, 1, 2], [1, 2, 3], '待确认'],
+  ]) assert.ok(layer(stocks(a, b, c), 'inventory').phase.includes(name));
+  const r = stocks([1, 2, 3], [3, 2, 1], [1, 2, 3]);
+  r.sales.points[1][0] = '2026-06';
+  assert.equal(layer(r, 'inventory').dir, 'pending');
+  r.sales = monthly([3, 2, 1], ['2026-03', '2026-04', '2026-05']);
+  assert.equal(layer(r, 'inventory').lead.period, null);
+});
+
+test('stale, zero, malformed date, future observations and genuine absent output', () => {
+  const s = monthly([0], ['2026-Q2']);
+  assert.equal(layer({ worldPrice: s }, 'housing').lead.value, '0%');
+  assert.equal(layer({ worldPrice: s }, 'housing', '2027-03-01').lead.period, null);
+  assert.equal(expires('worldPrice', '2026-Q2'), '2027-01-31');
+  assert.throws(() => periodEnd('2026-02-30'));
+  assert.throws(() => normalize('worldPrice', [['2026-Q2', null]], day));
+  assert.throws(() => normalize('sales', [['2027-04', 42]], day));
+  const html = render({ series: {}, asOf: day, assessment: assess({}, day) }, []);
+  assert.match(html, /连续历史不足/);
+  assert.doesNotMatch(html, /NaN|undefined|>0%<|class="series"/);
+});
+test('one source fails without refreshing the cache timestamp or losing its value', async () => {
+  const old = { ...monthly([0], ['2026-Q2']), url: catalog.worldPrice.url, fetchedAt: '2026-11-15T00:00:00.000Z' };
+  const fake = async url => {
+    if (url.endsWith('id=TCU')) return 'observation_date,TCU\n2026-10-01,76\n';
+    throw new Error('fixture unavailable');
+  };
+  const collected = await collect({ worldPrice: old }, day, fake);
+  assert.deepEqual(collected.worldPrice, { ...old, status: 'cached' });
+  assert.equal(collected.usPrice.status, 'missing');
+  assert.deepEqual(collected.usPrice.points, []);
+  assert.deepEqual(collected.utilization.points, [['2026-10', 76]]);
+});
+
+test('a shorter lagging response cannot move a series backwards', async () => {
+  const old = { ...monthly([1, 2, 3]), url: catalog.sales.url };
+  const result = await collect({ sales: old }, day, async url => url.endsWith('id=CMRMTSPL') ? 'observation_date,CMRMTSPL\n2026-05-01,200\n' : '');
+  assert.deepEqual(result.sales, { ...old, status: 'cached' });
+});
+
+test('NBS parser keeps reported year-to-date rates and separates the secondary market', () => {
+  const html = '<meta name="ArticleTitle" content="2026年1—10月份全国房地产市场基本情况"><meta name="PubDate" content="2026/11/16 10:00">' +
+    '住宅投资800亿元，下降2.0%。住宅新开工面积11万平方米，下降3.0%。其中住宅销售面积下降1.0%。二手房交易网签面积（见附注6）12万平方米，同比增长4.0%。';
+  const r = parseChina(html, catalog.chinaStarts.url);
+  assert.deepEqual(r.chinaResales.points, [['2026-10', 4]]);
+  assert.deepEqual(r.chinaSales.points, [['2026-10', -1]]);
+  assert.equal(r.chinaStarts.published, '2026-11-16');
+});
+
+test('strong company-wide capex alone cannot establish adoption, productivity gains or an economy-wide upswing', () => {
+  const justCloud = { cloudCapex: monthly([60], ['2026-09-30']) };
+  assert.equal(layer(justCloud, 'long-wave').dir, 'pending');
+  assert.equal(layer(justCloud, 'capacity').dir, 'pending');
+  assert.doesNotMatch(assess(justCloud, day).headline, /AI 建设.*扩张/);
+  assert.match(layer(justCloud, 'long-wave').contrary, /AI 基础设施的单独投入额待确认/);
+  assert.throws(() => cloudSeries(catalog.cloudCapex, { indicators: [{ id: catalog.cloudCapex.code, stale: true }] }));
+});
+
+test('packaging allows just the new published page and browser asset, and home links preserve prefixes', () => {
+  assert.ok(isAllowedPagesArtifactFile('four-cycles.html'));
+  assert.ok(isAllowedPagesArtifactFile('scripts/four-cycles-age.js'));
+  assert.equal(isAllowedPagesArtifactFile('scripts/four-cycles/sources.mjs'), false);
+  for (const [f, relative] of [['weekly-reports.html', ''], ['weekly-reports/index.html', '../']]) {
+    assert.ok(readFileSync(new URL('../../' + f, import.meta.url), 'utf8').includes('href="' + relative + 'four-cycles.html"'));
+  }
+});

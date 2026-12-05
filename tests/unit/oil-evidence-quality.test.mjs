@@ -181,7 +181,7 @@ test('curve requires both actual matching contract endpoints and spread',()=>{
 test('fresh middle quote cannot renew either curve endpoint or the displayed observation date',()=>{
   const r=radarFixture();const c=r.brentPricingLayer.futuresPriceCurve;
   c.contracts.splice(1,0,{symbol:'BZH27.NYM',price:105,updatedAt:c.updatedAt});
-  c.contracts[0].updatedAt='2026-11-03T08:00:00Z';c.contracts[2].updatedAt='2026-11-04T08:00:00Z';
+  c.contracts[0].updatedAt='2026-11-03T08:00:00Z';c.contracts[2].updatedAt='2026-11-03T09:00:00Z';
   const before=JSON.stringify(r);const q=resolveOdpPriceEvidence(r,NOW).curve;
   assert.equal(q.sourceStatus,'live');assert.equal(q.asOfDate,'2026-11-03T08:00:00Z');
   assert.equal(q.ageDays,3.167);assert.equal(JSON.stringify(r),before);
@@ -189,7 +189,7 @@ test('fresh middle quote cannot renew either curve endpoint or the displayed obs
 });
 test('curve endpoint freshness keeps the existing inclusive four-day boundary',()=>{
   const r=radarFixture();const c=r.brentPricingLayer.futuresPriceCurve;
-  c.contracts[0].updatedAt='2026-11-02T12:00:00Z';
+  for (const row of c.contracts) row.updatedAt='2026-11-02T12:00:00Z';
   assert.equal(resolveOdpPriceEvidence(r,NOW).curve.sourceStatus,'live');
   assert.notEqual(resolveOdpPriceEvidence(r,NOW+1).curve.sourceStatus,'live');
 });

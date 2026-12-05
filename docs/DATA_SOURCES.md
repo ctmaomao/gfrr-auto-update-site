@@ -1,5 +1,30 @@
 # Data Sources
 
+## 四周期嵌套观察
+
+[四周期专题](../four-cycles.html)属于现有慢变量历史数据层。月、季、年序列保留原始频率，每周五 06:18 UTC 核对发布。指标定义、地区、单位和原文入口见[指标目录](../scripts/four-cycles/catalog.mjs)，共同月份、连续变化、三年生产率和分地区判断见[阶段规则](../scripts/four-cycles/rules.mjs)。
+
+| 来源 | 口径和展示范围 |
+|---|---|
+| [BIS 住宅价格](https://data.bis.org/topics/RPP) | 使用已扣除消费价格影响的季度同比和 BIS 发布的全球加权汇总。显示中国大陆、美国、新西兰、香港以及 BIS 官方发达经济体（5R）、新兴经济体（4T）汇总。零轴图取七组可用地区的最新共同季度，标明缺测地区。各地住宅覆盖和权重有别。中文说明由本站撰写。[使用条件](https://data.bis.org/help/legal) |
+| [国家统计局](https://www.stats.gov.cn/sj/zxfb/)、[新西兰统计局](https://www.stats.govt.nz/topics/building/)、[香港土地注册处](https://data.gov.hk/en-data/dataset/hk-lr-data5-landreg) | 中国大陆四项为年初至观察月累计同比，二手房网签由住建部提供。新西兰为季调新住宅许可套数。香港为登记住宅买卖合约总数，未季调，以同比比较。 |
+| 美国 BLS、BEA、Census、美联储，经 [FRED](https://fred.stlouisfed.org/) | 公共统计序列逐项归因。保留真实销售、真实库存和名义金额库存销售比的口径差别。新资本品订单为非国防、剔除飞机的名义金额。实际设备投资为季调年率，其环比为季度水平之比。制造业产出 IPMAN 为美联储实际产出指数。SOFR 与 DGS10 分别取纽约联储隔夜担保融资利率和美国 10 年国债收益率，按日保留观察。短钱与高收益利差只比较重合日期。 |
+| [欧盟统计局企业采用调查](https://ec.europa.eu/eurostat/databrowser/view/isoc_eb_ain2/default/table?lang=en)与[按行业和资产划分的资本形成](https://ec.europa.eu/eurostat/databrowser/view/nama_10_a64_p5/default/table?lang=en) | 采用率分母为有至少 10 名从业者的企业。德国制造、建筑两业设备包含武器系统，软件包含数据库。以 2020 年链式价格比较各自趋势。统计表更新时间与原始调查发布日期分别记录。 |
+| [GFRR 云厂商现金流](../bubble-watch.html) | 只读已通过来源资格检查的四家总现金资本开支同比与五家总资本开支／经营现金流。保留原财季日期、抓取时间及底层来源。公司总支出覆盖多种业务，不能直接量化 AI 投资额或采用企业的收益。 |
+
+对照首版，原有历史图为全球实际房价、美国劳动生产率、设备投资和存销比。本批用已有观测绘制七地比较中的五地、美国存销同基期、四家和五家云厂商、德国两业资产投资及欧盟三行业采用率。云厂商有一期就列同期数值。AI 页的灯色取当期固定核心 23 项，单列影子观察，区间直接来自已发布的评分字段。传导图读取油市、雷达、四周期与已审核信用利差并提供直达链接。观察到价格或利率变化仅能核实该节点。项目级续借及分行业 AI 收益仍缺直接观测。
+
+新接的 IMF 三条年度序列为世界真实 GDP 增速、年平均总体通胀率和一般政府总债务占 GDP。逐条校验 WEO 版次、单位与官方世界代码 `WEOWORLD`，在抓取前后比较发布元数据。按取得时间追加，同一版中经修订的不同快照也分别保留。已核实的预测起年用虚线，未提供分界的新出版物显示“估计／预测待核”。读取失败沿用原取得日。[IMF 世界经济展望](https://data.imf.org/en/datasets/IMF.RES:WEO) · [历版世界汇总](../data/world-outlook.json)
+
+美国 PMI 仅展示可核实的报告与观察月份。全球目录精确匹配 JPMorgan Global Manufacturing PMI，目录发布日期与调查月份分列。ISM 指数有单独转载要求，商业分项缺少合适展示许可时保留原报入口，目前不刊出读数。[ISM 使用条件](https://www.ismworld.org/footer/terms-of-use/) · [S&P Global 报告目录](https://www.pmi.spglobal.com/Public/Release/PressReleases)
+
+未来周报按主题任选一张已构建图。先运行 `npm run build:pages-artifact`，再用 `node scripts/four-cycles/weekly-figure.mjs housing YYYY-MM-DDTHH:mm:ssZ` 导出带内嵌 PNG、文字读数和编制日期的 HTML 片段，写入当期原稿和下载稿。可选图为 `housing / inventory / capacity / technology / ai / world / debt / transmission`。脚本按期次已经确定的 UTC 截止时点核对各图所用快照；只有日期、缺少取得时间或晚于截止的快照不接入。脚本读取本地发布产物，保留原报告随稿阅读的版本。
+
+运行 `node scripts/four-cycles/build.mjs --dry-run` 预览本次公开数据，`npm run build:four-cycles` 生成 HTML 和一份带内容指纹的[当期存档](../four-cycles.html#history)。每个存档冻结本次取得的历史序列、判断、规则版本及来源元数据。历史图含后续修订，首次编制前缺少实时发布版本。单源超时保留原值和取得时间，到期退出判断。月度、季度、年度及行业年表各自的观察时效见[日期规则](../scripts/four-cycles/periods.mjs)。`npm run check:four-cycles` 离线复核当前规则、归档指纹与页面。
+
+[定时工作流](../.github/workflows/refresh-four-cycles.yml)以只读仓库权限生成候选页面与补丁，供常规 PR 审阅。合并后，Pages 与 EdgeOne 的现有受检白名单分发同一版专题。周报首页导航由生成器维护，固定日期周报保留原稿。
+
+
 2026-11-15 FIRMS source lifecycle repair: [ADR-0086](ADR/0086-oil-thermal-source-retirement.md) supersedes the legacy interpretation of an empty retired S-NPP response as successful current coverage. NOAA-20/21 observations remain available as raw aggregates, not comparable to the old three-source baseline. The current retired frontend is unchanged.
 
 > 2026-10-11 Runtime 恢复：PR #449 已独立审阅并合并来源契约。Daily 的 `resolveShippingFreight` 优先读取官方首页公共 ticker，单次 GET / 8 秒 / 64 KiB / 零重试 / 禁止重定向；失败按指数回退 StockQ 或原缓存，保留真实观测日及来源。只缓存三指数紧凑摘要，不采集路线报价或留存完整原始响应。首次恢复通过同一 resolver 与既有原子写入函数，仅更新 shippingFreight，不运行完整 Daily 或收费 AI。后续沿用既有每日更新频率，不新增 schedule。

@@ -1,12 +1,12 @@
 {
   "schemaVersion": "gdelt-news-cache-p37",
   "module": "gdelt-news-cache",
-  "generatedAt": "2026-11-30T08:59:58.198Z",
+  "generatedAt": "2026-12-04T21:08:41.796Z",
   "sourceKey": "gdelt_news_cache",
   "cacheScope": "odp_oil_news_event_watch",
   "status": "error",
   "sourceStatus": "error",
-  "requestMode": "error_cooldown_cache_hit",
+  "requestMode": "rate_limited_last_usable_cache_preserved",
   "source": "GDELT DOC public search",
   "cachePolicy": {
     "ttlMinutes": 1440,
@@ -41,8 +41,8 @@
     "endpointType": "doc",
     "label": "GDELT DOC broad oil-news cache",
     "status": 429,
-    "attempts": 1,
-    "retryCount": 0,
+    "attempts": 2,
+    "retryCount": 1,
     "rateLimited": true,
     "timeout": false,
     "retryAfterSeconds": null,
@@ -50,57 +50,30 @@
     "minIntervalMs": 8000,
     "maxRetries": 1,
     "retryAfterCapSeconds": 15,
-    "elapsedMs": 10296,
+    "elapsedMs": 28347,
     "errorCode": "rate_limited"
   },
   "availability": {
     "contractVersion": "gdelt-doc-availability-v1",
     "historyLimit": 64,
-    "latestAttemptAt": "2026-11-30T08:59:47.902Z",
+    "latestAttemptAt": "2026-12-04T21:08:13.448Z",
     "lastLiveSuccessAt": "2026-11-27T08:59:28.660Z",
     "latestOutcome": "rate_limited",
     "windows": {
       "days7": {
         "attemptCount": 6,
-        "successCount": 2,
-        "failureCount": 4,
-        "successRatePct": 33.3
+        "successCount": 0,
+        "failureCount": 6,
+        "successRatePct": 0
       },
       "days30": {
-        "attemptCount": 29,
-        "successCount": 6,
-        "failureCount": 23,
-        "successRatePct": 20.7
+        "attemptCount": 26,
+        "successCount": 4,
+        "failureCount": 22,
+        "successRatePct": 15.4
       }
     },
     "history": [
-      {
-        "attemptedAt": "2026-09-28T05:49:34.755Z",
-        "outcome": "rate_limited",
-        "attempts": 2,
-        "retryCount": 1,
-        "status": 429,
-        "errorCode": "rate_limited",
-        "elapsedMs": 29188
-      },
-      {
-        "attemptedAt": "2026-09-29T06:06:58.991Z",
-        "outcome": "rate_limited",
-        "attempts": 1,
-        "retryCount": 0,
-        "status": 429,
-        "errorCode": "rate_limited",
-        "elapsedMs": 11169
-      },
-      {
-        "attemptedAt": "2026-09-30T12:57:14.296Z",
-        "outcome": "rate_limited",
-        "attempts": 1,
-        "retryCount": 0,
-        "status": 429,
-        "errorCode": "rate_limited",
-        "elapsedMs": 11395
-      },
       {
         "attemptedAt": "2026-10-01T13:49:57.919Z",
         "outcome": "network_error",
@@ -649,11 +622,38 @@
         "status": 429,
         "errorCode": "rate_limited",
         "elapsedMs": 10296
+      },
+      {
+        "attemptedAt": "2026-12-02T03:25:28.565Z",
+        "outcome": "network_error",
+        "attempts": 2,
+        "retryCount": 1,
+        "status": null,
+        "errorCode": "network_error",
+        "elapsedMs": 28070
+      },
+      {
+        "attemptedAt": "2026-12-03T08:07:29.136Z",
+        "outcome": "rate_limited",
+        "attempts": 2,
+        "retryCount": 1,
+        "status": 429,
+        "errorCode": "rate_limited",
+        "elapsedMs": 28880
+      },
+      {
+        "attemptedAt": "2026-12-04T21:08:13.448Z",
+        "outcome": "rate_limited",
+        "attempts": 2,
+        "retryCount": 1,
+        "status": 429,
+        "errorCode": "rate_limited",
+        "elapsedMs": 28347
       }
     ]
   },
   "lastFetchFailure": {
-    "at": "2026-11-30T08:59:47.902Z",
+    "at": "2026-12-04T21:08:13.448Z",
     "errorClass": "rate_limited",
     "cooldownHours": 24
   },
@@ -670,7 +670,7 @@
     }
   },
   "articles": [],
-  "error": "GDELT DOC broad oil-news cache HTTP 429 after 1 attempt(s)",
+  "error": "GDELT DOC broad oil-news cache HTTP 429 after 2 attempt(s)",
   "promotionEligible": false,
   "productionDisplayApproved": false,
   "productionImpact": {

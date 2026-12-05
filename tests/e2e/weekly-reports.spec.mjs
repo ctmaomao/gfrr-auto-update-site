@@ -28,6 +28,18 @@ const test = base.extend({
 });
 const actions = page => page.getByRole('navigation', {name:'周报操作',exact:true});
 
+const navigation = page => page.getByRole('navigation', { name: '站内页面切换', exact: true });
+async function expectNavigationAligned(page, content) {
+  await expect(navigation(page).getByRole('link')).toHaveCount(5);
+  const delta = await page.locator(content).evaluate(frame => {
+    const nav = frame.ownerDocument.querySelector('.page-bookmarks');
+    const view = frame.ownerDocument.defaultView;
+    const right = frame.getBoundingClientRect().right - parseFloat(view.getComputedStyle(frame).paddingRight);
+    return Math.abs(nav.lastElementChild.getBoundingClientRect().right - right);
+  });
+  expect(delta).toBeLessThanOrEqual(1);
+}
+
 test('weekly section expectation excludes footer sections but detects missing report content', async ({page}) => {
   await page.context().setOffline(true);
   const article = '<section><p>Weekly risk analysis</p></section>';
@@ -50,8 +62,8 @@ test('weekly section expectation excludes footer sections but detects missing re
   expect(() => validate(footerOnly)).toThrow(/sections are missing/);
 });
 
-for (const width of [1440,390]) {
-  test('weekly homepage and all four tabs preserve reader paths '+width, async ({page, latestSections}) => {
+for (const width of [1440,390,320]) {
+  test('weekly homepage and all five tabs preserve reader paths '+width, async ({page, latestSections}) => {
     await page.setViewportSize({width,height:900});
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
@@ -59,35 +71,43 @@ for (const width of [1440,390]) {
     await expect(page).toHaveURL(/\/weekly-reports\.html$/);
     expect(latestSections).toBeGreaterThan(0);
     await expect(page.locator(reportSections + ':not(.weekly-archive)')).toHaveCount(latestSections);
-    await expect(page.locator('.page-bookmarks a')).toHaveCount(4);
-    await expect(page.locator('a[aria-current="page"]')).toHaveText('每周周报');
+    await expectNavigationAligned(page, '.issue');
+    await expect(navigation(page).locator('[aria-current="page"]')).toHaveText('每周周报');
+    await expect(page.getByRole('link', { name: '跳到正文', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: '四周期嵌套观察', exact: true })).toHaveCount(1);
     const downloadLink = actions(page).getByRole('link',{name:'下载单文件HTML',exact:true});
     await expect(downloadLink).toBeVisible();
     await downloadLink.focus();
     await expect(downloadLink).toBeFocused();
     expect((await downloadLink.boundingBox()).height).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(()=>globalThis.document.documentElement.scrollWidth<=globalThis.innerWidth)).toBe(true);
-    await page.screenshot({path:'test-results/four-nav-weekly-'+width+'.png'});
+    await page.screenshot({path:'test-results/five-nav-weekly-'+width+'.png'});
     await page.locator(reportSections + ':not(.weekly-archive)').first().scrollIntoViewIfNeeded();
-    await page.screenshot({path:'test-results/four-nav-markets-'+width+'.png'});
+    await page.screenshot({path:'test-results/five-nav-markets-'+width+'.png'});
     await page.locator('.page-bookmarks a', {hasText:'全球雷达'}).click();
     await expect(page).toHaveURL(/index\.html\?view=radar$/);
     await expect(page.locator('body')).toHaveClass(/gfrr-data-ready/);
     await expect(page.locator('#homepage-today-judgment')).toBeVisible();
-    await page.screenshot({path:'test-results/four-nav-radar-'+width+'.png'});
+    await expectNavigationAligned(page, '.container');
+    await page.screenshot({path:'test-results/five-nav-radar-'+width+'.png'});
     await page.locator('.page-bookmarks a', {hasText:'AI泡沫'}).click();
     await expect(page.locator('section.category article.indicator')).toHaveCount(27);
-    await page.screenshot({path:'test-results/four-nav-bubble-'+width+'.png'});
+    await expectNavigationAligned(page, '#root');
+    await page.screenshot({path:'test-results/five-nav-bubble-'+width+'.png'});
     await page.locator('.page-bookmarks a', {hasText:'油市观察'}).click();
     await expect(page).toHaveURL(/oil-market\.html$/);
-    await expect(page.locator('.page-bookmarks a')).toHaveCount(4);
-    await expect(page.locator('a[aria-current="page"]')).toHaveText('油市观察');
+    await expectNavigationAligned(page, 'main.container');
+    await expect(navigation(page).locator('[aria-current="page"]')).toHaveText('油市观察');
     expect(await page.evaluate(()=>globalThis.document.documentElement.scrollWidth<=globalThis.innerWidth)).toBe(true);
-    await page.screenshot({path:'test-results/four-nav-oil-'+width+'.png'});
-    await page.locator('.page-bookmarks a', {hasText:'每周周报'}).click();
+    await page.screenshot({path:'test-results/five-nav-oil-'+width+'.png'});
+    await navigation(page).getByRole('link', {name:'四周期嵌套观察',exact:true}).click();
+    await expect(page).toHaveURL(/four-cycles\.html$/);
+    await expect(navigation(page).locator('[aria-current="page"]')).toHaveText('四周期嵌套观察');
+    await expectNavigationAligned(page, 'main.container');
+    await navigation(page).getByRole('link', {name:'每周周报',exact:true}).click();
     await expect(page).toHaveURL(/weekly-reports\.html$/);
     await page.goBack();
-    await expect(page).toHaveURL(/oil-market\.html$/);
+    await expect(page).toHaveURL(/four-cycles\.html$/);
     await page.goForward();
     await expect(page).toHaveURL(/weekly-reports\.html$/);
     expect(errors).toEqual([]);

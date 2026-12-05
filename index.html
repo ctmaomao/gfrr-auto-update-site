@@ -7,8 +7,8 @@
   <title>全球金融风险雷达 · Global Financial Risk Radar</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Noto+Serif+SC:wght@400;500;600;700;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
-  <link rel="stylesheet" href="assets/styles.css?v=oil-route-estimates-20261127" />
-  <script src="scripts/modules/weekly-homepage.js?v=oil-route-estimates-20261127"></script>
+  <link rel="stylesheet" href="assets/styles.css?v=brent-cohort-20261205" />
+  <script src="scripts/modules/weekly-homepage.js?v=brent-cohort-20261205"></script>
 </head>
 <body class="gfrr-data-loading">
   <nav class="page-bookmarks" aria-label="站内页面切换">
@@ -16,6 +16,7 @@
 <a class="pbm pbm-radar pbm-active" href="index.html?view=radar" aria-current="page"><span class="pbm-label">全球雷达</span><span class="pbm-dot" aria-hidden="true"></span></a>
 <a class="pbm pbm-bubble" href="bubble-watch.html"><span class="pbm-label">AI泡沫</span><span class="pbm-dot" aria-hidden="true"></span></a>
 <a class="pbm pbm-oil" href="oil-market.html"><span class="pbm-label">油市观察</span><span class="pbm-dot" aria-hidden="true"></span></a>
+<a class="pbm pbm-cycles" href="four-cycles.html"><span class="pbm-label">四周期嵌套观察</span><span class="pbm-dot" aria-hidden="true"></span></a>
 </nav>
   <div class="container">
     <header class="masthead">
@@ -198,6 +199,7 @@
           <div><strong style="font-family:var(--font-display);font-size:16px;display:block;margin-bottom:4px;">信用环境(Credit)</strong><p id="pillar-4-text" style="margin:0;font-size:12.5px;">等待最新数据。</p></div>
           <div style="grid-column: 1 / -1;border-top:1px dashed #aaa;padding-top:10px;margin-top:4px;font-family:var(--font-mono);font-size:11px;color:var(--paper-muted);">子模块覆盖：流动性、政策路径、利率曲线、信用、消费、运输、就业、商业地产与私募信贷公开代理。</div>
         </div>
+        <div class="reader-research" id="pressure-path"><h4>压力传到了哪一步？</h4><p>等待有观察日期的公开数据。</p></div>
       </div>
 
       <div class="runtime-block" id="homepage-market-temperature">
@@ -418,6 +420,7 @@
         <div class="reader-cat-block">
           <div class="reader-cat-header"><h3>世界经济</h3><span class="en">WORLD ECONOMY</span><span class="counts">13 live</span></div>
           <p class="cat-intro">世界经济公开观察层：欧美亚主要股指（STOXX 50 / 日经 225 / DAX / 英国 FTSE 100 / 法国 CAC 40 / 泛欧 STOXX 600 / 韩国 KOSPI / 澳洲 ASX 200 / 新加坡 STI / 台湾加权 / 印度 Nifty 50 / 巴西 Bovespa）+ 欧元区波动率（VSTOXX），均为公开指数，仅供观察。</p>
+          <div id="world-outlook" class="reader-research"><h4>世界经济展望</h4><p>等待 IMF 已归档的世界汇总。</p></div>
           <div class="card-grid">
 
             <article class="indicator-card"><div class="status-bar neutral" id="c5-stoxx50-status"></div><div class="head"><div><div class="name-en">STOXX 50</div><div class="name-zh">欧元区大盘</div></div><span class="badge neutral" id="c5-stoxx50-badge">OBS</span></div><div class="number" id="c5-stoxx50-number">6071</div><div class="aux" id="c5-stoxx50-aux">近5日 —</div><p class="note">欧股 vs 美股相对强弱反映全球资金分配。</p><div class="meta"><span>实时</span><span>Yahoo ^STOXX50E</span></div></article>
@@ -911,6 +914,6 @@
       </div>
     </footer>
   </div>
-  <script type="module" src="scripts/app.js?v=oil-route-estimates-20261127"></script>
+  <script type="module" src="scripts/app.js?v=brent-cohort-20261205"></script>
 </body>
 </html>
