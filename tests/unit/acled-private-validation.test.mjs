@@ -24,14 +24,21 @@ const files = () => DETAIL_PAGES.map(p => ({ url: `https://acleddata.com/system/
 
 test('six real synthetic XLSX inputs pass unchanged weekly sanitizer with no monthly processing', () => {
   const before = listing();
-  const bytes = workbook((Date.parse('2026-09-05T00:00:00Z') - Date.UTC(1899, 11, 30)) / 86400000);
-  const weekly = files().filter(f => !f.url.includes('number_of_')).map(f => ({ ...f, bytes }));
+  // Use a completed UTC week so synthetic inputs never age beyond the production freshness limit.
+  const latest = new Date();
+  latest.setUTCHours(0, 0, 0, 0);
+  latest.setUTCDate(latest.getUTCDate() - ((latest.getUTCDay() + 1) % 7) - 7);
+  const latestWeek = latest.toISOString().slice(0, 10);
+  const bytes = workbook((latest.getTime() - Date.UTC(1899, 11, 30)) / 86400000);
+  const weekly = files().filter(f => !f.url.includes('number_of_')).map(f => ({
+    ...f, bytes, url: f.url.replace('/2026-09/', '/' + latestWeek.slice(0, 7) + '/').replace('2026-09-05.xlsx', latestWeek + '.xlsx')
+  }));
   const r = validateAcledPrivateBatch(weekly, { scope: 'weekly' });
   assert.equal(r.report.status, 'private_validation_passed', JSON.stringify(r.report));
   assert.equal(r.report.cleanupConfirmed, true); assert.equal(r.report.rawFilesRetained, false);
   assert.deepEqual(Object.keys(r.candidates), ['world-order-acled-regional-weekly.json']);
   const value = r.candidates['world-order-acled-regional-weekly.json'];
-  assert.equal(value.latestWeek, '2026-09-05'); assert.equal(value.filesIngested.length, 6);
+  assert.equal(value.latestWeek, latestWeek); assert.equal(value.filesIngested.length, 6);
   assert.equal(value.filesIngested.reduce((sum, f) => sum + f.rowCount, 0), 72);
   assert.deepEqual(listing(), before);
 });
