@@ -33,7 +33,7 @@ Global Financial Risk Radar 是一个静态部署的宏观风险驾驶舱。它�
 - 雷达由 `scripts/app.js` 读取 `data/radar-data.json` 静态快照，主数据就绪先呈现，附属 JSON 独立降级；不在浏览器重算主分或决策。
 - Daily 从 `realtime-data` 分支读取输入，写入 radar 数据与历史；`displayInputsBaseline` 保留结构化基线值。
 - Worker 独立生成 `/market.worker-preview.json`；它是 Worker 运行链的主预览，不是当前首页的直接数据入口。
-- `scripts/modules/realtime.js` 保留为冻结的历史 overlay 路径，当前未接入；重新接入须单独评审。
+- 旧的实时叠加模块 `scripts/modules/realtime.js` 已删除（ADR-0122 D4，可从 tag `archive/frozen-frontend-modules-2026-12-05` 取回）；重新接入实时叠加须单独评审。
 - `/market.secondary-preview.json` 仅提供独立诊断，不覆盖主 preview 或 `values.*`。
 
 ## 数据边界

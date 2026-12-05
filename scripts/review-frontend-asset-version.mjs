@@ -19,9 +19,7 @@
 //
 //  * The scope is parsed from scripts/bump-frontend-asset-version.mjs instead of
 //    being restated here, so this checker cannot drift from the tool that actually
-//    performs the bump. `check-realtime-js-frozen` pins that tool's frozen-module
-//    literal, so the definition cannot be extracted into a shared module without
-//    weakening an existing assertion.
+//    performs the bump.
 //
 //  * `git log -S 'APP_VERSION ='` is NOT used to locate the baseline. It reports the
 //    commit that first introduced the string (stage-4a-1, 2026-05-27), not the most
@@ -38,7 +36,6 @@ const REQUIRED_ENTRY_FILES = ['index.html', APP_JS];
 // Used only when the bump tool cannot be read; kept identical to its declarations so a
 // degraded run still classifies the same files, and surfaced via `derivedFromHelper`.
 const FALLBACK_ENTRY_FILES = ['index.html', APP_JS];
-const FALLBACK_FROZEN_MODULES = ['scripts/modules/realtime.js'];
 // The stylesheet carries no version token of its own: the token lives on the index.html
 // reference (`assets/styles.css?v=...`). The bump tool already rewrites that reference,
 // because index.html is one of its fixedFiles and the `?v=` rule rewrites both links
@@ -64,33 +61,25 @@ function parseStringArray(source, anchor) {
 
 /**
  * Frontend files whose change requires an asset-version bump, derived from the
- * bump tool itself: its fixed entries plus every loaded module except the frozen ones.
- * Since `check-realtime-js-frozen` pins that tool's frozen-module literal, the
- * definition cannot be extracted into a shared module without weakening it.
+ * bump tool itself: its fixed entries plus every module in scripts/modules.
  *
  * If the tool is unreadable the scope falls back to this checker's own copy of the
- * same two facts, and says so, rather than throwing: an environment problem must not
+ * same fact, and says so, rather than throwing: an environment problem must not
  * be mistaken for a policy violation.
  */
 export function getFrontendScope(repoRoot = process.cwd()) {
   const helper = readIfPresent(path.join(repoRoot, BUMP_HELPER));
 
   let declaredEntries = helper === null ? null : parseStringArray(helper, 'const fixedFiles');
-  let frozen = helper === null ? null : parseStringArray(helper, 'FROZEN_FRONTEND_MODULE_FILES');
-  const derivedFromHelper = declaredEntries !== null && frozen !== null;
-  if (!derivedFromHelper) {
-    declaredEntries = FALLBACK_ENTRY_FILES;
-    frozen = FALLBACK_FROZEN_MODULES;
-  }
+  const derivedFromHelper = declaredEntries !== null;
+  if (!derivedFromHelper) declaredEntries = FALLBACK_ENTRY_FILES;
 
   const entryFiles = REQUIRED_ENTRY_FILES.filter((file) => declaredEntries.includes(file));
-  const frozenSet = new Set(frozen);
   const moduleDir = path.join(repoRoot, 'scripts/modules');
   const loadedModules = fs.existsSync(moduleDir)
     ? fs.readdirSync(moduleDir)
       .filter((file) => file.endsWith('.js'))
       .map((file) => `scripts/modules/${file}`)
-      .filter((file) => !frozenSet.has(file))
       .sort()
     : [];
 
@@ -104,7 +93,7 @@ export function getFrontendScope(repoRoot = process.cwd()) {
   // is why joining the trigger set requires no tool change.
   const assetFiles = [STYLESHEET];
 
-  return { entryFiles, loadedModules, assetFiles, frozenModules: [...frozenSet].sort(), derivedFromHelper };
+  return { entryFiles, loadedModules, assetFiles, derivedFromHelper };
 }
 
 export function extractAppVersion(source) {
@@ -239,7 +228,6 @@ export function evaluateFrontendAssetVersionStatus(options = {}) {
     status,
     scopeFiles,
     entryFiles: scope.entryFiles,
-    frozenModules: scope.frozenModules,
     workingVersion,
     headVersion,
     versionChangeVersion: versionChange.version,

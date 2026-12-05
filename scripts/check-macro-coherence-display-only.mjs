@@ -9,8 +9,6 @@ const read = (p) => readFileSync(resolve(ROOT, p), 'utf8');
 const FORBIDDEN = ['buildMacroCoherence', 'macroCoherence'];
 const SCORING_FILES = [
   'scripts/run-daily-pipeline.mjs',
-  'scripts/modules/decision.js',
-  'scripts/modules/realtime.js',
 ];
 for (const f of SCORING_FILES) {
   const txt = read(f);

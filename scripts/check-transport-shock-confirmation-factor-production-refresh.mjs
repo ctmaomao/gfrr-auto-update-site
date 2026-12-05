@@ -15,25 +15,7 @@ const CONTRACT_VERSION = 'transport-shock-candidate-v1';
 const failures = [];
 const NO_SCORE_WIRING_FORBIDDEN_SCOPES = [
   {
-    file: 'scripts/modules/decision.js',
-    markers: [
-      'transportShockCandidate',
-      'transportShockConfirmationFactorProductionRefresh',
-      'transport-shock-confirmation-factor-production-refresh-v1',
-      'candidate_present_verified'
-    ]
-  },
-  {
     file: 'scripts/modules/buildCrossValidationMatrix.js',
-    markers: [
-      'transportShockCandidate',
-      'transportShockConfirmationFactorProductionRefresh',
-      'transport-shock-confirmation-factor-production-refresh-v1',
-      'candidate_present_verified'
-    ]
-  },
-  {
-    file: 'scripts/modules/realtime.js',
     markers: [
       'transportShockCandidate',
       'transportShockConfirmationFactorProductionRefresh',

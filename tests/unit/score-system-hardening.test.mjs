@@ -6,7 +6,6 @@ import { deriveRisk, mainScoreInputFallbackNeed, activeStructuralSignals, evalua
 import { calendarScoreWindow } from '../../scripts/daily/score-change.mjs';
 import { buildExposureGuidance } from '../../scripts/daily/exposure-guidance.mjs';
 import { buildAiInterpretationLayer } from '../../scripts/daily/rule-based-interpretation.mjs';
-import { deriveDecisionState, createCalendarScoreSeries, buildStrategyStateMeta } from '../../scripts/modules/decision.js';
 import { requireStructuralObservation, structuralObservationUsable, requireStructuralContinuity, structuralLagValue } from '../../scripts/daily/structural-freshness.mjs';
 
 const rules = JSON.parse(readFileSync('config/rules.json'));
@@ -131,10 +130,6 @@ test('missing consumer change produces no directional inference; true zero stays
   }
 });
 
-test('frozen decision fallback does not turn absent risk into Risk-On', () => {
-  for (const score of [null,undefined,'',false,NaN]) assert.notEqual(deriveDecisionState({score},[],{},{}).strategyState,'Risk-On');
-});
-
 test('out-of-range transport candidate cannot contribute to the main score', () => {
   const md = clone(fixtures.cases.find(c=>c.name==='transport').macroDrivers.energyTransport);
   md.transportShockCandidate.score=101;
@@ -200,18 +195,6 @@ test('structural changes require a nearby historical observation, not any availa
   assert.equal(structuralLagValue(rows,7,3),null);
   assert.equal(structuralLagValue([{date:'2026-08-14',value:80},...rows],28,7),80);
   assert.equal(structuralLagValue([{date:'2026-09-04',value:0},...rows],7,3),0);
-});
-
-test('calendar decision history requires consecutive unique dates and counts unchanged days', () => {
-  const date='2026-09-11T04:00:00Z';
-  const rows=[{date:'2026-09-08',score:60},{date:'2026-09-09',score:70},{date:'2026-09-10',score:70}];
-  assert.deepEqual(createCalendarScoreSeries(rows,70,date),[60,70,70,70]);
-  const meta=buildStrategyStateMeta({score:70,updatedAt:date},rows,{},{});
-  assert.equal(meta.recent3dDelta,10); assert.equal(meta.highRiskStreakDays,3);
-  const sparse=buildStrategyStateMeta({score:70,updatedAt:date},[rows[0]],{},{});
-  assert.equal(sparse.recent3dDelta,null); assert.equal(sparse.highRiskStreakDays,1);
-  assert.deepEqual(createCalendarScoreSeries([...rows,rows[2]],70,date),[70]);
-  assert.deepEqual(createCalendarScoreSeries(rows,70,undefined),[]);
 });
 
 test('risk axis stress remains bounded and monotone across production fixture environments', () => {

@@ -681,11 +681,10 @@ window.__GFRR_RUNTIME__?.realtimeFetchAudit
 ```text
 index.html app.js entry → ?v=<version>
 scripts/app.js and active scripts/modules/*.js local imports → ?v=<version>
-scripts/modules/realtime.js → 未接入的冻结 runtime path;import query 不随当前 asset bump 更新
 app.js APP_VERSION → 见 scripts/app.js（init console 打印 [app] … APP_VERSION=…）
 ```
 
-核对前端版本：看 `scripts/app.js` init 时的 console 行 `[app] … APP_VERSION=<版本>`，或检查已加载 `app.js?v=…` URL 的 token，两者须一致。缓存版本对应的具体改动以当前任务和提交记录为准，不将旧阶段功能说明当作本次变更。frontend asset cache version must be bumped when index.html or frontend JS changes：以后修改 `index.html`、`scripts/app.js` 或当前入口实际加载的 `scripts/modules/*.js` 时，必须同步 bump version 并替换相关本地 module import query；M-94 后冻结且当前未接入的 `scripts/modules/realtime.js` 不属于当前入口,其 import query 应保持冻结旧图,不得因此视为前端 realtime overlay 已重接入。只改 Worker runtime、docs、check scripts、GitHub Actions、`data/*.json` / `realtime/*.json` 或只 deploy Worker 不需要 bump；Worker runtime 改动不需要 bump frontend asset version，除非同时改前端 HTML / JS。
+核对前端版本：看 `scripts/app.js` init 时的 console 行 `[app] … APP_VERSION=<版本>`，或检查已加载 `app.js?v=…` URL 的 token，两者须一致。缓存版本对应的具体改动以当前任务和提交记录为准，不将旧阶段功能说明当作本次变更。frontend asset cache version must be bumped when index.html or frontend JS changes：以后修改 `index.html`、`scripts/app.js` 或当前入口实际加载的 `scripts/modules/*.js` 时，必须同步 bump version 并替换相关本地 module import query。只改 Worker runtime、docs、check scripts、GitHub Actions、`data/*.json` / `realtime/*.json` 或只 deploy Worker 不需要 bump；Worker runtime 改动不需要 bump frontend asset version，除非同时改前端 HTML / JS。
 
 v28.0G-9B Frontend Asset Version Bump Helper 提供本地维护命令：
 
@@ -961,7 +960,7 @@ Runtime hygiene work does not approve provider calls, production data writes, fr
 
 当前运行边界以 [ADR-0018](ADR/0018-m94-path-c-static-frontend-runtime.md) 为准：
 
-- **首页**：[入口](../index.html) 加载 [app.js](../scripts/app.js)，按 [config.js](../scripts/modules/config.js) 读取静态 `./data/radar-data.json`。不读取 Worker preview、不运行旧 strict gate 或实时叠加；`scripts/modules/realtime.js` 已冻结且未接入，重接须另行评审。
+- **首页**：[入口](../index.html) 加载 [app.js](../scripts/app.js)，按 [config.js](../scripts/modules/config.js) 读取静态 `./data/radar-data.json`。不读取 Worker preview、不运行旧 strict gate 或实时叠加；旧的实时叠加模块已删除（ADR-0122 D4），重接须另行评审。
 - **Realtime 分支与 Daily**：`Build Daily Radar Data` 仍以 `origin/realtime-data:realtime/market.json` 为输入。分支时效与恢复见 [§4](#4-realtime-health-watchdog-排查)，本次 Daily 实际输入及发布排查见 [§5](#5-daily-workflow-排查)。Daily 与 Worker 的输入差异仅供审计。
 - **Worker**：`/market.worker-preview.json` 仍是 Worker 主预览，`/market.secondary-preview.json` 仅作独立诊断。健康判定见 [§4A](#4a-worker-first-health-check-排查)，Worker 端点和部署资料见 [Worker README](../workers/gfrr-realtime-worker/README.md)；其中旧前端链路描述不适用于现行首页。
 

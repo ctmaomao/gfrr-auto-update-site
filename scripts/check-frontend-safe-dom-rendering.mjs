@@ -10,7 +10,7 @@ function readText(relativePath) {
 function listActiveFrontendFiles() {
   const moduleDir = path.join(ROOT, 'scripts/modules');
   const moduleFiles = readdirSync(moduleDir)
-    .filter((file) => file.endsWith('.js') && file !== 'realtime.js')
+    .filter((file) => file.endsWith('.js'))
     .map((file) => `scripts/modules/${file}`);
   return ['scripts/app.js', ...moduleFiles];
 }

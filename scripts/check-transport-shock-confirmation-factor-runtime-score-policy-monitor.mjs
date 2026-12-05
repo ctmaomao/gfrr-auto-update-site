@@ -12,7 +12,6 @@ const CHECK_COMMAND = 'check:transport-shock-confirmation-factor-runtime-score-p
 
 const OUT_OF_SCOPE_FILES = [
   'scripts/run-daily-pipeline.mjs',
-  'scripts/modules/decision.js',
   'scripts/modules/buildCrossValidationMatrix.js',
   'scripts/modules/renderOilDirectional.js',
   'scripts/modules/renderMacroOverview.js',

@@ -271,7 +271,6 @@ function assertStaticBoundaries() {
     'data/oil-directional-pressure.json',
     'data/radar-data.json',
     'scripts/oil-directional/build-oil-directional-pressure.mjs',
-    'scripts/modules/decision.js',
     'scripts/modules/buildCrossValidationMatrix.js'
   ]) {
     forbidIncludes(read(path), 'oil-directional-verdict-history-monitor-p66', path);

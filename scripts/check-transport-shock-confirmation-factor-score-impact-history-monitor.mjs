@@ -13,7 +13,6 @@ const files = {
   signalIntake: read('docs/SIGNAL_INTAKE.md'),
   energyHistory: read('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md'),
   radarData: read('data/radar-data.json'),
-  decision: read('scripts/modules/decision.js'),
   crossValidation: read('scripts/modules/buildCrossValidationMatrix.js'),
   oilDirectional: read('data/oil-directional-pressure.json')
 };
@@ -69,7 +68,7 @@ for (const [fileKey, marker] of [
   requireIncludes(fileKey, marker);
 }
 
-for (const fileKey of ['decision', 'crossValidation', 'oilDirectional']) {
+for (const fileKey of ['crossValidation', 'oilDirectional']) {
   forbidIncludes(fileKey, 'transport-shock-score-impact-history-monitor-p54');
   forbidIncludes(fileKey, 'score-impact-history-latest');
 }

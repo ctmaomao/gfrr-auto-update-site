@@ -45,7 +45,7 @@
 
 - 当前默认入口与跨页导航以 [DESIGN §4.5](DESIGN.md#45-周报默认入口与三标签2026-11-09) 为准；雷达主读数为 OFR FSI，旧公开仓位/状态/风险预算/动作建议已退役，旧分与模型保留审计。当前事实见 [PROJECT_BACKLOG](docs/PROJECT_BACKLOG.md)，不要从历史阶段推断新任务。
 - Release/display version 为 v28.0.10；data.version / decisionModel.contractVersion 保留 v27.0。asset cache 读 scripts/app.js 的 APP_VERSION，不机械替换历史版本。
-- Worker 主 preview 为 /market.worker-preview.json；M-94 前端当前读 data/radar-data.json，scripts/modules/realtime.js 冻结且未接入，重接 overlay 需另开评审。
+- Worker 主 preview 为 /market.worker-preview.json；M-94 前端当前读 data/radar-data.json，旧实时叠加模块 scripts/modules/realtime.js 已删除（ADR-0122 D4，可从 tag archive/frozen-frontend-modules-2026-12-05 取回），重接 overlay 需另开评审。
 - core secondary set 为 vix / gold / dxy / us10y / spx，只写 /market.secondary-preview.json，不覆盖或参与任何 values.* 主值或主评分；secondarySources / secondaryDiagnostics / secondarySourceSummary 不得混入 /market.worker-preview.json。
 - v28.0G-4C Trading Economics freshness hard gate：Yahoo 与 TE 均须 fresh。tradingeconomics-observedAt-invalid / tradingeconomics-confirmation-stale 在 promotion 层 hard hold；observedAt failure does not make candidate ok false。PR #53 superseded；KV write guard deferred。
 - worker-health-snapshot、review:worker-health-snapshot 和 Worker health check 只读，不改 Worker runtime、payload contract、KV、data/realtime 产物或前端 fallback，不触发恢复/部署。Daily workflow 主输入保持 realtime-data；Daily vs Worker drift 仅 audit-only。Check Realtime Health 不恢复为 Worker-first runtime hard gate，realtime-data stale 不阻断主运行链路监控；health warning 与 hard-fail 边界不混淆。
@@ -75,7 +75,7 @@ check:frontend-live-contracts 覆盖 DOM、null/zero 和 display-only macro cohe
 4. 不要在 render 层重算 decision / execution / position，包括重新推导 `executionLock` / `positionGuidance`。
 5. 不要为了让检查通过而削弱 `validate-data.mjs`。
 6. 不要随意提交 `data/*.json` 或 `realtime/*.json` 作为临时修复。
-7. 不要大规模重写 `scripts/run-daily-pipeline.mjs`、`scripts/run-realtime.mjs`、`scripts/modules/decision.js`。
+7. 不要大规模重写 `scripts/run-daily-pipeline.mjs`、`scripts/run-realtime.mjs`。
 8. 不要修改内部字段名：`dxy`、`rt-dxy`、`values.dxy`、`displayInputsBaseline.dxy`。
 9. 不要把用户可见文案改回：`十亿美元`、`美元指数`、`广义美元`、`Δ --`。
 10. `scripts/app.js` 是高风险核心文件；如果修改它，最终必须通过 `node --check scripts/app.js`。

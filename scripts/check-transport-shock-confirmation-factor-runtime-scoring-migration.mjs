@@ -4,9 +4,7 @@ import path from 'node:path';
 const ROOT = process.cwd();
 
 const OUT_OF_SCOPE_FILES = [
-  'scripts/modules/decision.js',
   'scripts/modules/buildCrossValidationMatrix.js',
-  'scripts/modules/realtime.js',
   'scripts/modules/renderOilDirectional.js',
   'workers/gfrr-realtime-worker/src/index.js',
   'workers/gfrr-realtime-worker/src/worker-market-preview.js',

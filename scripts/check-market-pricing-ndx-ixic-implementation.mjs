@@ -186,7 +186,6 @@ function assertNoScoringBoundaryChange() {
   assertNoMarkersInFiles(
     [
       'scripts/modules/buildCrossValidationMatrix.js',
-      'scripts/modules/decision.js',
       'scripts/run-daily-pipeline.mjs',
       'scripts/validate-data.mjs',
       'data/radar-data.json'

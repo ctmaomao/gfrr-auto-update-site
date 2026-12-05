@@ -5,9 +5,6 @@ const version = process.argv[2];
 const safeVersionPattern = /^[A-Za-z0-9._-]+$/u;
 const usage = 'Usage: node scripts/bump-frontend-asset-version.mjs <version>';
 const moduleDir = 'scripts/modules';
-const FROZEN_FRONTEND_MODULE_FILES = new Set([
-  'scripts/modules/realtime.js',
-]);
 const fixedFiles = [
   'index.html',
   // Standalone oil page uses the same versioned module and stylesheet graph.
@@ -47,8 +44,7 @@ function listModuleFiles() {
   if (!fs.existsSync(moduleDir)) return [];
   return fs.readdirSync(moduleDir)
     .filter((file) => file.endsWith('.js'))
-    .map((file) => path.join(moduleDir, file).replaceAll('\\', '/'))
-    .filter((file) => !FROZEN_FRONTEND_MODULE_FILES.has(file));
+    .map((file) => path.join(moduleDir, file).replaceAll('\\', '/'));
 }
 
 function replaceFrontendAssetVersion(text) {
