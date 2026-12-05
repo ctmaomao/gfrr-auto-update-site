@@ -4,6 +4,7 @@ import process from 'node:process';
 
 import { EXTERNAL_AI_BLOCKLIST_GROUPS } from './external-ai/safety-constants.mjs';
 import { assertManualArtifactWritePath } from './lib/check-script-helpers.mjs';
+import { PUBLISHED_SITE_BASES, readPublishedBytes } from './lib/published-site-read.mjs';
 
 const INPUT_VERSION = 'v28.0K-4E-live-site-manual-input';
 const COMPACT_INPUT_VERSION = 'v28.0K-4E-1-live-site-manual-input-compact';
@@ -30,15 +31,29 @@ const ANALYST_SIDECAR_PATHS = {
   worldOrderStress: 'data/world-order-stress.json',
   marketPricing: 'data/market-pricing-metrics.json'
 };
-const ALLOWED_SOURCE_URLS = new Set([
-  'https://ctmaomao.github.io/gfrr-auto-update-site/data/radar-data.json',
-  'https://radar.gfrfinradar.uk/data/radar-data.json'
-]);
+const ALLOWED_SOURCE_URLS = new Set(Object.values(PUBLISHED_SITE_BASES)
+  .map(base => new URL('data/radar-data.json', base).href));
+const LIVE_SOURCE_TIMEOUT_MS = 15_000;
+const LIVE_SOURCE_MAX_BYTES = 2 * 1024 * 1024;
 const EXTERNAL_AI_ARTIFACT_PREFIX = 'manual-artifacts/external-ai/';
 
 function fail(message) {
   console.error(message);
   process.exitCode = 1;
+}
+
+// Only code-owned classifications may reach stderr after a live payload is read.
+class AnalystArtifactError extends Error {
+  constructor(classification, message) {
+    super(message);
+    this.classification = classification;
+  }
+}
+
+function failArtifact({ sourceUrl }, error, stage) {
+  if (!sourceUrl) return fail(error.message);
+  const classification = error instanceof AnalystArtifactError ? error.classification : stage;
+  fail(`allowlisted live radar artifact failed: ${classification}`);
 }
 
 function parseArgs(argv) {
@@ -316,6 +331,14 @@ function extractRadarDataUpdatedAt(radarData) {
     optionalField(radarData.dailyRealtimeInput, 'updatedAt') ||
     null
   );
+}
+
+function liveTimestampForLog(value) {
+  if (typeof value !== 'string' || (value.length !== 20 && value.length !== 24)) return 'null';
+  const ms = Date.parse(value);
+  if (!Number.isFinite(ms)) return 'null';
+  const canonical = new Date(ms).toISOString();
+  return value === canonical || value === canonical.replace(/\.000Z$/u, 'Z') ? canonical : 'null';
 }
 
 function buildDataHealth(radarData) {
@@ -1210,7 +1233,7 @@ function finalizeAnalystArtifact(artifact) {
 
   const residual = findBlockedString(redacted);
   if (residual) {
-    throw new Error(`analyst input redaction failed; residual blocked ${residual.className} at ${residual.path}`);
+    throw new AnalystArtifactError('redaction_verification_failed', `analyst input redaction failed; residual blocked ${residual.className} at ${residual.path}`);
   }
 
   return redacted;
@@ -1220,7 +1243,7 @@ function assertAnalystArtifactHasNoInternalPaths(artifact) {
   for (const { path: stringPath, value } of collectStringValues(artifact)) {
     for (const marker of ANALYST_FORBIDDEN_INTERNAL_PATH_MARKERS) {
       if (value.includes(marker)) {
-        throw new Error(`analyst input contains forbidden internal path marker "${marker}" at ${stringPath}`);
+        throw new AnalystArtifactError('forbidden_internal_path', `analyst input contains forbidden internal path marker "${marker}" at ${stringPath}`);
       }
     }
   }
@@ -1307,20 +1330,26 @@ async function readLocalRadarData(inputPath) {
 
 async function readAllowedLiveRadarData(sourceUrl) {
   if (!ALLOWED_SOURCE_URLS.has(sourceUrl)) {
-    throw new Error(`source URL is not allowlisted: ${sourceUrl}`);
+    throw new Error('source URL is not allowlisted');
   }
 
-  const response = await fetch(sourceUrl, {
-    method: 'GET',
-    redirect: 'follow',
-    headers: {
-      Accept: 'application/json'
-    }
-  });
-  if (!response.ok) throw new Error(`failed to fetch allowlisted source URL: HTTP ${response.status}`);
+  const fetchJson = (url, init) => fetch(url, { ...init, headers: { Accept: 'application/json' } });
+  const { bytes, error, httpStatus } = await readPublishedBytes(
+    sourceUrl, fetchJson, LIVE_SOURCE_TIMEOUT_MS, LIVE_SOURCE_MAX_BYTES
+  );
+  if (error) {
+    const status = httpStatus === null ? '' : ` (HTTP ${httpStatus})`;
+    throw new Error(`allowlisted live radar read failed: ${error}${status}`);
+  }
 
-  const radarData = await response.json();
-  requireObject(radarData, sourceUrl);
+  let radarData;
+  try {
+    radarData = JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/u, ''));
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    throw new Error('allowlisted live radar payload is invalid JSON');
+  }
+  requireObject(radarData, 'allowlisted live radar payload');
   return radarData;
 }
 
@@ -1390,7 +1419,7 @@ function buildAnalystSizeBreakdown(artifact) {
 function assertAnalystArtifactSize(outputText, artifact) {
   const byteLength = Buffer.byteLength(outputText, 'utf8');
   if (byteLength > ANALYST_TARGET_BYTES.fail) {
-    throw new Error(
+    throw new AnalystArtifactError('analyst_size_limit',
       `analyst input artifact exceeds fail budget: ${byteLength} bytes; largestSiteData=${buildAnalystSizeBreakdown(artifact)}`
     );
   }
@@ -1436,21 +1465,22 @@ async function main() {
 
   const sidecars = options.analystCompactV1 ? await readAnalystSidecars(options) : {};
   let artifact;
+  let outputText;
   try {
     artifact = buildManualInputArtifact(radarData, source, options, sidecars);
+    outputText = `${JSON.stringify(artifact, null, 2)}\n`;
   } catch (error) {
-    fail(error.message);
+    failArtifact(options, error, 'build_failed');
     return;
   }
 
-  const outputText = `${JSON.stringify(artifact, null, 2)}\n`;
   let sizeDiagnostics = null;
   if (options.analystCompactV1) {
     try {
       assertAnalystArtifactHasNoInternalPaths(artifact);
       sizeDiagnostics = assertAnalystArtifactSize(outputText, artifact);
     } catch (error) {
-      fail(error.message);
+      failArtifact(options, error, 'validation_failed');
       return;
     }
   }
@@ -1458,7 +1488,7 @@ async function main() {
   try {
     await writeArtifact(options.output, artifact);
   } catch (error) {
-    fail(error.message);
+    failArtifact(options, error, 'write_failed');
     return;
   }
 
@@ -1466,7 +1496,8 @@ async function main() {
   console.log(`input: ${options.sourceUrl || options.input}`);
   console.log(`output: ${options.output}`);
   console.log(`sourceType: ${artifact.source.type}`);
-  console.log(`radarDataUpdatedAt: ${artifact.source.radarDataUpdatedAt || 'null'}`);
+  const updatedAt = artifact.source.radarDataUpdatedAt;
+  console.log(`radarDataUpdatedAt: ${options.sourceUrl ? liveTimestampForLog(updatedAt) : (updatedAt || 'null')}`);
   console.log(`compact: ${options.compact ? 'true' : 'false'}`);
   console.log(`analystCompactV1: ${options.analystCompactV1 ? 'true' : 'false'}`);
   if (options.compact || options.analystCompactV1) {

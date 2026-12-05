@@ -61,6 +61,8 @@
 
 ### 当前实施与真实等待
 
+- **12/02 工程审计：手动 AI 输入取数**：固定两站雷达 JSON 直读复用发布回读的 15 秒整请求和 2 MiB 正文上限；失败不写产物。保留本地模式，不触发模型、评分或正式数据写入。验收：离线路径回归、独立复核和 PR CI。
+
 - **EdgeOne 定时无变化预检（[#670](https://github.com/ctmaomao/gfrr-auto-update-site/pull/670) 已验收自然早退）**：[2026-11-18 20:56 UTC 计划运行](https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/44396177825) 复核候选 `fed93155` 与发布仓库 `f4999a52` 完整 Git 树一致（`a427ee4e`）；预检含安装约 3.46 秒，publish job 跳过全套、私钥与推送。这一次证据不代表新平台部署或普遍节时；此前 12 个定时 no-op 的安装与全套共 44.4 分钟、中位 216.6 秒。差异或未知照常完整验证，见[双站排查](OPERATIONS.md#static-publication)。油 writer 暂缓：另抽样 24 次均成功，含 2 次独立文件并发的热监测 rebase；仅允许文档会阻断这 2 次，未发现产品错误。
 
 - **Realtime 发布分支探测复用（[#668](https://github.com/ctmaomao/gfrr-auto-update-site/pull/668) 已验收两个自然路径）**：2026-11-18 UTC，[16:35 自动恢复](https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/44348897398) 推送 `8345e42`；同日后续手动恢复后的 [20:55 计划 Build](https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/44396116778) 使用同一脚本，生成、校验和非强推发布成功，远端为 `4844db2`。这是两个经确认的发布样本，不保证后续调度不延迟。真实缺基线仍在生成前停止；无匹配分支才可走原建分支路径，Git 探测失败保留失败码。
