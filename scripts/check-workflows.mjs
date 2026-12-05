@@ -14,7 +14,7 @@ const contracts = [
     file: '.github/workflows/build-realtime-market.yml',
     required: [
       'workflow_dispatch',
-      "cron: '7,17,27,37,47,57 * * * *'",
+      "cron: '17 * * * *'",
       'concurrency',
       'group: gfrr-realtime-writer-realtime-data',
       "if: ${{ github.ref == 'refs/heads/main' }}",
@@ -43,7 +43,7 @@ const contracts = [
     required: [
       'name: Recover Stale Realtime Market',
       'workflow_dispatch',
-      "cron: '8,28,48 * * * *'",
+      "cron: '48 */3 * * *'",
       'permissions:',
       'contents: write',
       'concurrency',
@@ -247,7 +247,7 @@ const contracts = [
     required: [
       'name: Check Realtime Health',
       'workflow_dispatch',
-      "cron: '13,43 * * * *'",
+      "cron: '13 */6 * * *'",
       'permissions:',
       'contents: read',
       'concurrency',
@@ -279,7 +279,7 @@ const contracts = [
     required: [
       'name: Check Worker Health',
       'workflow_dispatch',
-      "cron: '16,46 * * * *'",
+      "cron: '46 */3 * * *'",
       'permissions:',
       'contents: read',
       'concurrency',
