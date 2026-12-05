@@ -2,6 +2,8 @@
 
 **Status**: Accepted (2026-06-26)
 
+**Status pointer (2026-12-05)**: decision 3 (`scripts/modules/realtime.js` remains frozen and unconnected) is superseded by [ADR-0122](0122-ci-tiering-and-checker-retirement.md) decision D4, which deletes the module. That takes effect when the pull request deleting the file merges; until then decision 3 stands. Reconnecting a realtime overlay still requires a future reviewed stage.
+
 ## Context
 
 ADR-0002 defined the original Worker-first realtime user-facing path: the

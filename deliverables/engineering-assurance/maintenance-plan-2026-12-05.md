@@ -161,6 +161,8 @@ Realtime（设计 144 次/天）按周的实际次数：8-18 当周 36.7 次/天
 
 门在正确地拒绝，但用退出码 1 来表达「今天不做」，于是红叉里混着真故障和正常暂停。
 
+**12-05 更正**：上表把 Macro 和 Bubble 周刊两行写成「属于预期内的暂停」，这是审计时的判断，不是代码的判定。代码只把一小类结果判为预期跳过，例如来源健康时的零可信新闻和已登记的预算暂停；`news_source_policy_incomplete` 和额度用尽仍判为失败（ADR-0090、ADR-0109）。这两行各属于哪一类要逐个核对，是否改判按 ADR-0122 第 4 节单独决定。
+
 **F9 · `main` 没有强制的状态检查**
 
 仓库规则集 `main`（id 15906264）只有两条规则：禁止删除、禁止非快进。没有必需的状态检查，也没有要求走 PR。「Check All PR」是否通过不影响能否合并。这回答了 12-02 审查留给 owner 的一个待确认项，也解释了为什么全量检查被铺到每条下游路径上：入口不强制，只好处处设防。
@@ -348,6 +350,8 @@ GitHub 上实际有 322 个分支（`git ls-remote --heads origin`），其中 9
 
 ## 5. 需要 owner 拍板的决定
 
+**12-05 更新**：owner 把这七个决定交给 AI 判断并执行，结果记录在 [ADR-0122](../../docs/ADR/0122-ci-tiering-and-checker-retirement.md)。下表和 §6 保留审计时的原始建议；与 ADR-0122 不一致的地方以 ADR-0122 为准，逐项对照见该 ADR 的 Consequences 一节（涉及 D3、D5、D6、D7、F8 和 WP-04、WP-06、WP-08、WP-09、WP-11、WP-15）。
+
 | # | 决定 | 我的建议 | 不决定的后果 |
 |---|---|---|---|
 | **D1** | 是否批准一份伞形 ADR「CI 分层与检查器退役政策」，一次性授权 Codex 按本计划调整 workflow 中的检查层级、修改相应的布线断言、分批退役冻结阶段检查。同时修订 AGENTS §5、§8 里「CI / Pages 仍跑 check:all」的表述 | 批准。ADR 里写清不变量：`validate-data.mjs` 及数据契约检查不得削弱；每批退役附清单和哈希锁；文件先下线再删除 | 大部分工作包会撞上 AGENTS §5、§8 和 §10（各工作包的「前置授权」写明了是否需要 D1），Codex 无权推进 |
@@ -472,7 +476,7 @@ F21 里仍未处理的项各自独立成 PR：CSP receiver 语法检查与单测
 #### WP-12 · lint 转绿并进 CI
 
 1. 给 `tests/e2e/**` 和 `tests/csp/**` 补浏览器作用域，消除 96 个误报。
-2. 清理 133 个未使用符号。`catch (_err)` 改为不带绑定的 `catch`，或者按 12-02 审查的建议记录分类后的失败原因。
+2. 清理未使用符号：非测试代码 133 个，测试代码 38 个。`catch (_err)` 改为不带绑定的 `catch`，或者按 12-02 审查的建议记录分类后的失败原因。4 个重复键逐个确认后去掉重复的那一个。
 3. `npm run lint` 进 PR 门，先非阻塞观察一周再转阻塞。
 
 验收：`npm run lint` 零错误；被删除的每个符号在 PR 里注明确认无引用的方法。
@@ -606,7 +610,7 @@ npm run lint
 | 12-05 World Order 失败 | 47476500205 |
 | 12-05 EdgeOne 失败 | 47476886337、47475264878 |
 | 纯文档 PR 被 `npm audit` 拦下 | 46581482598 |
-| Macro 编辑「无新闻通过」报红 | 47323374229 |
+| Macro 编辑报红（`news_source_policy_incomplete`，代码有意保留的失败，见 ADR-0122 第 4 节） | 47323374229 |
 | Audit Bubble Watch Sources 报红 | 47280440167 |
 
 ### 9.3 本次没有验证的东西
@@ -618,3 +622,64 @@ npm run lint
 - 约 20 万行 `.mjs` 没有逐行阅读。F16 到 F18 是结构性发现，不代表这些文件里没有逻辑缺陷。
 - 「14 天约 600 次 `check:all`」是由各 workflow 运行数加机器人提交数估算的，不是逐次计数。
 - §4 的耗时目标是根据实测构成推算的，没有做原型验证。
+
+### 9.4 Windows 本机基线清单
+
+ADR-0122 第 5 节引用的就是这份清单。环境和测法见 F25；「所在检查段」是 12-05 在基于 `origin/main` 的干净 worktree 上逐段运行时该文件报红的那一段，「原因」一栏的「待查」表示还没有定位。清单只能缩小：一个用例改成跨平台后，从这里删掉。
+
+**`tests/unit/acled-auto-update.test.mjs`**（11 个用例；所在检查段 `check:world-order-acled`；原因：待查）
+
+- Friday weekly unchanged skips mutation; unexpected monthly candidate or request overrun holds
+- claim failure or lost mutation response stops before login, and invalid slots never request
+- collection/logout and private cleanup failures never publish and preserve claimed slot
+- manual monthly provenance holds before claim/login, never a post-publication receipt failure
+- official checkout origin passes the full chain; only two exact HTTPS spellings are accepted
+- real strict preparation, paired publication and exact refresh receipt run in order; repeat consumes no source requests
+- refresh receipt requires ancestor and exact pair bytes; projection checks preserve null/zero and metadata
+- staggered synthetic XLSX survives the real sanitizer, comparison and strict pair publication
+- unchanged automatic pair skips mutation and dispatch; unknown publication/dispatch never redownloads
+- weekly update cannot bypass strict validation of the untouched monthly baseline
+- weekly-only strict publication preserves exact monthly bytes and pins; daily claims prevent repeat
+
+**`tests/unit/acled-pair-commit.test.mjs`**（5 个用例；所在检查段 `check:world-order-acled`；原因：待查）
+
+- cleanup failure revokes a prepared commit and preserves recovery location
+- concurrent HEAD advance after object creation revokes the result and preserves the concurrent commit
+- concurrent staged change remains untouched and blocks return
+- one changed track still carries both candidates; semantic no-op creates no objects
+- real Git commit contains the complete pair, exact reviewed bytes and only allowed diffs; no ref changes
+
+**`tests/unit/acled-pair-publication.test.mjs`**（6 个用例；所在检查段 `check:world-order-acled`；原因：待查）
+
+- CAS mutation pins parent, sends exact two reviewed byte strings, and verifies full tree rather than local commit id
+- all ambiguous mutation failures withhold publication confirmation and never retry
+- caller mutation during the remote read cannot replace the reviewed snapshot
+- real strict preparation integrates with the remote parent and tree receipt without touching local refs
+- remote change, wrong origin and preparation failure never send mutation
+- whole-response timeout after mutation remains unknown even when abort is ignored
+
+**`tests/unit/bubble-market-observations.test.mjs`**（1 个用例；所在检查段 `check:bubble-market-observations`；原因：路径分隔符写死为 `/`）
+
+- actual writer dry-run, exact output path, invalid output and concurrent-write refusal
+
+**`tests/unit/daily-publication.test.mjs`**（4 个用例；所在检查段 `check:workflows`；原因：创建符号链接报 `EPERM`）
+
+- Bubble credit rejects changes to either output, producer code or config, and docs symlinks before any push
+- generation inputs, outputs, workflows, source code, symlinks fail closed without overwriting
+- replay makes existing dependencies usable inside a Git-ignored real directory
+- replay rejects removal or replacement of a previously non-regular docs entry
+
+**`tests/unit/edgeone-source-revision.test.mjs`**（4 个用例；所在检查段 `check:workflows`；原因：待查）
+
+- admitted World Order completion only early-outs on a whole-tree match
+- ambient Git attributes cannot normalize unequal staging bytes into an equal tree
+- missing proof, and a source or release ref race leave publication on its normal validated path
+- scheduled proof compares complete staged and release Git trees, including config and extra or missing paths
+
+**`tests/unit/editorial-artifact-privacy.test.mjs`**（1 个用例；所在检查段 `check:macro-risk-editorial`；原因：创建符号链接报 `EPERM`）
+
+- malformed, oversized and linked files do not expose their contents or arbitrary parse errors
+
+**`tests/unit/weekly-remote-handoff.test.mjs`**（1 个用例；所在检查段 `check:weekly-reports`；原因：`#!/bin/sh` 假 git 加 `:` 拼接 PATH）
+
+- accepted push with lost response is read back without a second push
