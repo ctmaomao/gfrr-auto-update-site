@@ -22,9 +22,9 @@ Global Financial Risk Radar (GFRR) v28 — 每日更新的机构级宏观风险�
 ## Key commands
 
 ```powershell
-npm run check:changed     # 本地按变更选文档/完整检查；部署仍用 check:all
+npm run check:changed     # 本地按变更选文档/完整检查；部署跑的是同一套完整检查
 npm run check:all         # 完整检查，含 ignored 手工输入产物
-npm run check:all:parallel # 同一组检查段并行跑，失败后继续跑完；PR 门和 check:changed 的完整档用它
+npm run check:all:parallel # 同一组检查段并行跑，失败后继续跑完；CI、发布和 check:changed 的完整档用它
 npm run build:data        # Daily pipeline → data/radar-data.json
 npm run build:realtime    # Realtime fallback → realtime/market.json
 npm run build:world-order # World Order Stress → data/world-order-stress.json

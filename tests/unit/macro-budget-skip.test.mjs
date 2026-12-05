@@ -317,7 +317,7 @@ test('workflow budget gate is mandatory, downstream steps remain fail-closed, an
   assert.ok(edge.includes('node scripts/review-pages-deployment.mjs --upstream-only'));
   assert.ok(edge.includes("needs.publication_check.outputs.should_publish != 'false'"));
   assert.ok(edge.includes('actions: read')); assert.doesNotMatch(edge, /actions: write/u);
-  for (const source of [pages, edge]) assert.ok(source.includes('run: npm run check:all'));
+  for (const source of [pages, edge]) assert.ok(source.includes('run: npm run check:all:parallel'));
 });
 
 test('both real publication CLI modes stop before deployment metadata on verified skip and keep unknown state publishable', () => {

@@ -37,7 +37,7 @@ jobs:
           BUBBLE_WATCH_DISABLE_WIND: '1'
         run: node scripts/build-bubble-watch.mjs --refresh-qualified-only --publish-qualified
       - name: Validate full production contracts before commit
-        run: npm run check:all
+        run: npm run check:all:parallel
       - name: Verify complete October evidence and preserved observations
         run: node scripts/verify-bubble-qualified-refresh.mjs
       - name: Commit the two verified Bubble outputs

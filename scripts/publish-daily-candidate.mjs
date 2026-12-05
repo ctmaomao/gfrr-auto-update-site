@@ -78,7 +78,7 @@ function publishCandidate({ outputs, label, verifyReplayBlobs = false }, { cwd =
       const replay = verifyReplayBlobs ? git(['rev-parse', 'HEAD'], workspace) : null;
       linkInstalledDependencies(cwd, workspace);
       if (validate) validate(workspace);
-      else execFileSync('npm', ['run', 'check:all'], { cwd: workspace, stdio: 'inherit' });
+      else execFileSync('npm', ['run', 'check:all:parallel'], { cwd: workspace, stdio: 'inherit' });
       if (git(['status', '--porcelain', '--untracked-files=no'], workspace)) throw new Error(`${label}_validation_changed_tracked_files`);
       published = git(['rev-parse', 'HEAD'], workspace);
       if (verifyReplayBlobs) {

@@ -46,7 +46,7 @@ jobs:
       - name: Recompute market pricing metrics
         run: npm run market-pricing:metrics-calculation:commit
 
-      - run: npm run check:all
+      - run: npm run check:all:parallel
 
       - name: Commit
         run: |

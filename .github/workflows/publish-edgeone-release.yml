@@ -130,7 +130,7 @@ jobs:
         run: npm ci
 
       - name: Run full check suite
-        run: npm run check:all
+        run: npm run check:all:parallel
 
       - name: Build allowlisted static artifact
         run: npm run build:pages-artifact

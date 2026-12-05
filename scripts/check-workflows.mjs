@@ -98,7 +98,7 @@ const contracts = [
       'Build Daily Radar Data',
       "github.event.workflow_run.conclusion == 'success'",
       'cancel-in-progress: false',
-      'npm run check:all',
+      'npm run check:all:parallel',
       'Prepare clean Pages artifact',
       'npm run build:pages-artifact',
       'path: _site',
@@ -153,7 +153,7 @@ const contracts = [
       'actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e',
       'node-version: 24',
       'npm ci',
-      'npm run check:all',
+      'npm run check:all:parallel',
       'npm run build:pages-artifact',
       'EDGEONE_RELEASE_DEPLOY_KEY: ${{ secrets.EDGEONE_RELEASE_DEPLOY_KEY }}',
       'https://api.github.com/meta',
@@ -566,7 +566,7 @@ const contracts = [
       'DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}',
       'npm run check:bubble-watch-weekly-editorial-live-input',
       'npm run run:bubble-watch-weekly-editorial-deepseek -- --allow-network',
-      'npm run check:all',
+      'npm run check:all:parallel',
       'git add data/bubble-watch.json',
       'chore: refresh Bubble Watch weekly editorial',
       'git push origin HEAD:main'
@@ -693,7 +693,7 @@ for (const workflow of mainWriterWorkflows) {
   requireSourceMarker(file, text, 'ref: main');
   requireSourceMarker(file, text, 'fetch-depth: 0');
   requireSourceMarker(file, text, 'git pull --ff-only origin main');
-  const requiredGate = scopedMainWriterGates[workflow] || 'npm run check:all';
+  const requiredGate = scopedMainWriterGates[workflow] || 'npm run check:all:parallel';
   const fullCheckIndex = text.indexOf(requiredGate);
   const commitIndex = text.indexOf('git commit');
   if (fullCheckIndex === -1 || commitIndex === -1 || fullCheckIndex > commitIndex) {

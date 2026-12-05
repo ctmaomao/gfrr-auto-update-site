@@ -40,7 +40,7 @@ jobs:
       - name: Refresh independent market observations (five public requests, no keys)
         run: node scripts/refresh-bubble-market-observations.mjs --write
       - name: Validate all production contracts before commit
-        run: npm run check:all
+        run: npm run check:all:parallel
       - name: Commit and publish only the verified Bubble display payload
         run: |
           git config user.name "github-actions[bot]"

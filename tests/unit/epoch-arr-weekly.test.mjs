@@ -346,7 +346,12 @@ test('workflow isolates candidate permissions, schedule and successful upload fr
   assert.equal(production.split(approvedProofLine).length - 1, 1);
   // Weekly adoption monitor: only step display names and the run/attempt commit
   // trailer changed; strip those exact reviewed edits to retain older baselines.
-  const comparableProduction = production
+  // ADR-0122: the full check runs through the parallel entry, which reads the
+  // same segment list from check:all. Map that one command back to keep every
+  // older baseline; the full new hash below still pins the job as it is now.
+  const serialCheckProduction = production.replace('npm run check:all:parallel', 'npm run check:all');
+  assert.equal(production.split('npm run check:all:parallel').length - 1, 1);
+  const comparableProduction = serialCheckProduction
     .replace('      - name: Check Bubble payload\n        run: npm run check:bubble-watch', '      - run: npm run check:bubble-watch')
     .replace('      - name: Check GDELT cache health\n        run: npm run check:gdelt-cache-health', '      - run: npm run check:gdelt-cache-health')
     .replace(' -m "Bubble-Refresh-Run: ${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}"', '');
@@ -354,7 +359,8 @@ test('workflow isolates candidate permissions, schedule and successful upload fr
   const priorProduction = comparableProduction.replace(approvedProofLine, '');
   assert.equal(artifactHash(priorProduction.replace(approvedContactLine, '')), 'd377b5ab1e2e7cf4a668a77c8ca44f85859953e8ad33db7c8ef4a99553cbef96');
   assert.equal(artifactHash(priorProduction), '2cb6886717d47a0546037b9587eb33e9d80bace7d230cc906c36fc599d16f80b');
-  assert.equal(artifactHash(production), '074748389e13e100c0cb6de493fdc1e1713464a04ffd3ae5acdb792ac5ebf5a2');
+  assert.equal(artifactHash(serialCheckProduction), '074748389e13e100c0cb6de493fdc1e1713464a04ffd3ae5acdb792ac5ebf5a2');
+  assert.equal(artifactHash(production), '8c7c353cf1e850e5225c23df6edd97a1f67a7c788d93c8c2eae67cb0acfeda80');
   assert.ok(!candidate.includes('TAVILY_BUDGET_GITHUB_TOKEN'));
   assert.equal((workflow.split('\n  refresh:')[1].match(/TAVILY_BUDGET_GITHUB_TOKEN:/gu) || []).length, 1);
 });
