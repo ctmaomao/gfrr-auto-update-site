@@ -10692,6 +10692,15 @@ async function buildFallback() {
   return { data: next, history: prevHistory, historyFull: prevHistoryFull };
 }
 
+export function suppressIncomparableBrentChange(rt) {
+  const detail = rt.sourceDetails?.brent;
+  const source = rt.sourceStatus?.brent;
+  // Repair older snapshots at the live input boundary, without changing the historical score model.
+  if (detail?.promotionApplied !== true && detail?.ok !== false
+      && !(typeof source === 'string' && /^(promoted|fallback):/.test(source))) return rt;
+  return { ...rt, changes: { ...rt.changes, brent1d: null } };
+}
+
 async function build() {
   if (!canUseRealtimePayloadValues(realtime)) throw new Error('main_score_input_publication_hold:realtime_unavailable');
 
@@ -10701,8 +10710,10 @@ async function build() {
   const allMacroMissing = isAllStructuralSourcesMissing(macroDrivers);
   const activeSignals = activeStructuralSignals(macroDrivers);
   const gatingResult = evaluateStructuralGating(macroDrivers);
-  const mainScoreSourceResolution = await resolveMainScoreRuntimeSource(realtime, macroDrivers);
+  const mainScoreSourceResolution = await resolveMainScoreRuntimeSource(suppressIncomparableBrentChange(realtime), macroDrivers);
   const scoringRealtime = mainScoreSourceResolution.realtimePayload;
+  const brentChange = scoringRealtime.changes?.brent1d;
+  const brentTrend = (weight) => Number.isFinite(brentChange) ? clamp(brentChange * weight, -9, 9) : null;
   const sourceModeLabel = SOURCE_MODE_CN[scoringRealtime.sourceMode] || scoringRealtime.sourceMode || '--';
   const hyOasScoreInput = parseMainScoreNumber(scoringRealtime.values?.hyOas);
 
@@ -10845,8 +10856,8 @@ async function build() {
     tailRiskOverlay: risk.tailRiskOverlay,
     transportShockScoringImpact: risk.transportShockScoringImpact,
     moduleTrends: {
-      geopolitical: clamp((scoringRealtime.changes?.brent1d ?? 0) * 2, -9, 9),
-      energy: clamp((scoringRealtime.changes?.brent1d ?? 0) * 3, -9, 9),
+      geopolitical: brentTrend(2),
+      energy: brentTrend(3),
       inflation: clamp((scoringRealtime.changes?.breakeven10y1d ?? 0) * 20, -9, 9),
       liquidity: clamp(((scoringRealtime.changes?.dxy1d ?? 0) * 8) + ((scoringRealtime.changes?.hyOas1d ?? 0) * 10), -9, 9),
       debt: clamp(((scoringRealtime.changes?.us10y1d ?? 0) + (scoringRealtime.changes?.real10y1d ?? 0)) * 20, -9, 9),
@@ -10930,7 +10941,7 @@ async function build() {
       transmissionAcceleration: !Number.isFinite(scoreChange7d) ? '趋势待累计' : scoreChange7d > R.trendThresholds.acceleratingThreshold ? '加快' : scoreChange7d < R.trendThresholds.deceleratingThreshold ? '放缓' : '平稳',
       dominantPath: risk.modules.energy >= risk.modules.liquidity ? '油价 → 通胀 → 利率 → 股票' : '美元 → 信用 → 流动性 → 股票',
       pathChanges: [
-        { label: '油价→通胀', value: clamp(avg([risk.oilRisk, risk.inflationRisk])), delta: clamp((scoringRealtime.changes?.brent1d ?? 0) * 3, -9, 9) },
+        { label: '油价→通胀', value: clamp(avg([risk.oilRisk, risk.inflationRisk])), delta: brentTrend(3) },
         { label: '通胀→利率', value: clamp(avg([risk.inflationRisk, risk.rateRisk])), delta: clamp((scoringRealtime.changes?.breakeven10y1d ?? 0) * 18, -9, 9) },
         { label: '利率→股票', value: clamp(avg([risk.rateRisk, risk.spxRisk])), delta: clamp(((scoringRealtime.changes?.us10y1d ?? 0) * 16) - ((scoringRealtime.changes?.spx1d ?? 0) / 20), -9, 9) },
         { label: '美元→信用', value: clamp(avg([risk.dollarRisk, risk.hyRisk])), delta: clamp(((scoringRealtime.changes?.dxy1d ?? 0) * 8) + ((scoringRealtime.changes?.hyOas1d ?? 0) * 8), -9, 9) },

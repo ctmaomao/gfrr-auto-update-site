@@ -1068,7 +1068,7 @@ function normalizeFallbackResult(key, descriptor, prev, critical, error) {
     key,
     ok: false,
     value: Number.isFinite(prevValue) ? prevValue : null,
-    change: key === 'gold' ? null : (Number.isFinite(prevChange) ? prevChange : 0),
+    change: key === 'gold' || key === 'brent' ? null : (Number.isFinite(prevChange) ? prevChange : 0),
     source: descriptor.source,
     timestamp: prevTimestamp,
     timestampKind: prev?.sourceDetails?.[key]?.timestamp
@@ -1187,11 +1187,9 @@ function buildPayload(results, prev, brentValidation = null) {
     ? { ...brentValidation, promotion: brentPromotion }
     : brentValidation;
   if (brentPromotion.applied) {
-    const prevBrent = Number(prev?.values?.brent);
     values.brent = brentPromotion.selectedValue;
-    changes.brent1d = Number.isFinite(prevBrent)
-      ? Number((brentPromotion.selectedValue - prevBrent).toFixed(4))
-      : 0;
+    // An indicative futures quote has no comparable prior-day settlement in this payload.
+    changes.brent1d = null;
     sourceDetails.brent = {
       ...sourceDetails.brent,
       ok: true,
