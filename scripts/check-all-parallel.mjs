@@ -73,11 +73,11 @@ export async function runPool(names, concurrency, runSegment, onResult = () => {
   return results;
 }
 
-export function summarize(slots) {
+export function summarize(slots, label = 'check:all (parallel)') {
   // A slot without a result is a segment that never ran: a failure, never a pass.
   const results = Array.from(slots, (result, index) => result ?? { name: `segment ${index + 1}`, code: 1, output: 'This segment did not run.\n', ms: 0 });
   const failed = results.filter((result) => result.code !== 0);
-  const lines = [`check:all (parallel): ${results.length - failed.length}/${results.length} segments passed`];
+  const lines = [`${label}: ${results.length - failed.length}/${results.length} segments passed`];
   for (const result of failed) lines.push(`FAILED ${result.name} (exit ${result.code}, ${(result.ms / 1000).toFixed(1)}s)`);
   return { ok: failed.length === 0 && results.length > 0, failed, text: lines.join('\n') };
 }
@@ -88,15 +88,15 @@ function npmCommand() {
   return { command: 'npm', prefix: [], shell: process.platform === 'win32' };
 }
 
-function spawnSegment(name, children) {
+function spawnSegment(name, children, env) {
   const npm = npmCommand();
   return new Promise((resolve) => {
     const chunks = [];
     const stdio = ['ignore', 'pipe', 'pipe'];
     // With a shell the command goes in as one string: Node deprecates a shell plus an argument list.
     const child = npm.shell
-      ? spawn(`npm run ${name}`, { stdio, shell: true })
-      : spawn(npm.command, [...npm.prefix, 'run', name], { stdio });
+      ? spawn(`npm run ${name}`, { stdio, shell: true, env })
+      : spawn(npm.command, [...npm.prefix, 'run', name], { stdio, env });
     children.add(child);
     child.stdout.on('data', (chunk) => chunks.push(chunk));
     child.stderr.on('data', (chunk) => chunks.push(chunk));
@@ -122,39 +122,51 @@ function parseArgs(argv) {
   return options;
 }
 
-async function main() {
-  const options = parseArgs(process.argv.slice(2));
-  const names = parseCheckAllSegments(JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts?.['check:all']);
-  if (options.list) { console.log(names.join('\n')); return 0; }
-  const concurrency = resolveConcurrency(options.concurrency);
+// Runs the given segments side by side and prints the result. Shared with the data tier
+// (scripts/check-data-tier.mjs), which passes a subset of the same segment names.
+// `segmentEnv` may return the environment for one segment; by default it inherits this one.
+export async function runSegments(names, { concurrency: requested = process.env.GFRR_CHECK_CONCURRENCY, label = 'check:all (parallel)', segmentEnv } = {}) {
+  const concurrency = resolveConcurrency(requested);
   const grouped = process.env.GITHUB_ACTIONS === 'true';
   const children = new Set();
   const running = new Set();
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.on(signal, () => {
       // The buffered output of unfinished segments is lost here, so at least name them.
-      console.error(`\ncheck:all (parallel): stopped by ${signal} while running: ${[...running].join(', ') || 'nothing'}`);
+      console.error(`\n${label}: stopped by ${signal} while running: ${[...running].join(', ') || 'nothing'}`);
       for (const child of children) child.kill(signal);
       process.exit(1);
     });
   }
-  console.log(`check:all (parallel): ${names.length} segments, ${concurrency} at a time`);
+  console.log(`${label}: ${names.length} segments, ${concurrency} at a time`);
   const startedAt = Date.now();
   const runSegment = async (name) => {
     running.add(name);
     // Printed at once, so a live log shows which segments are in flight if one hangs.
     console.log(`START ${name}`);
-    try { return await spawnSegment(name, children); } finally { running.delete(name); }
+    try { return await spawnSegment(name, children, segmentEnv ? segmentEnv(name) : undefined); } finally { running.delete(name); }
   };
   const results = await runPool(names, concurrency, runSegment, (result) => {
     const title = `${result.code === 0 ? 'PASS' : 'FAIL'} ${result.name} (${(result.ms / 1000).toFixed(1)}s)`;
     const body = result.output.endsWith('\n') || result.output === '' ? result.output : `${result.output}\n`;
     process.stdout.write(grouped ? `::group::${title}\n${body}::endgroup::\n` : `\n=== ${title} ===\n${body}`);
   });
-  const summary = summarize(results);
+  const summary = summarize(results, label);
   // Repeat failed output last, where a reader of a long log looks first.
   for (const result of summary.failed) process.stdout.write(`\n=== FAILED ${result.name}: full output ===\n${result.output}\n`);
   console.log(`\n${summary.text}\nElapsed ${((Date.now() - startedAt) / 1000).toFixed(1)}s`);
+  return summary;
+}
+
+export function readCheckAllSegments(packageFile = 'package.json') {
+  return parseCheckAllSegments(JSON.parse(fs.readFileSync(packageFile, 'utf8')).scripts?.['check:all']);
+}
+
+async function main() {
+  const options = parseArgs(process.argv.slice(2));
+  const names = readCheckAllSegments();
+  if (options.list) { console.log(names.join('\n')); return 0; }
+  const summary = await runSegments(names, { concurrency: options.concurrency });
   return summary.ok ? 0 : 1;
 }
 

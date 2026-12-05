@@ -17,7 +17,7 @@ test('every exception classification has a category with reason, boundary and un
       assert.ok(rationale[field]?.trim(), `${category} must define ${field}`);
     }
   }
-  assert.strictEqual(Object.keys(EXCEPTION_CLASSIFICATIONS).length, 18);
+  assert.strictEqual(Object.keys(EXCEPTION_CLASSIFICATIONS).length, 19);
   assert.ok(!categories.has('未分类'));
 });
 

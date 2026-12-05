@@ -712,6 +712,10 @@ const mainWriterWorkflows = [
 ];
 const scopedMainWriterGates = {
   'macro-risk-editorial-refresh.yml': 'npm run check:macro-risk-editorial-live -- --require-layer',
+  // Data tier (ADR-0122 section 2): the full list unless only listed data files changed.
+  'refresh-oil-directional-pressure.yml': 'npm run check:data-tier',
+  'refresh-oil-news-event-watch.yml': 'npm run check:data-tier',
+  'refresh-oil-thermal-watch.yml': 'npm run check:data-tier',
 };
 for (const workflow of mainWriterWorkflows) {
   const file = `.github/workflows/${workflow}`;
@@ -725,6 +729,10 @@ for (const workflow of mainWriterWorkflows) {
   requireSourceMarker(file, text, 'git pull --ff-only origin main');
   const requiredGate = scopedMainWriterGates[workflow] || 'npm run check:all:parallel';
   const fullCheckIndex = text.indexOf(requiredGate);
+  // The data tier decides its own scope; an argument could narrow it.
+  if (requiredGate === 'npm run check:data-tier' && text.includes('npm run check:data-tier --')) {
+    addRuntimeFailure(file, 'must not pass arguments to npm run check:data-tier');
+  }
   const commitIndex = text.indexOf('git commit');
   if (fullCheckIndex === -1 || commitIndex === -1 || fullCheckIndex > commitIndex) {
     addRuntimeFailure(file, `must run ${requiredGate} before committing to main`);
