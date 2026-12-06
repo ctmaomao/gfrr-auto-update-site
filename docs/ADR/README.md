@@ -7,7 +7,7 @@
 
 ## Active
 
-- [ADR-0111 — Brave shared free-only admission](0111-brave-shared-free-only.md): distinct evidence-bound v2 grants, unknown pre-recording history and isolated key-binding diagnostics; local implementation, independent review and activation pending.
+- [ADR-0111 — Brave shared free-only admission](0111-brave-shared-free-only.md): historical ledger design (distinct evidence-bound v2 grants). The ledger code was deleted on 2026-12-06; production admission is the identity pin plus the account's Free credits only hard stop in `scripts/lib/brave-provider-cap.mjs`. Kept for the identity-pin format and the decision record.
 
 - [ADR-0109 — Macro budget pause notifications](0109-macro-budget-pause-notifications.md): explicitly classify only automatic dual-empty monthly configuration as a no-side-effect skip; preserve real failures and verify upstream job evidence before suppressing Pages/EdgeOne publication. Proposed, independent review and runtime acceptance pending.
 

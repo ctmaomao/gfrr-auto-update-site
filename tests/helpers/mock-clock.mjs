@@ -5,6 +5,11 @@
 // settles. `elapsedMs` is how much mock time that took, so a test can assert that a deadline
 // fired at its production value and not earlier. A promise that has not settled after `limitMs`
 // of mock time fails the test instead of hanging it.
+//
+// It only removes waits made with setTimeout. Work that waits on something else (a socket, a
+// child process, setInterval, Date-based polling) still takes real time or does not advance.
+// `elapsedMs` is counted in whole steps, so it is the real deadline rounded up to `stepMs`
+// (500 ms by default); pass a smaller step to assert a deadline more exactly.
 export async function settleWithMockClock(t, start, { stepMs = 500, limitMs = 120000 } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   try {

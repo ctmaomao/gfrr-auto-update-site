@@ -70,9 +70,15 @@ async function download(url, { fetchImpl, timeoutMs, userAgent, maxBytes, host }
       if (!response.ok) throw new Error(`cape_source_http_${response.status}`);
       if (response.url && new URL(response.url).hostname !== host) throw new Error('cape_source_redirected');
       if (Number(response.headers?.get('content-length')) > maxBytes) throw new Error('cape_source_size');
-      const bytes = Buffer.from(await response.arrayBuffer());
-      if (bytes.byteLength > maxBytes) throw new Error('cape_source_size');
-      return { bytes, lastModified: response.headers?.get('last-modified') || null };
+      // Read in pieces and stop at the cap, so an oversized or endless body is never held in memory.
+      const chunks = [];
+      let length = 0;
+      for await (const chunk of response.body ?? []) {
+        length += chunk.byteLength;
+        if (length > maxBytes) throw new Error('cape_source_size');
+        chunks.push(chunk);
+      }
+      return { bytes: Buffer.concat(chunks, length), lastModified: response.headers?.get('last-modified') || null };
     })()]);
   } finally {
     clearTimeout(timer);
