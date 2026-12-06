@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const ROOT_DIR = 'workers/gfrr-realtime-worker/src';
+const ROOT_DIRS = ['workers/gfrr-realtime-worker/src', 'workers/gfrr-csp-report-receiver/src'];
 
 function toPosixPath(filePath) {
   return filePath.split(path.sep).join('/');
@@ -23,15 +23,18 @@ function collectWorkerFiles(dir) {
   return files;
 }
 
-if (!fs.existsSync(ROOT_DIR)) {
-  console.error(`Worker syntax check failed: missing ${ROOT_DIR}`);
-  process.exit(1);
-}
-
-const files = collectWorkerFiles(ROOT_DIR).sort((a, b) => a.localeCompare(b));
-if (files.length === 0) {
-  console.error(`Worker syntax check failed: no .js files found under ${ROOT_DIR}`);
-  process.exit(1);
+const files = [];
+for (const rootDir of ROOT_DIRS) {
+  if (!fs.existsSync(rootDir)) {
+    console.error(`Worker syntax check failed: missing ${rootDir}`);
+    process.exit(1);
+  }
+  const found = collectWorkerFiles(rootDir).sort((a, b) => a.localeCompare(b));
+  if (found.length === 0) {
+    console.error(`Worker syntax check failed: no .js files found under ${rootDir}`);
+    process.exit(1);
+  }
+  files.push(...found);
 }
 
 const failures = [];
