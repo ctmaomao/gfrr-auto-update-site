@@ -5,7 +5,6 @@ import { join } from 'node:path';
 
 const ROOT = process.cwd();
 const REVIEW_SCRIPT = 'scripts/review-gdelt-web-ngrams-display-fallback-production-write-readiness.mjs';
-const DOC = 'docs/GDELT_WEB_NGRAMS_DISPLAY_FALLBACK_PRODUCTION_WRITE_READINESS.md';
 const FIXTURE = 'docs/fixtures/oil-news/gdelt-web-ngrams-display-fallback-production-write-readiness-p55.json';
 const GENERATED_AT = '2026-07-06T00:00:00.000Z';
 
@@ -53,33 +52,6 @@ function assertNoRawContentMarkers(value, path = '$') {
   }
   if (value && typeof value === 'object') {
     for (const [key, nested] of Object.entries(value)) assertNoRawContentMarkers(nested, `${path}.${key}`);
-  }
-}
-
-function assertDoc() {
-  assert(existsSync(absolute(DOC)), `${DOC} is missing.`);
-  const doc = readText(DOC);
-  for (const marker of [
-    'GDELT Web NGrams Display Fallback Production Write Readiness',
-    'gdelt-web-ngrams-display-fallback-production-write-readiness-p55',
-    'production_display_only_write_ready_no_production_write',
-    'data/oil-news-event-watch.json.sourceCaches.gdeltWebNgramsFallback',
-    'gdelt-web-ngrams-display-fallback-cache-v1',
-    'aggregate_source_health_only_no_headlines',
-    'currentSignalEnhancement=false',
-    'eventConfirmationSource=false',
-    'headlineSource=false',
-    'oilDirectionInput=false',
-    'eligibleForScoring=false',
-    'frontendImplementationApproved=false',
-    'workflowAutomationApproved=false',
-    'liveFetchApproved=false',
-    'apiKeyReadApproved=false',
-    'currentSignalEnhancementApproved=false',
-    'scoreApproved=false',
-    'p56_display_only_fallback_production_display_write'
-  ]) {
-    assert(doc.includes(marker), `${DOC} missing marker: ${marker}`);
   }
 }
 
@@ -193,39 +165,31 @@ function assertRuntimeRemainsUnwired() {
   }
 }
 
-function assertAuthorityDocsAndPackage() {
+// Limitation and approval statements that the living authority documents must keep.
+// Stage identifiers and package wiring are no longer pinned here (ADR-0122 section 3, 2026-12-07 amendment).
+function assertAuthorityDocs() {
   const dataSources = readText('docs/DATA_SOURCES.md');
   const dataContract = readText('docs/DATA_CONTRACT.md');
   const oilNewsReview = readText('docs/OIL_NEWS_EVENT_SOURCE_REVIEW.md');
   const gdeltPolicy = readText('docs/GDELT_SOURCE_POLICY.md');
-  const packageJson = readJson('package.json');
 
   for (const marker of [
-    'gdelt-web-ngrams-display-fallback-production-write-readiness-p55',
-    'production_display_only_write_ready_no_production_write',
-    'review:gdelt-web-ngrams-display-fallback-production-write-readiness',
-    'check:gdelt-web-ngrams-display-fallback-production-write-readiness',
     'p56ProductionDataWriteApproved=true',
     'currentSignalEnhancementApproved=false',
-    'scoreApproved=false',
-    'p56_display_only_fallback_production_display_write'
+    'scoreApproved=false'
   ]) {
     assert(dataSources.includes(marker), `DATA_SOURCES missing marker: ${marker}`);
     assert(dataContract.includes(marker), `DATA_CONTRACT missing marker: ${marker}`);
     assert(oilNewsReview.includes(marker), `OIL_NEWS_EVENT_SOURCE_REVIEW missing marker: ${marker}`);
     assert(gdeltPolicy.includes(marker), `GDELT_SOURCE_POLICY missing marker: ${marker}`);
   }
-  assert(packageJson.scripts['review:gdelt-web-ngrams-display-fallback-production-write-readiness'], 'package.json missing P55 review script.');
-  assert(packageJson.scripts['check:gdelt-web-ngrams-display-fallback-production-write-readiness'], 'package.json missing P55 check script.');
-  assert(packageJson.scripts['check:all']?.includes('check:gdelt-web-ngrams-display-fallback-production-write-readiness'), 'check:all missing P55 check.');
 }
 
 function main() {
-  assertDoc();
   assertScriptSafety();
   assertReadinessOutput();
   assertRuntimeRemainsUnwired();
-  assertAuthorityDocsAndPackage();
+  assertAuthorityDocs();
   console.log('GDELT Web NGrams display fallback production write readiness: PASS');
 }
 

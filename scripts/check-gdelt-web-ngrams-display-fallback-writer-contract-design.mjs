@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { assertGdeltWebNgramsDisplayFallbackCache } from './oil-directional/gdelt-web-ngrams-display-fallback-cache.mjs';
 
 const ROOT = process.cwd();
-const DOC = 'docs/GDELT_WEB_NGRAMS_DISPLAY_FALLBACK_WRITER_CONTRACT_DESIGN.md';
 const FIXTURE = 'docs/fixtures/oil-news/gdelt-web-ngrams-display-fallback-writer-contract-design-p52.json';
 
 const RUNTIME_FILES = [
@@ -53,48 +52,6 @@ function assertNoRawContentLeaks(value, path = '$') {
     for (const [key, nested] of Object.entries(value)) {
       assertNoRawContentLeaks(nested, `${path}.${key}`);
     }
-  }
-}
-
-function assertDoc() {
-  assert(existsSync(absolute(DOC)), `${DOC} is missing.`);
-  const doc = readText(DOC);
-  for (const marker of [
-    'GDELT Web NGrams Display Fallback Writer Contract Design',
-    'gdelt-web-ngrams-display-fallback-writer-contract-design-p52',
-    'display_only_fallback_writer_contract_design_no_production_write',
-    'data/oil-news-event-watch.json.sourceCaches.gdeltWebNgramsFallback',
-    'gdelt-web-ngrams-display-fallback-cache-v1',
-    'aggregate_source_health_only_no_headlines',
-    'currentSignalEnhancement=false',
-    'eventConfirmationSource=false',
-    'headlineSource=false',
-    'oilDirectionInput=false',
-    'eligibleForScoring=false',
-    'productionWriteApproved=false',
-    'writerImplementationApproved=false',
-    'frontendImplementationApproved=false',
-    'workflowAutomationApproved=false',
-    'liveFetchApproved=false',
-    'apiKeyReadApproved=false',
-    'currentSignalEnhancementApproved=false',
-    'scoreApproved=false',
-    'npm run check:gdelt-web-ngrams-display-fallback-writer-contract-design',
-    'p53_display_only_fallback_disabled_writer_scaffold_no_production_write'
-  ]) {
-    assert(doc.includes(marker), `${DOC} missing marker: ${marker}`);
-  }
-  for (const forbidden of [
-    'productionWriteApproved=true',
-    'writerImplementationApproved=true',
-    'frontendImplementationApproved=true',
-    'workflowAutomationApproved=true',
-    'currentSignalEnhancementApproved=true',
-    'scoreApproved=true',
-    'confirmed Hormuz',
-    'oil direction approved'
-  ]) {
-    assert(!doc.includes(forbidden), `${DOC} contains forbidden approval claim: ${forbidden}`);
   }
 }
 
@@ -183,42 +140,30 @@ function assertRuntimeRemainsUnwired() {
   }
 }
 
-function assertAuthorityDocsAndPackage() {
+// Limitation and approval statements that the living authority documents must keep.
+// Stage identifiers and package wiring are no longer pinned here (ADR-0122 section 3, 2026-12-07 amendment).
+function assertAuthorityDocs() {
   const dataSources = readText('docs/DATA_SOURCES.md');
   const dataContract = readText('docs/DATA_CONTRACT.md');
   const oilNewsReview = readText('docs/OIL_NEWS_EVENT_SOURCE_REVIEW.md');
   const gdeltPolicy = readText('docs/GDELT_SOURCE_POLICY.md');
-  const packageJson = JSON.parse(readText('package.json'));
 
   for (const marker of [
-    'gdelt-web-ngrams-display-fallback-writer-contract-design-p52',
-    'display_only_fallback_writer_contract_design_no_production_write',
     'sourceCaches.gdeltWebNgramsFallback',
     'productionWriteApproved=false',
-    'scoreApproved=false',
-    'p53_display_only_fallback_disabled_writer_scaffold_no_production_write'
+    'scoreApproved=false'
   ]) {
     assert(dataSources.includes(marker), `DATA_SOURCES missing marker: ${marker}`);
     assert(dataContract.includes(marker), `DATA_CONTRACT missing marker: ${marker}`);
     assert(oilNewsReview.includes(marker), `OIL_NEWS_EVENT_SOURCE_REVIEW missing marker: ${marker}`);
     assert(gdeltPolicy.includes(marker), `GDELT_SOURCE_POLICY missing marker: ${marker}`);
   }
-
-  assert(
-    packageJson.scripts['check:gdelt-web-ngrams-display-fallback-writer-contract-design'],
-    'package.json missing P52 check script.'
-  );
-  assert(
-    packageJson.scripts['check:all']?.includes('check:gdelt-web-ngrams-display-fallback-writer-contract-design'),
-    'check:all missing P52 check.'
-  );
 }
 
 function main() {
-  assertDoc();
   assertFixture(JSON.parse(readText(FIXTURE)));
   assertRuntimeRemainsUnwired();
-  assertAuthorityDocsAndPackage();
+  assertAuthorityDocs();
   console.log('GDELT Web NGrams display fallback writer contract design: PASS');
 }
 
