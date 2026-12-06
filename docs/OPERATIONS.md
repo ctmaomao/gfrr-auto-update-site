@@ -1338,7 +1338,7 @@ shadow 使用。生产 display 字段 contract 为
 1. 查看 `Refresh oil news event watch` step 的
    `webNgramsShadowStatus` / `webNgramsShadowOutputPath`。
 2. 查看 `sourceCaches.gdeltWebNgramsFallback.{status,automation,sourceHealth}`；
-   `live` / `live_no_oil_terms_observed` 表示源文件可达,`stale` 只允许沿用 12h
+   `live` / `live_no_oil_terms_observed` 表示源文件可达,`stale` 只允许沿用 36h
    内上一份 v2 observation,`source_unavailable` 表示失败关闭。
 3. 查看 `sourceCaches.gdeltWebNgramsArticleShadow`:只应有 aggregate metrics，
    `promotionEligible=false`；workflow 同时上传 35-day sanitized shadow artifact。

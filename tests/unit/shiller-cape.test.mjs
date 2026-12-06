@@ -100,6 +100,38 @@ test('fetch uses two requests, dates the observation from the upload and refuses
   await assert.rejects(fetchShillerCape({ today: '2026-12-06', fetchImpl: async () => new Promise(() => {}), timeoutMs: 20, readRows }), /cape_source_timeout/u);
 });
 
+test('a page or file larger than its cap is refused, by declared length or while reading', async () => {
+  const readRows = async () => sheet();
+  const MB = 1024 * 1024;
+  // An endless body in 1 MB pieces: only a reader that stops at the cap can finish.
+  const endless = () => {
+    let pulls = 0;
+    const stream = new ReadableStream({ pull(controller) { pulls += 1; if (pulls > 64) controller.error(new Error('read past cap')); else controller.enqueue(new Uint8Array(MB)); } });
+    return { stream, pulls: () => pulls };
+  };
+  const respond = ({ pageBody = page(), pageHeaders = {}, fileBody = new Uint8Array(64), fileHeaders = {} }) => async (url) => {
+    const isPage = url === SHILLER_PAGE_URL;
+    const response = new Response(isPage ? pageBody : fileBody, { headers: isPage ? pageHeaders : fileHeaders });
+    Object.defineProperty(response, 'url', { value: url });
+    return response;
+  };
+  const run = options => fetchShillerCape({ today: '2026-12-06', fetchImpl: respond(options), readRows });
+
+  // Declared length over the cap (page 2 MB, file 8 MB) is refused before the body is read.
+  await assert.rejects(run({ pageHeaders: { 'content-length': String(2 * MB + 1) } }), /cape_source_size/u);
+  await assert.rejects(run({ fileHeaders: { 'content-length': String(8 * MB + 1) } }), /cape_source_size/u);
+  // Without a declared length, reading stops just past the cap.
+  const bigPage = endless();
+  await assert.rejects(run({ pageBody: bigPage.stream }), /cape_source_size/u);
+  assert.ok(bigPage.pulls() <= 6, `page read ${bigPage.pulls()} MB`);
+  const bigFile = endless();
+  await assert.rejects(run({ fileBody: bigFile.stream }), /cape_source_size/u);
+  assert.ok(bigFile.pulls() <= 12, `file read ${bigFile.pulls()} MB`);
+  // A body exactly at the cap is still read.
+  const atCap = await run({ fileBody: new Uint8Array(8 * MB) });
+  assert.equal(atCap.value, 38.33);
+});
+
 // A small legacy-Excel file with the same sheet layout and synthetic numbers.
 const fixture = fs.readFileSync(new URL('../fixtures/bubble-watch/shiller-ie-data-synthetic.xls', import.meta.url));
 

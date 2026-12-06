@@ -16,9 +16,8 @@ const ROOT = process.cwd();
 const BOUNDARY =
   'production read-only GDELT Web NGrams fallback cache for ODP oil-news event watch; display-only/audit-only background source-health cache; NOT in current Oil News signal, values, scoring, decision, execution, position, Brent promotion, ODP finalBias, Global Risk Heatmap, or cross-validation';
 // The oil-news workflow runs once a day (since 2026-12-06), so the window matches the 36 hours
-// used for the other daily artifacts. Files written under the earlier 6-hourly schedule carry 12.
+// used for the other daily artifacts.
 const AUTOMATED_STALE_AFTER_HOURS = 36;
-const ACCEPTED_STALE_AFTER_HOURS = Object.freeze([12, AUTOMATED_STALE_AFTER_HOURS]);
 
 function readJson(relativePath) {
   const absolutePath = join(ROOT, relativePath);
@@ -220,7 +219,7 @@ function assertAutomatedCache(cache) {
   if (cache.status === 'live_no_oil_terms_observed') {
     assert(cache.aggregate.totalHitCount === 0, 'No-oil-terms automated cache must have zero aggregate hits.');
   }
-  assert(ACCEPTED_STALE_AFTER_HOURS.includes(cache.staleAfterHours), 'Automated fallback cache staleAfterHours must be 36 (or 12 in files written before the daily schedule).');
+  assert(cache.staleAfterHours === AUTOMATED_STALE_AFTER_HOURS, 'Automated fallback cache staleAfterHours must be 36.');
   assertReviewedSampleGate(cache);
   assertBoundaryFields(cache);
 }

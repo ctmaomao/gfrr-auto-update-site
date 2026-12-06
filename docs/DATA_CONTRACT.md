@@ -1359,7 +1359,7 @@ response。它 is not a current Oil News signal,并必须保持
 `currentSignalEnhancement=false`,`eventConfirmationSource=false`,
 `headlineSource=false`,`oilDirectionInput=false`,`eligibleForScoring=false`,
 `usedForCurrentOilNewsSignal=false`,`usedForOdpFinalBias=false`,
-`usedForMainScore=false`。live fetch 失败时,只有 12 小时内的上一份 v2
+`usedForMainScore=false`。live fetch 失败时,只有 36 小时内的上一份 v2
 observation 可标为 `stale`;超窗必须 `source_unavailable`。
 
 ### GDELT Web NGrams article-pair adapter foundation (P69A)
