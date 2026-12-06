@@ -723,10 +723,10 @@ function tierFromPct(p) {
 let lastData = null;
 let lastMarketObservations = null;
 const MARKET_OBSERVATION_DEFS = [
-  { id:'cape', label:'CAPE 周期调整 PE', unit:'倍', sourceUrl:'https://www.multpl.com/shiller-pe/atom' },
-  { id:'top5_weight', label:'SPY 前五大持仓权重', unit:'%', sourceUrl:'https://stockanalysis.com/etf/spy/holdings/' },
-  { id:'nvda_fpe', label:'NVDA 远期 PE', unit:'倍', sourceUrl:'https://stockanalysis.com/stocks/nvda/statistics/' },
-  { id:'spy_vs_rsp_6m', label:'SPY−RSP 六个月价格回报差', unit:'个百分点', sourceUrl:'https://query1.finance.yahoo.com/v8/finance/chart/SPY?range=6mo&interval=1d' }
+  { id:'cape', label:'CAPE 周期调整 PE（月度）', unit:'倍', sourceUrl:'https://shillerdata.com/', maxAgeDays:45 },
+  { id:'top5_weight', label:'SPY 前五大持仓权重', unit:'%', sourceUrl:'https://stockanalysis.com/etf/spy/holdings/', maxAgeDays:7 },
+  { id:'nvda_fpe', label:'NVDA 远期 PE', unit:'倍', sourceUrl:'https://stockanalysis.com/stocks/nvda/statistics/', maxAgeDays:7 },
+  { id:'spy_vs_rsp_6m', label:'SPY−RSP 六个月价格回报差', unit:'个百分点', sourceUrl:'https://query1.finance.yahoo.com/v8/finance/chart/SPY?range=6mo&interval=1d', maxAgeDays:7 }
 ];
 function marketDay(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) return null;
@@ -749,7 +749,7 @@ function marketObservationRows(snapshot, now = Date.now()) {
     const absent = { ...def, value:null, notice:'数据暂缺，未获得合格观测', date:null, fetchedAt:null, href:null };
     if (!row || !['fresh','stale','fallback','missing'].includes(row.status) || row.status === 'missing') return absent;
     const date = marketDay(row.observationDate), fetched = marketStamp(row.fetchedAt);
-    if (typeof row.value !== 'number' || !Number.isFinite(row.value) || row.maxAgeDays !== 7
+    if (typeof row.value !== 'number' || !Number.isFinite(row.value) || row.maxAgeDays !== def.maxAgeDays
       || date === null || fetched === null || date > fetched || fetched > checked
       || (def.id === 'cape' && !(row.value > 5 && row.value < 100))
       || (def.id === 'top5_weight' && !(row.value > 10 && row.value < 60))
@@ -759,9 +759,9 @@ function marketObservationRows(snapshot, now = Date.now()) {
     let href = null;
     if (row.sourceUrl !== def.sourceUrl) return absent;
     href = def.sourceUrl;
-    const stale = Math.floor((now - date) / 86400000) > 7;
-    const notice = row.status === 'fallback' ? `本次获取未完成，沿用原观测${stale ? '；已超过 7 天，仅作历史参考' : ''}`
-      : stale ? '观测已超过 7 天，仅作历史参考' : row.status === 'stale' ? '来源标记过期，仅作历史参考' : '合格日期观测，非实时行情';
+    const stale = Math.floor((now - date) / 86400000) > def.maxAgeDays;
+    const notice = row.status === 'fallback' ? `本次获取未完成，沿用原观测${stale ? `；已超过 ${def.maxAgeDays} 天，仅作历史参考` : ''}`
+      : stale ? `观测已超过 ${def.maxAgeDays} 天，仅作历史参考` : row.status === 'stale' ? '来源标记过期，仅作历史参考' : '合格日期观测，非实时行情';
     return { ...def, value:row.value, notice, date:row.observationDate, fetchedAt:row.fetchedAt, href };
   });
 }

@@ -7,26 +7,6 @@ export function requireDailyObservation(date, today, label) {
   return freshness;
 }
 
-export function parseCapeAtom(xml, today) {
-  const entries = [...String(xml).matchAll(/<entry\b[^>]*>([\s\S]*?)<\/entry>/gu)]
-    .map(match => match[1]).filter(entry => /<title>Shiller PE Ratio<\/title>/u.test(entry));
-  if (entries.length !== 1) throw new Error('cape_entry_ambiguous');
-  const entry = entries[0];
-  const clocks = [...entry.matchAll(/<updated>([^<]+)<\/updated>/gu)].map(match => match[1]);
-  if (clocks.length !== 1 || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/u.test(clocks[0]) || !Number.isFinite(Date.parse(clocks[0]))) throw new Error('cape_clock_invalid');
-  const clockParts = clocks[0].match(/T(\d{2}):(\d{2}):(\d{2})(?:Z|([+-])(\d{2}):(\d{2}))$/u);
-  if (!clockParts || Number(clockParts[1]) > 23 || Number(clockParts[2]) > 59 || Number(clockParts[3]) > 59 || Number(clockParts[5] || 0) > 14 || Number(clockParts[6] || 0) > 59 || (Number(clockParts[5]) === 14 && Number(clockParts[6]) !== 0)) throw new Error('cape_clock_invalid');
-  const observationDate = clocks[0].slice(0,10);
-  requireDailyObservation(observationDate, today, 'cape');
-  if (!entry.includes(`/shiller-pe/${observationDate}/`)) throw new Error('cape_entry_date_mismatch');
-  const content = entry.match(/<content\b[^>]*>([\s\S]*?)<\/content>/u)?.[1];
-  const text = htmlToText(decodeHtmlEntities(content || ''));
-  const match = text.match(/Current\s+Shiller PE Ratio\s*:\s*([0-9]{1,3}\.[0-9]{1,2})(?![0-9])/u);
-  const value = Number(match?.[1]);
-  if (!(value > 5 && value < 100)) throw new Error('cape_value_invalid');
-  return { value, observationDate, sourceTimestamp: clocks[0] };
-}
-
 const MONTHS = { Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12 };
 export function parseStockAnalysisMetricDate(html, metric, today) {
   const text = htmlToText(html);

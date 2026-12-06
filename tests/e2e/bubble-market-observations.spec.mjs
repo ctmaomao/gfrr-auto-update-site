@@ -7,11 +7,11 @@ const observationDate = new Date(now.getTime() - 86400000).toISOString().slice(0
 function fixture() {
   return { contractVersion:'bubble-market-observations-v1', boundary:'display_only_no_score_or_editorial_impact', checkedAt,
     observations:[
-      { id:'cape', value:40.24, sourceUrl:'https://www.multpl.com/shiller-pe/atom' },
-      { id:'top5_weight', value:27.77, sourceUrl:'https://stockanalysis.com/etf/spy/holdings/' },
-      { id:'nvda_fpe', value:14.75, sourceUrl:'https://stockanalysis.com/stocks/nvda/statistics/' },
-      { id:'spy_vs_rsp_6m', value:0, sourceUrl:'https://query1.finance.yahoo.com/v8/finance/chart/SPY?range=6mo&interval=1d' }
-    ].map(row=>({ ...row, maxAgeDays:7, observationDate, fetchedAt:checkedAt, status:'fresh' })) };
+      { id:'cape', value:40.24, sourceUrl:'https://shillerdata.com/', maxAgeDays:45 },
+      { id:'top5_weight', value:27.77, sourceUrl:'https://stockanalysis.com/etf/spy/holdings/', maxAgeDays:7 },
+      { id:'nvda_fpe', value:14.75, sourceUrl:'https://stockanalysis.com/stocks/nvda/statistics/', maxAgeDays:7 },
+      { id:'spy_vs_rsp_6m', value:0, sourceUrl:'https://query1.finance.yahoo.com/v8/finance/chart/SPY?range=6mo&interval=1d', maxAgeDays:7 }
+    ].map(row=>({ ...row, observationDate, fetchedAt:checkedAt, status:'fresh' })) };
 }
 async function setup(page) {
   await page.clock.install({ time:now });
@@ -46,21 +46,37 @@ for (const width of [1440,390]) test(`Independent market observations retain wee
   await testInfo.attach(`market-observations-styles-${width}`, { path:stylesPath, contentType:'application/json' });
 });
 test('Market fallback keeps original date, ages on long-open tab, and missing fetch leaves weekly view usable',async({page})=>{
-  await setup(page); const data=fixture();data.observations[0].status='fallback';
+  await setup(page); const data=fixture();data.observations[0].status='fallback';data.observations[1].status='fallback';
   await page.route('**/data/bubble-market-observations.json*',route=>route.fulfill({json:data}));
   await page.goto('/bubble-watch.html');
   await expect(page.locator('[data-market-id="cape"]')).toContainText('沿用原观测');
   await page.clock.setSystemTime(new Date(now.getTime()+8*86400000));
   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
-  await expect(page.locator('[data-market-id="cape"]')).toContainText('已超过 7 天');
-  await expect(page.locator('[data-market-id="cape"]')).toContainText(observationDate);
+  // Daily rows pass their seven days; the monthly CAPE row is still inside its 45.
+  await expect(page.locator('[data-market-id="top5_weight"]')).toContainText('已超过 7 天');
+  await expect(page.locator('[data-market-id="top5_weight"]')).toContainText(observationDate);
+  await expect(page.locator('[data-market-id="cape"]')).toContainText('沿用原观测');
+  await expect(page.locator('[data-market-id="cape"]')).not.toContainText('已超过');
   await expect(page.locator('[data-market-id="nvda_fpe"]')).toContainText('仅作历史参考');
+  await page.clock.setSystemTime(new Date(now.getTime()+47*86400000));
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.locator('[data-market-id="cape"]')).toContainText('已超过 45 天');
+  await expect(page.locator('[data-market-id="cape"]')).toContainText(observationDate);
   await page.unroute('**/data/bubble-market-observations.json*');
   await page.route('**/data/bubble-market-observations.json*',route=>route.fulfill({status:404,body:''}));
   await page.reload();
   await expect(page.locator('#market-observations')).toContainText('独立快照暂不可用');
   await expect(page.locator('.market-observation-value')).toHaveText(['待确认','待确认','待确认','待确认']);
   await expect(page.locator('section.category article.indicator')).toHaveCount(27);
+});
+test('A row whose age limit or source does not match its definition is not displayed',async({page})=>{
+  await setup(page);const data=fixture();
+  data.observations[0].maxAgeDays=7;
+  data.observations[1].maxAgeDays=45;
+  data.observations[2].sourceUrl='https://www.multpl.com/shiller-pe/atom';
+  await page.route('**/data/bubble-market-observations.json*',route=>route.fulfill({json:data}));
+  await page.goto('/bubble-watch.html');
+  await expect(page.locator('.market-observation-value')).toHaveText(['待确认','待确认','待确认','0.00 个百分点']);
 });
 test('Unqualified values, dates and sources never become displayed numbers or executable links',async({page})=>{
   await setup(page);const data=fixture();
