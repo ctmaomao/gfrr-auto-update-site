@@ -2,14 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { parseCapeAtom, parseStockAnalysisMetricDate, parseBubbleFredRows, requireDailyObservation } from '../../scripts/bubble-watch/source-observation-inputs.mjs';
+import { parseStockAnalysisMetricDate, parseBubbleFredRows, requireDailyObservation } from '../../scripts/bubble-watch/source-observation-inputs.mjs';
 import { stripTags } from '../../scripts/bubble-watch/public-html-parsers.mjs';
 const today='2026-11-12';
-const atom=(date='2026-11-11',value='40.24')=>`<feed><updated>2026-11-12T10:00:00Z</updated><entry><id>http://www.multpl.com/shiller-pe/${date}/</id><title>Shiller PE Ratio</title><updated>${date}T16:00:00-05:00</updated><content type="html">&lt;b&gt;Current&lt;span&gt; Shiller PE Ratio&lt;/span&gt;:&lt;/b&gt; ${value}</content></entry></feed>`;
-test('CAPE binds value to entry timestamp rather than feed/retrieval clock',()=>{
- assert.deepEqual(parseCapeAtom(atom(),today),{value:40.24,observationDate:'2026-11-11',sourceTimestamp:'2026-11-11T16:00:00-05:00'});
- for(const bad of [atom('2026-11-01'),atom('2026-11-13'),atom('2026-02-30'),atom().replace('-05:00',''),atom().replace('T16:00:00','T24:00:00'),atom().replace('T16:00:00','T16:60:00'),atom().replace('-05:00','-15:00'),atom().replace('/2026-11-11/','/2026-11-10/'),atom()+atom(),atom('2026-11-11','Infinity')]) assert.throws(()=>parseCapeAtom(bad,today));
-});
 test('holdings date excludes quote and last-checked dates; financial metric date requires its own label',()=>{
  const holdings='At close: Nov 11, 2026 Top 25 Holdings Updated Nov 10, 2026 Last checked: Nov 12, 2026';
  assert.equal(parseStockAnalysisMetricDate(holdings,'holdings',today),'2026-11-10');
@@ -32,10 +27,11 @@ test('actual NVDA forward PE fetcher preserves the source date',async()=>{
  const source=fs.readFileSync(new URL('../../scripts/build-bubble-watch.mjs',import.meta.url),'utf8');
  const cut=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b));
  const urls=[];
- const context=vm.createContext({parseCapeAtom,parseStockAnalysisMetricDate,parseBubbleFredRows,stripTags,isoDate:()=>today,BROWSER_UA:'test',UA:'test',FRED_API_KEY:'',fetchWithTimeout:async url=>{urls.push(url);return 'Forward PE 14.75 Last updated: Nov 11, 2026 Financial statistics are provided';}});
+ const context=vm.createContext({parseStockAnalysisMetricDate,parseBubbleFredRows,stripTags,isoDate:()=>today,BROWSER_UA:'test',UA:'test',FRED_API_KEY:'',fetchWithTimeout:async url=>{urls.push(url);return 'Forward PE 14.75 Last updated: Nov 11, 2026 Financial statistics are provided';}});
  vm.runInContext(cut('async function fetchNvdaForwardPe()','async function crunchbaseWpSearch')+'globalThis.pe=fetchNvdaForwardPe;',context);
  assert.equal((await context.pe()).observationDate,'2026-11-11');
  assert.equal(urls.length,1);
- // The weekly builder no longer reads the Multpl feed (unreachable since 2026-11-24 at the latest).
+ // Nothing reads the Multpl feed any more (unreachable since 2026-11-24 at the latest).
  assert.equal(source.includes('multpl.com/shiller-pe'),false);
+ assert.equal(fs.readFileSync(new URL('../../scripts/bubble-watch/source-observation-inputs.mjs',import.meta.url),'utf8').includes('multpl'),false);
 });

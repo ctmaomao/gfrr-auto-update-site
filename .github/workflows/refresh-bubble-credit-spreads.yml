@@ -37,7 +37,7 @@ jobs:
       - run: npm ci
       - name: Refresh only independent credit history (three public requests, no keys)
         run: node scripts/refresh-bubble-credit-spreads.mjs --write
-      - name: Refresh independent market observations (five public requests, no keys)
+      - name: Refresh independent market observations (at most six public requests, no keys)
         run: node scripts/refresh-bubble-market-observations.mjs --write
       # Data tier (ADR-0122): full check list unless only listed data files changed.
       - name: Validate production contracts before commit
