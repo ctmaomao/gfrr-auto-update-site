@@ -559,6 +559,11 @@ Bubble 信用和 QQQ 两个流程的检查步骤在 `git add` 之前，入口看
 
 F21 里仍未处理的项各自独立成 PR：CSP receiver 语法检查与单测接线、`force_deploy` 默认改 `false`。lint 见 WP-12。`fetch` 那一项已由 #808 解决，不用再做。
 
+**12-07 执行记录**
+
+- **CSP receiver 接线（已做）**：`check:worker-syntax` 现在同时检查两个 worker 目录的语法（realtime 与 CSP receiver，后者 9 个文件），并运行 receiver 的 5 个不需要浏览器的测试文件（81 条用例，约 0.3 秒）。这些测试此前不在任何 npm script 或 workflow 里。没有新增 npm script。`tests/csp/native-direct.test.mjs` 需要真实 Chromium，不放进 `check:all`，仍未接线。
+- **`force_deploy` 默认值（决定不改）**：ADR-0066 明确写了手动触发默认强制重发，用来保留“手动点一次就一定重新发布”的能力；自动触发的发布不读这个输入，去重照常生效。手动发布很少（上一次是 10-11）。改成默认不强制，会让手动点发布时可能被判为“已发布”而跳过，对不看日志的使用者更难理解，换来的只是偶尔少一次重复发布。因此保持现状，12-02 审查的这一条关闭。
+
 ### 第二阶段：把验证体系瘦下来
 
 #### WP-08 · 检查清单与分层表
