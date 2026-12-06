@@ -152,9 +152,9 @@ npm run check:macro-risk-editorial
 
 ### Shared editorial budget and free-search admission
 
-**常规 Brave 搜索切换**：实际防扣费只靠同一个 Search Postpaid 计划已保存、覆盖该计划各 key 的 **Free credits only** 硬停。默认关闭，先私下核对官方页面当前仍强制免费硬停，且与已核验的实际 Actions key 属于同一计划。此前 [canary](https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/44252310781) 和 [R2 预检](https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/45133465686) 校验实际 runner key 与私有证明的同一身份；它们本身不证明今天的计费设置。两个现有 key Secret 合计必须恰好一个不同的 key，并匹配原私有证明的身份。沿用该证明只作身份校验，不使用额度、到期时间、grant、请求预留、账本或每月续填。缺失、歧义、换 key 或无法核对计划时不调用；不打印 key、指纹或私有证明。
+**常规 Brave 搜索切换**：实际防扣费只靠同一个 Search Postpaid 计划已保存、覆盖该计划各 key 的 **Free credits only** 硬停。2026-12-06 起，站内需要搜索的流程都可以调用 Brave，与 Tavily 同等对待，不再按 workflow 或触发方式逐个放行（[ADR-0122](ADR/0122-ci-tiering-and-checker-retirement.md) 第 7 节）。前提不变：官方页面仍强制免费硬停，且与已核验的实际 Actions key 属于同一计划。此前 [canary](https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/44252310781) 和 [R2 预检](https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/45133465686) 校验实际 runner key 与私有证明的同一身份；它们本身不证明今天的计费设置。两个现有 key Secret 合计必须恰好一个不同的 key，并匹配原私有证明的身份。沿用该证明只作身份校验，不使用额度、到期时间、grant、请求预留、账本或每月续填。缺失、歧义、换 key 或无法核对计划时不调用；不打印 key、指纹或私有证明。
 
-- 切换点是 `config/brave-provider-cap.json`。核验后首次仅设 `"enabled": {"oil-news": ["schedule"]}` 并看下一次自然刷新；不手动 rerun。只在本仓库主分支对应的既有工作流尝试，手动和其他消费者保持关闭。将来若启用 Bubble，须先核对并审查该路径两个 key Secret 的注入。撤回时将 `enabled` 恢复为空对象。若 key 或计划/免费设置要改变，应先关闭并重新核验；程序无法实时读取后台设置。
+- 没有开关文件。准入只看三件事：在 GitHub Actions 里、是本仓库的主分支、注入的 key 恰好一把且与私有证明的身份一致。任何一项不满足都不发请求，记为 `brave_provider_binding_unverified`。新流程要用 Brave，在 workflow 里注入 `BRAVE_API_KEYS` 和 `BRAVE_BUDGET_PRIVATE_PROOF` 即可。若 key 或计划/免费设置要改变，先移除 workflow 里的注入并重新核验；程序无法实时读取后台设置。
 - Brave 返回 402/432/433 时，本次仅 Brave 不可用，不换 key、不重试，不阻断 Tavily/GDELT，也不变更新闻证据或发布门槛。429、5xx 或传输/解析结果不确定时，本轮同样不再尝试 Brave，但分别记录限速或未知结果，不冒称额度用完。下一次自然运行可重新尝试；不需要月度重置或授权。其他账户应用可以更早用完共享免费额度。
 - 保留既有排程：31 天保守自动估计 767 次，加入 200 次手动规划余量共 967 次；这是计划估算，不是项目运行配额、实际账单或官方剩余次数。Tavily/DeepSeek 预算规则不变。
 - 旧 Brave 手动 canary、R2 和私有 grant 路径的记录及账本均保留为历史，不再作为可 dispatch 的付费边界。以下旧 Brave 账本操作仅供历史审计，不适用于常规 Brave 搜索。

@@ -13,6 +13,7 @@ Proposed（提案）。本 ADR 随所在 PR 经独立 AI 审阅并合并进 main
 - [ADR-0095](0095-bubble-full-free-refresh.md)「full `check:all` before committing the existing four outputs」：该 workflow 按第 2 节迁到数据层的那个 PR 合并后，由第 2 节替代；迁移前原句有效。它提交的文件里有 `config/bubble-watch-curated.json`，按第 2 节属于代码路径，所以迁移的前提是先给这个文件登记白名单项和对应的数据层检查。
 - [BUBBLE_CREDIT_DAILY_REFRESH_2026_11_12.md](../BUBBLE_CREDIT_DAILY_REFRESH_2026_11_12.md)「full `check:all` before commit」和 [BUBBLE_INDEPENDENT_MARKET_OBSERVATIONS.md](../BUBBLE_INDEPENDENT_MARKET_OBSERVATIONS.md)「complete validation」（都指 `Refresh Bubble Credit Spreads` 提交前的检查）：由第 2 节替代，2026-12-06 补入。发布方重放时重跑全量的要求不变。
 - 发布前跑全量检查的六处表述，由第 2 节的发布规则替代，2026-12-06 补入：[ADR-0032](0032-macro-editorial-upstream-admission.md) 决定 7「the full checks」（EdgeOne 发布保留的保护之一）；[ADR-0057](0057-publication-current-main-and-odp-tail.md)「run unchanged full checks」；[ADR-0066](0066-pages-publication-coalescing.md)「完整 check:all」；[ADR-0085](0085-oil-news-publication-completion.md) 决定 3、[ADR-0114](0114-thermal-publication-completion.md) 和 [ADR-0119](0119-daily-publication-completion.md) 各自保留清单里的「full checks」。这些 ADR 的其余内容不变，包括检出最新 main、记录并绑定实际检查的提交、白名单产物、串行发布、无变化跳过和配额门。ADR-0057 和 ADR-0119 验收段落里的「full checks」指的是对那次改动本身的检查，不在替代范围内。
+- [ADR-0111](0111-brave-shared-free-only.md) 之后在 Operations 里形成的分阶段放行（`config/brave-provider-cap.json`，只对油市新闻的定时运行开放 Brave）：由第 7 节取消。免费硬停和身份核对不变。
 - AGENTS §4、§5、§8、§10 的对应表述改为指向本 ADR。
 
 没有被替代的：[ADR-0090](0090-shared-editorial-budget-and-free-search.md) 和 [ADR-0109](0109-macro-budget-pause-notifications.md) 关于哪些情况算失败、哪些算预期跳过的判定，见第 4 节。
@@ -99,7 +100,7 @@ owner 的授权原话（2026-12-05）：「我希望你帮我大刀阔斧的对�
 
 暂停只包括代码里已经判定为预期跳过（expected skip）或已审计的无操作（audited no-op）的结果。这些以退出码 0 结束，并写入运行摘要。故障以非零退出。
 
-把现在判为失败的原因改判为暂停，是判定条件变更，不在本节授权内。例子：`news_source_policy_incomplete`、预算用尽、provider 不健康。要改就单独成 PR，写明替代 ADR-0090 或 ADR-0109 的哪一句，并经独立审阅。
+把现在判为失败的原因改判为暂停，是判定条件变更，不在本节授权内。例子：预算用尽、provider 不健康。（`news_source_policy_incomplete` 这个原因在 2026-12-06 随第 7 节消失：Brave 不再有「被配置停用」的状态。）要改就单独成 PR，写明替代 ADR-0090 或 ADR-0109 的哪一句，并经独立审阅。
 
 红灯本身就是告警的监控类 workflow 不适用本节，包括 Worker 和 Realtime 健康检查、已发布快照核对、来源审计。暂停的运行不得触发下游发布。
 
@@ -124,6 +125,16 @@ owner 的授权原话（2026-12-05）：「我希望你帮我大刀阔斧的对�
 | D5 | **暂不执行。** 不改仓库保护设置 | 14 个 workflow 直接向 main 写数据；规则集能否给 Actions 机器人设旁路没有核实，设错会停掉全部数据发布。分层后数据提交不含代码；「代码只经 PR 进入」目前靠流程纪律，没有规则集强制。条件：先核实旁路能力，再单独决定 |
 | D6 | **只做不丢东西的部分，放在最后。** 先为 owner 本机工作目录的未提交改动做仓库外备份；远端分支只清理已完全合并进 main 的（12-05 实测 98 个），清理前保存「分支名 → 提交」清单并取得 owner 对该清单的确认；本机 worktree、stash、tag 不动 | 这些是卫生问题，不影响交付；未合并的分支和 worktree 里可能有唯一的工作成果 |
 | D7 | **批准，只改运行位置。** `npm audit --include=dev` 仍是硬门：改动 `package.json` 或 `package-lock.json` 的 PR 照常在 PR 上跑（独立的 workflow `audit-dependencies.yml`），其他 PR 不跑；另加每周一次定时运行，发现公告即报红 | 外部公告库的更新会拦下与依赖无关的 PR：14 天里 3 次（计划书 F7），ADR-0078 记录的 PR #487 也是这样。依赖变更时和每周各查一次，漏洞信息不会丢 |
+
+### 7. 搜索来源不设逐流程准入（2026-12-06）
+
+owner 在 2026-12-06 指示：站内需要搜索的流程都可以调用 Brave，Brave 与 Tavily 同等对待，同类的多余限制一并拆除。
+
+- 删除 `config/brave-provider-cap.json` 和代码里按消费者、按触发方式、按 workflow 文件名放行的名单。此前只有油市新闻的定时运行能用 Brave，Macro 编辑只剩 Tavily 一个来源，没有可信新闻的日子就失败（12-01、12-03、12-04）。
+- 保留的是防扣费的那一层：只在 GitHub Actions、本仓库主分支、注入的 key 恰好一把且与私有证明一致时才发请求；Brave 返回额度用尽、限速或结果不明时，本次运行不再请求。实际不扣费靠的仍是 Brave 账户上的 Free credits only 硬停，这一点程序读不到，由 owner 的账户设置保证。
+- Macro 判定里随之消失的状态：`brave_provider_disabled`、`skipped_by_policy`、`news_source_policy_incomplete`。Brave 没能发出请求而 Tavily 健康、又没有可信新闻时，归入已有的 `news_source_health_incomplete`，仍是失败。
+- 用量：Brave 的免费额度由四类流程共用（Macro 编辑、Bubble 周刊编辑、Bubble 高管新闻、油市新闻）。额度用尽时只是 Brave 这一路停到下个周期，不产生费用，其余来源照常。
+- Bubble 来源审计（`audit-bubble-watch-sources.yml`）没有注入私有证明，所以审计不消耗 Brave 额度；这是有意保留的现状。
 
 ## Consequences
 
