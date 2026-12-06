@@ -9,6 +9,7 @@ import { render } from '../../scripts/four-cycles/render.mjs';
 import { nestingFigure } from '../../scripts/four-cycles/nesting.mjs';
 import { scenarioFigure } from '../../scripts/four-cycles/scenarios.mjs';
 import { watchlist } from '../../scripts/four-cycles/watchlist.mjs';
+import { editionChanges } from '../../scripts/four-cycles/edition-changes.mjs';
 import { isAllowedPagesArtifactFile } from '../../scripts/build-pages-artifact.mjs';
 
 const day = '2026-12-04T01:00:00.000Z';
@@ -33,6 +34,39 @@ const monthly = (values, dates = ['2026-07', '2026-08', '2026-09']) => ({
 });
 const layer = (rows, name, asOf = day) => assess(rows, asOf).layers.find(l => l.id === name);
 const stocks = (a, b, c) => ({ inventories: monthly(a), sales: monthly(b), ratio: monthly(c) });
+
+test('paired editions separate enrollment and refreshed sources from new macro observations', () => {
+  const archive = name => JSON.parse(readFileSync(new URL('../../data/four-cycles/'+name,import.meta.url)));
+  const first = archive('2026-12-04T10-30-17-619Z-5aec2a53a90664e9.json');
+  const second = archive('2026-12-04T22-52-15-991Z-3b1ef44fc306851e.json');
+  assert.match(editionChanges(first,null), /首期建立基线，尚无上期可比/);
+  const delta = editionChanges(second,first);
+  for (const text of ['首次纳入<small>5 项','沿用上期读数<small>29 项','本期重新取到来源','三种情景均未触发改判','10:30:17 UTC','22:52:15 UTC']) assert.ok(delta.includes(text),text);
+  assert.doesNotMatch(delta,/有新观察期|同一观察期有修订/);
+});
+
+test('edition changes track dates even at zero, historical revisions, gaps, staleness and simultaneous scenario transitions', () => {
+  const report = (series,date=day) => ({asOf:date,catalog,series,assessment:assess(series,date)});
+  const quarters = ['2026-Q1','2026-Q2','2026-Q3'];
+  const stocksDown = stocks([8,9,10],[12,11,10],[1,1.1,1.2]);
+  const before = report({...stocksDown,usPrice:monthly([-1],['2026-Q2']),equipment:monthly([3,4,5],quarters)});
+  const after = report({...stocksDown,usPrice:monthly([-1],['2026-Q2']),equipment:monthly([7,6,5],quarters)});
+  const delta = editionChanges(after,before);
+  assert.match(delta,/2 种情景的支持信号发生变化/);
+  assert.match(delta,/同一观察期有修订<small>1 项/);
+  assert.match(delta,/尚缺初步共振信号 → 已见初步信号/);
+  const a = report({usPrice:monthly([0,0],['2026-Q1','2026-Q2'])});
+  const b = report({usPrice:monthly([0,0],['2026-Q2','2026-Q3'])});
+  assert.match(editionChanges(b,a),/有新观察期/);
+  assert.doesNotMatch(editionChanges(b,a),/原有观察缺失/);
+  const gap = report({usPrice:monthly([0],['2026-Q2'])});
+  assert.match(editionChanges(gap,a),/原有观察缺失/);
+  assert.match(editionChanges(gap,b),/观察期回退/);
+  assert.match(editionChanges(report({}),a),/本期缺测/);
+  const missing = report({usPrice:{status:'missing',points:[]}});
+  assert.match(editionChanges(a,missing),/恢复观测/);
+  assert.match(editionChanges(report(a.series,'2030-01-01'),a),/本期已超龄/);
+});
 
 test('watchlist uses the common stock month, dated comparable intervals, and preserves zero and missing readings', () => {
   const series = stocks([8,9,10],[100,100,90],[1.2,1.1,1]);

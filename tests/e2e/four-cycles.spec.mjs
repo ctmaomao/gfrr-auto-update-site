@@ -115,6 +115,14 @@ for (const [host, mount] of mounts) for (const width of [320, 390, 1440]) {
     await expect(watch.locator('caption')).toContainText(issue.asOf.slice(0,10));
     await expect(watch.locator('.watch-item')).toHaveCount(8);
     expect(await watch.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    await watch.getByRole('link',{name:'核对这些信号比上期变了什么'}).click();
+    const delta = page.locator('#edition-changes');
+    await expect(delta).toBeInViewport();
+    await expect(delta.locator('.edition-judgments li')).toHaveCount(3);
+    const last = await delta.getByRole('link',{name:'查看上期对照表'}).getAttribute('href');
+    await delta.getByRole('link',{name:'查看上期对照表'}).click();
+    await expect(page.locator(last)).toBeInViewport();
+    expect(await delta.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   });
   test(host + ' ' + width + 'px four chart reading questions and source links', async ({page}) => {
     await page.setViewportSize({ width, height: width === 1440 ? 940 : 844 });

@@ -6,6 +6,7 @@ import { catalog } from './catalog.mjs';
 import { normalize } from './periods.mjs';
 import { assess } from './rules.mjs';
 import { render } from './render.mjs';
+import { editionChanges } from './edition-changes.mjs';
 import { collect } from './sources.mjs';
 import { surveyReferences } from './survey-references.mjs';
 
@@ -16,8 +17,9 @@ const digest = text => createHash('sha256').update(text).digest('hex').slice(0, 
 const serialize = obj => JSON.stringify(obj, null, 2).replace(/\[\n\s*("[-\dQ]+"),\n\s*(-?[\d.e+-]+)\n\s*\]/g, '[$1, $2]') + '\n';
 const fileName = (r, bytes) => r.asOf.replaceAll(':', '-').replace('.', '-') + '-' + digest(bytes) + '.json';
 
-function summarize(r, file) {
-  return { asOf: r.asOf, file, headline: r.assessment.headline, phases: r.assessment.layers.map(l => l.name + '：' + l.phase) };
+function summarize(r, file, previous) {
+  return { asOf: r.asOf, file, headline: r.assessment.headline, phases: r.assessment.layers.map(l => l.name + '：' + l.phase),
+    changes: editionChanges(r,previous) };
 }
 
 function archives() {
@@ -28,7 +30,7 @@ function archives() {
     const bytes = readFileSync(join(directory, file), 'utf8').replaceAll('\r\n', '\n');
     const report = JSON.parse(bytes);
     if (file !== fileName(report, bytes)) throw new Error('Archive name or fingerprint mismatch: ' + file);
-    editions.push(summarize(report, file));
+    editions.push(summarize(report, file, latest));
     latest = report;
   }
   return { editions, latest };
@@ -102,7 +104,7 @@ async function run(mode) {
   if (mode === '--dry-run') return;
   if (sameCut(latest, report)) { publishView(latest, editions); return; }
   const bytes = serialize(report), file = fileName(report, bytes);
-  const nextEditions = [...editions, summarize(report, file)];
+  const nextEditions = [...editions, summarize(report, file, latest)];
   mkdirSync(directory, { recursive: true });
   const temp = join(directory, '.' + randomUUID() + '.tmp');
   writeFileSync(temp, bytes, { flag: 'wx' });

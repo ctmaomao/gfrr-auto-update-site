@@ -16,6 +16,19 @@ function leadReading(layer) {
   return period ? label + ' ' + value + '（' + formatPeriod(period) + '）' : label + '缺少合格观测';
 }
 
+export function scenarioSignals(report) {
+  const { layers } = report.assessment;
+  const find = id => layers.find(layer => layer.id === id);
+  const technology = find('long-wave'), equipment = find('capacity'), stock = find('inventory');
+  const price = report.series.usPrice;
+  const hasPrice = qualifies('usPrice', price, report.asOf);
+  const [, change] = tail(price);
+  const downturn = overlappingDownturn(stock, equipment);
+  const diffusion = technology.dir === 'up';
+  const gradual = hasPrice && change < 0 && equipment.dir === 'up' && !diffusion;
+  return { gradual, downturn, diffusion };
+}
+
 export function scenarioFigure(report) {
   const { layers } = report.assessment;
   const find = id => layers.find(layer => layer.id === id);
@@ -23,9 +36,7 @@ export function scenarioFigure(report) {
   const price = report.series.usPrice;
   const hasPrice = qualifies('usPrice', price, report.asOf);
   const [quarter, change] = tail(price);
-  const downturn = overlappingDownturn(stock, equipment);
-  const diffusion = technology.dir === 'up';
-  const gradual = hasPrice && change < 0 && equipment.dir === 'up' && !diffusion;
+  const { gradual, downturn, diffusion } = scenarioSignals(report);
   let reading = '本期证据尚不足以选出更受支持的情景';
   if (downturn && diffusion) reading = '美国短周期转弱与欧美技术扩散并存，三种情景仍需比较';
   else if (downturn) reading = '本期更需防范多周期向下共振，美国已有初步信号';
