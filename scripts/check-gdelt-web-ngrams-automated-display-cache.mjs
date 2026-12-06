@@ -67,13 +67,14 @@ assert(stale.status === 'stale', 'Recent prior observation must degrade to stale
 assert(stale.aggregate.totalHitCount === live.aggregate.totalHitCount, 'Stale cache must preserve compact aggregate.');
 assert(stale.usedForCurrentOilNewsSignal === false, 'Stale automated cache must not affect current signal.');
 
+// More than the 36-hour window after the selected file (2026-07-31 14:02 UTC).
 const unavailable = buildGdeltWebNgramsAutomatedDisplayCache({
   diagnosis: {
     ...unavailableDiagnosis,
-    generatedAt: '2026-08-01T10:30:00.000Z'
+    generatedAt: '2026-08-02T03:30:00.000Z'
   },
   previousCache: live,
-  generatedAt: '2026-08-01T10:30:00.000Z'
+  generatedAt: '2026-08-02T03:30:00.000Z'
 });
 assertGdeltWebNgramsDisplayFallbackCache(unavailable);
 assert(unavailable.status === 'source_unavailable', 'Expired prior observation must fail closed.');

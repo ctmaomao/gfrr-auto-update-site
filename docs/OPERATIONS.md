@@ -156,7 +156,7 @@ npm run check:macro-risk-editorial
 
 - 没有开关文件。准入只看三件事：在 GitHub Actions 里、是本仓库的主分支、注入的 key 恰好一把且与私有证明的身份一致。任何一项不满足都不发请求，记为 `brave_provider_binding_unverified`。新流程要用 Brave，在该流程做搜索的那一步注入 `BRAVE_API_KEYS` 和 `BRAVE_BUDGET_PRIVATE_PROOF` 即可（下文「五个现有 main 步骤」是历史清单，不是上限；CI、Pages 和来源审计仍不注入私有证明）。若 key 或计划/免费设置要改变，先移除 workflow 里的注入并重新核验；程序无法实时读取后台设置。
 - Brave 返回 402/432/433 时，本次仅 Brave 不可用，不换 key、不重试，不阻断 Tavily/GDELT，也不变更新闻证据或发布门槛。429、5xx 或传输/解析结果不确定时，本轮同样不再尝试 Brave，但分别记录限速或未知结果，不冒称额度用完。下一次自然运行可重新尝试；不需要月度重置或授权。其他账户应用可以更早用完共享免费额度。
-- 保留既有排程：31 天保守自动估计 767 次，加入 200 次手动规划余量共 967 次；这是计划估算，不是项目运行配额、实际账单或官方剩余次数。Tavily/DeepSeek 预算规则不变。
+- 排程：油市新闻自 2026-12-06 起每天一次（原为每 6 小时）。31 天保守自动估计 395 次，加入 200 次手动规划余量共 595 次；这是计划估算，不是项目运行配额、实际账单或官方剩余次数。Tavily/DeepSeek 预算规则不变。
 - 旧 Brave 手动 canary、R2 和私有 grant 路径的记录及账本均保留为历史，不再作为可 dispatch 的付费边界。以下旧 Brave 账本操作仅供历史审计，不适用于常规 Brave 搜索。
 
 
@@ -232,7 +232,7 @@ scheduled workflow 始终运行远端 `main`，本地修改或仅 push 到 featu
 
 2026-09-07 检索修复：零可信新闻 skip 同时产生 GitHub warning annotation，避免把绿色 workflow 误认为 AI 可用。Tavily 原六个查询中的两个定向查找 Fed/BLS 官方日期发布，其余四个及 Brave 六个仍查新闻；不增加请求预算或 DeepSeek 次数。只接受已登记日期路径且在窗口内的官方结果，不降低 cross-check/引用/质量/30 小时 gate。若仍 skip，核对实际返回的官方日期路径、时间过滤和 provider 状态；不能用旧发布或手工补引用恢复显示。详细检索范围见 [Macro Risk 来源契约](MACRO_RISK_EDITORIAL_DESIGN.md#42-新闻发现来源)。
 
-Tavily/Brave keys 由 Macro Risk、Bubble Watch（文章及CEO）与 Oil News 共享。`Refresh Oil News Event Watch` 固定每 6 小时运行；既有静态排程上限仍由 `check:workflows` 检查，但不是当前剩余额度证明。Tavily 实际调用须通过其共享账本和官方计量；Brave 仅按上节的计划硬停及身份准入。若 Macro artifact 出现 `http_432_plan_limit`（Tavily）或 `brave_provider_quota_unavailable`（Brave），先检查同时间的 `data/oil-news-event-watch.json.sourceStatus.details`，再按对应服务商核验。不得把 source-health hard failure 降为 expected skip，也不得为此触发可能进入 DeepSeek 的完整手动 rerun。
+Tavily/Brave keys 由 Macro Risk、Bubble Watch（文章及CEO）与 Oil News 共享。`Refresh Oil News Event Watch` 每天运行一次（21:37 UTC，在 Daily 之前）；新闻类搜索的定时不超过每天一次；既有静态排程上限仍由 `check:workflows` 检查，但不是当前剩余额度证明。Tavily 实际调用须通过其共享账本和官方计量；Brave 仅按上节的计划硬停及身份准入。若 Macro artifact 出现 `http_432_plan_limit`（Tavily）或 `brave_provider_quota_unavailable`（Brave），先检查同时间的 `data/oil-news-event-watch.json.sourceStatus.details`，再按对应服务商核验。不得把 source-health hard failure 降为 expected skip，也不得为此触发可能进入 DeepSeek 的完整手动 rerun。
 
 若 discovery 已有可信新闻但 review 报 `至少需要引用 1 条 official 或 cross_checked 新闻`，说明 provider 没有在任何事实对象的 `sourceRefIds` 中实际使用已枚举的可信新闻；只在 `sourceAttribution` 或 `dataGaps` 提及不算通过。保持 production write 为 0，审阅脱敏 artifact，并修订 provider prompt/回归；不得手工给 artifact 补引用，也不得同 run 或未经新授权再次付费调用。
 
