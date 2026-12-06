@@ -79,7 +79,22 @@
 .scenario-links { margin-top:10px; }.scenario-window-title { margin-top:20px; }
 .scenario-windows { grid-template-columns:repeat(4,minmax(0,1fr)); border-top:2px solid var(--paper-ink); }
 .scenario-windows li { padding:7px 10px 0 0; }.scenario-windows b { display:block; font:600 14px/1.7 var(--font-mono); }
+.watch-table { width:100%; border-collapse:collapse; text-align:left; font:15px/1.6 var(--font-serif); }
+.watch-table caption { text-align:left; padding:10px 0; font:700 19px/1.45 var(--font-display); }
+.watch-table thead th { border-top:2px solid var(--paper-ink); padding:6px 8px; }
+.watch-table thead th:first-child { width:19%; }.watch-table thead th:nth-child(2) { width:35%; }
+.watch-frequency th { padding:5px 8px; font:700 16px/1.5 var(--font-display); background:var(--paper-bg-canvas); border-block:1px solid var(--paper-line-strong); }
+.watch-item th,.watch-item td { padding:9px 8px; vertical-align:top; border-bottom:1px solid var(--paper-line); }
+.watch-item ul { list-style:none; padding:0; margin:0; }.watch-item p { margin:2px 0 0; }
+.watch-item small,.watch-mobile-label { color:var(--paper-muted); font:12px/1.5 var(--font-mono); }
+.watch-item b { font:600 14px/1.5 var(--font-mono); }.watch-mobile-label { display:none; }
 @media(max-width:690px) {
+  .watch-table,.watch-table tbody,.watch-item,.watch-frequency,.watch-frequency th { display:block; }
+  .watch-table caption { display:block; }
+  .watch-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .watch-item { border-bottom:1px solid var(--paper-line); padding:10px 0; }
+  .watch-item th,.watch-item td { display:block; border:0; padding:2px 0; }
+  .watch-mobile-label { display:block; }.watch-item td:last-child { margin-top:4px; }
   .scenario-origin { margin-left:0; text-align:left; }.scenario-origin::after { display:none; }
   .scenario-paths { grid-template-columns:minmax(0,1fr); padding:10px 0 0 13px; margin-left:6px; border-left:1px solid var(--paper-muted); gap:10px; }
   .scenario-path { padding:10px; }.scenario-path+.scenario-path { border-left:0; }

@@ -108,6 +108,13 @@ for (const [host, mount] of mounts) for (const width of [320, 390, 1440]) {
     const positions = await scenarios.locator('.scenario-path').evaluateAll(nodes=>nodes.map(n=>[n.offsetLeft,n.offsetTop]));
     expect(width===1440 ? positions[2][0]>positions[0][0] : positions[2][1]>positions[0][1]).toBe(true);
     expect(await scenarios.evaluate(f=>f.scrollWidth<=f.clientWidth)).toBe(true);
+    await page.getByRole('link',{name:'下一期看什么',exact:true}).click();
+    const watch = page.locator('#next-watch');
+    await expect(watch.getByRole('table')).toBeVisible();
+    await expect(watch.locator('.watch-frequency th')).toHaveText(['月度','季度','年度']);
+    await expect(watch.locator('caption')).toContainText(issue.asOf.slice(0,10));
+    await expect(watch.locator('.watch-item')).toHaveCount(8);
+    expect(await watch.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   });
   test(host + ' ' + width + 'px four chart reading questions and source links', async ({page}) => {
     await page.setViewportSize({ width, height: width === 1440 ? 940 : 844 });
