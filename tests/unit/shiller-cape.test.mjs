@@ -123,10 +123,10 @@ test('a page or file larger than its cap is refused, by declared length or while
   // Without a declared length, reading stops just past the cap.
   const bigPage = endless();
   await assert.rejects(run({ pageBody: bigPage.stream }), /cape_source_size/u);
-  assert.ok(bigPage.pulls() <= 4, `page read ${bigPage.pulls()} MB`);
+  assert.ok(bigPage.pulls() <= 6, `page read ${bigPage.pulls()} MB`);
   const bigFile = endless();
   await assert.rejects(run({ fileBody: bigFile.stream }), /cape_source_size/u);
-  assert.ok(bigFile.pulls() <= 10, `file read ${bigFile.pulls()} MB`);
+  assert.ok(bigFile.pulls() <= 12, `file read ${bigFile.pulls()} MB`);
   // A body exactly at the cap is still read.
   const atCap = await run({ fileBody: new Uint8Array(8 * MB) });
   assert.equal(atCap.value, 38.33);

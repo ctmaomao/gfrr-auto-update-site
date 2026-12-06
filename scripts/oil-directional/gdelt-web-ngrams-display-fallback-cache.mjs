@@ -16,7 +16,7 @@ const ROOT = process.cwd();
 const BOUNDARY =
   'production read-only GDELT Web NGrams fallback cache for ODP oil-news event watch; display-only/audit-only background source-health cache; NOT in current Oil News signal, values, scoring, decision, execution, position, Brent promotion, ODP finalBias, Global Risk Heatmap, or cross-validation';
 // The oil-news workflow runs once a day (since 2026-12-06), so the window matches the 36 hours
-// used for the other daily artifacts. Files written under the earlier 6-hourly schedule carry 12.
+// used for the other daily artifacts.
 const AUTOMATED_STALE_AFTER_HOURS = 36;
 
 function readJson(relativePath) {

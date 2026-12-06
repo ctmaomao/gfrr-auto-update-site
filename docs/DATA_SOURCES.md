@@ -1078,7 +1078,7 @@ promotion、Global Risk Heatmap 或 cross-validation。
 为 `gdelt-web-ngrams-display-fallback-cache-v2`,只保存源文件时间、可达状态和
 compact aggregate counts；不保存 headline/URL/snippet/body/raw row/response。
 该缓存 is not a current Oil News signal；`currentSignalEnhancement=false`,
-`oilDirectionInput=false`,`eligibleForScoring=false`。live 失败只可在 12h 内把
+`oilDirectionInput=false`,`eligibleForScoring=false`。live 失败只可在 36h 内把
 上一份 v2 observation 标为 stale,超窗必须 `source_unavailable`。
 
 P69A 起,新增 `gdelt-web-ngrams-article-pair-v1` 适配器基础。它只通过共享
