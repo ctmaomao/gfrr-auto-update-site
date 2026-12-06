@@ -512,7 +512,7 @@ const contracts = [
     required: [
       'name: Refresh Oil News Event Watch',
       'workflow_dispatch',
-      "cron: '37 */6 * * *'",
+      "cron: '37 21 * * *'",
       'permissions:',
       'contents: write',
       'concurrency',
@@ -672,7 +672,7 @@ requireSourceMarker(realtimePublisherFile, fs.readFileSync(realtimePublisherFile
 // Conservative 31-day planning forecast. Keep the existing Tavily CI ceiling.
 // Brave’s comparable forecast is planning only; Brave enforces its own cap.
 const sharedSearchScheduledRequests =
-  (31 * 4 * OIL_NEWS_QUERY_SET.length) +
+  (31 * OIL_NEWS_QUERY_SET.length) + // once a day
   (31 * MACRO_EDITORIAL_TOPICS.length) +
   5 + // weekly Bubble Watch refresh: one CEO-news query per provider
   20 + // Tuesday-Friday source audit: at most 20 runs in a 31-day month

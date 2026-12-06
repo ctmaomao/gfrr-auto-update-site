@@ -240,7 +240,7 @@ function assertFrontendProjection() {
     },
     Date.parse('2026-07-31T12:00:00Z')
   );
-  assert(automated.state === 'within_window', 'Automated Web NGrams source file must be within its 12h window.');
+  assert(automated.state === 'within_window', 'Automated Web NGrams source file must be within its window.');
   assert(automated.text.includes('自动源文件截至 2026-07-31'), 'Automated Web NGrams copy must expose source-file freshness.');
 }
 

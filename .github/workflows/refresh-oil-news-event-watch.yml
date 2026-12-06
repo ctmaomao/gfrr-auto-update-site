@@ -6,8 +6,9 @@ env:
 on:
   workflow_dispatch:
   schedule:
-    # Every 6 hours. See the free-search planning estimate in docs/OPERATIONS.md.
-    - cron: '37 */6 * * *'
+    # Once a day, ahead of Build Daily Radar Data (22:30 UTC). News rarely changes much
+    # within a day and the site is a daily/weekly briefing. See docs/OPERATIONS.md.
+    - cron: '37 21 * * *'
 
 concurrency:
   group: gfrr-main-writer-main
