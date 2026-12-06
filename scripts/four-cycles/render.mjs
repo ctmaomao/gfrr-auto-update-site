@@ -6,6 +6,7 @@ import { cardEvidence, escape, link, inventoryReading, layerFigures, perez, read
 import { directions, num } from './rules.mjs';
 import { nestingFigure } from './nesting.mjs';
 import { scenarioFigure } from './scenarios.mjs';
+import { watchlist } from './watchlist.mjs';
 
 const asset = path => path + '?v=' + createHash('sha256').update(readFileSync(new URL('../../' + path, import.meta.url), 'utf8').replaceAll('\r\n', '\n')).digest('hex').slice(0, 10);
 const paras = (...parts) => parts.map(text => '<p>' + escape(text) + '</p>').join('');
@@ -77,9 +78,9 @@ export function render(report, editions) {
     '<p class="cycle-warning" id="edition-age" hidden>本页为历史判读，已过复核日期 ' + reviewBy + '。各层结论按本期所列观察期阅读。</p>' +
     (warning ? '<p class="cycle-warning">本期有 ' + warning + ' 项沿用、超龄或缺测，详见每层来源记录。</p>' : '') + '</header>\n' +
     '<section id="comparison" class="phase-map"><h2>四个周期现在各在哪？</h2><div class="cycle-cards">'+layers.map(l=>card(l,report)).join('')+'</div></section>'+
-    '<nav class="cycle-jumps" aria-label="专题章节">'+[['#nesting','嵌套与共振'],['#scenarios','十年三种情景'],['#long-wave','技术扩散'],['#housing','房价涨跌'],['#capacity','行业投资'],['#inventory','库存与销售'],['#conditions','改判条件'],['#method','读图方法'],['#history','往期']].map(([url,title])=>link(url,title)).join('')+'</nav>\n'+
+    '<nav class="cycle-jumps" aria-label="专题章节">'+[['#nesting','嵌套与共振'],['#scenarios','十年三种情景'],['#next-watch','下一期看什么'],['#long-wave','技术扩散'],['#housing','房价涨跌'],['#capacity','行业投资'],['#inventory','库存与销售'],['#conditions','改判条件'],['#method','读图方法'],['#history','往期']].map(([url,title])=>link(url,title)).join('')+'</nav>\n'+
     nestingFigure(report) +
-    scenarioFigure(report) +
+    scenarioFigure(report) + watchlist(report) +
     layers.map(l => layerDetail(l, report)).join('\n') +
     '<section class="cycle-section" id="conditions"><h2>什么会改变当前判断</h2><ul class="cycle-conditions">' + conditions + '</ul></section>\n' +
     '\n<section class="cycle-section" id="method"><h2>怎样读周期</h2><div class="cycle-grid"><div><h3>不同速度的四类变化</h3>' +

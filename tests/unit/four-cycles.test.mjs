@@ -8,6 +8,7 @@ import { expires, normalize, periodEnd } from '../../scripts/four-cycles/periods
 import { render } from '../../scripts/four-cycles/render.mjs';
 import { nestingFigure } from '../../scripts/four-cycles/nesting.mjs';
 import { scenarioFigure } from '../../scripts/four-cycles/scenarios.mjs';
+import { watchlist } from '../../scripts/four-cycles/watchlist.mjs';
 import { isAllowedPagesArtifactFile } from '../../scripts/build-pages-artifact.mjs';
 
 const day = '2026-12-04T01:00:00.000Z';
@@ -32,6 +33,22 @@ const monthly = (values, dates = ['2026-07', '2026-08', '2026-09']) => ({
 });
 const layer = (rows, name, asOf = day) => assess(rows, asOf).layers.find(l => l.id === name);
 const stocks = (a, b, c) => ({ inventories: monthly(a), sales: monthly(b), ratio: monthly(c) });
+
+test('watchlist uses the common stock month, dated comparable intervals, and preserves zero and missing readings', () => {
+  const series = stocks([8,9,10],[100,100,90],[1.2,1.1,1]);
+  series.sales.points.push(['2026-10',135]);
+  series.usPrice = monthly([0],['2026-Q2']);
+  series.equipment = monthly([5,8],['2026-Q1','2026-Q3']);
+  series.manufacturingAI = {...monthly([0],['2025']),status:'cached'};
+  series.productivity = monthly([100,100,133.1],['2020-Q3','2023-Q3','2026-Q3']);
+  const table = (asOf = day) => watchlist({asOf,series,assessment:assess(series,asOf)});
+  const html = table();
+  for (const value of ['实际销售环比 <b>-10%</b><small> · 2026-09','房价同比 <b>0%</b>','季环比 <b>待确认</b>',
+    '制造业 <b>0%</b><small> · 2025 年 · 沿用','近三年年均增长 <b>+10%</b>','此前三年年均增长 <b>0%</b>']) assert.ok(html.includes(value),value);
+  assert.doesNotMatch(table('2032-01-01'), /<b>[^<]*[%]|NaN|undefined/);
+  series.ratio.points = [];
+  assert.match(table(), /实际销售环比 <b>待确认/);
+});
 
 test('scenario emphasis follows the edition, overlapping observations and diffusion, independent of calendar windows', () => {
   const quarters = ['2026-Q1','2026-Q2','2026-Q3'];
