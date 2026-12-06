@@ -9,7 +9,7 @@ import { escape } from './figures.mjs';
 
 const entries = {
   housing:['four-cycles.html','#house-prices'],inventory:['four-cycles.html','#inventory-evidence .research-figure'],
-  capacity:['four-cycles.html','#cloud-capital'],technology:['four-cycles.html','#long-wave .research-figure'],
+  capacity:['four-cycles.html','#cloud-capital'],technology:['four-cycles.html','#adoption-history .research-figure'],
   ai:['bubble-watch.html','#core-signal-mix'],world:['index.html?view=radar','#world-outlook figure'],
   debt:['index.html?view=radar','#world-debt'],transmission:['index.html?view=radar','#pressure-path .pressure-stages']
 };
