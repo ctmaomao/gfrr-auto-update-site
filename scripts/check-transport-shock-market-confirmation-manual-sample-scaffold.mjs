@@ -152,15 +152,10 @@ function assertRuntimeRemainsUnwired() {
 function assertAuthorityDocs() {
   const dataSources = readText('docs/DATA_SOURCES.md');
   const dataContract = readText('docs/DATA_CONTRACT.md');
-  const signalIntake = readText('docs/SIGNAL_INTAKE.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   const agents = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
-  const packageJson = JSON.parse(readText('package.json'));
-  const checkSuite = readText('scripts/check-suite.mjs');
 
   for (const marker of [
-    'review:transport-shock-market-confirmation-manual-sample',
-    'transport-shock-market-confirmation-manual-sample-review-v1',
     'market-confirmation manual sample scaffold',
     'no marketConfirmation write',
     'no score write'
@@ -168,18 +163,12 @@ function assertAuthorityDocs() {
     assert(dataSources.includes(marker), `DATA_SOURCES missing marker: ${marker}`);
   }
   for (const marker of [
-    'transport-shock-market-confirmation-manual-sample-scaffold-v1',
-    'transport-shock-market-confirmation-manual-sample-review-v1',
     'marketConfirmation` 继续 `not_connected`'
   ]) {
     assert(dataContract.includes(marker), `DATA_CONTRACT missing marker: ${marker}`);
   }
-  assert(signalIntake.includes('transport-shock-market-confirmation-manual-sample-scaffold-v1'), 'SIGNAL_INTAKE missing market manual sample marker.');
   assert(backlog.includes('Transport Shock Confirmation Factor market-confirmation manual sample scaffold'), 'ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY missing market manual sample marker.');
   assert(agents.includes('Transport Shock Confirmation Factor market-confirmation manual sample scaffold'), 'AGENTS missing market manual sample boundary.');
-  assert(packageJson.scripts['review:transport-shock-market-confirmation-manual-sample'], 'package.json missing review script.');
-  assert(packageJson.scripts['check:transport-shock-market-confirmation-manual-sample-scaffold'], 'package.json missing check script.');
-  assert(checkSuite.includes('check:transport-shock-market-confirmation-manual-sample-scaffold'), 'check-suite missing market manual sample check.');
 }
 
 function main() {

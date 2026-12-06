@@ -134,10 +134,7 @@ function assertAuthorityDocs() {
   const signalIntake = readText('docs/SIGNAL_INTAKE.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   const agents = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
-  const packageJson = JSON.parse(readText('package.json'));
-  const checkSuite = readText('scripts/check-suite.mjs');
   for (const marker of [
-    'transport-shock-confirmation-factor-free-proxy-real-event-sample-input-prep-v1',
     'sample_input_prep_ready_operator_required',
     'scoreWriteApproved=false',
     'productionDataWriteApproved=false'
@@ -146,9 +143,6 @@ function assertAuthorityDocs() {
   }
   assert(backlog.includes('Transport Shock Confirmation Factor free-proxy real-event sample input prep'), 'ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY missing sample input prep marker.');
   assert(agents.includes('Transport Shock Confirmation Factor free-proxy real-event sample input prep'), 'docs/AGENT_DOMAIN_BOUNDARIES.md missing sample input prep boundary.');
-  assert(packageJson.scripts['prepare:transport-shock-confirmation-factor-free-proxy-real-event-sample-inputs'], 'package.json missing prep script.');
-  assert(packageJson.scripts['check:transport-shock-confirmation-factor-free-proxy-real-event-sample-input-prep'], 'package.json missing prep checker.');
-  assert(checkSuite.includes('check:transport-shock-confirmation-factor-free-proxy-real-event-sample-input-prep'), 'check-suite missing prep checker.');
 }
 
 function main() {

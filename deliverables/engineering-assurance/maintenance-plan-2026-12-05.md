@@ -624,6 +624,11 @@ F21 里仍未处理的项各自独立成 PR：CSP receiver 语法检查与单测
   - 退役三（没有替代）：五个脚本里「package.json 里必须有某个 `project:` / `review:` 工具别名」的断言。这些别名不是 `check:all` 的检查项，现在没有任何检查守着它们。可以接受的理由：检查是直接运行工具文件，不经过 npm 别名；每个工具文件的语法检查仍在 `check:all` 里；别名被删只影响手动敲命令的方便。
   - 保留：四份权威文档里的限制与审批声明（`productionWriteApproved=false`、`scoreApproved=false`、`currentSignalEnhancementApproved=false`、`p56ProductionDataWriteApproved=true`、`sourceCaches.gdeltWebNgramsFallback`）；对工具源码的安全断言；运行工具并核对输出；对线上源码、workflow、数据文件的全部「不得出现」断言（这一批一条都没动）。
   - P56（生产写入）检查没有碰，它守的是线上现状。
+- **第三批（12-07，已对照 ADR-0122 第 3 节修订后的文字）**：运输冲击这条线 44 个检查脚本里的 `assertAuthorityDocs`，脚本全部保留，只按第 2 条退役其中两类断言，别的一条没动。
+  - 退役一：要求现行权威文档（`DATA_SOURCES.md`、`DATA_CONTRACT.md`、`SIGNAL_INTAKE.md`、`INDEX.md`）里出现命令名或合同版本号的断言，共 116 条（64 个不同字符串：命令名 20 条、版本号 96 条）。判断是机械的：形如 `xxx:yyy` 的 npm 命令名，或以 `-v数字`、`-p数字` 结尾的版本标识。
+  - 退役二：接线断言约 117 条。其中「本检查在 package.json 里」和「本检查在 check-suite 里」各 41 条，仍由检查清单的一致性比对守着。另有 31 条「package.json 里必须有某个工具别名」，退役后没有替代，理由同第二批：检查直接运行工具文件，不经过别名。
+  - 保留（这一批刻意没动）：状态字符串（这条线上的状态名多数带着 `no_score_write`、`keep_display_only` 这类限制含义，不按阶段标识处理）、全部 `name=value` 声明（例如 `eligibleForMainScore=false`、`maxFutureMainScoreContributionPct=3`）、全部说明性短语（例如「no score write」「no live fetch」和各阶段在边界文档里的标题）、对线上源码和数据的全部「不得出现」断言、工具安全断言、运行工具并核对输出。阶段文档和样例这一批没有锁哈希，因为没有退役任何针对它们的断言。
+  - 实施中出过一次错并当场发现：第一版转换脚本不认识 `assertIncludes` 这种写法，把两个脚本的整个文档断言函数删空了（连 `maxFutureMainScoreContributionPct=3` 这类限制声明一起）。逐文件看 diff 时发现，撤回后修正脚本重做，并核对过所有被删的行都落在上面两类之内。
 - 这一批没有碰同一条线上另外 5 个阶段检查（投影评审、writer 合同设计、disabled writer 脚手架与评审、生产写入就绪）：它们会实际运行工具或调用生产合同函数，不是纯文字核对，要分别判断。
 
 #### WP-10 · 收拢留下来的检查器的公共函数

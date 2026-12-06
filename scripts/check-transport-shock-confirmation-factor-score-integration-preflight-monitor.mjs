@@ -135,26 +135,18 @@ function assertRuntimeUnwired() {
 function assertAuthorityDocs() {
   const dataSources = readText('docs/DATA_SOURCES.md');
   const dataContract = readText('docs/DATA_CONTRACT.md');
-  const signalIntake = readText('docs/SIGNAL_INTAKE.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   const agents = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
-  const packageJson = JSON.parse(readText('package.json'));
-  const checkSuite = readText('scripts/check-suite.mjs');
 
   for (const marker of [
-    'transport-shock-score-integration-preflight-monitor-p43',
     'score-integration preflight monitor',
     'blocked_on_external_evidence_or_source_rights'
   ]) {
     assert(dataSources.includes(marker), `DATA_SOURCES missing marker: ${marker}`);
     assert(dataContract.includes(marker), `DATA_CONTRACT missing marker: ${marker}`);
   }
-  assert(signalIntake.includes('transport-shock-score-integration-preflight-monitor-p43'), 'SIGNAL_INTAKE missing preflight monitor marker.');
   assert(backlog.includes('Transport Shock Confirmation Factor score-integration preflight monitor'), 'ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY missing preflight monitor marker.');
   assert(agents.includes('Transport Shock Confirmation Factor score-integration preflight monitor'), 'AGENTS missing preflight monitor marker.');
-  assert(packageJson.scripts['monitor:transport-shock-confirmation-factor-score-integration-preflight'], 'package.json missing monitor script.');
-  assert(packageJson.scripts['check:transport-shock-confirmation-factor-score-integration-preflight-monitor'], 'package.json missing monitor check script.');
-  assert(checkSuite.includes('check:transport-shock-confirmation-factor-score-integration-preflight-monitor'), 'check-suite missing preflight monitor check.');
 }
 
 function main() {

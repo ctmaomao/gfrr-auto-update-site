@@ -151,15 +151,10 @@ function assertRuntimeRemainsUnwired() {
 function assertAuthorityDocs() {
   const dataSources = readText('docs/DATA_SOURCES.md');
   const dataContract = readText('docs/DATA_CONTRACT.md');
-  const signalIntake = readText('docs/SIGNAL_INTAKE.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   const agents = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
-  const packageJson = JSON.parse(readText('package.json'));
-  const checkSuite = readText('scripts/check-suite.mjs');
 
   for (const marker of [
-    'review:transport-shock-confirmation-factor-manual-samples',
-    'transport-shock-confirmation-factor-manual-samples-review-v1',
     'manual-artifacts/transport-shock-confirmation-factor',
     'sample collection review',
     'no production data write'
@@ -167,18 +162,13 @@ function assertAuthorityDocs() {
     assert(dataSources.includes(marker), `DATA_SOURCES missing marker: ${marker}`);
   }
   for (const marker of [
-    'transport-shock-confirmation-factor-manual-samples-review-v1',
     'manual_samples_review_ready_keep_non_production',
     'not_connected'
   ]) {
     assert(dataContract.includes(marker), `DATA_CONTRACT missing marker: ${marker}`);
   }
-  assert(signalIntake.includes('transport-shock-confirmation-factor-manual-samples-review-v1'), 'SIGNAL_INTAKE missing manual samples review marker.');
   assert(backlog.includes('Transport Shock Confirmation Factor manual samples review'), 'ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY missing manual samples review marker.');
   assert(agents.includes('Transport Shock Confirmation Factor manual samples review'), 'docs/AGENT_DOMAIN_BOUNDARIES.md missing manual samples review boundary.');
-  assert(packageJson.scripts['review:transport-shock-confirmation-factor-manual-samples'], 'package.json missing review script.');
-  assert(packageJson.scripts['check:transport-shock-confirmation-factor-manual-samples-review'], 'package.json missing check script.');
-  assert(checkSuite.includes('check:transport-shock-confirmation-factor-manual-samples-review'), 'check-suite missing manual samples review check.');
 }
 
 function main() {

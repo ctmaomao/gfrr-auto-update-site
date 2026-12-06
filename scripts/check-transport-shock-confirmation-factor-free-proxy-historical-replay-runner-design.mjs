@@ -116,11 +116,8 @@ function assertAuthorityDocs() {
   const signalIntake = readText('docs/SIGNAL_INTAKE.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   const agents = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
-  const packageJson = JSON.parse(readText('package.json'));
-  const checkSuite = readText('scripts/check-suite.mjs');
 
   for (const marker of [
-    'transport-shock-confirmation-factor-free-proxy-historical-replay-runner-design-v1',
     'runner_design_only_no_replay_execution',
     'historicalBacktestPerformed=false'
   ]) {
@@ -128,8 +125,6 @@ function assertAuthorityDocs() {
   }
   assert(backlog.includes('Transport Shock Confirmation Factor free-proxy historical replay runner design'), 'ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY missing runner design marker.');
   assert(agents.includes('Transport Shock Confirmation Factor free-proxy historical replay runner design'), 'docs/AGENT_DOMAIN_BOUNDARIES.md missing runner design boundary.');
-  assert(packageJson.scripts['check:transport-shock-confirmation-factor-free-proxy-historical-replay-runner-design'], 'package.json missing runner design checker script.');
-  assert(checkSuite.includes('check:transport-shock-confirmation-factor-free-proxy-historical-replay-runner-design'), 'check-suite missing runner design check.');
 }
 
 function main() {

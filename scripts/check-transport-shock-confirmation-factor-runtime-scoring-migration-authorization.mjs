@@ -127,10 +127,7 @@ function assertAuthorityDocs() {
   const dataContract = readText('docs/DATA_CONTRACT.md');
   const signalIntake = readText('docs/SIGNAL_INTAKE.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
-  const packageJson = JSON.parse(readText('package.json'));
-  const checkSuite = readText('scripts/check-suite.mjs');
   for (const marker of [
-    'transport-shock-confirmation-factor-runtime-scoring-migration-authorization-v1',
     'runtime_scoring_migration_authorized_capped_free_proxy',
     'owner_thread_approval',
     'maxContributionPct=3'
@@ -139,7 +136,6 @@ function assertAuthorityDocs() {
     assert(dataSources.includes(marker), `DATA_SOURCES missing marker: ${marker}`);
   }
   for (const marker of [
-    'transport-shock-confirmation-factor-runtime-scoring-migration-authorization-v1',
     'transportShockScoringImpact',
     'maxContributionPct=3',
     'defaultContributionPct=0'
@@ -148,14 +144,6 @@ function assertAuthorityDocs() {
   }
   assert(signalIntake.includes('runtime_scoring_migration_authorized_capped_free_proxy'), 'SIGNAL_INTAKE missing authorization marker.');
   assert(backlog.includes('Transport Shock Confirmation Factor runtime scoring migration authorization'), 'ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY missing authorization marker.');
-  assert(
-    packageJson.scripts['check:transport-shock-confirmation-factor-runtime-scoring-migration-authorization'],
-    'package.json missing authorization checker.'
-  );
-  assert(
-    checkSuite.includes('check:transport-shock-confirmation-factor-runtime-scoring-migration-authorization'),
-    'check-suite missing authorization checker.'
-  );
 }
 
 function main() {
