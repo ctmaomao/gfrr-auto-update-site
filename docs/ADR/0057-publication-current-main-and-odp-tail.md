@@ -1,5 +1,7 @@
 # ADR-0057: Publish checked current main and preserve ODP delivery without AI
 
+> Status pointer (2026-12-06): "run unchanged full checks" in the first decision item is superseded by the publish rule in [ADR-0122](0122-ci-tiering-and-checker-retirement.md) section 2. A publisher runs the full check list unless the same workflow already passed it for the same code tree (every tracked file except the content of listed data files); in that case it runs the data tier. Everything else in this ADR stands.
+
 ## Status and scope
 
 Owner authorized the 2026-09-18 health remediation, serial commits/pushes and

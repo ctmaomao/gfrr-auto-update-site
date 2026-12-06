@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import {
-  DATA_PATHS, DATA_SETS, DATA_TIER_SKIPPED_SEGMENTS, chooseTier, isDataPath, parseRawDiff, readChangedFiles, segmentsForTier,
+  DATA_PATHS, DATA_SETS, DATA_TIER_SKIPPED_SEGMENTS, chooseTier, choosePublishTier, codeTreeKey, isDataPath, parseRawDiff, readChangedFiles,
+  segmentsForTier,
 } from '../../scripts/check-data-tier.mjs';
 import { readCheckAllSegments } from '../../scripts/check-all-parallel.mjs';
 import { listedPathsRead } from '../../scripts/review-data-tier-readers.mjs';
@@ -150,5 +154,108 @@ test('the three oil refresh workflows run the data tier before they commit, with
     assert.equal(text.split('npm run check:data-tier\n').length - 1, 1, name);
     assert.ok(text.indexOf('npm run check:data-tier') < text.indexOf('git commit'), name);
     assert.ok(text.indexOf('git add data/') < text.indexOf('npm run check:data-tier'), name);
+  }
+});
+
+function temporaryRepository(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'code-tree-key-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const git = (args) => execFileSync('git', ['-c', 'core.quotepath=false', ...args], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const write = (file, text) => {
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    fs.writeFileSync(path.join(dir, file), text);
+  };
+  const commit = () => { git(['add', '-A']); git(['commit', '-q', '-m', 'change']); return codeTreeKey({ git }); };
+  git(['init', '-q', '-b', 'main']);
+  for (const [name, value] of [['user.name', 'test'], ['user.email', 'test@example.invalid'], ['core.autocrlf', 'false'], ['commit.gpgsign', 'false']]) git(['config', name, value]);
+  write('data/radar-data.json', '{"day":1}\n');
+  write('data/world-outlook.json', '{"unlisted":1}\n');
+  write('scripts/app.js', 'export const a = 1;\n');
+  return { git, write, commit, remove: (file) => fs.rmSync(path.join(dir, file)) };
+}
+
+test('the code tree key ignores the content of listed data files and nothing else', (t) => {
+  const { git, write, commit, remove } = temporaryRepository(t);
+  const first = commit();
+  assert.match(first, /^[0-9a-f]{64}$/u);
+
+  write('data/radar-data.json', 'not json at all\n');
+  assert.equal(commit(), first, 'new content in a listed data file keeps the key');
+
+  const changes = {
+    'a script': () => write('scripts/app.js', 'export const a = 2;\n'),
+    'a data file that is not listed': () => write('data/world-outlook.json', '{"unlisted":2}\n'),
+    'a new file': () => write('data/new.json', '{}\n'),
+    'the mode of a listed data file': () => git(['update-index', '--chmod=+x', 'data/radar-data.json']),
+    'a listed data file is deleted': () => remove('data/radar-data.json'),
+  };
+  const seen = new Set([first]);
+  for (const [what, change] of Object.entries(changes)) {
+    change();
+    const key = commit();
+    assert.match(key, /^[0-9a-f]{64}$/u, what);
+    assert.equal(seen.has(key), false, `${what} must change the key`);
+    seen.add(key);
+  }
+});
+
+test('there is no code tree key for a checkout that is not clean, or when git fails', (t) => {
+  const { git, write, commit } = temporaryRepository(t);
+  const clean = commit();
+  write('data/radar-data.json', '{"day":2}\n');
+  assert.equal(codeTreeKey({ git }), null, 'an uncommitted change to a listed data file');
+  git(['add', '-A']);
+  assert.equal(codeTreeKey({ git }), null, 'a staged change');
+  assert.equal(commit(), clean);
+  write('notes.txt', 'left behind\n');
+  assert.equal(codeTreeKey({ git }), null, 'an untracked file');
+  assert.equal(codeTreeKey({ git: () => { throw new Error('git is unavailable'); } }), null);
+  assert.equal(codeTreeKey({ git: (args) => (args[0] === 'ls-tree' ? '' : git(args)) }), null, 'an empty tree listing');
+});
+
+test('a publisher gets the data tier only for the key of the commit that is checked out', () => {
+  const key = 'a'.repeat(64);
+  assert.equal(choosePublishTier({ checkedKey: key, currentKey: key }).tier, 'data');
+  for (const [checkedKey, currentKey] of [
+    [key, 'b'.repeat(64)], [key, null], [key, ''], [key, undefined], ['', ''], [undefined, undefined], [null, null],
+    ['', key], [undefined, key], [key.slice(1), key], [key.toUpperCase(), key.toUpperCase()],
+  ]) assert.equal(choosePublishTier({ checkedKey, currentKey }).tier, 'full', `${checkedKey} / ${currentKey}`);
+});
+
+test('the two publishers run the data tier only after finding a full-check record for the code tree', () => {
+  for (const [name, record] of [['deploy-static-site-to-pages', 'full-check-pages-v1-'], ['publish-edgeone-release', 'full-check-edgeone-v1-']]) {
+    const text = fs.readFileSync(`.github/workflows/${name}.yml`, 'utf8');
+    const titles = ['Identify code tree', 'Look up full-check record', 'Run full check suite',
+      'Run data tier for an already checked code tree', 'Record full-check pass'];
+    const starts = titles.map((title) => text.indexOf(`      - name: ${title}\n`));
+    assert.ok(starts.every((start, index) => start >= 0 && (index === 0 || start > starts[index - 1])), name);
+    const step = (title) => {
+      const start = starts[titles.indexOf(title)];
+      const end = text.indexOf('\n      - name: ', start + 1);
+      return text.slice(start, end === -1 ? undefined : end);
+    };
+    const hit = "steps.full_check_record.outputs.cache-hit == 'true'";
+    const miss = "steps.full_check_record.outputs.cache-hit != 'true'";
+    const keyLine = `          key: ${record}\${{ steps.code_tree.outputs.key }}\n`;
+
+    assert.equal(text.split('npm run check:data-tier').length - 1, 1, name);
+    assert.equal(text.split('npm run check:all:parallel').length - 1, 1, name);
+    assert.equal(text.split('cache-hit').length - 1, 3, name);
+    assert.ok(step('Run full check suite').includes(`        if: ${miss}\n        run: npm run check:all:parallel\n`), name);
+    const dataTier = step('Run data tier for an already checked code tree');
+    assert.ok(dataTier.includes(`        if: ${hit}\n`), name);
+    assert.ok(dataTier.includes('        run: npm run check:data-tier -- --code-tree-key="$CODE_TREE_KEY"\n'), name);
+    assert.ok(dataTier.includes('          CODE_TREE_KEY: ${{ steps.code_tree.outputs.key }}\n'), name);
+
+    // Only an exact key match counts: no fallback keys, and the record is saved under the same key.
+    const lookup = step('Look up full-check record');
+    assert.ok(lookup.includes('uses: actions/cache/restore@') && lookup.includes('          lookup-only: true\n') && lookup.includes(keyLine), name);
+    assert.equal(text.includes('restore-keys'), false, name);
+    const save = step('Record full-check pass');
+    assert.ok(save.includes('uses: actions/cache/save@') && save.includes(keyLine), name);
+    // The record is written only by a run whose full list ran, and only if the job is still green.
+    assert.ok(save.includes(`        if: steps.code_tree.outputs.key != '' && ${miss}\n`), name);
+    assert.equal(/always\(\)|failure\(\)|cancelled\(\)/u.test(save), false, name);
+    assert.ok(step('Identify code tree').includes('node scripts/check-data-tier.mjs --print-code-tree-key'), name);
   }
 });

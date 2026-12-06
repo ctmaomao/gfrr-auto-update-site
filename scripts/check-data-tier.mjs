@@ -5,7 +5,10 @@
 // except the ones listed in DATA_TIER_SKIPPED_SEGMENTS, which read none of those files. Any
 // other change - a script, a page, a config file, a data file that is not listed here, or a
 // change this script cannot read - runs the full list, exactly as `check:all:parallel` does.
+//
+// The two site publishers use the same tier after the commit: see codeTreeKey below.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { readCheckAllSegments, runSegments } from './check-all-parallel.mjs';
 
@@ -119,11 +122,58 @@ export function readChangedFiles({ git = runGit, lastCommit = false } = {}) {
   }
 }
 
+// Identifies everything in the checked-out commit except the content of listed data files:
+// every tracked path with its mode, and the content of every file that is not a listed data
+// file stored as a regular file. Two commits with the same key differ in nothing but the
+// content of listed data files, which is exactly the change the skip list was established for.
+// Null when this is not a clean checkout or git fails; the caller then runs the full list.
+export function codeTreeKey({ git = runGit } = {}) {
+  try {
+    const changed = readChangedFiles({ git });
+    if (!Array.isArray(changed) || changed.length > 0) return null;
+    const records = git(['ls-tree', '-r', '-z', '--full-tree', 'HEAD']).split('\0').filter(Boolean);
+    if (records.length === 0) return null;
+    const hash = createHash('sha256');
+    for (const record of records) {
+      const tab = record.indexOf('\t');
+      const [mode, type, object] = record.slice(0, tab).split(' ');
+      const file = record.slice(tab + 1);
+      if (tab === -1 || !/^[0-9a-f]{40,64}$/u.test(object ?? '') || !file) return null;
+      const dataContent = isDataPath(file) && mode === '100644' && type === 'blob';
+      hash.update(`${mode} ${type} ${dataContent ? 'listed-data-content' : object}\t${file}\0`);
+    }
+    return hash.digest('hex');
+  } catch {
+    return null;
+  }
+}
+
+// A publisher passes the key it found a full-check record for. The record says that the full
+// list passed, in that workflow, for a commit with this key. It is trusted only when it is the
+// key of the commit that is checked out now.
+export function choosePublishTier({ checkedKey, currentKey }) {
+  if (typeof currentKey !== 'string' || !/^[0-9a-f]{64}$/u.test(currentKey)) {
+    return { tier: 'full', reason: 'the code tree could not be identified (not a clean checkout, or git failed)' };
+  }
+  if (checkedKey !== currentKey) return { tier: 'full', reason: 'the full-check record is not for the code tree that is checked out' };
+  return { tier: 'data', reason: `code tree ${currentKey.slice(0, 12)} already passed the full list; only the content of listed data files can differ` };
+}
+
 async function main() {
   const args = process.argv.slice(2);
-  if (args.some((arg) => arg !== '--last-commit')) throw new Error('Only --last-commit is supported');
+  if (args.length === 1 && args[0] === '--print-code-tree-key') {
+    console.log(codeTreeKey() ?? '');
+    return 0;
+  }
+  const keyPrefix = '--code-tree-key=';
+  const publishing = args.length === 1 && args[0].startsWith(keyPrefix);
+  if (!publishing && args.some((arg) => arg !== '--last-commit')) {
+    throw new Error('Supported: --last-commit, --print-code-tree-key, --code-tree-key=<key>');
+  }
   const allSegments = readCheckAllSegments();
-  const decision = chooseTier(readChangedFiles({ lastCommit: args.includes('--last-commit') }));
+  const decision = publishing
+    ? choosePublishTier({ checkedKey: args[0].slice(keyPrefix.length), currentKey: codeTreeKey() })
+    : chooseTier(readChangedFiles({ lastCommit: args.includes('--last-commit') }));
   const names = segmentsForTier(decision.tier, allSegments);
   console.log(`check:data-tier: ${decision.tier} tier (${decision.reason}); ${names.length} of ${allSegments.length} segments`);
   const summary = await runSegments(names, { label: `check:data-tier (${decision.tier})` });

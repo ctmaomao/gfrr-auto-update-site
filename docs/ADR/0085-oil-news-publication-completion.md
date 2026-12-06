@@ -1,5 +1,7 @@
 # ADR-0085 — Oil-news completion publication tail
 
+> Status pointer (2026-12-06): "full checks" in decision 3 is superseded by the publish rule in [ADR-0122](0122-ci-tiering-and-checker-retirement.md) section 2. A publisher runs the full check list unless the same workflow already passed it for the same code tree (every tracked file except the content of listed data files); in that case it runs the data tier. Everything else in this ADR stands.
+
 - Date: 2026-11-04 (UTC)
 - Status: Owner-authorized local implementation; fixed-patch independent review required; new remote publication approval pending
 - Scope: Add one existing producer's successful completion to the existing EdgeOne publisher. No data collection, score, credential, retry, quota or platform permission change.

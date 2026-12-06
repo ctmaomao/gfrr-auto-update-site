@@ -41,6 +41,13 @@ npm run check:changed
 
 运行日志的第一行会写明这次跑的是哪一层和原因。已接入的 workflow 以 `scripts/check-workflows.mjs` 的 `scopedMainWriterGates` 为准。改动这两份清单前后运行 `npm run review:data-tier-readers`（追踪每段读了哪些数据文件）和 `npm run review:data-tier-readers -- --mutate`（把登记的数据文件临时写坏，确认被跳过的段仍然通过，结束后还原），要在 Linux 上跑，结果写进 PR。这两条命令不属于任何门。
 
+**发布前的检查（ADR-0122 第 2 节）**：Pages 和 EdgeOne 两个发布 workflow 在检出 main 后先算「代码树标识」（`node scripts/check-data-tier.mjs --print-code-tree-key`）：全部已跟踪文件的路径、模式和内容的哈希，只有登记数据文件的内容不计入。然后查 GitHub Actions 缓存里有没有这个标识的「全量检查通过」记录（键 `full-check-pages-v1-<标识>` / `full-check-edgeone-v1-<标识>`，两个 workflow 各记各的）：
+
+- 没有记录：跑全量 `check:all:parallel`，通过后写入记录。代码合并后的第一次发布、以及任何改了登记数据文件以外内容的提交（页面、周报、`realtime/market.json`、配置、文档）之后的第一次发布都是这种情况。
+- 有记录：步骤「Run data tier for an already checked code tree」运行 `npm run check:data-tier -- --code-tree-key=<标识>`。脚本重新计算标识，一致才走数据层，不一致或检出不干净就跑全量。日志第一行写明走的是哪一层。
+
+标识算不出、缓存查询失败或记录被平台清理（7 天没有被读取，或仓库缓存超限）时都跑全量，不需要人工处理。想强制跑一次全量：在仓库的 Actions → Caches 里删掉对应的 `full-check-` 条目。
+
 `check:all` 对生产数据只读，但 external-ai 套件包含 `check:external-ai-manual-input:analyst`，会生成 ignored `manual-artifacts/external-ai/manual-input-analyst-latest.json`。它不调用 provider、不写生产 JSON。要求零文件写入的审计不运行该生成项；其它 artifact/projection 命令仍按各自授权和副作用执行。
 
 PR 还必须通过可量化纯逻辑覆盖率和单一 Chromium 浏览器 smoke。首次本地运行浏览器 smoke 前安装项目锁定版本对应的 Chromium；测试只读取本地静态文件，不调用生产 AI、Worker 写接口或 KV：

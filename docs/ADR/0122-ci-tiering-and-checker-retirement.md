@@ -12,11 +12,12 @@ Proposed（提案）。本 ADR 随所在 PR 经独立 AI 审阅并合并进 main
 - [ADR-0018](0018-m94-path-c-static-frontend-runtime.md) 决定 3（`scripts/modules/realtime.js` 保持冻结且不接线）：由 D4 替代为删除。重新接入实时叠加层仍须是一个经审阅的独立阶段。AGENTS §1、§3.7 的对应表述和 `check:realtime-js-frozen` 在执行删除的那个 PR 里同步修改，此前原文有效。
 - [ADR-0095](0095-bubble-full-free-refresh.md)「full `check:all` before committing the existing four outputs」：该 workflow 按第 2 节迁到数据层的那个 PR 合并后，由第 2 节替代；迁移前原句有效。它提交的文件里有 `config/bubble-watch-curated.json`，按第 2 节属于代码路径，所以迁移的前提是先给这个文件登记白名单项和对应的数据层检查。
 - [BUBBLE_CREDIT_DAILY_REFRESH_2026_11_12.md](../BUBBLE_CREDIT_DAILY_REFRESH_2026_11_12.md)「full `check:all` before commit」和 [BUBBLE_INDEPENDENT_MARKET_OBSERVATIONS.md](../BUBBLE_INDEPENDENT_MARKET_OBSERVATIONS.md)「complete validation」（都指 `Refresh Bubble Credit Spreads` 提交前的检查）：由第 2 节替代，2026-12-06 补入。发布方重放时重跑全量的要求不变。
+- 发布前跑全量检查的六处表述，由第 2 节的发布规则替代，2026-12-06 补入：[ADR-0032](0032-macro-editorial-upstream-admission.md) 决定 7「the full checks」（EdgeOne 发布保留的保护之一）；[ADR-0057](0057-publication-current-main-and-odp-tail.md)「run unchanged full checks」；[ADR-0066](0066-pages-publication-coalescing.md)「完整 check:all」；[ADR-0085](0085-oil-news-publication-completion.md) 决定 3、[ADR-0114](0114-thermal-publication-completion.md) 和 [ADR-0119](0119-daily-publication-completion.md) 各自保留清单里的「full checks」。这些 ADR 的其余内容不变，包括检出最新 main、记录并绑定实际检查的提交、白名单产物、串行发布、无变化跳过和配额门。ADR-0057 和 ADR-0119 验收段落里的「full checks」指的是对那次改动本身的检查，不在替代范围内。
 - AGENTS §4、§5、§8、§10 的对应表述改为指向本 ADR。
 
 没有被替代的：[ADR-0090](0090-shared-editorial-budget-and-free-search.md) 和 [ADR-0109](0109-macro-budget-pause-notifications.md) 关于哪些情况算失败、哪些算预期跳过的判定，见第 4 节。
 
-某个工作包发现上面没有列出的现行条款与本 ADR 冲突时，按较严的条款执行，直到一个经独立审阅的 PR 把那一句补进这份清单，并在原文件加状态指针。已知还没有列入的：ADR-0057 和 ADR-0085 里要求发布跑全量检查的句子，发布分层（WP-05）的 PR 要先把它们补进来。
+某个工作包发现上面没有列出的现行条款与本 ADR 冲突时，按较严的条款执行，直到一个经独立审阅的 PR 把那一句补进这份清单，并在原文件加状态指针。
 
 ## Context
 
@@ -59,7 +60,10 @@ owner 的授权原话（2026-12-05）：「我希望你帮我大刀阔斧的对�
 - **数据路径是一份显式白名单**，写在判定脚本里，每一项对应一个数据集和它的数据层检查。白名单之外的路径一律按代码处理，包括 `*.html`、`*.js`、`*.css`、`scripts/`、`workers/`、`.github/`、`config/`、`package*.json`。白名单的增改按检查器变更审阅。
 - **一个数据集的数据层检查**至少包含现行全量检查里读取该文件的全部检查。读取关系的推导方法和结果写进对应 PR。从中去掉任何一项按第 3 节处理。
 - **数据刷新 workflow** 的产出全部在白名单内时，提交前跑这些数据集的数据层检查，不再要求全量检查；提交前确认暂存区只含白名单路径。产出含白名单外路径的 workflow 仍跑全量。
-- **发布（Pages、EdgeOne）** 比较本次要发布的提交与上一次成功发布的提交。变更全部在白名单内时跑数据层检查加产物构建；否则跑全量。取不到上一次发布或比较失败时按全量处理。
+- **发布（Pages、EdgeOne）** 对检出的提交计算代码树标识：全部已跟踪文件的路径、模式和内容，只有白名单内数据文件（以普通文件存储时）的内容不计入。同一个发布 workflow 对同一标识已有「全量检查通过」的记录时，跑数据层检查加产物构建；否则跑全量，通过后记下该标识。算不出标识（检出不干净或 git 失败）、查不到记录、查询失败时都按全量处理。
+  - 2026-12-06 修订。原文是「比较本次要发布的提交与上一次成功发布的提交，变更全部在白名单内时跑数据层」。改写的原因有三条：发布 workflow 运行成功不等于检查跑过（预检可以判定跳过发布）；EdgeOne 没有可以查询的发布记录；两次发布之间代码改动后又改回时，比较两个提交看不出中间那个没有检查过的状态。
+  - 标识相同表示两个提交除白名单内数据文件的内容外逐字节相同，所以被数据层跳过的检查段在两个提交上读到的文件相同。作为参照的不一定是上一次发布，可以是更早的一次；它一定在同一个 workflow 里通过过全量。
+  - 记录保存在 GitHub Actions 缓存里，键含 workflow 名和标识，只做精确匹配。只有在 main 上运行的 workflow 能写入 main 的缓存。记录被平台清理后的结果是多跑一次全量。
 - **PR 门** 始终跑单测和全量检查。浏览器冒烟可以对「非运行时路径」白名单内的变更跳过（文档、单测、检查脚本一类，页面和发布产物都不读它们）；这份白名单同样写在判定脚本里，增改同样按检查器变更审阅。无法判定时全跑。EdgeOne staging 回归（`tests/csp/` 下的三个套件）与浏览器冒烟在同一个 job 里、用同一份构建产物，随它一起跳过：它们检查的是发布产物，白名单内的文件不进产物，也不被这些套件读取。往白名单加路径之前要核对这一点仍然成立。
 - `check:all` 这个全量入口保留。CI 可以用并行执行器跑同一组检查段，段清单的唯一来源仍是 `check:all`。
 - workflow 的实际内容低于本节规定的层级属于缺陷，不构成授权。
@@ -133,6 +137,7 @@ owner 的授权原话（2026-12-05）：「我希望你帮我大刀阔斧的对�
 | WP-03 让纯文档 PR 只跑文档链接、锚点和冻结产物哈希，目标 2 分钟内完成；`npm audit` 在 PR 里不再阻塞 | PR 门始终跑单测和全量检查，只有浏览器 job 按白名单分流；`npm audit` 仍是硬门，只改运行位置（第 2 节、D7） |
 | WP-04 以 `check:data` 作为 `radar-data` 数据层的起点 | 数据层至少包含现行全量检查里读取该文件的全部检查（第 2 节） |
 | WP-05 按「数据和内容路径」判断发布跑哪一层 | 只有显式白名单内的数据路径走数据层，其余一律按代码处理（第 2 节） |
+| WP-05 比较本次提交与上一次成功发布的提交 | 按代码树标识查「全量检查通过」的记录（第 2 节，2026-12-06 修订） |
 | F8 把 `news_source_policy_incomplete` 和预算闸门触发归为「预期内的暂停」；WP-06 把「预算用尽、上游按策略降级」列为暂停 | 代码把前者判为失败；后者要逐个核对是否属于已登记的预算暂停。暂停只含代码已判定的预期跳过，改判须按第 4 节单独决定 |
 | WP-08、WP-11 让一张检查清单驱动 `check:all` 的组成 | 段清单的唯一来源是 `check:all`。要换来源须单独成 PR 并修改第 2 节这一句 |
 | WP-09 和 §8 要求删除文件前取得 owner 确认 | 只对两类文件免去这一步：第 3 节退役的检查脚本，和 D4 的四个模块；它们走经审阅的 PR 即可。其他文件的删除照旧需要对应的有效授权（AGENTS 开头的总则），WP-18 的逐个 workflow 确认也照旧。分支、worktree、tag、stash 的删除仍按 D6 和 AGENTS 的 Git 分级授权 |

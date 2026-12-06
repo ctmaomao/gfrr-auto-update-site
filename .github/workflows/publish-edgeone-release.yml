@@ -129,8 +129,46 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Publish tier (ADR-0122 section 2). The code tree key covers every tracked file except the
+      # content of listed data files. The full list runs unless this workflow already passed it
+      # for the same key; then only listed data files can differ, and the data tier runs.
+      # No key, a failed lookup and a missing record all lead to the full list.
+      - name: Identify code tree
+        id: code_tree
+        run: |
+          key=$(node scripts/check-data-tier.mjs --print-code-tree-key || true)
+          [[ "$key" =~ ^[0-9a-f]{64}$ ]] || key=''
+          mkdir -p "$RUNNER_TEMP/full-check-record"
+          printf '%s\n' "$key" > "$RUNNER_TEMP/full-check-record/code-tree-key"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
+      - name: Look up full-check record
+        id: full_check_record
+        if: steps.code_tree.outputs.key != ''
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0, Node 24
+        with:
+          path: ${{ runner.temp }}/full-check-record
+          key: full-check-edgeone-v1-${{ steps.code_tree.outputs.key }}
+          lookup-only: true
+
       - name: Run full check suite
+        if: steps.full_check_record.outputs.cache-hit != 'true'
         run: npm run check:all:parallel
+
+      - name: Run data tier for an already checked code tree
+        if: steps.full_check_record.outputs.cache-hit == 'true'
+        env:
+          CODE_TREE_KEY: ${{ steps.code_tree.outputs.key }}
+        run: npm run check:data-tier -- --code-tree-key="$CODE_TREE_KEY"
+
+      - name: Record full-check pass
+        if: steps.code_tree.outputs.key != '' && steps.full_check_record.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0, Node 24
+        with:
+          path: ${{ runner.temp }}/full-check-record
+          key: full-check-edgeone-v1-${{ steps.code_tree.outputs.key }}
 
       - name: Build allowlisted static artifact
         run: npm run build:pages-artifact
