@@ -530,8 +530,8 @@ test('key fallback cannot replace an attempted provider failure with an expected
   await assert.rejects(pool(async selected => {
     calls++;
     if (selected === 'first') throw Object.assign(new Error('HTTP 401'), { providerRequestAttempted: true });
-    throw Object.assign(new Error('brave_budget_key_scope_unknown'), { budgetCode: 'brave_budget_key_scope_unknown', providerRequestAttempted: false });
-  }), error => error.budgetCode === 'brave_budget_key_scope_unknown' && error.providerRequestAttempted === true);
+    throw Object.assign(new Error('brave_provider_binding_unverified'), { budgetCode: 'brave_provider_binding_unverified', providerRequestAttempted: false });
+  }), error => error.budgetCode === 'brave_provider_binding_unverified' && error.providerRequestAttempted === true);
   assert.equal(calls, 2);
 });
 

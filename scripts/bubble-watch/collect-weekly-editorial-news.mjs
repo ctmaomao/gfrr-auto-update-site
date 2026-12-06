@@ -64,7 +64,7 @@ function resolveWindow(asOfDate) {
 }
 
 function safeError(error) {
-  if (/^(?:tavily_budget|brave_budget|brave_provider)_[a-z_]+$/u.test(error?.budgetCode || '')) return error.budgetCode;
+  if (/^(?:tavily_budget|brave_provider)_[a-z_]+$/u.test(error?.budgetCode || '')) return error.budgetCode;
   if (error?.name === 'AbortError') return 'request_timeout';
   const message = String(error?.message || 'request_failed');
   const http = message.match(/HTTP\s+(\d{3})/u);
