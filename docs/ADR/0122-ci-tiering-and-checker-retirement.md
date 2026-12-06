@@ -133,6 +133,7 @@ owner 在 2026-12-06 指示：站内需要搜索的流程都可以调用 Brave�
 - 删除 `config/brave-provider-cap.json` 和代码里按消费者、按触发方式、按 workflow 文件名放行的名单。此前只有油市新闻的定时运行能用 Brave，Macro 编辑只剩 Tavily 一个来源，没有可信新闻的日子就失败（12-01、12-03、12-04）。
 - 保留的是防扣费的那一层：只在 GitHub Actions、本仓库主分支、注入的 key 恰好一把且与私有证明一致时才发请求；Brave 返回额度用尽、限速或结果不明时，本次运行不再请求。实际不扣费靠的仍是 Brave 账户上的 Free credits only 硬停，这一点程序读不到，由 owner 的账户设置保证。
 - Macro 判定里随之消失的状态：`brave_provider_disabled`、`skipped_by_policy`、`news_source_policy_incomplete`。Brave 没能发出请求而 Tavily 健康、又没有可信新闻时，归入已有的 `news_source_health_incomplete`，仍是失败。
+- 密钥注入：仓库里只有 `BRAVE_API_KEYS` 这一个 Brave key Secret（2026-12-06 用 `gh secret list` 核对），三条 Bubble workflow 注入的就是它，油市新闻用同一把 key 在 12-05 的自然运行中 Brave 有结果。Macro 和 Bubble 在新规则下还没有自然运行，是否真正拿到 Brave 结果要看下一次运行。
 - 用量：Brave 的免费额度由四类流程共用（Macro 编辑、Bubble 周刊编辑、Bubble 高管新闻、油市新闻）。额度用尽时只是 Brave 这一路停到下个周期，不产生费用，其余来源照常。
 - Bubble 来源审计（`audit-bubble-watch-sources.yml`）没有注入私有证明，所以审计不消耗 Brave 额度；这是有意保留的现状。
 
