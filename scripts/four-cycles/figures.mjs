@@ -73,20 +73,61 @@ export function trend(report, ids, title, reading, options={}) {
 }
 
 const housingIds=['worldPrice','advancedPrice','emergingPrice','chinaPrice','usPrice','nzPrice','hkPrice'];
-export function houseBars(report) {
-  const ids=housingIds.filter(id=>points(report,id).length);
-  const quarter=commonPeriods(report,ids).at(-1);
-  const rows=housingIds.map(id=>[id,quarter?byPeriod(report,id).get(quarter):null]);
+function signedBars(rows) {
   const max=Math.max(1,...rows.map(([,v])=>Number.isFinite(v)?Math.abs(v):0));
-  const bars=rows.map(([id,v])=>{
+  return rows.map(([label,v])=>{
     const valid=Number.isFinite(v), size=valid?Math.abs(v)*94/max:0;
-    return '<div class="diverging-row"><span>'+catalog[id].region.replace('全球报告经济体','全球').replace('新兴市场经济体','新兴经济体')+'</span><svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M100 0v14" class="midline"/>'+
+    return '<div class="diverging-row"><span>'+escape(label)+'</span><svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M100 0v14" class="midline"/>'+
       (valid?'<rect class="'+(v<0?'fall':'rise')+'" x="'+(v<0?100-size:100)+'" y="3" height="8" width="'+size+'"/>':'')+'</svg><b>'+pct(v)+'</b></div>';
   }).join('');
+}
+
+function housingComparison(report) {
+  const ids = housingIds.filter(id => points(report,id).length);
+  const quarter = commonPeriods(report,ids).at(-1);
+  const rows = housingIds.map(id => [catalog[id].region.replace('全球报告经济体','全球').replace('新兴市场经济体','新兴经济体'), quarter ? byPeriod(report,id).get(quarter) : null]);
+  const local = rows.slice(3);
+  const summary = [[-1,'回落'],[1,'上涨'],[0,'持平']].map(([sign,verb]) => {
+    const places = local.filter(([,v]) => Number.isFinite(v) && Math.sign(v) === sign).map(([place]) => place);
+    return places.length ? places.join('、') + verb : '';
+  }).filter(Boolean).join('，');
+  return { ids, quarter, rows, summary };
+}
+
+export function cardEvidence(report, layer) {
+  if (layer.id === 'housing') {
+    const { quarter, summary } = housingComparison(report);
+    return quarter && expires('worldPrice',quarter) >= report.asOf.slice(0,10) && summary ? formatPeriod(quarter) + '：' + summary : '';
+  }
+  if (layer.id === 'capacity') {
+    const [period, value] = tail(report.series.cloudCapex);
+    if (period && expires('cloudCapex',period) >= report.asOf.slice(0,10)) {
+      return '四家美国云厂商总资本开支同比 ' + pct(value) + '（截至 ' + period + ' 的近四季）';
+    }
+  }
+  return '';
+}
+
+export function houseBars(report) {
+  const { ids, quarter, rows, summary } = housingComparison(report);
   const hk=rows.at(-1)[1], nz=rows.at(-2)[1];
-  const read=Number.isFinite(hk)&&Number.isFinite(nz)?'中国香港 '+pct(hk)+'，新西兰 '+pct(nz)+'。'+(hk*nz<0?'两地房价方向相反。':'两地读数见同季零线。'):'同一季度有数据的地区才能比较。';
-  return '<figure class="research-figure" id="house-prices"><figcaption>同一季度，哪些地方在涨跌？</figcaption><div class="figure-meta">'+formatPeriod(quarter)+' · 实际住宅价格同比（%）</div><div class="zero-head">← 下降　　0　　上涨 →</div>'+bars+
-    '<p class="figure-note">'+read+'</p><div class="figure-source">'+link(report.series.worldPrice?.releaseUrl||catalog.worldPrice.url,'BIS 住宅价格统计')+' · '+(ids.length===7?'七组共同季度':'缺少的地区单列待确认')+'</div></figure>';
+  const split = hk*nz<0 ? '香港与新西兰两地房价方向相反。' : '';
+  const historical = quarter && report.asOf && expires('worldPrice', quarter) < report.asOf.slice(0,10);
+  return '<figure class="research-figure" id="house-prices"><figcaption>扣除通胀后，哪些地方的房价在跌？</figcaption><div class="figure-meta">'+formatPeriod(quarter)+(historical?' · 历史对照':'')+' · 实际住宅价格同比（%）</div><div class="zero-head">← 比一年前低　　0　　比一年前高 →</div>'+signedBars(rows)+
+    '<p class="figure-note">'+(summary?summary+'。'+split:'同一季度有数据的地区才能比较。')+'前三行是经济体汇总，后四行是当地市场。</p><div class="figure-source">'+link(report.series.worldPrice?.releaseUrl||catalog.worldPrice.url,'BIS 住宅价格统计')+' · '+(ids.length===7?'七组共同季度':'缺少的地区单列待确认')+'</div></figure>';
+}
+
+function chinaHousing(report) {
+  const ids = ['chinaResales','chinaSales','chinaStarts'];
+  const month = commonPeriods(report,ids).at(-1);
+  if (!month) return '<p>中国大陆二手成交、新房销售和住宅新开工缺少同月对照。</p>';
+  const rows = ids.map((id,i) => [['二手房网签','新房销售','住宅新开工'][i], byPeriod(report,id).get(month)]);
+  const [resales,sales,starts] = rows.map(([,v]) => v);
+  const reading = resales > 0 && sales < 0 && starts < 0 ? '二手房网签面积增加，新房销售与住宅新开工面积仍在下降。二手市场的回暖还没有传到开发商开工。' :
+    '网签与销售记录房子有没有成交，新开工记录开发商有没有增加项目。要观察成交变化是否也出现在建设端。';
+  return '<figure class="research-figure" id="housing-activity"><figcaption>中国大陆成交的变化，传到新开工了吗？</figcaption><div class="figure-meta">'+
+    month.slice(0,4)+' 年 1 至 '+Number(month.slice(5))+' 月 · 面积累计同比（%）'+(expires(ids[0],month)<report.asOf.slice(0,10)?' · 历史对照':'')+'</div><div class="zero-head">← 比上年同期少　　0　　比上年同期多 →</div>'+
+    signedBars(rows)+'<p>'+reading+'</p><div class="figure-source">'+credits(report,ids)+'</div></figure>';
 }
 
 function regional(report) {
@@ -161,16 +202,63 @@ function monthlyComparison(report, layer) {
     '<p><strong>下月看什么？</strong> ' + next + '</p></figure>';
 }
 
-function industryReading(report) {
-  const factory = 'factoryEquipment', builder = 'builderEquipment', software = 'builderSoftware';
-  const ids = [factory,builder,software];
-  const p = commonPeriods(report,ids).at(-1);
-  if (!p) return '德国行业投资等待同年数据。';
-  return '德国 ' + p + ' 年' + ids.map((id,i) => {
+function germanInvestment(report) {
+  const ids = ['factoryEquipment','builderEquipment','factorySoftware','builderSoftware'];
+  const year = commonPeriods(report,ids).at(-1);
+  if (!year) return '<p>德国制造业和建筑业的投资缺少同年数据。</p>';
+  const rows = ids.map(id => {
     const series = byPeriod(report,id);
-    const before = series.get(shiftPeriod(p,-1)), now = series.get(p);
-    return ['制造业设备','建筑业设备','建筑业软件'][i] + (before > 0 && Number.isFinite(now) ? '同比 ' + pct((now/before-1)*100) : '同比待确认');
-  }).join('、') + '。';
+    const prior = series.get(shiftPeriod(year,-1));
+    return [name(id), prior > 0 ? (series.get(year) / prior - 1) * 100 : null];
+  });
+  const split = rows.slice(0,2).every(([,v])=>v < 0) && rows.slice(2).every(([,v])=>v > 0);
+  return '<figure class="research-figure" id="sector-investment"><figcaption>德国制造业和建筑业把钱投到了哪里？</figcaption><div class="figure-meta">'+
+    year+' 年 · 实际投资同比（%）'+(expires(ids[0],year)<report.asOf.slice(0,10)?' · 历史对照':'')+'</div><div class="zero-head">← 投入减少　　0　　投入增加 →</div>'+signedBars(rows)+
+    '<p>'+(split?'两业的软件投入都增加了，设备投入都在下降。':'逐行比较各项投资与上年的变化。')+
+    '设备包含武器系统，软件包含数据库。投入变化反映企业的选择，投产规模还要看产能数据。</p><div class="figure-source">'+credits(report,ids)+'</div></figure>';
+}
+
+function usCapacityBenchmark(asOf) {
+  // Fixed annual revision, released at noon Eastern. Later editions keep the dated comparison.
+  if (!(Date.parse(asOf) >= Date.parse('2026-11-24T17:00:00Z'))) return '';
+  const rows = [['选定高技术行业',11.9],['公用事业',4.4],['其余制造业',0.6],['采矿业',0.4]];
+  const url = 'https://www.federalreserve.gov/releases/g17/Revisions/20261124/table5_rev.htm';
+  return '<figure class="research-figure" id="us-industry-capacity"><figcaption>美国哪些行业在扩大生产能力？</figcaption>'+
+    '<div class="figure-meta">美联储 2026 年 11 月 24 日定版对照 · 2026 年第四季度较上年同期的估计</div>'+
+    '<div class="zero-head">← 产能收缩　　0　　产能扩张 →</div>'+signedBars(rows)+
+    '<p>这一版估计中，选定高技术行业和公用事业扩产较快。扣除选定高技术行业后，制造业产能仅增 0.6%。这是对可持续生产能力的估计，企业实际生产了多少还取决于需求。</p>'+
+    '<div class="figure-source">'+link(url,'美联储 G.17 年度修订 · 表 5')+' · 本图保留该版估计</div></figure>';
+}
+
+function turningEvidence(report, layer) {
+  const housing = layer.id === 'housing';
+  const indicators = housing ? [
+    ['worldPrice','全球实际房价','季度同比'], ['usSales','美国新房销售','月环比'], ['usPermits','美国住宅许可','月环比'],
+  ] : [
+    ['equipment','美国设备投资','季环比'], ['orders','美国核心资本品订单','月环比，剔除国防和飞机'], ['utilization','美国工业产能利用率','环比百分点'],
+  ];
+  const rows = indicators.map(([id,title,unit]) => {
+    const [end] = tail(report.series[id]);
+    const series = byPeriod(report,id);
+    const changes = [-1,0].map(lag => {
+      if (!end || expires(id,end) < report.asOf.slice(0,10)) return '<td>待确认</td>';
+      const period = shiftPeriod(end,lag);
+      const now = series.get(period), prior = series.get(shiftPeriod(period,-1));
+      let value = null;
+      if (Number.isFinite(now)) {
+        if (id === 'worldPrice') value = now;
+        else if (id === 'utilization' && Number.isFinite(prior)) value = now - prior;
+        else if (prior > 0 && id !== 'utilization') value = 100 * (now / prior - 1);
+      }
+      const read = id === 'utilization' && value !== null ? (value > 0 ? '+' : '') + num(value) : pct(value);
+      const date = period.replace(/^(\d{4})-Q([1-4])$/, '$1 年 $2 季');
+      return '<td>'+read+'<small>'+date+'</small></td>';
+    });
+    return '<tr><th scope="row">'+title+'<small>'+unit+'</small></th>'+changes.join('')+'</tr>';
+  });
+  return '<figure class="research-figure turning-evidence"><figcaption>'+(housing?'什么会改变楼市判断？':'什么会改变产能判断？')+
+    '</figcaption><table class="turning-table"><thead><tr><th>观察指标</th><th>前一期</th><th>最近一期</th></tr></thead><tbody>'+rows.join('')+'</tbody></table><p>'+
+    escape(layer.revise)+'</p><div class="figure-source">'+credits(report,indicators.map(([id])=>id))+'</div></figure>';
 }
 
 function stockFigures(report, layer) {
@@ -239,14 +327,16 @@ function adopterResearch() {
 }
 
 export function layerFigures(report, layer) {
-  if(layer.id==='housing')return '<div class="research-pair">'+houseBars(report)+trend(report,['worldPrice'],'全球实际住宅价格走势','与上年同季比较，低于零表示实际住宅价格下跌。',{primary:true,limit:48})+'</div>'+regional(report);
+  if(layer.id==='housing')return '<div class="research-pair">'+houseBars(report)+chinaHousing(report)+'</div><div class="research-pair">'+turningEvidence(report,layer)+
+    trend(report,['worldPrice'],'全球实际住宅价格走势','与上年同季比较，低于零表示实际住宅价格下跌。',{primary:true,limit:48})+'</div>'+regional(report);
   if(layer.id==='inventory')return stockFigures(report,layer);
   if(layer.id==='long-wave')return '<div class="research-pair">'+adoptionChart(report)+adopterResearch()+'</div><p><strong>怎样判断扩散能否持续？</strong> 看制造和建筑企业是否持续使用 AI、增加设备与软件投入，再看每小时产出能否连续多年改善。</p><div class="research-pair" id="adoption-history">'+trend(report,['technologyAI','manufacturingAI','constructionAI'],'哪些行业已经用上 AI？','比较同一调查中各行业历年的采用率。',{meta:'欧盟 · 年度 · 10 人及以上企业占比（%）'})+
     trend(report,['productivity'],'每小时产出是否持续提高？','美国非农商业部门的总生产率还会受用工与其他投资影响。',{primary:true,limit:32})+'</div>';
-  return '<div id="investment-breadth" class="research-pair">'+cloud(report)+trend(report,['equipment'],'广义设备投资是否扩张？',layer.phase+'。观察连续季度的实际投资。',{primary:true,limit:16})+
+  return '<div id="investment-breadth" class="research-pair">'+usCapacityBenchmark(report.asOf)+germanInvestment(report)+'</div>'+
+    '<div class="research-pair">'+turningEvidence(report,layer)+cloud(report)+'</div><div class="research-pair">'+trend(report,['equipment'],'广义设备投资是否扩张？',layer.phase+'。观察连续季度的实际投资。',{primary:true,limit:16})+
     trend(report,['orders'],'核心资本品新订单','金额剔除飞机和国防订单，以当期美元计。价格变动也会影响读数。')+
     trend(report,['utilization'],'工业产能利用率','已投入生产的产能占可用产能比例。')+
     trend(report,['factoryEquipment','builderEquipment'],'德国设备投资','两业各自与上年比较。德国设备资产分类含武器系统。',{meta:'德国 · 年度 · 百万链式 2020 年欧元',limit:8})+
     trend(report,['factorySoftware','builderSoftware'],'德国软件和数据库投资','同一价格基期下分别观察制造业与建筑业，软件和设备分图比较。',{meta:'德国 · 年度 · 百万链式 2020 年欧元',limit:8})+
-    '</div><p class="figure-note"><strong>行业覆盖</strong>　'+escape(layer.phase)+'。'+industryReading(report)+'机器人、新能源等细分行业仍缺可比的投资观测。</p>';
+    '</div>';
 }

@@ -70,10 +70,13 @@
 .perez svg path { fill:none; stroke:var(--paper-muted); stroke-width:1.25; }
 .adoption-row { display:grid; grid-template-columns:5.2em minmax(0,1fr) 4.2em; align-items:center; gap:8px; padding:4px 0; }
 .adoption-row svg { height:12px; }.bar-track { fill:var(--paper-line); }
-.adoption-row b,.monthly-moves td { text-align:right; font:600 14px var(--font-mono); }
-.monthly-moves { width:100%; border-collapse:collapse; margin:12px 0; }
-.monthly-moves th,.monthly-moves td { padding:6px 4px; border-bottom:1px solid var(--paper-line); text-align:right; }
-.monthly-moves th:first-child { text-align:left; }
+.adoption-row b,:is(.monthly-moves,.turning-table) td { text-align:right; font:600 14px var(--font-mono); }
+.monthly-moves,.turning-table { width:100%; border-collapse:collapse; margin:12px 0; }
+:is(.monthly-moves,.turning-table) :is(th,td) { padding:6px 4px; border-bottom:1px solid var(--paper-line); text-align:right; }
+:is(.monthly-moves,.turning-table) th:first-child { text-align:left; }
+.turning-table small { display:block; color:var(--paper-muted); font:12px/1.5 var(--font-mono); }
+.turning-table td small { white-space:nowrap; }
+#us-industry-capacity .diverging-row { grid-template-columns:7.5em minmax(35px,1fr) 4.9em; }
 #stock-months { max-width:48em; }
 .map-reading,.layer-verdict { margin:.6em 0 .3em; font:700 16px/1.45 var(--font-serif); }
 .research-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; margin:12px 0; }

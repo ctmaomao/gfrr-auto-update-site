@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { catalog } from './catalog.mjs';
 import { days, expires, formatPeriod, qualifies, tail } from './periods.mjs';
-import { commonPeriods, escape, link, inventoryReading, layerFigures, perez, readerTitle } from './figures.mjs';
+import { cardEvidence, escape, link, inventoryReading, layerFigures, perez, readerTitle } from './figures.mjs';
 import { directions, num } from './rules.mjs';
 
 const asset = path => path + '?v=' + createHash('sha256').update(readFileSync(new URL('../../' + path, import.meta.url), 'utf8').replaceAll('\r\n', '\n')).digest('hex').slice(0, 10);
@@ -46,12 +46,7 @@ function card(l, report) {
   const dirLabel = l.dir === 'pending' ? pendingLabels[l.id] ?? directions.pending : directions[l.dir];
   let support = l.dir === 'pending' ? gaps[l.id] : '';
   if (l.id === 'inventory' && l.dir === 'pending') support = inventoryReading(report, lead.period);
-  if (l.id === 'housing' && l.dir === 'mixed') {
-    const quarter = commonPeriods(report, ['hkPrice', 'nzPrice']).at(-1);
-    const change = id => report.series[id]?.points.find(([p]) => p === quarter)?.[1];
-    const hk = change('hkPrice'), nz = change('nzPrice');
-    if (hk * nz < 0) support = '同季香港' + (hk > 0 ? '涨' : '跌') + '、新西兰' + (nz > 0 ? '涨' : '跌');
-  }
+  if (l.id === 'housing' || l.id === 'capacity') support = cardEvidence(report,l) || support;
   return '<a class="cycle-card phase-row" href="#'+l.id+'"><span class="phase-name"><strong>'+l.name+'</strong><small>'+l.span+'</small></span>'+
     '<span class="phase-dir"><b>'+escape(readerTitle(report,l))+'</b><small>'+scopes[l.id]+' · '+arrow+' '+dirLabel+'</small></span>'+
     '<span class="phase-evidence">'+(support?'<span>'+escape(support)+'</span>':'')+'<small>'+escape(lead.label)+' <b class="cycle-value">'+escape(lead.value)+'</b> · '+formatPeriod(lead.period)+(report.series[lead.id]?.status==='cached'?' · 沿用':'')+'</small></span></a>';
