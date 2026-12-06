@@ -7,18 +7,19 @@ const scales = {
   'long-wave': [50, 60], housing: [18, 20], capacity: [9, 10], inventory: [3, 3.5],
 };
 
+export function overlappingDownturn(stock, equipment) {
+  if (stock.dir !== 'down' || equipment.dir !== 'down') return false;
+  // Compare the last two inventory movements with the latest declining equipment quarter.
+  const month = stock.lead.period;
+  const quarter = equipment.lead.period;
+  if (!month || !quarter) return false;
+  const end = periodEnd(quarter).slice(0, 7);
+  return month >= shiftPeriod(end, -2) && shiftPeriod(month, -1) <= end;
+}
+
 function firstDownturn(stock, equipment) {
+  if (overlappingDownturn(stock, equipment)) return '美国库存需求与设备投资已出现初步向下共振';
   if (stock.dir === 'down' && equipment.dir === 'down') {
-    // The inventory rule confirms the last TWO monthly movements. Compare those
-    // observation months with the latest declining equipment quarter, not release dates.
-    const month = stock.lead.period;
-    const quarter = equipment.lead.period;
-    if (month && quarter) {
-      const end = periodEnd(quarter).slice(0, 7);
-      if (month >= shiftPeriod(end, -2) && shiftPeriod(month, -1) <= end) {
-        return '美国库存需求与设备投资已出现初步向下共振';
-      }
-    }
     return '美国两层都向下，观察期尚未对齐';
   }
   if (equipment.dir === 'up') return '美国设备投资仍在扩张，尚未与库存形成向下共振';
