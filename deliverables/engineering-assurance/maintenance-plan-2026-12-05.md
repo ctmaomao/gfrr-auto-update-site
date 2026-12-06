@@ -679,8 +679,8 @@ Daily 里 185 行的内嵌脚本移到 `scripts/` 并加单测；给 24 个缺 `
 
 给 28 个 workflow 里 32 个没有超时上限的 job 各加一行 `timeout-minutes`，别的一个字没动。做完后仓库里每个 job 都有上限（原来没有上限的 job 卡住时会一直占到 GitHub 默认的 6 小时）。
 
-- 数值按最近 40 次运行的实际最长耗时定，留三倍以上余量：最长不到 2 分钟的提醒和监控类 10 分钟（14 个 job）；2 到 8 分钟的刷新和检查类 20 分钟（13 个）；手动的 External AI 演练 15 分钟（1 个）；Pages 部署 30 分钟（1 个，它在失败重试时最多等 9.5 分钟）；Daily、Oil News、World Order 这三个实测最长 14 到 16 分钟的给 45 分钟（3 个）。
-- 审计时数的是 24 个 workflow，那是「整个文件一个超时都没有」的口径。这次按 job 数，另有 4 个文件是部分 job 有、部分没有（`check-all-pr`、`publish-edgeone-release`、`refresh-bubble-watch`、`build-daily-radar-data` 只有步骤级超时），一并补齐。
+- 数值按近期运行的实际最长耗时定，多数留三倍以上余量：最长不到 2 分钟的提醒和监控类 10 分钟（14 个 job）；2 到 8 分钟的刷新和检查类 20 分钟（13 个）；手动的 External AI 演练 15 分钟（1 个）；Pages 部署 60 分钟（1 个：它有四次部署尝试，每次最多可等约 10 分钟，中间共等 9.5 分钟，加上前置步骤约 5 分钟，走完整个重试阶梯约 55 分钟；审阅指出最初定的 30 分钟会把重试截断，已改）；Daily、Oil News、World Order 给 45 分钟（3 个），它们单个 job 的实测最长分别约 6.5、19.8、14.8 分钟，所以 Oil News 的余量约 2.3 倍，不到三倍，那两次近 20 分钟的运行发生在它改成每天一次之前。
+- 审计时数的是 24 个 workflow，那是「整个文件一个超时都没有」的口径。这次按 job 数，改动的 28 个文件里，23 个原来一个超时都没有，5 个原来只有一部分（`check-all-pr`、`publish-edgeone-release`、`refresh-bubble-watch` 是部分 job 有；`build-daily-radar-data`、`refresh-oil-thermal-watch` 只有步骤级超时），一并补齐。
 - 跟着改的测试 1 处：`tests/unit/epoch-arr-weekly.test.mjs` 用哈希钉住 Bubble 刷新的生产 job，加一行超时就会变。按它原有的做法处理：先去掉这一行，旧的各个基线哈希原样成立；再加一个钉住当前全文的新哈希。没有改其他断言。
 - 没有做的：Daily 内嵌脚本外移、两个 ACLED 提醒合并、长期未用的手动 workflow 归档。归档要逐个向 owner 确认，不在这次范围里。
 - 没有验证的：超时真正触发时的表现没有演练过，数值只依据历史耗时。如果某个 workflow 以后正常耗时接近上限，需要调高这一个数。
