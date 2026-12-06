@@ -28,14 +28,14 @@ test('FRED missing values stay missing and real zero is retained, dated and sort
  assert.equal(requireDailyObservation('2026-11-05',today,'test').ageDays,7);
  assert.throws(()=>requireDailyObservation('2026-11-04',today,'test'),/stale/);
 });
-test('actual fetchers preserve source dates and use one CAPE Atom request',async()=>{
+test('actual NVDA forward PE fetcher preserves the source date',async()=>{
  const source=fs.readFileSync(new URL('../../scripts/build-bubble-watch.mjs',import.meta.url),'utf8');
  const cut=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b));
  const urls=[];
- const context=vm.createContext({parseCapeAtom,parseStockAnalysisMetricDate,parseBubbleFredRows,stripTags,isoDate:()=>today,BROWSER_UA:'test',UA:'test',FRED_API_KEY:'',fetchWithTimeout:async url=>{urls.push(url);return url.includes('/atom')?atom():'Forward PE 14.75 Last updated: Nov 11, 2026 Financial statistics are provided';}});
- vm.runInContext(cut('async function fetchMultplCape()','// SPY holdings:')+cut('async function fetchNvdaForwardPe()','async function crunchbaseWpSearch')+'globalThis.cape=fetchMultplCape;globalThis.pe=fetchNvdaForwardPe;',context);
- assert.equal((await context.cape()).observationDate,'2026-11-11');
+ const context=vm.createContext({parseCapeAtom,parseStockAnalysisMetricDate,parseBubbleFredRows,stripTags,isoDate:()=>today,BROWSER_UA:'test',UA:'test',FRED_API_KEY:'',fetchWithTimeout:async url=>{urls.push(url);return 'Forward PE 14.75 Last updated: Nov 11, 2026 Financial statistics are provided';}});
+ vm.runInContext(cut('async function fetchNvdaForwardPe()','async function crunchbaseWpSearch')+'globalThis.pe=fetchNvdaForwardPe;',context);
  assert.equal((await context.pe()).observationDate,'2026-11-11');
- assert.equal(urls.filter(url=>url.includes('multpl')).length,1);
- assert.match(urls[0],/\/shiller-pe\/atom$/);
+ assert.equal(urls.length,1);
+ // The weekly builder no longer reads the Multpl feed (unreachable since 2026-11-24 at the latest).
+ assert.equal(source.includes('multpl.com/shiller-pe'),false);
 });

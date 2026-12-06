@@ -116,7 +116,7 @@ function actualBuilders(fetcher = fetchFixture, mirrorFetcher = async () => { th
   const source = fs.readFileSync('scripts/build-bubble-watch.mjs', 'utf8');
   const between = (a, b) => source.slice(source.indexOf(a), source.indexOf(b, source.indexOf(a)));
   const code = between('const EDGAR_CASH_FLOW_CACHE', '// 现金流类')
-    + between('function trailing4qYoy(', 'async function fetchMultplCape(')
+    + between('function trailing4qYoy(', 'async function fetchShillerCapeObservation(')
     + between('function trailing4qCapexOcfCoverage(', 'function monthsBetweenIso(')
     + 'const builders = {' + between('  async hyperscaler_capex_yoy()', '  async nvda_invest_revenue(') + '}; builders';
   const calls = [];
