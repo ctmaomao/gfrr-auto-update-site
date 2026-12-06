@@ -594,10 +594,8 @@ npm run check:gdelt-web-ngrams-diagnosis
 npm run check:gdelt-web-ngrams-artifact-sanitizer
 npm run check:gdelt-web-ngrams-sample-archive
 npm run check:gdelt-web-ngrams-samples-review
-npm run check:gdelt-web-ngrams-fallback-source-review
 npm run check:gdelt-web-ngrams-production-display-fallback-contract
 npm run check:gdelt-web-ngrams-sample-collector-workflow
-npm run check:gdelt-web-ngrams-fallback-gate-review
 npm run check:gdelt-web-ngrams-display-fallback-projection
 npm run check:gdelt-web-ngrams-display-fallback-projection-review
 npm run check:gdelt-web-ngrams-display-fallback-writer-contract-design

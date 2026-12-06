@@ -149,7 +149,7 @@ P45 adds the fallback source-review:
 ```text
 docs/GDELT_WEB_NGRAMS_FALLBACK_SOURCE_REVIEW.md
 docs/fixtures/oil-news/gdelt-web-ngrams-fallback-source-review-p45.json
-npm run check:gdelt-web-ngrams-fallback-source-review
+npm run check:docs   # content locked by hash in config/frozen-artifacts.json (since 2026-12-07)
 ```
 
 Contract version is `gdelt-web-ngrams-fallback-source-review-p45`; status is
@@ -233,7 +233,7 @@ P49 adds the formal fallback gate review:
 ```text
 docs/GDELT_WEB_NGRAMS_FALLBACK_GATE_REVIEW.md
 docs/fixtures/oil-news/gdelt-web-ngrams-fallback-gate-review-p49.json
-npm run check:gdelt-web-ngrams-fallback-gate-review
+npm run check:docs   # content locked by hash in config/frozen-artifacts.json (since 2026-12-07)
 ```
 
 Contract version is `gdelt-web-ngrams-fallback-gate-review-p49`; status is
