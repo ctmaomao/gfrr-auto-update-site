@@ -4,6 +4,8 @@
 
 Historical ledger design. The current staged business policy uses Brave’s plan hard stop and retains this private proof only for identity; see [Operations](../OPERATIONS.md#shared-editorial-budget-and-free-search-admission). No real account identifiers, credentials or dashboard evidence are committed here.
 
+Code status (2026-12-06): the ledger described below is no longer in the repository. `scripts/lib/brave-budget.mjs`, `scripts/lib/brave-private-proof.mjs`, their tests and every mode of `review:brave-budget` except the offline `--key-fingerprints` were deleted, because production admission had already moved to `scripts/lib/brave-provider-cap.mjs` and nothing else called them. The remote `brave-usage-ledger` branch is left in place as a record. Sections below describe the design as it was.
+
 ## Context
 
 The owner requested repair of Brave free-credit records and explicitly permits only free Brave/Tavily use. One account key does not establish repository-exclusive use. ADR-0090 v1 therefore remains unavailable when exclusivity is unproved. A plan-wide provider-enforced free-only limit can protect shared consumption without pretending the project can observe or reserve other applications' requests.

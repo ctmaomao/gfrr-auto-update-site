@@ -95,8 +95,18 @@ test('manual external-AI CLI is not a third consumer of the two-article allowanc
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
-test('all three budget plans are offline and status commands fail closed with no credentials', () => {
-  for (const provider of ['deepseek', 'tavily', 'brave']) {
+test('both budget plans are offline and status commands fail closed with no credentials; the Brave tool has no ledger mode', () => {
+  // The Brave project ledger was removed on 2026-12-06: its review tool only prints key
+  // fingerprints offline, and refuses every other invocation without any network use.
+  for (const args of [['--plan'], [], ['--initialize'], ['--activate', '--grant-file', 'x']]) {
+    const result = offlineChild(`
+      process.argv = [process.execPath, 'scripts/review-brave-budget.mjs', ...${JSON.stringify(args)}];
+      await import('./scripts/review-brave-budget.mjs');
+    `);
+    assertZeroNetwork(result, 1);
+    assert.match(result.stderr, /brave_budget_arguments_invalid/u);
+  }
+  for (const provider of ['deepseek', 'tavily']) {
     for (const args of [['--plan'], []]) {
       const result = offlineChild(`
         process.argv = [process.execPath, 'scripts/review-${provider}-budget.mjs', ...${JSON.stringify(args)}];
