@@ -117,7 +117,7 @@ owner 的授权原话（2026-12-05）：「我希望你帮我大刀阔斧的对�
   - 对源码和 workflow：代码接入回退缓存不需要写出这些字符串，符合。
   - 对三份数据文件：按「保留检查会拒绝混入」这一种，只有一部分成立。P49 样例里含 `gdeltWebNgramsFallback`，拷进 `data/oil-directional-pressure.json` 或 `data/radar-data.json` 会被 `check-gdelt-web-ngrams-frontend-aggregate-health.mjs` 拦下；拷进 `data/oil-news-event-watch.json`，或者把 P45 样例拷进任何一份，没有检查会拦。这部分靠的是第二种，两份产物情况不同：
     - P45 样例只有门槛、角色和解释清单，以及全部为 false 的审批和影响标志，没有任何来自观测的字段。
-    - P49 样例不是这样。它的审批里有两项是 true（`sampleGatePassed`、`readyForDisplayOnlyFallbackProjection`；生产写入、前端、workflow、信号增强、评分五项是 false），并且带有来自观测的汇总：`sampleWindow`（10 个样本、9 个可用、跨 28.27 小时）、`bucketCoverage` 和 `termCoverage`（各分类和各词的命中次数）。它没有分数、方向或决策字段，内容是 2026 年 7 月的一次固定取样。拷进 `data/oil-news-event-watch.json` 不越界，因为这份文件本来就合法地带着只读展示用的回退缓存，同类的词频汇总已经在里面，并且这份文件不是评分输入；拷进另外两份数据文件会被上面那个保留检查拦下。
+    - P49 样例不是这样。它的审批里有两项是 true（`sampleGatePassed`、`readyForDisplayOnlyFallbackProjection`；生产写入、前端、workflow、信号增强、评分五项是 false），并且带有来自观测的汇总：`sampleWindow`（10 个样本、9 个可用、跨 28.27 小时）、`bucketCoverage` 和 `termCoverage`（各分类和各词的命中次数）。它没有分数、方向或决策字段，内容是 2026 年 7 月的一次固定取样。拷进 `data/oil-news-event-watch.json` 不越界，因为这份文件本来就合法地带着只读展示用的回退缓存，同类的命中汇总（总量）已经在里面（P49 的分词、分类明细比它更细，但仍是只读展示用的来源健康数据），并且这份文件不是评分输入（一个只产出评审记录的运输评分就绪评审工具会读它顶层的 `aggregate`、`status`、`signalState`，不读 `sourceCaches`，也不写分数）；拷进另外两份数据文件会被上面那个保留检查拦下。
   - 对真实回退缓存的使用，仍由 `check:oil-directional` 段的三个保留检查守着（见 #844 的记录）。
 - 第 4 条：两个脚本都自带 `check:all` 接线断言。
 
