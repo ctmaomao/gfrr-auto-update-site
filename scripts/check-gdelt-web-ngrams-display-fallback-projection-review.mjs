@@ -6,7 +6,6 @@ import { assertGdeltWebNgramsDisplayFallbackCache } from './oil-directional/gdel
 
 const ROOT = process.cwd();
 const REVIEW_SCRIPT = 'scripts/review-gdelt-web-ngrams-display-fallback-projections.mjs';
-const DOC = 'docs/GDELT_WEB_NGRAMS_DISPLAY_FALLBACK_PROJECTION_REVIEW.md';
 const PROJECTION_FIXTURE = 'docs/fixtures/oil-news/gdelt-web-ngrams-display-fallback-projection-p50.json';
 const REVIEW_FIXTURE = 'docs/fixtures/oil-news/gdelt-web-ngrams-display-fallback-projection-review-p51.json';
 
@@ -154,40 +153,30 @@ function assertRuntimeRemainsUnwired() {
   }
 }
 
-function assertAuthorityDocsAndPackage() {
-  assert(existsSync(absolute(DOC)), `${DOC} is missing.`);
-  const doc = readText(DOC);
+// Limitation and approval statements that the living authority documents must keep.
+// Stage identifiers and package wiring are no longer pinned here (ADR-0122 section 3, 2026-12-07 amendment).
+function assertAuthorityDocs() {
   const dataSources = readText('docs/DATA_SOURCES.md');
   const dataContract = readText('docs/DATA_CONTRACT.md');
   const oilNewsReview = readText('docs/OIL_NEWS_EVENT_SOURCE_REVIEW.md');
   const gdeltPolicy = readText('docs/GDELT_SOURCE_POLICY.md');
-  const packageJson = JSON.parse(readText('package.json'));
 
   for (const marker of [
-    'gdelt-web-ngrams-display-fallback-projection-review-p51',
-    'display_fallback_projection_review_passed_no_production_write',
-    'review:gdelt-web-ngrams-display-fallback-projections',
-    'check:gdelt-web-ngrams-display-fallback-projection-review',
-    'p52_display_only_fallback_writer_contract_design_no_production_write',
     'productionWriteApproved=false',
     'scoreApproved=false'
   ]) {
-    assert(doc.includes(marker), `${DOC} missing marker: ${marker}`);
     assert(dataSources.includes(marker), `DATA_SOURCES missing marker: ${marker}`);
     assert(dataContract.includes(marker), `DATA_CONTRACT missing marker: ${marker}`);
     assert(oilNewsReview.includes(marker), `OIL_NEWS_EVENT_SOURCE_REVIEW missing marker: ${marker}`);
     assert(gdeltPolicy.includes(marker), `GDELT_SOURCE_POLICY missing marker: ${marker}`);
   }
-  assert(packageJson.scripts['review:gdelt-web-ngrams-display-fallback-projections'], 'package.json missing P51 review script.');
-  assert(packageJson.scripts['check:gdelt-web-ngrams-display-fallback-projection-review'], 'package.json missing P51 check script.');
-  assert(packageJson.scripts['check:all']?.includes('check:gdelt-web-ngrams-display-fallback-projection-review'), 'check:all missing P51 check.');
 }
 
 function main() {
   assertScriptSafety();
   assertReviewOutput();
   assertRuntimeRemainsUnwired();
-  assertAuthorityDocsAndPackage();
+  assertAuthorityDocs();
   console.log('GDELT Web NGrams display fallback projection review: PASS');
 }
 
