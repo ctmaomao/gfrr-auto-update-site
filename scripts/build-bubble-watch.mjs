@@ -1,4 +1,5 @@
-import { parseCapeAtom, parseStockAnalysisMetricDate, parseBubbleFredRows, requireDailyObservation } from './bubble-watch/source-observation-inputs.mjs';
+import { fetchShillerCape } from './bubble-watch/shiller-cape.mjs';
+import { parseStockAnalysisMetricDate, parseBubbleFredRows, requireDailyObservation } from './bubble-watch/source-observation-inputs.mjs';
 import { alignedEtfSpread } from './bubble-watch/aligned-etf-spread.mjs';
 import { computeEvidenceSimilarity } from './bubble-watch/evidence-similarity.mjs';
 import { syncUpstreamObservation, buildEnterpriseObservationProjection } from './bubble-watch/source-observation.mjs';
@@ -20,7 +21,7 @@ import { summarizeEvidence, evidenceHistoryFields } from './bubble-watch/evidenc
 // build-bubble-watch.mjs — AI 泡沫监测(The Bubble Watch)周度数据管线
 //
 // 27 项展示指标 × 6 分类:固定 Core-23 计分 + Shadow-4 观察。12 项自动实时接入(FRED / Yahoo Chart / SEC EDGAR /
-// StockAnalysis metrics / multpl / slickcharts / SEC EDGAR Form 4),15 项编辑/研究类指标
+// StockAnalysis metrics / shillerdata.com / slickcharts / SEC EDGAR Form 4),15 项编辑/研究类指标
 // 读 config/bubble-watch-curated.json 人工口径。所有自动指标 fail-closed:
 // 抓取失败沿用 curated 快照并按 maxAgeDays 标 STALE,绝不造数。
 //
@@ -160,7 +161,7 @@ const CATEGORY_ORDER = [
 
 // 27 项指标静态定义。axis 用于 Stage × Trigger 第二层聚合。
 const INDICATOR_DEFS = [
-  { id: 'cape', axis: 'stage', category: 'valuation', name_en: 'Shiller CAPE', name_zh: 'CAPE 周期调整 PE', threshold_text: '>35 红 / 25-35 黄 / <25 绿', source_name: 'multpl.com / GuruFocus', mode: 'auto' },
+  { id: 'cape', axis: 'stage', category: 'valuation', name_en: 'Shiller CAPE', name_zh: 'CAPE 周期调整 PE', threshold_text: '>35 红 / 25-35 黄 / <25 绿', source_name: 'shillerdata.com(席勒在线数据,月度)', mode: 'auto' },
   { id: 'top5_weight', axis: 'stage', category: 'valuation', name_en: 'S&P 500 Top-5 Weight', name_zh: '前 5 大权重占比', threshold_text: '>25% 红 / 18-25% 黄 / <18% 绿', source_name: 'StockAnalysis SPY holdings', mode: 'auto' },
   { id: 'nvda_fpe', axis: 'stage', category: 'valuation', name_en: 'NVDA Forward P/E', name_zh: 'NVDA 远期 PE', threshold_text: '>40 红 / 30-40 黄 / <30 绿', source_name: 'GuruFocus / StockAnalysis', mode: 'auto' },
   { id: 'private_secondary_marks', axis: 'trigger', category: 'valuation', name_en: 'AI Private Secondary Marks', name_zh: 'AI 私募二级市场标价', threshold_text: '折价/下跌=红 / 溢价收窄+卖压=黄 / 溢价稳定或扩大=绿', source_name: 'Forge Global / Caplight / Hiive', mode: 'curated' },
@@ -780,9 +781,8 @@ function trailing4qYoy(quarters) {
   return { now, prev, yoyPct: ((now - prev) / Math.abs(prev)) * 100, latestEnd: quarters[quarters.length - 1].end };
 }
 
-async function fetchMultplCape() {
-  const xml = await fetchWithTimeout('https://www.multpl.com/shiller-pe/atom', { headers: { 'User-Agent': BROWSER_UA } });
-  return parseCapeAtom(xml, isoDate());
+async function fetchShillerCapeObservation() {
+  return fetchShillerCape({ today: isoDate(), userAgent: BROWSER_UA });
 }
 
 // SPY holdings: only a metric-dated table may replace the existing dated snapshot.
@@ -1309,16 +1309,16 @@ function summarizeRpoGrowthPanel(rows, sourceTag, sourceNote, failures = []) {
 
 const autoBuilders = {
   async cape() {
-    const observation = await retry(fetchMultplCape, 'multpl CAPE');
+    const observation = await retry(fetchShillerCapeObservation, 'Shiller CAPE');
     const v = observation.value;
     const status = classifyNumeric(v, 35, 25);
     const distancePct = (((44.19 - v) / 44.19) * 100).toFixed(0);
     return {
       status,
       value_display: v.toFixed(1),
-      note: `multpl.com 实时抓取 CAPE = ${v.toFixed(2)},距 2000 年互联网泡沫峰值 44.19 约 ${distancePct}%;earnings yield ≈ ${(100 / v).toFixed(1)}%。阈值:>35 红 / 25-35 黄 / <25 绿`,
+      note: `席勒在线数据(shillerdata.com)${observation.observationMonth} 月度 CAPE = ${v.toFixed(2)},距 2000 年互联网泡沫峰值 44.19 约 ${distancePct}%;earnings yield ≈ ${(100 / v).toFixed(1)}%。阈值:>35 红 / 25-35 黄 / <25 绿`,
       as_of: observation.observationDate,
-      detail: { cape: v, observationDate: observation.observationDate, sourceTimestamp: observation.sourceTimestamp }
+      detail: { cape: v, observationDate: observation.observationDate, observationMonth: observation.observationMonth, sourceTimestamp: observation.sourceTimestamp }
     };
   },
   async top5_weight(ctx) {
