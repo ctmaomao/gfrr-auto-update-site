@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { isolateFixtureGitEnvironment } from '../helpers/acled-git-fixture.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -29,6 +30,8 @@ const json = value => new Response(JSON.stringify(value), { headers: { 'content-
 const pubHead = 'a'.repeat(40);
 const runResponse = () => json({ workflow_run_id: 42, run_url: 'https://api.github.com/repos/ctmaomao/gfrr-auto-update-site/actions/runs/42',
   html_url: 'https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/42' });
+test.beforeEach(isolateFixtureGitEnvironment);
+
 function fixture(t, automatic = false, monthlyWhitespace = false, invalidMonthly = false) {
   const parent = fs.realpathSync(os.tmpdir()), root = fs.mkdtempSync(path.join(parent, 'gfrr-auto-test-'));
   t.after(() => { if (path.dirname(fs.realpathSync(root)) !== parent || !path.basename(root).startsWith('gfrr-auto-test-')) throw new Error('unsafe cleanup'); fs.rmSync(root, { recursive: true }); });
@@ -76,6 +79,17 @@ function fixture(t, automatic = false, monthlyWhitespace = false, invalidMonthly
   const publish = input => publishAcledPair({ ...input, prepare: v => { prepared = prepareAcledPairCommit(v); return prepared; } });
   return { root, git, head, candidates, calls, claims, fetchImpl, options: { execute: true, env, root, collect, validate, fetchImpl, publish } };
 }
+
+test('an inherited Git config override holds an otherwise approved automatic update before requests', async t => {
+  const f = fixture(t, true);
+  process.env.GIT_CONFIG_COUNT = '0';
+  const result = await runAcledAutoUpdate(f.options);
+  assert.equal(result.status, 'execution_hold');
+  assert.equal(result.plan, undefined);
+  assert.equal(result.githubRequests, 0);
+  assert.equal(result.acledRequests, 0);
+  assert.deepEqual(f.calls, []);
+});
 
 test('exact workflow, context and default CLI preserve zero source/GitHub operations', async () => {
   assert.equal(isReviewedAcledAuthWorkflow(AUTO_WORKFLOW_PATH, fs.readFileSync(AUTO_WORKFLOW_PATH, 'utf8')), true);

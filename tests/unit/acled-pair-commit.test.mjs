@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { isolateFixtureGitEnvironment } from '../helpers/acled-git-fixture.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,6 +17,8 @@ const code = ['check-world-order-acled-weekly.mjs', 'check-world-order-acled-mon
 const sha = v => createHash('sha256').update(v).digest('hex');
 const originalExec = cp.execFileSync;
 const git = (root, args, opts = {}) => originalExec('git', ['-c', 'user.name=Test', '-c', 'user.email=test@localhost', '-c', 'commit.gpgsign=false', ...args], { cwd: root, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], ...opts }).trim();
+test.beforeEach(isolateFixtureGitEnvironment);
+
 function fixture(t) {
   const parent = fs.realpathSync(os.tmpdir()), root = fs.mkdtempSync(path.join(parent, 'gfrr-pair-test-'));
   t.after(() => { assert.equal(path.dirname(root), parent); assert.equal(fs.realpathSync(root), root); assert.ok(path.basename(root).startsWith('gfrr-pair-test-')); fs.rmSync(root, { recursive: true }); });

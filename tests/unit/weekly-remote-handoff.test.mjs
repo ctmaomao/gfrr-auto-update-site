@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
+const gitProbe = fileURLToPath(new URL('../helpers/weekly-git-probe.cjs', import.meta.url));
 const issue = '2026-11-23';
 const html = Buffer.from('<!doctype html><html><head><title>周报 2026年11月23日</title></head><body><main><section>已验收正文</section></main></body></html>');
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -53,7 +54,7 @@ function frozenProductionCli(root) {
   for (const name of ['weekly-original.mjs', 'weekly-remote-handoff.mjs', 'build-weekly-reports.mjs', 'weekly-issue-identity.mjs']) {
     copyFileSync(new URL('../../scripts/' + name, import.meta.url), join(scripts, name));
   }
-  return (args, env) => spawnSync(process.execPath, args, { cwd, encoding: 'utf8', timeout: 5000, env });
+  return (args, env) => spawnSync(process.execPath, ['--require',gitProbe,...args], { cwd, encoding: 'utf8', timeout: 5000, env });
 }
 test('remote handoff persists and reads back identical original; retries do not overwrite', async t => {
   const {remote,input,git,client,moduleUrl} = await fixture(t);
@@ -175,15 +176,10 @@ test('same-date revision pins its predecessor without exposing it or advancing i
 
 test('accepted push with lost response is read back without a second push', async t => {
   const {root,remote,input,client,moduleUrl} = await fixture(t);
-  const {persistRemoteHandoff,readRemoteHandoff,readRemoteHandoffs}=client;
-  const wrapperDir = join(root,'bin'); mkdirSync(wrapperDir);
-  const wrapper = join(wrapperDir,'git');
-  const realGit = execFileSync('which',['git'],{encoding:'utf8'}).trim();
+  const {readRemoteHandoff}=client;
   const log = join(root,'push-count');
-  writeFileSync(wrapper, '#!/bin/sh\ncase " $* " in *" push "*) "$TEST_REAL_GIT" "$@"; result=$?; if [ "$result" -eq 0 ]; then printf x >> "$TEST_PUSH_LOG"; exit 1; fi; exit "$result";; esac\nexec "$TEST_REAL_GIT" "$@"\n');
-  chmodSync(wrapper,0o700);
   const program = `import {persistRemoteHandoff} from ${JSON.stringify(moduleUrl)}; const [remote,source,date,sha]=process.argv.slice(1); const r=persistRemoteHandoff({remote,source,date,sha}); console.log(r.commit);`;
-  const child = spawnSync(process.execPath,['--input-type=module','-e',program,remote,input,issue,digest(html)],{encoding:'utf8',timeout:20000,env:{...process.env,PATH:wrapperDir+':'+process.env.PATH,TEST_REAL_GIT:realGit,TEST_PUSH_LOG:log}});
+  const child = spawnSync(process.execPath,['--require',gitProbe,'--input-type=module','-e',program,remote,input,issue,digest(html)],{encoding:'utf8',timeout:20000,env:{...process.env,TEST_PUSH_LOG:log}});
   assert.equal(child.status,0,child.stderr);
   assert.match(child.stdout,/^[a-f0-9]{40}\s*$/);
   assert.equal(readFileSync(log,'utf8'),'x');
@@ -282,16 +278,11 @@ test('production CLI refuses a separately configured pushurl', async t => {
 test('production CLI rejects URL-specific TLS and redirect overrides before network access', async t => {
   const {root,remote,input,git}=await fixture(t);
   const cli = frozenProductionCli(root);
-  const wrapperDir=join(root,'network-blocker'); mkdirSync(wrapperDir);
-  const wrapper=join(wrapperDir,'git');
-  const realGit=execFileSync('which',['git'],{encoding:'utf8'}).trim();
   const log=join(root,'unexpected-network');
-  writeFileSync(wrapper, '#!/bin/sh\ncase " $* " in *" fetch "*|*" push "*|*" ls-remote "*) printf x >> "$TEST_NETWORK_LOG"; exit 77;; esac\nexec "$TEST_REAL_GIT" "$@"\n');
-  chmodSync(wrapper,0o700);
   for (const [key,value] of [['sslVerify','false'],['followRedirects','true']]) {
     const config=join(root,'unsafe-'+key);
     writeFileSync(config,`[http "https://github.com/ctmaomao/gfrr-auto-update-site.git"]\n\t${key} = ${value}\n`);
-    const env={...process.env,GIT_CONFIG_GLOBAL:config,PATH:wrapperDir+':'+process.env.PATH,TEST_REAL_GIT:realGit,TEST_NETWORK_LOG:log};
+    const env={...process.env,GIT_CONFIG_GLOBAL:config,TEST_NETWORK_LOG:log};
     for (const args of [
       ['scripts/weekly-remote-handoff.mjs','save',issue,digest(html),input],
       ['scripts/weekly-remote-handoff.mjs','verify',issue,digest(html)],
@@ -322,12 +313,8 @@ test('exported production entry points ignore an injected destination', async t 
 test('production CLI rejects a custom Git remote transport before network access', async t => {
   const {root,input}=await fixture(t);
   const cli = frozenProductionCli(root);
-  const wrapperDir=join(root,'transport-blocker'); mkdirSync(wrapperDir);
-  const realGit=execFileSync('which',['git'],{encoding:'utf8'}).trim();
   const log=join(root,'unexpected-transport');
-  writeFileSync(join(wrapperDir,'git'), '#!/bin/sh\ncase " $* " in *" fetch "*|*" push "*|*" ls-remote "*) printf x >> "$TEST_NETWORK_LOG"; exit 77;; esac\nexec "$TEST_REAL_GIT" "$@"\n');
-  chmodSync(join(wrapperDir,'git'),0o700);
-  const env={...process.env,PATH:wrapperDir+':'+process.env.PATH,TEST_REAL_GIT:realGit,TEST_NETWORK_LOG:log,
+  const env={...process.env,TEST_NETWORK_LOG:log,
     GIT_CONFIG_COUNT:'1',GIT_CONFIG_KEY_0:'remote.origin.vcs',GIT_CONFIG_VALUE_0:'untrusted'};
   for (const args of [
     ['scripts/weekly-remote-handoff.mjs','save',issue,digest(html),input],

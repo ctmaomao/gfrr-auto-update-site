@@ -109,16 +109,17 @@ test('actual writer dry-run, exact output path, invalid output and concurrent-wr
  const vm=await import('node:vm'),path=await import('node:path'),{fileURLToPath}=await import('node:url');
  const url=new URL('../../scripts/refresh-bubble-market-observations.mjs',import.meta.url),source=fs.readFileSync(url,'utf8');
  const output=await collectMarketObservations({now,fetchImpl:fixtureFetch([])});
+ const expectedPath=fileURLToPath(new URL('../data/bubble-market-observations.json',url));
  async function run({write=false,concurrent=false,invalid=false}={}){
   let reads=0;const writes=[];
   const context=vm.createContext({path:path.default,fileURLToPath,process:{argv:['node','script',...(write?['--write']:[])]},
    collectMarketObservations:async()=>invalid?{...output,contractVersion:'bad'}:output,validateMarketSnapshot,
-   fs:{existsSync:()=>true,readFileSync(file){assert.ok(file.endsWith('/data/bubble-market-observations.json'));return ++reads>1&&concurrent?'{}':JSON.stringify(output);},writeFileSync(file,text){writes.push({file,text});}},console:{log(){}}});
+   fs:{existsSync:()=>true,readFileSync(file){assert.equal(file,expectedPath);return ++reads>1&&concurrent?'{}':JSON.stringify(output);},writeFileSync(file,text){writes.push({file,text});}},console:{log(){}}});
   const executable=source.replace(/^import .*;\n/gmu,'').replaceAll('import.meta.url',JSON.stringify(url.href));
   try{await vm.runInContext(`(async()=>{${executable}})()`,context);}catch(e){e.writes=writes;throw e;}
   return writes;
  }
  assert.equal((await run()).length,0);
- const writes=await run({write:true});assert.equal(writes.length,1);assert.ok(writes[0].file.endsWith('/data/bubble-market-observations.json'));assert.deepEqual(JSON.parse(writes[0].text),output);
+ const writes=await run({write:true});assert.equal(writes.length,1);assert.equal(writes[0].file,expectedPath);assert.deepEqual(JSON.parse(writes[0].text),output);
  for(const options of [{concurrent:true},{invalid:true}])await assert.rejects(run({...options,write:true}),e=>e.writes.length===0);
 });

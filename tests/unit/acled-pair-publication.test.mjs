@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { isolateFixtureGitEnvironment } from '../helpers/acled-git-fixture.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -11,6 +12,8 @@ import { settleWithMockClock } from '../helpers/mock-clock.mjs';
 const sha = v => createHash('sha256').update(v).digest('hex');
 const json = v => new Response(JSON.stringify(v), { headers: { 'content-type': 'application/json' } });
 const old = 'a'.repeat(40), tree = 'b'.repeat(40), local = 'c'.repeat(40), remote = 'd'.repeat(40);
+test.beforeEach(isolateFixtureGitEnvironment);
+
 function fixture(t) {
   const parent = fs.realpathSync(os.tmpdir()), root = fs.mkdtempSync(path.join(parent, 'gfrr-publication-test-'));
   t.after(() => { assert.equal(path.dirname(root), parent); assert.equal(fs.realpathSync(root), root); assert.ok(path.basename(root).startsWith('gfrr-publication-test-')); fs.rmSync(root, { recursive: true }); });
@@ -24,6 +27,18 @@ function fixture(t) {
     expectedBaselineSha256: configSha256, prepare: () => prepared } };
 }
 function success(p) { return { data: { createCommitOnBranch: { commit: { oid: remote, tree: { oid: p.tree }, parents: { nodes: [{ oid: p.parent }] } }, ref: { target: { oid: remote } } } } }; }
+
+test('a Git config override holds an approved pair before preparation or publication', async t => {
+  const f = fixture(t);
+  process.env.GIT_CONFIG_COUNT = '0';
+  const calls = [];
+  const result = await publishAcledPair({ ...f.input,
+    prepare: () => calls.push('prepare'), fetchImpl: () => calls.push('request') });
+  assert.equal(result.status, 'hold');
+  assert.equal(result.requestCount, 0);
+  assert.equal(result.mutationAttempted, false);
+  assert.deepEqual(calls, []);
+});
 
 test('default and missing explicit approvals perform no requests or preparation', async () => {
   for (const input of [{}, { execute: true }, { execute: true, publicationApproved: true }]) {
