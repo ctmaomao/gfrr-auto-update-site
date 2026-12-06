@@ -28,6 +28,4 @@ Unit fixtures cover zero, source identity, invalid/future/duplicate dates, malfo
 
 The initial snapshot is collected using the same bounded production entry point, not hand-entered. Any missing row remains unknown. The initial publish needs independent review, exact-head CI and both-site verification. Later schedule success, collection success and deployment success are distinct receipts. A source update or code merge alone is not proof that every market value is current.
 
-Transition (2026-12-06): the validator still accepts the snapshot committed before the CAPE change (Multpl source fields, `maxAgeDays: 7`, `maximumRequests: 5`) so that the committed file passes until the next refresh rewrites it. Such a row is never carried into a new snapshot, and the page shows it as unavailable. The acceptance can be removed once the file has been rewritten.
-
 A future daily **overall score** would need a separately reviewed evidence-carry/replay contract. ARR, insider rolling windows, Fed calendar/quote proofs and quarterly evidence cannot be re-dated simply because the market section was fetched today.

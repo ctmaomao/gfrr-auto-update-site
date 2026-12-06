@@ -13,12 +13,7 @@ export const MARKET_SOURCES = Object.freeze([
   { id:'nvda_fpe', label:'NVDA 远期市盈率', unit:'倍', sourceName:'StockAnalysis financial statistics', sourceUrl:'https://stockanalysis.com/stocks/nvda/statistics/', maxAgeDays:7 },
   { id:'spy_vs_rsp_6m', label:'SPY−RSP 六个月价格收益差', unit:'个百分点', sourceName:'Yahoo daily closes (unadjusted)', sourceUrl:'https://query1.finance.yahoo.com/v8/finance/chart/SPY?range=6mo&interval=1d', maxAgeDays:7 }
 ]);
-// The committed snapshot written before the CAPE row moved to the Shiller file (Multpl feed,
-// unreachable since late November 2026) stays valid until the next refresh rewrites it. Such a
-// row is never carried into a new snapshot. Remove together with the five-request limit below
-// once data/bubble-market-observations.json has been rewritten.
-const LEGACY_CAPE_SOURCE = Object.freeze({ ...MARKET_SOURCES[0], sourceName:'Multpl Shiller PE', sourceUrl:'https://www.multpl.com/shiller-pe/atom', maxAgeDays:7 });
-const MAXIMUM_REQUESTS = 6, LEGACY_MAXIMUM_REQUESTS = 5;
+const MAXIMUM_REQUESTS = 6;
 const RSP_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/RSP?range=6mo&interval=1d';
 const DAY=86400000, MAX_BYTES=2*1024*1024;
 const dateOnly=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/u.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
@@ -36,9 +31,8 @@ export function validateMarketSnapshot(data,now=new Date()) {
   if(data?.contractVersion!==CONTRACT||data?.boundary!==BOUNDARY||!timestamp(data?.checkedAt)||Date.parse(data.checkedAt)>now.getTime())errors.push('snapshot_contract_or_clock');
   if(!Array.isArray(data?.observations)||data.observations.length!==4)return [...errors,'observation_count'];
   const collectedAt = timestamp(data.checkedAt) ? new Date(data.checkedAt) : now;
-  for(const current of MARKET_SOURCES){
-    const rows=data.observations.filter(row=>row?.id===current.id),row=rows[0];
-    const source=current.id==='cape'&&row?.sourceUrl===LEGACY_CAPE_SOURCE.sourceUrl?LEGACY_CAPE_SOURCE:current,limit=source.maxAgeDays;
+  for(const source of MARKET_SOURCES){
+    const rows=data.observations.filter(row=>row?.id===source.id),row=rows[0],limit=source.maxAgeDays;
     if(rows.length!==1){errors.push(source.id+'_identity');continue;}
     if(row.status==='missing'){
       if(!Object.entries(source).every(([k,v])=>row[k]===v)||row.value!==null||row.observationDate!==null||row.fetchedAt!==null)errors.push(source.id+'_missing');
@@ -47,8 +41,8 @@ export function validateMarketSnapshot(data,now=new Date()) {
       ||(row.status==='fallback'&&age(row.observationDate,collectedAt)>limit)
       ||(row.status==='stale'&&age(row.observationDate,collectedAt)<=limit))errors.push(source.id+'_evidence');
   }
-  if(![MAXIMUM_REQUESTS,LEGACY_MAXIMUM_REQUESTS].includes(data.collection?.maximumRequests)||data.collection?.applicationRetries!==0||data.collection?.paidCalls!==0
-    ||!Number.isInteger(data.collection?.requests)||data.collection.requests<0||data.collection.requests>data.collection.maximumRequests)errors.push('collection_bounds');
+  if(data.collection?.maximumRequests!==MAXIMUM_REQUESTS||data.collection?.applicationRetries!==0||data.collection?.paidCalls!==0
+    ||!Number.isInteger(data.collection?.requests)||data.collection.requests<0||data.collection.requests>MAXIMUM_REQUESTS)errors.push('collection_bounds');
   return errors;
 }
 export function parseMarketHoldings(html,today){

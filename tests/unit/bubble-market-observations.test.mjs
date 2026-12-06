@@ -54,7 +54,7 @@ test('invalid baseline and source failures stay missing; unhealthy source cannot
  const mixed=await collectMarketObservations({now,fetchImpl:fixtureFetch([],url=>url.includes('statistics')?new Response('undated Forward P/E 16'):null)});
  assert.equal(mixed.observations[2].status,'missing');assert.equal(mixed.observations[0].status,'fresh');
 });
-test('a monthly figure past 45 days is not written as fresh; a row from the replaced feed stays valid but is not carried',async()=>{
+test('a monthly figure past 45 days is not written as fresh; a snapshot from the replaced feed is no longer valid and is not carried',async()=>{
  // No upload date and the file still ends in December: the observation is dated 2026-12-01, 50 days before this run.
  const late=new Date('2027-01-20T06:20:00.000Z');
  const quiet=await collectMarketObservations({now:late,fetchImpl:async url=>url.includes('img1.wsimg.com')?capeResponse(null):url.includes('shillerdata.com')?new Response(capePage):new Response('',{status:503})});
@@ -63,11 +63,10 @@ test('a monthly figure past 45 days is not written as fresh; a row from the repl
  const legacy=structuredClone(first);
  Object.assign(legacy.observations[0],{sourceName:'Multpl Shiller PE',sourceUrl:'https://www.multpl.com/shiller-pe/atom',maxAgeDays:7,value:36.44,observationDate:'2026-11-20',fetchedAt:'2026-11-21T14:44:04.380Z',status:'stale'});
  legacy.collection={...legacy.collection,requests:5,maximumRequests:5};
- assert.deepEqual(validateMarketSnapshot(legacy,now),[]);
- // The legacy shape is all or nothing: its seven-day rule cannot be combined with the new source or the other way round.
- for(const change of [d=>d.observations[0].maxAgeDays=45,d=>d.observations[0].status='fallback',d=>d.observations[1].maxAgeDays=45,d=>d.collection.requests=6]){const d=structuredClone(legacy);change(d);assert.ok(validateMarketSnapshot(d,now).length);}
+ // The pre-change shape (Multpl row, five requests) was accepted only until the first refresh rewrote the file.
+ assert.deepEqual(validateMarketSnapshot(legacy,now),['cape_evidence','collection_bounds']);
  const afterOutage=await collectMarketObservations({previous:legacy,now,fetchImpl:async()=>new Response('',{status:503})});
- assert.deepEqual(afterOutage.observations.map(x=>x.status),['missing','fallback','fallback','fallback']);
+ assert.ok(afterOutage.observations.every(x=>x.status==='missing'));
  const refreshed=await collectMarketObservations({previous:legacy,now,fetchImpl:fixtureFetch([])});
  assert.equal(refreshed.observations[0].status,'fresh');assert.equal(refreshed.observations[0].observationDate,'2026-12-04');
 });

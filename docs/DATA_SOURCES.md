@@ -1329,7 +1329,7 @@ The existing HY/CCC/IG FRED display history now has a bounded Tuesday–Saturday
 
 ### Independent Bubble market observations (2026-11-14)
 
-Existing CAPE/SPY holdings/NVDA PE/SPY–RSP public sources gain a separate dated display snapshot with five bounded credential-free requests. It shares the existing credit workflow, does not repeat credit requests, and never enters weekly scores or AI input. Missing/invalid dates stay unknown; previous valid values keep original dates. [Contract, limits and verification](BUBBLE_INDEPENDENT_MARKET_OBSERVATIONS.md).
+Existing CAPE/SPY holdings/NVDA PE/SPY–RSP public sources gain a separate dated display snapshot with five bounded credential-free requests (six since 2026-12-06, when the CAPE row moved to the shillerdata.com monthly file; see [the contract](BUBBLE_INDEPENDENT_MARKET_OBSERVATIONS.md)). It shares the existing credit workflow, does not repeat credit requests, and never enters weekly scores or AI input. Missing/invalid dates stay unknown; previous valid values keep original dates. [Contract, limits and verification](BUBBLE_INDEPENDENT_MARKET_OBSERVATIONS.md).
 
 ### Copper/gold acquisition snapshots (2026-11-15)
 
