@@ -641,6 +641,12 @@ F21 里仍未处理的项各自独立成 PR：CSP receiver 语法检查与单测
 
 `check:all` 由清单驱动之后，单个检查改用 `npm run check -- <名称>` 调用，package.json 只保留人会直接敲的入口。同步更新文档里的命令示例。验收：scripts 数 80 以内；`CLAUDE.md` 和 `AGENTS.md` 里列出的命令全部可用。
 
+**12-07 结论：不做，按原样关闭**
+
+- 这一项的前提是「`check:all` 改由清单驱动」。ADR-0122 已决定段清单的唯一来源仍是 package.json 里的 `check:all`，所以把单个检查从 package.json 挪走的前提不存在。要做就得先改那个决定，单独成 PR。
+- 12-07 在 main 上实测：package.json 有 434 个 scripts。其中名字在仓库别处（其他脚本、workflow、文档、源码、测试）完全没被提到的不到 10 个：我的扫描得 9 个，审阅用稍严的整词规则独立扫描得 7 个，差别在怎样算「被提到」。两边都认定的 7 个是 `build:oil-directional-history`、`audit:bubble-watch-sources`、`audit:bubble-watch-backtest`、`market-pricing:real-record-sanitizer:scaffold`、`market-pricing:network-open-throttled:dry-run`、`market-pricing:qqq-yahoo:dry-run`、`probe:acled-hdx-refresh`，都是人手动敲的工具入口。删掉它们省不了任何检查时间，还会让人找不到入口，所以也不删。
+- 「scripts 数 80 以内」这个验收目标随之作废。§4 目标表和 §7 预算表里的 80 都以这条为准，不再作为目标。
+
 #### WP-12 · lint 转绿并进 CI
 
 1. 给 `tests/e2e/**` 和 `tests/csp/**` 补浏览器作用域，消除 96 个误报。
@@ -671,6 +677,14 @@ F21 里仍未处理的项各自独立成 PR：CSP receiver 语法检查与单测
 
 给 `sanitize-acled-weekly.mjs`、`sanitize-acled-monthly.mjs`、`verify-bubble-qualified-refresh.mjs` 等在内部读墙钟的入口加可注入的 `now`，测试改用固定时钟。另加一个每月运行、非阻塞的 workflow：把时钟拨快 30 天和 90 天跑全部单测，新增失败写进摘要。验收：把 `acled-private-validation` 的夹具改回固定日期后测试仍然稳定通过。
 
+**12-07 结论：不做，按原样关闭**
+
+- 引出这一项的那次故障（12-05 多个 workflow 同时报红）已经修掉：`tests/unit/acled-private-validation.test.mjs` 现在按运行当天推算一个已结束的周，不再写死日期，不会再过期。
+- 原方案要给线上的 ACLED 清洗器加一个「可以指定今天是哪天」的入口。清洗器是作为子进程运行的，这个入口只能做成参数或环境变量，等于给 90 天时效上限开了一个可以绕过的口子。为了测试方便去动真保护，不划算。
+- 原方案还要加一个每月运行的「拨快时钟」workflow。审计时做过类似但更短的实验（F19：+7、+45 天跑全部单测，+3、+7、+30 天跑全部检查脚本），没有发现第二个时间炸弹。那次实验够不到这一类问题真正的期限：周数据清洗器是 90 天，月数据清洗器是 180 天。为补上这一段，审阅 #853 时独立审阅者把时钟拨快 60、100、200 天，跑了 39 个 ACLED 和 World Order 单测文件（299 个用例）：每次 297 个通过，同样的 2 个失败，原因是清洗器子进程拿不到拨快的时钟，属于实验方法造成的假失败。这次实验只在 Windows 上跑了一遍，只覆盖这 39 个文件。在这个范围内没有发现第二个时间炸弹；为此新增一个每月定时任务，与「减门减重复」的方向相反。
+- 与现行规则的关系：§7 第 4 条和 ADR-0122 第 3 节准入规则第 3 条都写着「读当前时间的代码必须能注入时钟」。这是给新增代码的准入规则，继续有效。两个 ACLED 清洗器是已有代码，在这里记为例外，理由就是上面那条。WP-17 点名的第三个入口 `verify-bubble-qualified-refresh.mjs` 不改：它的校验函数已经接收外部传入的日期和时钟，单测用的就是固定时间。
+- 没有覆盖到的：两次实验都覆盖不到在子进程里读时钟的路径，上面 39 个文件之外的测试也没有在 60 天以上的偏移下跑过。如果以后再出现写死日期导致的报红，按这次的办法改那个测试即可，届时再考虑是否值得做通用方案。
+
 #### WP-18 · workflow 清理
 
 Daily 里 185 行的内嵌脚本移到 `scripts/` 并加单测；给 24 个缺 `timeout-minutes` 的 workflow 补上；两个 ACLED 提醒合并为一个带参数的实现；F20 列出的长期未用手动 workflow 逐个向 owner 确认后归档。
@@ -698,6 +712,10 @@ owner 在 12-06 授权清理 98 个已合并的远端分支，清单由 AI 核�
 #### WP-20 · 每周运维指标
 
 写一个只读脚本，每周用 `gh` 汇总：各定时 workflow 的启动延迟、按步骤的失败率、`check:all` 耗时、各层检查数量、package.json scripts 数，写入运行摘要。它的用途是让 §7 的预算有据可查。
+
+**12-07 结论：暂不做**
+
+不新增每周定时任务。WP-07 的评估（12-20 之后）需要的启动延迟和失败率数字，到时用 `gh run list` 现查一次即可；如果那次评估发现确实需要长期跟踪，再回来做这一项。
 
 #### WP-21 · 让本机检查在 Windows 上给出可信结果
 
