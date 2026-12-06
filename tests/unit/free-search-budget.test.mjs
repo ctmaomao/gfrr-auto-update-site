@@ -335,21 +335,25 @@ for (const [name, collect] of [['macro', macro], ['bubble', bubble]]) test(`${na
     assert.ok(!JSON.stringify(result).includes('PRIVATE_RESPONSE_TEXT'));
     t.mock.restoreAll();
   }
-  {
-    // The provider gate does not inspect response bodies (the retired project ledger did): a 200
-    // response that carries an error object instead of results is passed to the caller as it is.
-    // The body text must still never appear in the output.
-    t.mock.method(globalThis, 'fetch', async () => Response.json({ error: 'PRIVATE_RESPONSE_TEXT' }));
+  // A 200 response that is not a result list is an unknown outcome, not "no news".
+  for (const body of [{ error: 'PRIVATE_RESPONSE_TEXT' }, {}, { results: [], errors: ['PRIVATE_RESPONSE_TEXT'] }, { results: 'PRIVATE_RESPONSE_TEXT' }, null]) {
+    let calls = 0;
+    t.mock.method(globalThis, 'fetch', async () => { calls++; return Response.json(body); });
     const result = await collect('brave', [key, 'different-key'], { braveBudget: boundBraveGate() });
-    assert.ok(result.status.queryRuns.every(row => (row.resultCount ?? 0) === 0));
+    assert.equal(calls, 1);
+    assert.equal(result.status.status, 'error');
+    assert.deepEqual(result.status.queryRuns.map(row => row.error), Array(6).fill('brave_provider_outcome_unknown'));
     assert.ok(!JSON.stringify(result).includes('PRIVATE_RESPONSE_TEXT'));
+    t.mock.restoreAll();
   }
 });
 
-test('CEO real Brave transport reports rate limits and uncertain 5xx responses through the provider gate', async () => {
+test('CEO real Brave transport reports rate limits, uncertain 5xx and unreadable bodies through the provider gate', async () => {
   for (const [response, errorCode] of [
     [() => new Response('', { status: 429 }), /brave_provider_rate_limited/],
-    [() => new Response('', { status: 503 }), /brave_provider_outcome_unknown/]
+    [() => new Response('', { status: 503 }), /brave_provider_outcome_unknown/],
+    [() => Response.json({ error: 'unknown response' }), /brave_provider_outcome_unknown/],
+    [() => Response.json({}), /brave_provider_outcome_unknown/]
   ]) {
     let calls = 0;
     const api = ceoApi(async () => { calls++; return response(); }, boundBraveGate(), never);
@@ -358,7 +362,7 @@ test('CEO real Brave transport reports rate limits and uncertain 5xx responses t
   }
 });
 
-test('oil real Brave transport stops after one rejected or failed response and exposes no body text', async t => {
+test('oil real Brave transport stops after one rejected, failed or unreadable response and exposes no body text', async t => {
   const oldCwd = process.cwd(), directory = mkdtempSync(join(tmpdir(), 'gfrr-brave-pending-oil-'));
   process.chdir(directory);
   t.after(() => { process.chdir(oldCwd); rmSync(directory, { recursive: true, force: true }); });
@@ -378,12 +382,12 @@ test('oil real Brave transport stops after one rejected or failed response and e
     t.mock.restoreAll();
   }
   {
-    // The provider gate does not inspect response bodies (the retired project ledger did): a 200
-    // response that carries an error object instead of results is passed to the caller as it is.
-    // The body text must still never appear in the output.
-    t.mock.method(globalThis, 'fetch', async () => Response.json({ error: 'PRIVATE_RESPONSE_TEXT' }));
+    let calls = 0;
+    t.mock.method(globalThis, 'fetch', async () => { calls++; return Response.json({ error: 'PRIVATE_RESPONSE_TEXT' }); });
     const result = await runDiagnosis({ allowNetwork: true, sources: ['brave'], windowDays: 7, maxResults: 5, writeOutput: false, braveBudget: boundBraveGate() });
-    assert.equal(result.sourceResults[0].articleCount, 0);
+    assert.equal(calls, 1);
+    assert.equal(result.sourceResults[0].networkUsed, true);
+    assert.deepEqual(result.sourceResults[0].queryRuns.map(row => row.error), Array(4).fill('brave_provider_outcome_unknown'));
     assert.ok(!JSON.stringify(result).includes('PRIVATE_RESPONSE_TEXT'));
   }
 });
@@ -613,7 +617,7 @@ function providerCapEnvironment() {
 }
 
 test('provider gate refuses other repositories, non-main refs and missing, rotated or ambiguous keys without any dispatch', async () => {
-  const env = providerCapEnvironment();
+  const env = providerCapEnvironment(), answer = { results: [] };
   for (const patch of [{ GITHUB_ACTIONS: 'false' }, { GITHUB_REPOSITORY: 'another/repository' },
     { GITHUB_REF: 'refs/heads/pr' },
     { BRAVE_API_KEYS: '', BRAVE_API_KEY: '' }, { BRAVE_BUDGET_PRIVATE_PROOF: 'SYNTHETIC_SECRET_BAD_JSON' },
@@ -626,12 +630,25 @@ test('provider gate refuses other repositories, non-main refs and missing, rotat
   for (const patch of [{ GITHUB_EVENT_NAME: 'workflow_dispatch' }, { GITHUB_EVENT_NAME: 'workflow_run' },
     { GITHUB_WORKFLOW_REF: 'ctmaomao/gfrr-auto-update-site/.github/workflows/macro-risk-editorial-refresh.yml@refs/heads/main' }]) {
     for (const consumer of ['macro-editorial', 'bubble-editorial', 'oil-news', 'bubble-ceo']) {
-      assert.equal(await createBraveProviderGate({ ...env, ...patch })({ ...context, consumer }, () => 'ok'), 'ok');
+      assert.equal(await createBraveProviderGate({ ...env, ...patch })({ ...context, consumer }, () => answer), answer);
     }
   }
   const run = createBraveProviderGate(env);
   await assert.rejects(run({ ...context, key: 'not-the-configured-key' }, never), /brave_provider_binding_unverified/);
-  for (let i = 0; i < 51; i++) assert.equal(await run(context, () => 'ok'), 'ok');
+  for (let i = 0; i < 51; i++) assert.equal(await run(context, () => answer), answer);
+  // An answer that is not a result list is refused as an unknown outcome, and the gate then stays stopped.
+  // A news answer is accepted with its list, with an empty list, or (type "news") without one.
+  for (const good of [{ type: 'news', results: [{ title: 'x' }] }, { results: [] }, { results: [], errors: [] }, { type: 'news', query: { original: 'x' } }]) {
+    assert.equal(await createBraveProviderGate(env)(context, () => good), good);
+  }
+  for (const bad of ['ok', null, undefined, [], {}, { results: null }, { type: 'news', results: 'x' }, { type: 'web' },
+    { results: [], error: 'x' }, { results: [], errors: ['x'] }, { type: 'news', error: { code: 'x' } }]) {
+    const gate = createBraveProviderGate(env); let calls = 0;
+    await assert.rejects(gate(context, () => { calls++; return bad; }),
+      error => error.budgetCode === 'brave_provider_outcome_unknown' && error.providerRequestAttempted === true);
+    await assert.rejects(gate(context, never), error => error.budgetCode === 'brave_provider_outcome_unknown' && error.providerRequestAttempted === false);
+    assert.equal(calls, 1);
+  }
 });
 
 test('real Oil collector treats quota refusals as Brave-only, leaves Tavily intact, and probes again next run', async t => {
