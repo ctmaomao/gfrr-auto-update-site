@@ -137,7 +137,8 @@ export function readXlsSheetCells(bytes, sheetName, { maxRows = 5000, maxColumns
   const strings = sharedStrings(stringChunks, maxStrings);
   const rows = [];
   const put = (row, column, value) => {
-    if (row >= maxRows || column >= maxColumns) return;
+    if (row >= maxRows) fail('too_many_rows');
+    if (column >= maxColumns) return;
     while (rows.length <= row) rows.push([]);
     const cells = rows[row];
     while (cells.length <= column) cells.push(null);

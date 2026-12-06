@@ -48,6 +48,12 @@ test('old, future, broken or implausible sheets are refused', () => {
   assert.throws(() => parseShillerCapeRows(sheet(), '2026-11-30'), /cape_observation_future/u);
   assert.throws(() => parseShillerCapeRows(sheet({ months: 50 }), '2026-12-06'), /cape_history_too_short/u);
   assert.throws(() => parseShillerCapeRows(sheet({ cape: 150 }), '2026-12-06'), /cape_value_invalid/u);
+  // More than 35% away from the month before is refused; just inside is accepted.
+  const before = sheet().at(-3)[12];
+  assert.equal(typeof before, 'number');
+  assert.throws(() => parseShillerCapeRows(sheet({ cape: before * 1.36 }), '2026-12-06'), /cape_value_jump/u);
+  assert.throws(() => parseShillerCapeRows(sheet({ cape: before * 0.64 }), '2026-12-06'), /cape_value_jump/u);
+  assert.equal(parseShillerCapeRows(sheet({ cape: before * 1.34 }), '2026-12-06').value, Number((before * 1.34).toFixed(2)));
   assert.throws(() => parseShillerCapeRows(sheet().filter(row => row[0] !== 'Date'), '2026-12-06'), /cape_header_missing/u);
   const twoColumns = sheet(); twoColumns[2][14] = 'CAPE';
   assert.throws(() => parseShillerCapeRows(twoColumns, '2026-12-06'), /cape_column_ambiguous/u);
@@ -107,10 +113,11 @@ test('the built-in reader returns the cells of the named sheet from a legacy Exc
   assert.equal(rows[3][12], 'NA');
   assert.deepEqual(parseShillerCapeRows(rows, '2026-12-06'), { value: 38.33, observationMonth: '2026-12', observationDate: '2026-12-01' });
   assert.equal(readXlsSheetCells(fixture, 'Disclaimer')[0][0], 'Synthetic fixture. Not Robert Shiller data.');
-  // Limits drop cells outside the requested window instead of growing without bound.
-  const limited = readXlsSheetCells(fixture, 'Data', { maxRows: 10, maxColumns: 2 });
-  assert.equal(limited.length, 10);
+  // Columns beyond the limit are dropped; more rows than the limit is an error, never a silent cut.
+  const limited = readXlsSheetCells(fixture, 'Data', { maxColumns: 2 });
+  assert.equal(limited.length, 133);
   assert.ok(limited.every(row => row.length <= 2));
+  assert.throws(() => readXlsSheetCells(fixture, 'Data', { maxRows: 10 }), /xls_too_many_rows/u);
 });
 
 test('the built-in reader refuses anything that is not a readable legacy Excel file', () => {

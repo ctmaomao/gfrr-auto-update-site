@@ -7,6 +7,8 @@
 import { readXlsSheetCells } from './xls-cell-reader.mjs';
 
 export const SHILLER_PAGE_URL = 'https://shillerdata.com/';
+// The site id on the CDN host is not pinned: only a link found on the shillerdata.com page is used,
+// and two different links are refused.
 const FILE_LINK = /(?:https:)?\/\/img1\.wsimg\.com\/blobby\/go\/[0-9a-f-]{36}\/downloads\/[0-9a-f-]{36}\/ie_data\.xls(?=[?"'\s<])/giu;
 const PAGE_MAX_BYTES = 2 * 1024 * 1024;
 const FILE_MAX_BYTES = 8 * 1024 * 1024;
@@ -41,6 +43,11 @@ export function parseShillerCapeRows(rows, today) {
   if (lastMonth !== monthIndex(data.at(-2)[0]) + 1) throw new Error('cape_rows_not_consecutive');
   const value = last[column];
   if (!(value > 5 && value < 100)) throw new Error('cape_value_invalid');
+  // A guard against a damaged cell. In the file's history since 1881 only August 1932 moved more
+  // than 35% from the month before (the largest move since 1950 is 19.5%, October 2008). A real
+  // move of that size would make the builder fall back and the source audit turn red.
+  const previousValue = data.at(-2)[column];
+  if (!(Math.abs(value / previousValue - 1) <= 0.35)) throw new Error('cape_value_jump');
   const todayMonth = Number(today.slice(0, 4)) * 12 + (Number(today.slice(5, 7)) - 1);
   const lagMonths = todayMonth - lastMonth;
   if (lagMonths < 0) throw new Error('cape_observation_future');

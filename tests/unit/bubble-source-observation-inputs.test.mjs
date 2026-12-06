@@ -36,6 +36,6 @@ test('actual NVDA forward PE fetcher preserves the source date',async()=>{
  vm.runInContext(cut('async function fetchNvdaForwardPe()','async function crunchbaseWpSearch')+'globalThis.pe=fetchNvdaForwardPe;',context);
  assert.equal((await context.pe()).observationDate,'2026-11-11');
  assert.equal(urls.length,1);
- // The weekly builder no longer reads the Multpl feed (unreachable since 2026-11-21).
+ // The weekly builder no longer reads the Multpl feed (unreachable since 2026-11-24 at the latest).
  assert.equal(source.includes('multpl.com/shiller-pe'),false);
 });
