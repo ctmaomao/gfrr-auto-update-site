@@ -9,6 +9,7 @@ import { compareScopeBaselines } from '../../scripts/world-order/acled-admin2-sc
 import { runScopeAcceptance, reviewStoredScope, readScopeCandidateForReview, reviewStoredScopeQuarantine } from '../../scripts/world-order/acled-admin2-scope-store.mjs';
 import { reviewScopeQuarantine } from '../../scripts/world-order/acled-admin2-quarantine.mjs';
 import { FORENSIC, runForensicAcceptance, reviewForensicEvidence } from '../../scripts/world-order/acled-admin2-forensic.mjs';
+import { settleWithMockClock } from '../helpers/mock-clock.mjs';
 
 const NOW = '2026-09-16T00:00:00.000Z', ID = '99a32d01-d0ca-4f57-a0f5-cb6b5f01f14f';
 const contact = { application: 'Synthetic only', email: 'test@example.invalid' };
@@ -96,11 +97,12 @@ test('metadata drift, HTTP, redirect, invalid JSON and streamed byte overflow ne
   const g = fixture(); assert.equal((await collect(g, [response(g.snapshot.metadataBefore), response('invalid')])).report.reason, 'json_invalid');
   assert.equal((await collect(g, [response(g.snapshot.metadataBefore), response(g.snapshot.sampleJson.padEnd(SCOPE.bytes, ' '))])).report.reason, 'byte_budget');
 });
-test('whole-response deadline stops ignored abort in fetch and body', async () => {
-  const { baselines } = fixture(); const results = await Promise.all([
+test('whole-response deadline stops ignored abort in fetch and body', async t => {
+  const { baselines } = fixture(); const { value: results, elapsedMs } = await settleWithMockClock(t, () => Promise.all([
     collectScope(contact, baselines, { now: () => NOW, fetchImpl: () => new Promise(() => {}) }),
     collectScope(contact, baselines, { now: () => NOW, fetchImpl: async () => new Response(new ReadableStream({ start() {} }), { headers: { 'content-type': 'application/json' } }) })
-  ]); assert.ok(results.every(r => r.report.reason === 'timeout' && r.report.requestCount === 1));
+  ])); assert.ok(results.every(r => r.report.reason === 'timeout' && r.report.requestCount === 1));
+  assert.equal(elapsedMs, 15000);
 });
 test('independent once stores hash-checked evidence, failure also consumes attempt', async () => {
   for (const crash of [false, true]) {

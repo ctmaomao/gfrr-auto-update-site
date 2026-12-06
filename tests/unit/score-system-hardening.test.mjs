@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { settleWithMockClock } from '../helpers/mock-clock.mjs';
 import { deriveRisk, mainScoreInputFallbackNeed, activeStructuralSignals, evaluateStructuralGating,
   isAllStructuralSourcesMissing, resolveRateVol, resolveCurve, lockEngine, buildTransportShockScoringImpact, regimeProb } from '../../scripts/run-daily-pipeline.mjs';
 import { calendarScoreWindow } from '../../scripts/daily/score-change.mjs';
@@ -79,13 +80,13 @@ test('MOVE live and fallback paths reject future observations and retain five-da
   const payload = age => ({chart:{result:[{meta:{instrumentType:'INDEX'},timestamp:[(now-age*86400000)/1000],indicators:{quote:[{close:[170]}]}}]}});
   for (const age of [-1, 0, 5, 5.01]) {
     const fetchMock = t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify(payload(age)), {status:200}));
-    const result = await resolveRateVol(null); fetchMock.mock.restore();
+    const { value: result } = await settleWithMockClock(t, () => resolveRateVol(null)); fetchMock.mock.restore();
     assert.equal(result.move, age >= 0 && age <= 5 ? 170 : null);
     assert.equal(evaluateStructuralGating({rateVol:result}).structuralRed, age >= 0 && age <= 5);
   }
   t.mock.method(globalThis, 'fetch', async () => {throw new Error('offline fixture');});
   for (const age of [-1, 0, 5, 5.01]) {
-    const result = await resolveRateVol({move:170,moveUpdatedAt:new Date(now-age*86400000).toISOString()});
+    const { value: result } = await settleWithMockClock(t, () => resolveRateVol({move:170,moveUpdatedAt:new Date(now-age*86400000).toISOString()}));
     assert.equal(result.move, age >= 0 && age <= 5 ? 170 : null);
   }
 });

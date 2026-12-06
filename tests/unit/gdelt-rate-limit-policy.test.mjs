@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fetchGdeltDocJson } from '../../scripts/gdelt/fetch-gdelt.mjs';
 import { runDiagnosis, cacheUsability } from '../../scripts/oil-directional/diagnose-oil-news-events.mjs';
+import { settleWithMockClock } from '../helpers/mock-clock.mjs';
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
@@ -39,7 +40,7 @@ test('plain-text rate limit errors are not retried', async () => {
   assert.equal(calls, 1);
 });
 
-test('real oil-news caller persists 429 cooldown and subsequent diagnosis makes no request', async () => {
+test('real oil-news caller persists 429 cooldown and subsequent diagnosis makes no request', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'gfrr-gdelt-policy-'));
   try {
     const gdeltCachePath = join(dir, 'cache.json');
@@ -47,7 +48,7 @@ test('real oil-news caller persists 429 cooldown and subsequent diagnosis makes 
       gdeltCachePath, writeOutput: false, output: join(dir, 'unused.json') };
     let calls = 0;
     globalThis.fetch = async () => { calls++; return new Response('', { status: 429 }); };
-    const first = await runDiagnosis(input);
+    const { value: first } = await settleWithMockClock(t, () => runDiagnosis(input));
     const cache = first.sourceCaches.gdelt_doc;
     assert.equal(calls, 1);
     assert.equal(cache.lastFetchFailure.errorClass, 'rate_limited');

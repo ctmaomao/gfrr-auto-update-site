@@ -6,6 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ADMIN2, collectAdmin2, inspectAdmin2Snapshot } from '../../scripts/world-order/acled-admin2-collector.mjs';
 import { runAdmin2Acceptance, reviewStoredAdmin2, readAdmin2CandidateForReview } from '../../scripts/world-order/acled-admin2-store.mjs';
+import { settleWithMockClock } from '../helpers/mock-clock.mjs';
 
 const NOW = '2026-09-16T00:00:00.000Z', ID = '99a32d01-d0ca-4f57-a0f5-cb6b5f01f14f';
 const contact = { application: 'Synthetic only', email: 'test@example.invalid' };
@@ -77,12 +78,13 @@ test('HTTP, redirects, cumulative bytes and invalid bodies never retry', async (
   const invalid = await collect(snapshot, [response(snapshot.metadataBefore), response('not json')]);
   assert.equal(invalid.report.reason, 'json_invalid'); assert.equal(invalid.calls.length, 2);
 });
-test('15-second budget covers ignored abort in both fetch and streamed body', async () => {
-  const results = await Promise.all([
+test('15-second budget covers ignored abort in both fetch and streamed body', async t => {
+  const { value: results, elapsedMs } = await settleWithMockClock(t, () => Promise.all([
     collectAdmin2(contact, { now: () => NOW, fetchImpl: () => new Promise(() => {}) }),
     collectAdmin2(contact, { now: () => NOW, fetchImpl: async () => new Response(new ReadableStream({ start() {} }), { headers: { 'content-type': 'application/json' } }) })
-  ]);
+  ]));
   assert.ok(results.every(r => r.report.reason === 'timeout' && r.report.requestCount === 1));
+  assert.equal(elapsedMs, 15000);
 });
 test('once storage, offline hashes, crash reservation and other candidates remain independent', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'gfrr-acled-admin2-'));

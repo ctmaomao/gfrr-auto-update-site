@@ -6,6 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ANNUAL, collectAnnualCandidate, inspectAnnualSnapshot } from '../../scripts/world-order/acled-annual-collector.mjs';
 import { runAnnualAcceptance, reviewStoredAnnual, readAnnualCandidateForReview } from '../../scripts/world-order/acled-annual-store.mjs';
+import { settleWithMockClock } from '../helpers/mock-clock.mjs';
 
 const NOW = '2026-09-16T00:00:00.000Z', ID = '99a32d01-d0ca-4f57-a0f5-cb6b5f01f14f';
 const contact = { application: 'Synthetic only', email: 'test@example.invalid' };
@@ -78,12 +79,13 @@ test('exact row limit, cumulative bytes and malformed JSON stop within approval'
   const result = await collect(big); assert.equal(result.report.reason, 'byte_budget'); assert.equal(result.report.requestCount, 3);
   assert.equal((await collect(fixture(), [response('{')])).report.reason, 'json_invalid');
 });
-test('15-second deadline covers hung fetch and hung body even if abort ignored', async () => {
-  const failures = await Promise.all([
+test('15-second deadline covers hung fetch and hung body even if abort ignored', async t => {
+  const { value: failures, elapsedMs } = await settleWithMockClock(t, () => Promise.all([
     collectAnnualCandidate(contact, { now: () => NOW, wait: async () => {}, fetchImpl: () => new Promise(() => {}) }),
     collectAnnualCandidate(contact, { now: () => NOW, wait: async () => {}, fetchImpl: async () => new Response(new ReadableStream({ start() {} }), { headers: { 'content-type': 'application/json' } }) })
-  ]);
+  ]));
   assert.ok(failures.every(r => r.report.reason === 'timeout' && r.report.requestCount === 1));
+  assert.equal(elapsedMs, 15000);
 });
 test('independent once ledger, hash review and failure reservation preserve prior state', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'gfrr-acled-annual-'));

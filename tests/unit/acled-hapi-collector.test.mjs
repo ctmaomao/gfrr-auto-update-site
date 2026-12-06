@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync, execFileSync } from 'node:child_process';
+import { settleWithMockClock } from '../helpers/mock-clock.mjs';
 import { acledHapiPlan, ACLED_HAPI_ATTEMPT, ACLED_HAPI_BUDGET,
   collectAcledHapiCandidate, validateAcledHapiInput } from '../../scripts/world-order/acled-hapi-collector.mjs';
 import { reviewAcledMonthlyCandidate } from '../../scripts/world-order/acled-monthly-candidate.mjs';
@@ -121,14 +122,15 @@ test('two snapshots compare without updating baseline; same-version mutations ho
   reject(await run([json(metadata), json({ data: [{ ...row, events: 18 }] }), json(metadata)], { ...input(), baseline }), 'comparison_hold', 3);
 });
 
-test('deadline stops hung fetch and hung streaming body even if abort is ignored', async () => {
+test('deadline stops hung fetch and hung streaming body even if abort is ignored', async t => {
   const dependencies = { now: () => NOW, wait: async () => {} };
-  const results = await Promise.all([
+  const { value: results, elapsedMs } = await settleWithMockClock(t, () => Promise.all([
     collectAcledHapiCandidate(input(), { ...dependencies, fetchImpl: () => new Promise(() => {}) }),
     collectAcledHapiCandidate(input(), { ...dependencies, fetchImpl: async () => new Response(new ReadableStream({ start() {} }),
       { headers: { 'content-type': 'application/json' } }) })
-  ]);
+  ]));
   for (const result of results) { reject(result, 'timeout'); assert.equal(result.report.requestCount, 1); }
+  assert.equal(elapsedMs, 15000);
 });
 
 function cliFixture() {

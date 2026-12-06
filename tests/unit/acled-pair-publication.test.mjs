@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { publishAcledPair } from '../../scripts/world-order/acled-pair-publication.mjs';
 import { prepareAcledPairCommit } from '../../scripts/world-order/acled-pair-commit.mjs';
+import { settleWithMockClock } from '../helpers/mock-clock.mjs';
 const sha = v => createHash('sha256').update(v).digest('hex');
 const json = v => new Response(JSON.stringify(v), { headers: { 'content-type': 'application/json' } });
 const old = 'a'.repeat(40), tree = 'b'.repeat(40), local = 'c'.repeat(40), remote = 'd'.repeat(40);
@@ -104,8 +105,8 @@ test('all ambiguous mutation failures withhold publication confirmation and neve
 
 test('whole-response timeout after mutation remains unknown even when abort is ignored', async t => {
   const f = fixture(t); let calls = 0;
-  const r = await publishAcledPair({ ...f.input, fetchImpl: async () => ++calls === 1
-    ? json({ data: { repository: { ref: { target: { oid: old } } } } }) : new Promise(() => {}) });
+  const { value: r } = await settleWithMockClock(t, () => publishAcledPair({ ...f.input, fetchImpl: async () => ++calls === 1
+    ? json({ data: { repository: { ref: { target: { oid: old } } } } }) : new Promise(() => {}) }));
   assert.equal(r.status, 'publication_unknown'); assert.equal(calls, 2);
 });
 

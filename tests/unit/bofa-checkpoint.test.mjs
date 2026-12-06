@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBofaFailureDiagnostic, parseBofaCheckpointMetrics, selectLatestBofaCheckpointUrl } from '../../scripts/daily/bofa-checkpoint.mjs';
 import { fetchBofaConsumerCheckpoint } from '../../scripts/run-daily-pipeline.mjs';
+import { settleWithMockClock } from '../helpers/mock-clock.mjs';
 
 const origin = 'https://institute.bankofamerica.com';
 const report = (month, year = 2026) => `${origin}/economic-insights/consumer-checkpoint-${month}-${year}.html`;
@@ -85,7 +86,7 @@ test('HTTP failures keep the existing bounded retry count and distinguish landin
     calls += 1;
     return new Response('private-token blocked body', { status: 403 });
   });
-  await assert.rejects(fetchBofaConsumerCheckpoint(), /bofa:consumer-checkpoint-landing failed: HTTP 403/u);
+  await assert.rejects(settleWithMockClock(t, () => fetchBofaConsumerCheckpoint()), /bofa:consumer-checkpoint-landing failed: HTTP 403/u);
   assert.equal(calls, 3); // Existing first attempt + two retries, not a new retry layer.
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /"stage":"landing_fetch"/u);
@@ -100,7 +101,7 @@ test('HTTP failures keep the existing bounded retry count and distinguish landin
       ? new Response(`<a href="${report('august')}">Report</a>`)
       : new Response('private-token unavailable', { status: 503 });
   });
-  await assert.rejects(fetchBofaConsumerCheckpoint(), /bofa:consumer-checkpoint-report failed: HTTP 503/u);
+  await assert.rejects(settleWithMockClock(t, () => fetchBofaConsumerCheckpoint()), /bofa:consumer-checkpoint-report failed: HTTP 503/u);
   assert.equal(calls, 4); // One successful landing request + three report attempts.
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /"stage":"report_fetch"/u);
