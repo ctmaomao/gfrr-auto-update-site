@@ -22,7 +22,7 @@ Global Financial Risk Radar (GFRR) v28 — 每日更新的机构级宏观风险�
 ## Key commands
 
 ```powershell
-npm run check:changed     # 本地按变更选文档/完整检查；部署跑的是同一套完整检查
+npm run check:changed     # 本地按变更选文档/完整检查；部署跑完整检查，代码未变只换数据时跑数据层（ADR-0122）
 npm run check:all         # 完整检查，含 ignored 手工输入产物
 npm run check:all:parallel # 同一组检查段并行跑，失败后继续跑完；CI、发布和 check:changed 的完整档用它
 npm run check:data-tier   # 数据刷新提交前用：只改了登记的数据文件时跳过不读数据的检查段，否则跑全量

@@ -1,5 +1,7 @@
 # ADR-0032: Macro editorial upstream completion and durable admission
 
+> Status pointer (2026-12-06): "the full checks" among the protections kept for EdgeOne publication in decision 7 is superseded by the publish rule in [ADR-0122](0122-ci-tiering-and-checker-retirement.md) section 2. A publisher runs the full check list unless the same workflow already passed it for the same code tree (every tracked file except the content of listed data files); in that case it runs the data tier. Everything else in this ADR stands.
+
 - Status: Owner-authorized implementation; independent merge review required.
 - Date: 2026-09-09.
 - Approval: Owner approved one existing production refresh, then upstream-completion integration with duplicate paid-call prevention. Prior task authorization covers commit/push and independent AI review/merge; cost and source gates remain separate.
