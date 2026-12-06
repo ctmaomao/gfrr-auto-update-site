@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fetchGdeltCloudSummary } from '../../scripts/world-order/fetch-gdelt-cloud.mjs';
 import { scoreGdeltPressure } from '../../scripts/world-order/gdelt-score.mjs';
+import { settleWithMockClock } from '../helpers/mock-clock.mjs';
 
 test('free-only policy blocks Cloud with a key and preserves dated stale evidence without renewing cache', async () => {
   const originalFetch = globalThis.fetch;
@@ -70,7 +71,7 @@ test('free-only policy blocks Cloud with a key and preserves dated stale evidenc
   }
 });
 
-test('Cloud access failures preserve dated evidence, distinguish 403 from 429 and never retry', async () => {
+test('Cloud access failures preserve dated evidence, distinguish 403 from 429 and never retry', async t => {
   const originalFetch = globalThis.fetch;
   const originalKey = process.env.GDELT_CLOUD_API_KEY;
   const previousSource = {
@@ -87,9 +88,9 @@ test('Cloud access failures preserve dated evidence, distinguish 403 from 429 an
         calls++;
         return new Response('do not expose provider response', { status });
       };
-      const result = await fetchGdeltCloudSummary({
+      const { value: result } = await settleWithMockClock(t, () => fetchGdeltCloudSummary({
         config: { cachePath: 'tests/fixtures/nonexistent-gdelt-access-cache.json' }, previousSource
-      });
+      }));
       assert.equal(calls, 1);
       assert.equal(result.status, 'stale');
       assert.equal(result.lastFetchedAt, previousSource.lastFetchedAt);

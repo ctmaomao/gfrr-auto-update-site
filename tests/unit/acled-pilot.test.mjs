@@ -6,6 +6,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { PILOT, pilotMetadata, inspectPilotSnapshot, runPilotCollection } from '../../scripts/world-order/acled-pilot.mjs';
 import { executePilotSlot, pilotStoreStatus, readPilotCandidateForReview } from '../../scripts/world-order/acled-pilot-store.mjs';
+import { settleWithMockClock } from '../helpers/mock-clock.mjs';
 
 const NOW = '2026-09-16T00:00:00.000Z', ID = '99a32d01-d0ca-4f57-a0f5-cb6b5f01f14f';
 const contact = { application: 'Synthetic test', email: 'test@example.invalid' };
@@ -94,13 +95,14 @@ test('auth/rate responses pause while 500 and redirects never retry or follow', 
     assert.equal(result.report.paused, [401, 403, 429].includes(code)); assert.ok(!JSON.stringify(result.report).includes('private response'));
   }
 });
-test('fetch and stalled body obey full request deadlines even when abort is ignored', async () => {
+test('fetch and stalled body obey full request deadlines even when abort is ignored', async t => {
   const common = { now: () => NOW, wait: async () => {} };
-  const results = await Promise.all([
+  const { value: results, elapsedMs } = await settleWithMockClock(t, () => Promise.all([
     runPilotCollection(contact, null, { ...common, fetchImpl: () => new Promise(() => {}) }),
     runPilotCollection(contact, null, { ...common, fetchImpl: async () => new Response(new ReadableStream({ start() {} }), { headers: { 'content-type': 'application/json' } }) })
-  ]);
+  ]));
   for (const result of results) { assert.equal(result.report.reason, 'timeout'); assert.equal(result.report.requestCount, 1); }
+  assert.equal(elapsedMs, 15000);
 });
 
 const later = days => new Date(Date.parse(NOW) + days * 86400000).toISOString();

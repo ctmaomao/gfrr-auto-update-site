@@ -379,6 +379,17 @@ GitHub 上实际有 322 个分支（`git ls-remote --heads origin`），其中 9
 - **验收**：F4 表里 12 个用例各自耗时小于 1 秒；`node --test tests/unit/*.test.mjs` 的用例总数与改动前相同；CI 上 `check:all` 总耗时下降 100 秒以上。
 - **回滚**：还原该 PR。
 
+**12-06 执行记录**
+
+F4 表里 12 个用例中的 10 个改用模拟时钟（`node:test` 自带的 `mock.timers`，只替换 `setTimeout`），不再等真实时间。没有改任何生产代码，也没有给被测函数加参数：计划里的两种做法选了后一种。
+
+- 新增 `tests/helpers/mock-clock.mjs` 的 `settleWithMockClock`：在模拟时钟下启动被测调用，分步推进时钟直到它结束，并返回推进了多少模拟时间。
+- 五个 ACLED 采集器的截止时间用例（annual、admin2、admin2-scope、hapi-collector、pilot）原有断言不变，另加一条：模拟时间恰好推进 15000 毫秒时才结束。原来的写法只能说明「最终会超时」，现在同时说明生产默认值是 15 秒。
+- `acled-pair-publication`、`gdelt-cloud-access`、`gdelt-rate-limit-policy`、`score-system-hardening`、`bofa-checkpoint` 五个用例只把等待换成模拟时钟，断言一条没动。
+- 没有改的两个：`acled-config-review` 和 `acled-monthly-candidate` 的「stalled stdin」用例（各约 5 秒）。它们等的是子进程里的截止时间，模拟时钟进不去；要改就得给生产脚本加一个缩短截止时间的入口，这次不做。
+
+用例总数没有变。
+
 #### WP-02 · 去掉重复的语法检查，并行执行检查脚本
 
 - **前置授权**：D1（会改 package.json 的 script 文本，部分布线断言可能要跟着改）。
