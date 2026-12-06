@@ -7,6 +7,7 @@ import { directions, num } from './rules.mjs';
 import { nestingFigure } from './nesting.mjs';
 import { scenarioFigure } from './scenarios.mjs';
 import { watchlist } from './watchlist.mjs';
+import { editionAnchor } from './edition-changes.mjs';
 
 const asset = path => path + '?v=' + createHash('sha256').update(readFileSync(new URL('../../' + path, import.meta.url), 'utf8').replaceAll('\r\n', '\n')).digest('hex').slice(0, 10);
 const paras = (...parts) => parts.map(text => '<p>' + escape(text) + '</p>').join('');
@@ -66,8 +67,10 @@ export function render(report, editions) {
   const warning = Object.keys(catalog).filter(id => report.series[id]?.status !== 'ok' || !qualifies(id, report.series[id], day)).length;
   const nav = [['weekly-reports.html', '每周周报'], ['index.html?view=radar', '全球雷达'], ['bubble-watch.html', 'AI泡沫'], ['oil-market.html', '油市观察'], ['four-cycles.html', '四周期嵌套观察']];
   const conditions = layers.map(l => '<li><strong>' + link('#' + l.id, l.name) + '</strong>　' + escape(l.revise) + '</li>').join('');
+  const current = editions.at(-1);
   const history = [...editions].reverse().map(e => '<li><strong>' + escape(e.asOf.slice(0, 16).replace('T',' ')+' UTC') + '</strong>　' + escape(e.headline) +
-    '<br><small>' + escape(e.phases.join(' · ')) + '</small>　' + link('data/four-cycles/' + e.file, '核对当期结论和全部观测') + '</li>').join('');
+    '<br><small>' + escape(e.phases.join(' · ')) + '</small>　' + link('data/four-cycles/' + e.file, '核对当期结论和全部观测') +
+    (e === current ? ' · '+link('#'+editionAnchor(e.asOf),'查看本期对照表') : e.changes) + '</li>').join('');
   return '<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>四周期嵌套观察｜全球金融风险雷达</title><link rel="stylesheet" href="' + asset('assets/styles.css') + '"><link rel="stylesheet" href="' + asset('assets/four-cycles.css') +
     '"><script defer src="' + asset('scripts/four-cycles-age.js') + '"></script></head><body class="cycles-page">\n' +
@@ -78,9 +81,11 @@ export function render(report, editions) {
     '<p class="cycle-warning" id="edition-age" hidden>本页为历史判读，已过复核日期 ' + reviewBy + '。各层结论按本期所列观察期阅读。</p>' +
     (warning ? '<p class="cycle-warning">本期有 ' + warning + ' 项沿用、超龄或缺测，详见每层来源记录。</p>' : '') + '</header>\n' +
     '<section id="comparison" class="phase-map"><h2>四个周期现在各在哪？</h2><div class="cycle-cards">'+layers.map(l=>card(l,report)).join('')+'</div></section>'+
-    '<nav class="cycle-jumps" aria-label="专题章节">'+[['#nesting','嵌套与共振'],['#scenarios','十年三种情景'],['#next-watch','下一期看什么'],['#long-wave','技术扩散'],['#housing','房价涨跌'],['#capacity','行业投资'],['#inventory','库存与销售'],['#conditions','改判条件'],['#method','读图方法'],['#history','往期']].map(([url,title])=>link(url,title)).join('')+'</nav>\n'+
+    '<nav class="cycle-jumps" aria-label="专题章节">'+[['#nesting','嵌套与共振'],['#scenarios','十年三种情景'],['#next-watch','下一期看什么'],...(current ? [['#edition-changes','比上期变了什么']] : []),['#long-wave','技术扩散'],['#housing','房价涨跌'],['#capacity','行业投资'],['#inventory','库存与销售'],['#conditions','改判条件'],['#method','读图方法'],['#history','往期']].map(([url,title])=>link(url,title)).join('')+'</nav>\n'+
     nestingFigure(report) +
-    scenarioFigure(report) + watchlist(report) +
+    scenarioFigure(report) + watchlist(report, Boolean(current)) +
+    (current ? '<section id="edition-changes" class="cycle-section"><h2>比上期变了什么？</h2><p>按两次归档的观察期和数值逐项对照。首次纳入表示专题增加了指标；来源重新取到相同读数，仍算沿用。三种情景按同一套条件和各期当时的证据比较。</p>'+
+      current.changes+'<p class="edition-links">'+link('#history','查看历期判断和归档')+' · '+link('#next-watch','回到下一期观察表')+'</p></section>' : '') +
     layers.map(l => layerDetail(l, report)).join('\n') +
     '<section class="cycle-section" id="conditions"><h2>什么会改变当前判断</h2><ul class="cycle-conditions">' + conditions + '</ul></section>\n' +
     '\n<section class="cycle-section" id="method"><h2>怎样读周期</h2><div class="cycle-grid"><div><h3>不同速度的四类变化</h3>' +

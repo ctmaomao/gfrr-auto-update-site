@@ -25,7 +25,7 @@ function observation(report, id, label, measure, period = tail(report.series[id]
   return '<li>' + escape(label) + ' <b>' + escape(reading) + '</b><small>' + escape(date) + '</small></li>';
 }
 
-export function watchlist(report) {
+export function watchlist(report, hasComparison = false) {
   const obs = (...args) => observation(report,...args);
   const stockMonth = report.assessment.layers.find(l => l.id === 'inventory').lead.period;
   const productivity = tail(report.series.productivity)[0];
@@ -70,5 +70,6 @@ export function watchlist(report) {
       '<td role="cell"><span class="watch-mobile-label" aria-hidden="true">本期读数</span><ul>'+values.join('')+'</ul></td>'+
       '<td role="cell"><strong>'+scenario+'</strong><p>'+signal+'</p></td></tr>').join('')+'</tbody>').join('');
   return '<section id="next-watch" class="cycle-section"><h2>下一期看什么？</h2><p>先看月度销售和库存，再用季度投资核对是否共振。AI 能否带动长期扩张，要等年度行业数据。每个读数旁列出实际观察期，新一期沿用旧读数时保留原日期。</p>'+
-    '<table role="table" class="watch-table"><caption>三种情景的改判信号 · '+escape(report.asOf.slice(0,10))+' 期</caption><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">关键指标</th><th role="columnheader" scope="col">本期读数</th><th role="columnheader" scope="col">支持哪种情景，条件是什么？</th></tr></thead>'+bodies+'</table></section>';
+    '<table role="table" class="watch-table"><caption>三种情景的改判信号 · '+escape(report.asOf.slice(0,10))+' 期</caption><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">关键指标</th><th role="columnheader" scope="col">本期读数</th><th role="columnheader" scope="col">支持哪种情景，条件是什么？</th></tr></thead>'+bodies+'</table>'+
+    (hasComparison ? '<p>'+link('#edition-changes','核对这些信号比上期变了什么')+'</p>' : '')+'</section>';
 }
