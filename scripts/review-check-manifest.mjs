@@ -6,6 +6,8 @@
 //                                                     different set of leaves than check:all runs
 //
 // A leaf is one thing that actually runs: a script, a test file, or a syntax-only check.
+// Only package.json commands and check-suite groups are expanded. What a leaf starts from
+// inside itself (some scripts spawn other scripts or npm) is not listed.
 // `nature`, `domain`, `phase`, `guards` and `hints` are read from names and source text. They
 // are a first classification to work from, not a verdict (`guards` is listed for text-marker
 // and wiring leaves, where the files they assert on are the point); `--check` compares only the set of
@@ -118,6 +120,7 @@ export function classify(leaf) {
   const source = read(leaf.target);
   const guards = referencedFiles(source).filter((file) => file !== leaf.target);
   const hints = {
+    // Every `.includes(` call in the source, so list and set membership tests count too.
     textProbes: source.split('.includes(').length - 1,
     importsProductionCode: importsProductionCode(leaf.target, source),
     startsProcesses: /\bspawnSync\b|\bexecFileSync\b|\bspawn\(/u.test(source),
