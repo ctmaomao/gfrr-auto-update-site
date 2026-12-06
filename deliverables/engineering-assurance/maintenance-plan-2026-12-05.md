@@ -511,7 +511,7 @@ Bubble 信用和 QQQ 两个流程的检查步骤在 `git add` 之前，入口看
 - **Audit Bubble Watch Sources**：属于 ADR-0122 第 4 节说的「红灯本身就是告警」的监控类，不适用暂停规则，另行处理。
 - **Audit Bubble Watch Sources 的处理（12-06）**：自 11-24 起的红灯有两项。`cape` 是真实的来源中断：multpl.com 在 11-23 的周更构建之后、11-24 的审计之前开始连不上（11-23 那一期的卡片仍是实时抓取；12-06 从本机仍是连接被拒）。周更卡片改为读取 Robert Shiller 本人的数据站 shillerdata.com 的月度文件。该文件只有 `.xls` 格式；`xlsx` 包按既有安全边界只允许两个手工文件清洗脚本使用，所以写了一个只读数字和文本单元格的内置读取器，用三份真实文件（2023、2024、2026 年版本，各约 3.7 万个单元格）与 `xlsx` 的解析结果逐格比对，差异为 0。数值从每日估算变为月度官方值，卡片说明里写明月份。每日市场观察快照里的 CAPE 一行随后也改读同一个文件（见下一条）。合并后手动触发的来源审计（运行 47601501555）转绿，是 11-24 以来第一次。`vc_ai_share`（Crunchbase 403）没有动。
 - **每日市场观察快照的 CAPE 一行（12-06）**：这一行原来读 multpl 的每日估算，来源中断后一直显示过期。改为读 shillerdata.com 的月度文件，并把“几天内算当前”从四行统一的 7 天改成每行自带：CAPE 45 天（月度数据，每月初更新），其余三行仍是 7 天。请求上限从 5 次改为 6 次（Shiller 需要先读首页再读文件）。校验器暂时同时接受改动前已提交的旧快照，等下一次刷新重写文件后可以去掉这层兼容。multpl 的解析代码已删除。
-- **删除 Brave 一次性验收工具（12-06）**：`brave-private-canary.yml` 与 `brave-oil-news-official-discovery.yml` 两个流程在 11 月各用过一次，之后已用 `if: false` 停用，只作“历史参考”保留。连同两个入口脚本、两个库文件和三个测试文件一并删除（9 个文件，约 1,700 行）。生产搜索调用不经过它们；`brave-budget.mjs`、`brave-private-proof.mjs`、`brave-provider-cap.mjs` 与 `review:brave-budget` 未动。运行记录仍在 GitHub Actions 历史与 ADR-0111 中。
+- **删除 Brave 一次性验收工具（12-06）**：`brave-private-canary.yml` 与 `brave-oil-news-official-discovery.yml` 两个流程最后一次触发都在 11 月（canary 11-18 两次成功；官方 Oil News 搜索 11-23 三次，均以失败结束），之后已用 `if: false` 停用，只作“历史参考”保留。连同两个入口脚本、两个库文件和两个测试文件一并删除（8 个文件，约 1,380 行）；第三个测试文件 `brave-private-workflow-wiring.test.mjs` 只删去针对这两个流程的三条，保留检查五个生产流程如何接收凭证的两条（只在指定步骤注入、不打印、仅 main）。`brave-budget.mjs` 里与官方 Oil News 单次授权相关的规则因此不再有测试；生产搜索不经过它们，留待账本清理时一并处理。生产搜索调用不经过它们；`brave-budget.mjs`、`brave-private-proof.mjs`、`brave-provider-cap.mjs` 与 `review:brave-budget` 未动。运行记录仍在 GitHub Actions 历史与 ADR-0111 中。
 
 #### WP-07 · 定时减负实验
 
