@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { catalog } from './catalog.mjs';
 import { days, expires, formatPeriod, qualifies, tail } from './periods.mjs';
-import { commonPeriods, escape, link, layerFigures, perez } from './figures.mjs';
+import { commonPeriods, escape, link, inventoryReading, layerFigures, perez } from './figures.mjs';
 import { directions, num } from './rules.mjs';
 
 const asset = path => path + '?v=' + createHash('sha256').update(readFileSync(new URL('../../' + path, import.meta.url), 'utf8').replaceAll('\r\n', '\n')).digest('hex').slice(0, 10);
@@ -38,7 +38,7 @@ function layerDetail(layer, report) {
     '<details><summary>核对 '+ids.length+' 项指标、日期与来源</summary><div class="cycle-ledger">'+ids.map(id=>ledger(id,report.series[id],report.asOf)).join('')+'</div></details></section>';
 }
 
-const gaps = { 'long-wave':'缺少采用企业的收益对照', inventory:'需要存销连续两月印证', housing:'等待成交与开工同向', capacity:'等待行业投资形成同向证据' };
+const gaps = { 'long-wave':'研究估计欧盟采用企业人均营收提高约 4.1%', housing:'等待成交与开工同向', capacity:'等待行业投资形成同向证据' };
 function phaseStrip(layer) {
   const outline='<path class="wave" d="M3 25C17 25 21 5 35 5S52 27 66 27S83 7 97 7"/>';
   const segments=['M3 25C17 25 21 5 35 5','M35 5C43 5 47 15 52 20','M52 20C57 27 61 29 66 27','M66 27C79 27 83 7 97 7'];
@@ -50,7 +50,10 @@ function phaseStrip(layer) {
 function card(l, report) {
   const lead=l.lead, arrow={up:'↑',down:'↓',mixed:'↑↓',flat:'→',pending:'…'}[l.dir];
   const scopes={'long-wave':'欧美样本',housing:'全球及四地',capacity:'美国设备投资',inventory:'美国企业'};
+  const pendingLabels = { 'long-wave': '长波方向待确认', inventory: '存货动机待确认' };
+  const dirLabel = l.dir === 'pending' ? pendingLabels[l.id] ?? directions.pending : directions[l.dir];
   let support = l.dir === 'pending' ? gaps[l.id] : l.phase;
+  if (l.id === 'inventory' && l.dir === 'pending') support = inventoryReading(report, lead.period);
   if (l.id === 'housing' && l.dir === 'mixed') {
     const quarter = commonPeriods(report, ['hkPrice', 'nzPrice']).at(-1);
     const change = id => report.series[id]?.points.find(([p]) => p === quarter)?.[1];
@@ -58,7 +61,7 @@ function card(l, report) {
     if (hk * nz < 0) support = '同季香港' + (hk > 0 ? '涨' : '跌') + '、新西兰' + (nz > 0 ? '涨' : '跌');
   }
   return '<a class="cycle-card phase-row" href="#'+l.id+'"><span class="phase-name"><strong>'+l.name+'</strong><small>'+l.span+'</small></span>'+
-    phaseStrip(l)+'<span class="phase-dir"><b>'+arrow+' '+directions[l.dir]+'</b><small>'+scopes[l.id]+'</small></span>'+
+    phaseStrip(l)+'<span class="phase-dir"><b>'+arrow+' '+dirLabel+'</b><small>'+scopes[l.id]+'</small></span>'+
     '<span class="phase-evidence"><span>'+escape(support)+'</span><small>'+escape(lead.label)+' <b class="cycle-value">'+escape(lead.value)+'</b> · '+formatPeriod(lead.period)+(report.series[lead.id]?.status==='cached'?' · 沿用':'')+'</small></span></a>';
 }
 

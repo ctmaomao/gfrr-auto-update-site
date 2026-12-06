@@ -15,6 +15,23 @@ const monthly = (values, dates = ['2026-07', '2026-08', '2026-09']) => ({
 const layer = (rows, name, asOf = day) => assess(rows, asOf).layers.find(l => l.id === name);
 const stocks = (a, b, c) => ({ inventories: monthly(a), sales: monthly(b), ratio: monthly(c) });
 
+test('pending cards distinguish observed movements from missing or stale months and label research outcomes', () => {
+  const rows = stocks([103, 102, 101], [98, 100, 99], [1.36, 1.35, 1.33]);
+  const page = (series, asOf = day) => render({ series, asOf, assessment: assess(series, asOf) }, []);
+  const inventoryCard = html => html.match(/<a class="cycle-card phase-row" href="#inventory">([\s\S]*?)<\/a>/)[1];
+  const html = page(rows);
+  assert.match(inventoryCard(html), /实际库存连续两个月下降，销售先升后降，存销比连续两个月下降/);
+  assert.match(inventoryCard(html), /待确认/);
+  assert.match(html, /2026-08<\/th><td>100<\/td><td>102<\/td><td>1.35/);
+  assert.match(html, /人均营业收入提高约 4.1%/);
+  assert.match(html, /人均增加值衡量为 3.4%/);
+  assert.match(html, /持续经营的工厂/);
+  assert.match(inventoryCard(page(rows, '2027-08-01T00:00:00.000Z')), /需要实际销售、实际库存和名义存销比的共同月份/);
+  rows.ratio.points.splice(1, 1);
+  assert.match(inventoryCard(page(rows)), /存销数据缺月/);
+  assert.match(inventoryCard(page(stocks([3,2,1], [1,2,3], [3,2,1]))), /被动去库，销售吸收库存/);
+});
+
 test('low customer inventories and a PMI above 50 cannot locate the business inventory cycle', () => {
   const l = layer({ customerInventories: monthly([42, 40, 39]), pmi: monthly([51, 52, 53]) }, 'inventory');
   assert.equal(l.dir, 'pending');
