@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { indexedStocks, houseBars, layerFigures, trend } from '../../scripts/four-cycles/figures.mjs';
+import { cardEvidence, indexedStocks, houseBars, layerFigures, trend } from '../../scripts/four-cycles/figures.mjs';
 import { verifyFigureCutoff } from '../../scripts/four-cycles/weekly-figure.mjs';
 import { render } from '../../scripts/four-cycles/render.mjs';
 import { pressureNodes } from '../../scripts/modules/researchPanels.js';
@@ -24,6 +24,43 @@ test('December 4 frozen observations retain all four directions without three re
 test('common housing quarter, missing regions and genuine zero use their own states',()=>{
   const row=points=>({points}),report={series:{worldPrice:row([['2026-Q1',0],['2026-Q2',-2]]),hkPrice:row([['2026-Q1',5]]),nzPrice:row([['2026-Q1',-3],['2026-Q2',9]])}};
   const bars=houseBars(report);assert.match(bars,/第 1 季度/);assert.match(bars,/>0%</);assert.match(bars,/待确认/);assert.doesNotMatch(bars,/\+9%/);
+});
+
+test('housing summaries share the chart quarter and keep old regional evidence out of the current headline',()=>{
+  const report={asOf:'2026-12-04',series:{usPrice:{points:[['2026-Q2',0]]},hkPrice:{points:[['2026-Q2',-2],['2026-Q3',5]]}}};
+  const summary=cardEvidence(report,{id:'housing'});
+  assert.match(summary,/中国香港回落，美国持平/);
+  assert.match(houseBars(report),/中国香港回落，美国持平/);
+  report.asOf='2027-04-01';
+  assert.equal(cardEvidence(report,{id:'housing'}),'');
+  assert.match(houseBars(report),/历史对照/);
+});
+
+test('industry capacity uses the published revision and investment changes require prior calendar years',()=>{
+  const layer=original.assessment.layers.find(l=>l.id==='capacity');
+  const report={...original,series:{...original.series},asOf:'2026-11-24T16:59:59Z'};
+  assert.doesNotMatch(layerFigures(report,layer),/id="us-industry-capacity"/);
+  report.asOf='2026-11-24T17:00:00Z';
+  const priorMissing={points:[['2023',2],['2025',5]]};
+  for(const id of ['factoryEquipment','builderEquipment','factorySoftware','builderSoftware']) report.series[id]=priorMissing;
+  const html=layerFigures(report,layer);
+  assert.match(html,/选定高技术行业[\s\S]*?\+11\.9%/);
+  const german=html.split('id="sector-investment"')[1].split('</figure>')[0];
+  assert.equal((german.match(/<b>待确认<\/b>/g)||[]).length,4);
+  assert.doesNotMatch(german,/class="(fall|rise)"/);
+});
+
+test('turning evidence keeps year-over-year prices, level growth, and utilization point changes distinct',()=>{
+  const row=points=>({points});
+  const report={asOf:'2026-12-04',series:{
+    worldPrice:row([['2026-Q1',-2],['2026-Q2',-1]]),
+    equipment:row([['2025-Q4',100],['2026-Q1',105],['2026-Q3',120]]),
+    utilization:row([['2026-08',79],['2026-09',80],['2026-10',79.5]]),
+  }};
+  const table=id=>layerFigures(report,original.assessment.layers.find(l=>l.id===id)).split('class="turning-table"')[1].split('</table>')[0];
+  assert.match(table('housing'),/-2%<small>2026 年 1 季[\s\S]*?-1%<small>2026 年 2 季/);
+  assert.match(table('capacity'),/待确认<small>2026 年 2 季[\s\S]*?待确认<small>2026 年 3 季/);
+  assert.match(table('capacity'),/\+1<small>2026-09[\s\S]*?-0.5<small>2026-10/);
 });
 test('inventories rebase at the same positive common point; monthly lines break for withdrawn data',()=>{
   const row=points=>({points});const report={series:{sales:row([['2026-01',0],['2026-02',20],['2026-04',30]]),inventories:row([['2026-01',45],['2026-02',50],['2026-03',60],['2026-04',65]]),ratio:row([['2026-01',1],['2026-02',1.2],['2026-04',1.1]])}};

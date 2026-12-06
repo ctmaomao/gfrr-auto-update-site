@@ -125,6 +125,16 @@ for (const [host, mount] of mounts) for (const width of [320, 390, 1440]) {
       await expect(housing.locator('.figure-meta')).toContainText('观察期待确认');
     }
     await expect(housing.getByRole('link').first()).toHaveAttribute('href', /^https:\/\/.*bis\.org\//);
+    await expect(page.locator('#housing .turning-table tbody tr')).toHaveCount(3);
+    await card.nth(2).click();
+    await expect(page).toHaveURL(/#capacity$/);
+    if (Date.parse(issue.asOf) >= Date.parse('2026-11-24T17:00:00Z')) {
+      const industry = page.locator('#us-industry-capacity');
+      await expect(industry).toContainText('第四季度较上年同期的估计');
+      await expect(industry.locator('.diverging-row b')).toHaveText(['+11.9%', '+4.4%', '+0.6%', '+0.4%']);
+      await expect(industry.getByRole('link')).toHaveAttribute('href', /20261124\/table5_rev.htm$/);
+    }
+    await expect(page.locator('#capacity .turning-table tbody tr')).toHaveCount(3);
     const inventory = page.locator('#inventory-evidence');
     await expect(inventory).toContainText('受访者认为客户手中的货偏低');
     await expect(inventory).toContainText('实际库存和销售的连续变化');
