@@ -40,7 +40,13 @@ test('failure, source regression and stale previous observations retain original
  const allStale=await collectMarketObservations({previous:stale,now:muchLater,fetchImpl:outage});
  assert.ok(allStale.observations.every(x=>x.status==='stale'&&x.observationDate==='2026-12-04'));assert.deepEqual(validateMarketSnapshot(allStale,muchLater),[]);
  const regressed=await collectMarketObservations({previous:first,now,fetchImpl:fixtureFetch([],url=>url.includes('img1.wsimg.com')?capeResponse('Thu, 03 Dec 2026 15:00:00 GMT'):null)});
- assert.equal(regressed.observations[0].status,'fallback');assert.equal(regressed.observations[0].observationDate,'2026-12-04');
+ // Same month with an earlier or missing upload date: still a successful reading, the later date is kept.
+ assert.equal(regressed.observations[0].status,'fresh');assert.equal(regressed.observations[0].observationDate,'2026-12-04');
+ const undated=await collectMarketObservations({previous:first,now:new Date('2026-12-06T06:20:00Z'),fetchImpl:fixtureFetch([],url=>url.includes('img1.wsimg.com')?capeResponse(null):null)});
+ assert.equal(undated.observations[0].status,'fresh');assert.equal(undated.observations[0].observationDate,'2026-12-04');assert.equal(undated.observations[0].fetchedAt,'2026-12-06T06:20:00.000Z');
+ // A daily source that reports an earlier date than the stored one is not published as newer evidence.
+ const back=await collectMarketObservations({previous:first,now,fetchImpl:fixtureFetch([],url=>url.includes('holdings')?new Response(holdings.replace('Dec 4','Dec 3')):null)});
+ assert.equal(back.observations[1].status,'fallback');assert.equal(back.observations[1].observationDate,'2026-12-04');
 });
 test('invalid baseline and source failures stay missing; unhealthy source cannot erase healthy peers',async()=>{
  const bad=await collectMarketObservations({previous:{},now,fetchImpl:async()=>new Response('',{status:404})});

@@ -136,7 +136,10 @@ export async function collectMarketObservations({previous,now=new Date(),fetchIm
     const old=usablePrevious?.observations.find(x=>x.id===source.id&&x.sourceUrl===source.sourceUrl);
     try{
       const text=read(source.sourceUrl);let result;
-      if(source.id==='cape'){result=text;if(result.sourceTimestamp&&Date.parse(result.sourceTimestamp)>now.getTime())throw Error('source_future');}
+      if(source.id==='cape'){result=text;if(result.sourceTimestamp&&Date.parse(result.sourceTimestamp)>now.getTime())throw Error('source_future');
+        // The figure is monthly: an answer for the same month keeps the later of the two dates, so a missing
+        // or changed upload date is not mistaken for the source going backwards.
+        if(old?.observationDate?.slice(0,7)===result.observationMonth&&old.observationDate>result.observationDate)result={...result,observationDate:old.observationDate};}
       else if(source.id==='top5_weight')result=parseMarketHoldings(text,today);
       else if(source.id==='nvda_fpe')result=parseMarketPe(text,today);
       else{const detail=alignedEtfSpread(parseMarketCloses(text,'SPY',now),parseMarketCloses(read(RSP_URL),'RSP',now),today);result={value:detail.spread,observationDate:detail.observationDate};}
