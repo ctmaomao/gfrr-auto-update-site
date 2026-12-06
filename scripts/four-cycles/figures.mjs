@@ -97,18 +97,20 @@ function regional(report) {
   }).join('')+'</details>';
 }
 
-function inventoryReading(report, end, phase) {
+export function inventoryReading(report, end) {
   if (!end) return '需要实际销售、实际库存和名义存销比的共同月份。';
   const months = [-2,-1,0].map(lag => shiftPeriod(end, lag));
-  const move = id => {
-    const series = byPeriod(report, id);
-    const [a,b,c] = months.map(p => series.get(p));
-    if (![a,b,c].every(Number.isFinite)) return '缺少连续读数';
+  const series = ['inventories', 'sales', 'ratio'].map(id => byPeriod(report, id));
+  if (series.some(values => months.some(p => !Number.isFinite(values.get(p))))) {
+    return '存销数据缺月，等待三个连续月份。';
+  }
+  const move = values => {
+    const [a,b,c] = months.map(p => values.get(p));
     const dir = d => d > 0 ? '升' : d < 0 ? '降' : '持平';
     const first = dir(b-a), last = dir(c-b);
     return first === last ? (first === '持平' ? '连续持平' : '连续两个月' + (first === '升' ? '上升' : '下降')) : '先' + first + '后' + last;
   };
-  return months[0] + ' 至 ' + end + '，实际库存' + move('inventories') + '，销售' + move('sales') + '。' + phase + '。';
+  return '实际库存' + move(series[0]) + '，销售' + move(series[1]) + '，存销比' + move(series[2]);
 }
 
 function industryReading(report) {
@@ -126,12 +128,17 @@ function industryReading(report) {
 function stockFigures(report, layer) {
   const s=indexedStocks(report);
   const table=s.period?[-2,-1,0].map(lag=>{
-    const p=shiftPeriod(s.period,lag), values=s.groups.map(g=>new Map(g.values).get(p));
-    return '<tr><th>'+p+'</th>'+[...values,byPeriod(report,'ratio').get(p)].map(v=>'<td>'+num(v)+'</td>').join('')+'</tr>';
+    const p = shiftPeriod(s.period, lag);
+    const cells = [...s.ids, 'ratio'].map(id => {
+      const value = byPeriod(report, id).get(p);
+      return '<td>' + num(value) + '</td>';
+    });
+    return '<tr><th scope="row">' + p + '</th>' + cells.join('') + '</tr>';
   }).join(''):'';
-  const rebased=trend(report,s.ids,'货在增加，还是卖得更快？',inventoryReading(report,s.period,layer.phase),{groups:s.groups,indexed:true,meta:'美国制造与贸易 · '+(s.base?s.base+' 两线同以 100 起算':'共同基期缺失')});
+  const rebased=trend(report,s.ids,'货在增加，还是卖得更快？',inventoryReading(report, layer.lead.period) + '。' + layer.phase + '。',{groups:s.groups,indexed:true,meta:'美国制造与贸易 · '+(s.base?s.base+' 两线同以 100 起算':'共同基期缺失')});
   const fed=trend(report,['manufacturingOutput'],'美国制造业实际产出','此指数衡量实际产量。其升降可与销售对照，不能直接说明企业下了新订单。',{limit:18});
-  return '<div id="inventory-evidence" class="research-pair"><div>'+rebased+(table?'<table class="recent-months"><caption>最近三个日历月 · 销售、库存为基期指数</caption><thead><tr><th>月</th><th>销售</th><th>库存</th><th>存销比（月）</th></tr></thead><tbody>'+table+'</tbody></table>':'')+
+  return '<div id="inventory-evidence" class="research-pair"><div>'+rebased+(table?'<table class="recent-months"><caption>最近三个日历月 · 销售、库存为百万链式 2017 年美元，均经季调</caption><thead><tr><th>月</th><th>实际销售</th><th>实际库存</th><th>存销比（月）</th></tr></thead><tbody>'+table+'</tbody></table>':'')+
+    '<p class="figure-note">怎样区分两种去库？连续两个月实际库存下降时，若实际销售也连降、存销比持平或下降，符合主动去库条件。若实际销售连升、存销比连降，则更像需求在消化库存。</p>'+
     trend(report,['ratio'],'存货相当于几个月的销售？','名义库存除以当月名义销售。比值下降表示销售相对库存更快。',{primary:true,limit:24})+'</div><div>'+pmi(report.surveyReferences)+fed+'</div></div>';
 }
 
@@ -155,11 +162,22 @@ export function perez() {
   return '<figure id="perez-curves" class="research-figure perez"><figcaption>怎样读康波 · 佩雷斯双曲线</figcaption><div class="figure-meta">概念示意 · 横向表示扩散阶段</div><svg role="img" aria-label="示意：金融资本与估值可能先升后调，技术扩散与生产率可能随后提高" viewBox="0 0 340 100"><path class="concept-grid" d="M113 8V88M226 8V88M6 88H335"/><path class="finance" d="M7 82C49 79 80 24 112 16S159 76 194 63S254 33 333 38"/><path class="tech" d="M7 86C74 85 105 82 145 72S213 26 255 18S298 14 333 13"/></svg><div class="concept-stages"><span>导入</span><span>转折</span><span>普及</span></div><p>实线表示金融资本与估值，虚线表示技术扩散与生产率。导入期资金先涌入，转折期估值可能调整，普及期要看到多行业采用和效率改善。</p></figure>';
 }
 
+function adopterResearch() {
+  const europeanPaper = 'https://www.eib.org/en/publications/20250383-economics-working-paper-2026-02';
+  const americanPaper = 'https://www2.census.gov/library/working-papers/2025/adrm/ces/CES-WP-25-27.pdf';
+  return '<figure class="research-figure"><figcaption>采用 AI 后，企业得到什么收益？</figcaption>' +
+    '<p><strong>欧洲企业。</strong>研究将 2019–2024 年企业调查与财务数据匹配，以类似美国企业的采用率作参照。对欧盟企业的估计为，人均营业收入提高约 4.1%，改用人均增加值衡量为 3.4%。两项都是生产率水平差异，收益主要集中在中大型企业。 ' +
+    link(europeanPaper, '欧洲投资银行工作论文 2026/02，表 2 与附表 B.3') + '</p>' +
+    '<p><strong>美国制造业。</strong>2017 和 2021 年的工厂调查显示，部署工业 AI 初期，生产率和盈利能力承压。在持续经营的工厂中，2017 年前已采用的工厂，随后四年的收入和劳动生产率增长更快。 ' +
+    link(americanPaper, '美国人口普查局工作论文 25-27') + '</p>' +
+    '<p class="figure-note">欧洲结果衡量平均生产率，美国结果区分采用早晚。要判断制造业和建筑业是否普遍获利，还需要按行业连续比较采用与未采用企业扣除实施成本后的利润。</p></figure>';
+}
+
 export function layerFigures(report, layer) {
   if(layer.id==='housing')return '<div class="research-pair">'+houseBars(report)+trend(report,['worldPrice'],'全球实际住宅价格走势','与上年同季比较，低于零表示实际住宅价格下跌。',{primary:true,limit:48})+'</div>'+regional(report);
   if(layer.id==='inventory')return stockFigures(report,layer);
-  if(layer.id==='long-wave')return '<div class="research-pair">'+trend(report,['technologyAI','manufacturingAI','constructionAI'],'哪些行业已经用上 AI？','同一欧盟调查，用 AI 的企业占各行业受访企业的比例。采用率衡量普及，使用者收益仍需单独观测。',{meta:'欧盟 · 年度 · 10 人及以上企业占比（%）'})+
-    trend(report,['productivity'],'每小时产出是否持续提高？','美国非农商业部门的总生产率还会受用工与其他投资影响。',{primary:true,limit:32})+'</div>';
+  if(layer.id==='long-wave')return '<div class="research-pair">'+trend(report,['technologyAI','manufacturingAI','constructionAI'],'哪些行业已经用上 AI？','同一欧盟调查，用 AI 的企业占各行业受访企业的比例。采用率衡量普及，企业收益另见采用者研究。',{meta:'欧盟 · 年度 · 10 人及以上企业占比（%）'})+
+    trend(report,['productivity'],'每小时产出是否持续提高？','美国非农商业部门的总生产率还会受用工与其他投资影响。',{primary:true,limit:32})+'</div>'+adopterResearch();
   return '<div id="investment-breadth" class="research-pair">'+cloud(report)+trend(report,['equipment'],'广义设备投资是否扩张？',layer.phase+'。观察连续季度的实际投资。',{primary:true,limit:16})+
     trend(report,['orders'],'核心资本品新订单','金额剔除飞机和国防订单，以当期美元计。价格变动也会影响读数。')+
     trend(report,['utilization'],'工业产能利用率','已投入生产的产能占可用产能比例。')+
