@@ -179,9 +179,6 @@ function checkPackageWiring() {
     if (!script.includes('scripts/check-gdelt-source-policy.mjs')) {
       fail('check:gdelt-source-policy must run scripts/check-gdelt-source-policy.mjs');
     }
-    if (!script.includes('node --check')) {
-      fail('check:gdelt-source-policy must include node --check syntax validation');
-    }
   }
   if (typeof scripts['check:all'] !== 'string' || !scripts['check:all'].includes('check:gdelt-source-policy')) {
     fail('check:all must include check:gdelt-source-policy');

@@ -11,8 +11,8 @@ const HISTORY_PATH = 'data/market-pricing-history.json';
 const METRICS_PATH = 'data/market-pricing-metrics.json';
 
 const EXPECTED_PACKAGE_SCRIPTS = {
-  'check:market-pricing-multi-asset': 'node --check scripts/check-market-pricing-multi-asset.mjs && node scripts/check-market-pricing-multi-asset.mjs',
-  'check:market-pricing-ndx-ixic-implementation': 'node --check scripts/check-market-pricing-ndx-ixic-implementation.mjs && node scripts/check-market-pricing-ndx-ixic-implementation.mjs'
+  'check:market-pricing-multi-asset': 'node scripts/check-market-pricing-multi-asset.mjs',
+  'check:market-pricing-ndx-ixic-implementation': 'node scripts/check-market-pricing-ndx-ixic-implementation.mjs'
 };
 
 const REMOVED_SOURCE_REVIEW_SCRIPT = 'check:market-pricing-ndx-ixic-source-review-design';

@@ -133,7 +133,7 @@ assert(
 );
 assert(
   packageJson.scripts['check:market-pricing-freshness']
-    === 'node --check scripts/review-market-pricing-freshness.mjs && node --check scripts/check-market-pricing-freshness.mjs && node scripts/check-market-pricing-freshness.mjs',
+    === 'node --check scripts/review-market-pricing-freshness.mjs && node scripts/check-market-pricing-freshness.mjs',
   'package check command is missing'
 );
 assert(
