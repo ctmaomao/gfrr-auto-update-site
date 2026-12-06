@@ -1,5 +1,5 @@
 import { catalog } from './catalog.mjs';
-import { formatPeriod, periodEnd, shiftPeriod, tail } from './periods.mjs';
+import { expires, formatPeriod, periodEnd, shiftPeriod, tail } from './periods.mjs';
 import { num, pct } from './rules.mjs';
 
 export const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
@@ -97,20 +97,68 @@ function regional(report) {
   }).join('')+'</details>';
 }
 
+function stockWindow(report, end) {
+  if (!end) return null;
+  const months = [-2, -1, 0].map(lag => shiftPeriod(end, lag));
+  const values = ['inventories', 'sales', 'ratio'].map(id => {
+    const series = byPeriod(report, id);
+    return months.map(month => series.get(month));
+  });
+  return values.every(row => row.every(Number.isFinite)) ? { months, values } : null;
+}
+
 export function inventoryReading(report, end) {
   if (!end) return '需要实际销售、实际库存和名义存销比的共同月份。';
-  const months = [-2,-1,0].map(lag => shiftPeriod(end, lag));
-  const series = ['inventories', 'sales', 'ratio'].map(id => byPeriod(report, id));
-  if (series.some(values => months.some(p => !Number.isFinite(values.get(p))))) {
-    return '存销数据缺月，等待三个连续月份。';
-  }
-  const move = values => {
-    const [a,b,c] = months.map(p => values.get(p));
+  const window = stockWindow(report, end);
+  if (!window) return '存销数据缺月，等待三个连续月份。';
+  const move = ([a,b,c]) => {
     const dir = d => d > 0 ? '升' : d < 0 ? '降' : '持平';
     const first = dir(b-a), last = dir(c-b);
     return first === last ? (first === '持平' ? '连续持平' : '连续两个月' + (first === '升' ? '上升' : '下降')) : '先' + first + '后' + last;
   };
-  return '实际库存' + move(series[0]) + '，销售' + move(series[1]) + '，存销比' + move(series[2]);
+  const [stock, sales, ratio] = window.values;
+  return '实际库存' + move(stock) + '，销售' + move(sales) + '，存销比' + move(ratio);
+}
+
+export function readerTitle(report, layer) {
+  if (layer.id === 'long-wave' && ['云厂商扩张，应用向外扩散', '企业采用范围扩大'].includes(layer.phase)) {
+    return 'AI 正在欧盟制造业和建筑业普及';
+  }
+  if (layer.id !== 'inventory' || layer.dir !== 'pending') return layer.phase;
+  const window = stockWindow(report, layer.lead.period);
+  if (!window) return '库存与销售还缺连续观测';
+  const [stock, sales] = window.values;
+  if (stock[0] > stock[1] && stock[1] > stock[2]) {
+    return sales[1] > sales[0] && sales[2] < sales[1] ? '连续两个月去库存，销售先升后降' : '企业连续两个月去库存';
+  }
+  if (stock[0] < stock[1] && stock[1] < stock[2]) return '企业库存连续两个月增加';
+  return '库存尚未连续两个月向同一方向变化';
+}
+
+function monthlyComparison(report, layer) {
+  const window = stockWindow(report, layer.lead.period);
+  if (!window) return '<p class="figure-note">' + inventoryReading(report, layer.lead.period) + '</p>';
+  const { months, values } = window;
+  const cell = (row, i, ratio) => {
+    const before = row[i], after = row[i + 1];
+    if (ratio) return num(before) + ' → ' + num(after);
+    if (before <= 0) return '无可比基数';
+    const change = (after / before - 1) * 100;
+    if (!change) return '持平';
+    return (change > 0 ? '↑ ' : '↓ ') + (Math.abs(change) < .005 ? '小于 0.01' : num(Math.abs(change))) + '%';
+  };
+  const table = '<table class="monthly-moves"><thead><tr><th scope="col">美国企业</th>' +
+    months.slice(1).map(p => '<th scope="col">' + p + '<br>较上月</th>').join('') + '</tr></thead><tbody>' +
+    values.map((row, i) => '<tr><th scope="row">' + ['实际库存', '实际销售', '存销比（月）'][i] + '</th><td>' +
+      cell(row, 0, i === 2) + '</td><td>' + cell(row, 1, i === 2) + '</td></tr>').join('') + '</tbody></table>';
+  const [stock, sales, ratio] = values;
+  const reversal = stock[0] > stock[1] && stock[1] > stock[2] && sales[0] < sales[1] && sales[1] > sales[2];
+  const next = reversal && ratio[2] <= ratio[1] ? '若下月实际库存和实际销售继续下降，存销比持平或下降，就会连续两个月符合主动去库的条件。' :
+    '若库存连续下降，要用同期销售区分企业收紧备货与客户买走现货。';
+  return '<figure class="research-figure" id="stock-months"><figcaption>库存变动时，销售跟着往哪走？</figcaption>' +
+    table + '<p>实际库存和销售均已扣除价格影响。按当月销售速度，月末存货相当于 ' + num(ratio[2]) + ' 个月的销售额，按名义金额计算。</p>' +
+    (reversal ? '<p>' + months[1] + ' 卖得更多、库存减少，符合客户买走现货的情形。' + months[2] + ' 销售回落、库存仍降，企业收紧备货也说得通。</p>' : '') +
+    '<p><strong>下月看什么？</strong> ' + next + '</p></figure>';
 }
 
 function industryReading(report) {
@@ -135,9 +183,9 @@ function stockFigures(report, layer) {
     });
     return '<tr><th scope="row">' + p + '</th>' + cells.join('') + '</tr>';
   }).join(''):'';
-  const rebased=trend(report,s.ids,'货在增加，还是卖得更快？',inventoryReading(report, layer.lead.period) + '。' + layer.phase + '。',{groups:s.groups,indexed:true,meta:'美国制造与贸易 · '+(s.base?s.base+' 两线同以 100 起算':'共同基期缺失')});
+  const rebased=trend(report,s.ids,'货在增加，还是卖得更快？',inventoryReading(report, layer.lead.period) + (layer.dir === 'pending' ? '。' : '。' + layer.phase + '。'),{groups:s.groups,indexed:true,meta:'美国制造与贸易 · '+(s.base?s.base+' 两线同以 100 起算':'共同基期缺失')});
   const fed=trend(report,['manufacturingOutput'],'美国制造业实际产出','此指数衡量实际产量。其升降可与销售对照，不能直接说明企业下了新订单。',{limit:18});
-  return '<div id="inventory-evidence" class="research-pair"><div>'+rebased+(table?'<table class="recent-months"><caption>最近三个日历月 · 销售、库存为百万链式 2017 年美元，均经季调</caption><thead><tr><th>月</th><th>实际销售</th><th>实际库存</th><th>存销比（月）</th></tr></thead><tbody>'+table+'</tbody></table>':'')+
+  return monthlyComparison(report, layer)+'<div id="inventory-evidence" class="research-pair"><div>'+rebased+(table?'<table class="recent-months"><caption>最近三个日历月 · 销售、库存为百万链式 2017 年美元，均经季调</caption><thead><tr><th>月</th><th>实际销售</th><th>实际库存</th><th>存销比（月）</th></tr></thead><tbody>'+table+'</tbody></table>':'')+
     '<p class="figure-note">怎样区分两种去库？连续两个月实际库存下降时，若实际销售也连降、存销比持平或下降，符合主动去库条件。若实际销售连升、存销比连降，则更像需求在消化库存。</p>'+
     trend(report,['ratio'],'存货相当于几个月的销售？','名义库存除以当月名义销售。比值下降表示销售相对库存更快。',{primary:true,limit:24})+'</div><div>'+pmi(report.surveyReferences)+fed+'</div></div>';
 }
@@ -162,6 +210,23 @@ export function perez() {
   return '<figure id="perez-curves" class="research-figure perez"><figcaption>怎样读康波 · 佩雷斯双曲线</figcaption><div class="figure-meta">概念示意 · 横向表示扩散阶段</div><svg role="img" aria-label="示意：金融资本与估值可能先升后调，技术扩散与生产率可能随后提高" viewBox="0 0 340 100"><path class="concept-grid" d="M113 8V88M226 8V88M6 88H335"/><path class="finance" d="M7 82C49 79 80 24 112 16S159 76 194 63S254 33 333 38"/><path class="tech" d="M7 86C74 85 105 82 145 72S213 26 255 18S298 14 333 13"/></svg><div class="concept-stages"><span>导入</span><span>转折</span><span>普及</span></div><p>实线表示金融资本与估值，虚线表示技术扩散与生产率。导入期资金先涌入，转折期估值可能调整，普及期要看到多行业采用和效率改善。</p></figure>';
 }
 
+function adoptionChart(report) {
+  const ids = ['technologyAI', 'manufacturingAI', 'constructionAI'];
+  const year = commonPeriods(report, ids).at(-1);
+  const timely = year && ids.every(id => expires(id, year) >= report.asOf.slice(0, 10));
+  if (!timely) return '<p>欧盟三行业缺少同一年度的有效采用率，暂时无法比较普及程度。</p>';
+  const factory = byPeriod(report, 'manufacturingAI');
+  const earlier = shiftPeriod(year, -2);
+  const history = factory.has(earlier) ? earlier + ' 年制造业每百家企业约有 ' + Math.round(factory.get(earlier)) +
+    ' 家使用 AI，' + year + ' 年约有 ' + Math.round(factory.get(year)) + ' 家。' : '';
+  const rows = ids.map(id => {
+    const value = byPeriod(report, id).get(year);
+    return '<div class="adoption-row"><span>' + name(id) + '</span><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="8"/><rect class="rise" width="' + value + '" height="8"/></svg><b>' + num(value) + '%</b></div>';
+  }).join('');
+  return '<figure class="research-figure" id="ai-adoption"><figcaption>每百家企业，有多少家用上了 AI？</figcaption><div class="figure-meta">' +
+    year + ' 年 · 欧盟 · 各行业 10 人及以上企业</div>' + rows + '<p>满格为 100 家。' + history + '采用率衡量普及程度，使用后的收益要从企业经营数据另行核对。</p><div class="figure-source">' + credits(report, ids) + '</div></figure>';
+}
+
 function adopterResearch() {
   const europeanPaper = 'https://www.eib.org/en/publications/20250383-economics-working-paper-2026-02';
   const americanPaper = 'https://www2.census.gov/library/working-papers/2025/adrm/ces/CES-WP-25-27.pdf';
@@ -176,8 +241,8 @@ function adopterResearch() {
 export function layerFigures(report, layer) {
   if(layer.id==='housing')return '<div class="research-pair">'+houseBars(report)+trend(report,['worldPrice'],'全球实际住宅价格走势','与上年同季比较，低于零表示实际住宅价格下跌。',{primary:true,limit:48})+'</div>'+regional(report);
   if(layer.id==='inventory')return stockFigures(report,layer);
-  if(layer.id==='long-wave')return '<div class="research-pair">'+trend(report,['technologyAI','manufacturingAI','constructionAI'],'哪些行业已经用上 AI？','同一欧盟调查，用 AI 的企业占各行业受访企业的比例。采用率衡量普及，企业收益另见采用者研究。',{meta:'欧盟 · 年度 · 10 人及以上企业占比（%）'})+
-    trend(report,['productivity'],'每小时产出是否持续提高？','美国非农商业部门的总生产率还会受用工与其他投资影响。',{primary:true,limit:32})+'</div>'+adopterResearch();
+  if(layer.id==='long-wave')return '<div class="research-pair">'+adoptionChart(report)+adopterResearch()+'</div><p><strong>怎样判断扩散能否持续？</strong> 看制造和建筑企业是否持续使用 AI、增加设备与软件投入，再看每小时产出能否连续多年改善。</p><div class="research-pair" id="adoption-history">'+trend(report,['technologyAI','manufacturingAI','constructionAI'],'哪些行业已经用上 AI？','比较同一调查中各行业历年的采用率。',{meta:'欧盟 · 年度 · 10 人及以上企业占比（%）'})+
+    trend(report,['productivity'],'每小时产出是否持续提高？','美国非农商业部门的总生产率还会受用工与其他投资影响。',{primary:true,limit:32})+'</div>';
   return '<div id="investment-breadth" class="research-pair">'+cloud(report)+trend(report,['equipment'],'广义设备投资是否扩张？',layer.phase+'。观察连续季度的实际投资。',{primary:true,limit:16})+
     trend(report,['orders'],'核心资本品新订单','金额剔除飞机和国防订单，以当期美元计。价格变动也会影响读数。')+
     trend(report,['utilization'],'工业产能利用率','已投入生产的产能占可用产能比例。')+

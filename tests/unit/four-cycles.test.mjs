@@ -39,6 +39,22 @@ test('low customer inventories and a PMI above 50 cannot locate the business inv
   assert.match(l.confidence, /缺少三个月/);
 });
 
+test('reader graphics follow the edition, including reversals, zero adoption and expired observations', () => {
+  const rows = stocks([103,102,101], [98,100,99], [1.36,1.35,1.33]);
+  const annual = n => monthly([n], ['2025']);
+  Object.assign(rows, { technologyAI: annual(55), manufacturingAI: annual(0), constructionAI: annual(12) });
+  const page = (asOf = day) => render({ series: rows, asOf, assessment: assess(rows, asOf) }, []);
+  assert.match(page(), /连续两个月去库存，销售先升后降/);
+  assert.match(page(), /↑ 2.04%<\/td><td>↓ 1%/);
+  assert.match(page(), /2026-09 销售回落、库存仍降/);
+  assert.match(page(), /class="rise" width="0" height="8"\/><\/svg><b>0%/);
+  rows.inventories.points[2][1] = 105;
+  assert.doesNotMatch(page(), /2026-09 销售回落、库存仍降/);
+  rows.sales.points.splice(1,1);
+  assert.doesNotMatch(page(), /class="monthly-moves"/);
+  assert.doesNotMatch(page('2028-01-01'), /id="ai-adoption"|class="monthly-moves"/);
+});
+
 test('two aligned monthly increases in stocks and ratio with falling real sales identify passive accumulation', () => {
   const l = layer(stocks([100, 101, 102], [103, 102, 101], [1.1, 1.2, 1.3]), 'inventory');
   assert.equal(l.dir, 'down');
