@@ -171,11 +171,13 @@ function temporaryRepository(t) {
   write('data/radar-data.json', '{"day":1}\n');
   write('data/world-outlook.json', '{"unlisted":1}\n');
   write('scripts/app.js', 'export const a = 1;\n');
-  return { git, write, commit, remove: (file) => fs.rmSync(path.join(dir, file)) };
+  // Both the file and the index: git reads the mode from the file where the platform has one.
+  const makeExecutable = (file) => { fs.chmodSync(path.join(dir, file), 0o755); git(['update-index', '--chmod=+x', file]); };
+  return { git, write, commit, makeExecutable, remove: (file) => fs.rmSync(path.join(dir, file)) };
 }
 
 test('the code tree key ignores the content of listed data files and nothing else', (t) => {
-  const { git, write, commit, remove } = temporaryRepository(t);
+  const { write, commit, makeExecutable, remove } = temporaryRepository(t);
   const first = commit();
   assert.match(first, /^[0-9a-f]{64}$/u);
 
@@ -186,7 +188,7 @@ test('the code tree key ignores the content of listed data files and nothing els
     'a script': () => write('scripts/app.js', 'export const a = 2;\n'),
     'a data file that is not listed': () => write('data/world-outlook.json', '{"unlisted":2}\n'),
     'a new file': () => write('data/new.json', '{}\n'),
-    'the mode of a listed data file': () => git(['update-index', '--chmod=+x', 'data/radar-data.json']),
+    'the mode of a listed data file': () => makeExecutable('data/radar-data.json'),
     'a listed data file is deleted': () => remove('data/radar-data.json'),
   };
   const seen = new Set([first]);
