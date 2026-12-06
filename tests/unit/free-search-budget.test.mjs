@@ -6,7 +6,6 @@ import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { createBraveBudget, emptySharedBraveLedger, emptyBraveLedger, summarizeBraveLedger, validateBraveLedger, activateBraveGrant, createBraveLedger } from '../../scripts/lib/brave-budget.mjs';
 import { createMeteredTavilyUsage, emptyMeterLedger as newMeterLedger, validateMeterLedger, createTavilyMeterStore } from '../../scripts/lib/tavily-usage-meter.mjs';
 import { budgetFailure, keyFingerprint, createSearchLedger } from '../../scripts/lib/free-search-ledger.mjs';
 import { createTavilyBudget, emptyLedger, validateUsage, verifyBudgetStatus, summarizeLedger } from '../../scripts/lib/tavily-budget.mjs';
@@ -26,10 +25,6 @@ const emptyMeterLedger = (initializedAt = new Date(clock - 662000).toISOString()
 const key = 'SYNTHETIC_ONLY_SECRET';
 const context = { key, consumer: 'oil-news', mode: 'automated', runId: '42' };
 const usage = () => ({ account: { current_plan: 'Researcher', plan_usage: 100, plan_limit: 1000, paygo_usage: null, paygo_limit: null }, key: { usage: 100, limit: 1000 } });
-const grant = (change = {}) => ({ id: randomUUID(), keyId: keyFingerprint(key), source: 'owner_dashboard', scope: 'exclusive_repository_key',
-  evidenceRef: 'synthetic-fixture', zeroChargeConfirmed: true, requestLimit: 1000, usageAtActivation: 994,
-  verifiedAt: '2026-11-08T11:00:00.000Z', expiresAt: '2026-11-09T11:00:00.000Z', ...change });
-const funded = (change = {}) => ({ ...emptyBraveLedger(), grants: [grant(change)] });
 function memory(initial) {
   let ledger = structuredClone(initial), head = 0, serverTime = clock;
   return { setServerTime(value) { serverTime = value; }, async read() { return { head, serverTime, ledger: structuredClone(ledger) }; }, async write(previous, next) {
@@ -38,7 +33,8 @@ function memory(initial) {
     return true;
   } };
 }
-const braveGate = store => createBraveBudget({ store, now: () => clock });
+// The gate production uses: bound to the one configured key by the identity pin (see providerCapEnvironment below).
+const boundBraveGate = () => createBraveProviderGate(providerCapEnvironment());
 const never = () => assert.fail('Provider must not be called');
 const rejectedResponse = status => Object.assign(new Error(`HTTP ${status}`), { httpStatus: status, providerResponseReceived: true });
 const source = readFileSync('scripts/build-bubble-watch.mjs', 'utf8');
@@ -123,106 +119,22 @@ test('meter invalid/duplicate/future state and unreadable authority fail closed'
   await assert.rejects(createMeteredTavilyUsage({ store: { read: async () => { throw new Error('store missing'); } }, readUsage: never })(key), /store missing/);
 });
 
-test('Brave no charge assurance alone does not create quota; missing, expired, unknown scope, or wrong key holds', async () => {
-  const unknown = memory(emptyBraveLedger());
-  assert.equal(summarizeBraveLedger((await unknown.read()).ledger, clock).remainingVerifiedRequests, null);
-  await assert.rejects(braveGate(unknown)(context, never), /quota_unknown/);
-  await assert.rejects(braveGate(memory(funded({ expiresAt: new Date(clock).toISOString() })))(context, never), /grant_expired/);
-  await assert.rejects(braveGate(memory(funded()))({ ...context, key: 'different-account-or-key' }, never), /key_scope_unknown/);
-  for (const patch of [{ requestLimit: null }, { usageAtActivation: null }, { zeroChargeConfirmed: false }, { scope: 'unknown' }, { source: 'rate_limit_header' }, { evidenceRef: '' }, { requestLimit: 2000, usageAtActivation: 0 }]) {
-    assert.throws(() => validateBraveLedger(funded(patch), clock), /grant_invalid/);
-  }
-});
-
-test('Brave persists each reservation, counters and outcomes without credentials, queries or claimed money balance', async () => {
-  const store = memory(funded());
-  await braveGate(store)(context, async () => { assert.equal((await store.read()).ledger.entries[0].state, 'reserved'); return { results: [] }; });
-  await assert.rejects(braveGate(store)(context, async () => { throw new Error('timeout'); }), /provider_outcome_unknown/);
-  const ledger = (await store.read()).ledger;
-  const report = summarizeBraveLedger(ledger, clock);
-  assert.equal(report.reservedRequests, 2);
-  assert.equal(report.remainingVerifiedRequests, 4);
-  assert.deepEqual(report.byConsumer['oil-news'], { reserved: 2, success: 1, failed: 0, pending: 1 });
-  assert.equal(report.monetaryBalance, 'unavailable_no_official_api');
-  assert.ok(!JSON.stringify([ledger, report]).includes(key));
-});
-
-test('Brave concurrent last free request admits only one callback and unknown writes never send', async () => {
-  const store = memory(funded({ usageAtActivation: 999 })); let calls = 0;
-  const results = await Promise.allSettled([1,2].map(() => braveGate(store)(context, async () => { calls++; return { results: [] }; })));
-  assert.equal(calls, 1);
-  assert.equal(results.filter(row => row.status === 'fulfilled').length, 1);
-  assert.equal((await store.read()).ledger.entries.length, 1);
-  const uncertain = memory(funded()), write = uncertain.write;
-  uncertain.write = async (...args) => { await write(...args); throw new Error('uncertain'); };
-  const run = braveGate(uncertain);
-  await assert.rejects(run(context, never), /uncertain/);
-  await assert.rejects(run(context, never), /session_stopped/);
-  assert.equal((await uncertain.read()).ledger.entries[0].state, 'reserved');
-});
-
-test('Brave pending/failure counts do not reset at month change; missing receipt stops local session', async () => {
-  const store = memory(funded({ verifiedAt: '2026-10-31T11:00:00.000Z', expiresAt: '2026-11-15T11:00:00.000Z', usageAtActivation: 999 }));
-  const write = store.write; let writes = 0;
-  store.write = (...args) => ++writes === 1 ? write(...args) : Promise.reject(new Error('receipt unknown'));
-  const run = braveGate(store);
-  await run(context, async () => ({ results: [] }));
-  await assert.rejects(run(context, never), /session_stopped/);
-  const snapshot = (await store.read()).ledger;
-  assert.equal(snapshot.entries[0].state, 'reserved');
-  await assert.rejects(braveGate(memory(snapshot))(context, never), /quota_exhausted/);
-});
-
-for (const status of [402,429,432,433]) test(`Brave HTTP ${status} creates durable unknown-quota hold and cannot rotate keys`, async () => {
-  const store = memory(funded()), pool = createSearchKeyPool([key, 'other']); let calls = 0;
-  await assert.rejects(pool(providerKey => braveGate(store)({ ...context, key: providerKey }, async () => { calls++; throw rejectedResponse(status); })), /provider_quota_unknown/);
-  assert.equal(calls, 1);
-  const ledger = (await store.read()).ledger;
-  assert.equal(ledger.entries[0].state, 'failed');
-  assert.equal(ledger.hold.code, 'brave_budget_provider_quota_unknown');
-  await assert.rejects(braveGate(store)(context, never), /provider_quota_unknown/);
-});
-
-test('explicit Brave reconciliation appends evidence, preserves history and refuses pending or changed account scope', async () => {
-  const store = memory(funded({ usageAtActivation: 999 }));
-  await assert.rejects(braveGate(store)(context, async () => { throw rejectedResponse(429); }), /provider_quota_unknown/);
-  const fresh = grant({ verifiedAt: new Date(clock + 1).toISOString() });
-  const renewed = await activateBraveGrant({ store, grant: fresh, now: () => clock + 2 });
-  assert.equal(renewed.grants.length, 2);
-  assert.equal(renewed.entries.length, 1);
-  assert.equal(renewed.hold, null);
-  assert.equal(summarizeBraveLedger(renewed, clock + 2).rollingRequests, 1);
-  await assert.rejects(activateBraveGrant({ store, grant: grant({ keyId: 'b'.repeat(16), verifiedAt: new Date(clock + 3).toISOString() }), now: () => clock + 4 }), /grant_invalid/);
-  const pending = structuredClone(renewed); pending.entries[0].state = 'reserved'; pending.entries[0].finishedAt = null;
-  await assert.rejects(activateBraveGrant({ store: memory(pending), grant: grant({ verifiedAt: new Date(clock + 3).toISOString() }), now: () => clock + 4 }), /activation_pending_accounting/);
-});
-
-test('Brave project cap spans explicitly renewed grants and cannot be raised by dashboard limit or rotation', async () => {
-  const ledger = funded({ requestLimit: 1000, usageAtActivation: 50 });
-  ledger.entries = Array.from({ length: 950 }, () => ({ id: randomUUID(), grantId: ledger.grants[0].id, keyId: keyFingerprint(key),
-    time: new Date(clock).toISOString(), consumer: 'oil-news', mode: 'manual', runId: 'local', requests: 1, state: 'failed', finishedAt: new Date(clock).toISOString() }));
-  const store = memory(ledger);
-  await activateBraveGrant({ store, grant: grant({ verifiedAt: new Date(clock + 1).toISOString() }), now: () => clock + 2 });
-  await assert.rejects(createBraveBudget({ store, now: () => clock + 2 })(context, never), /project_limit/);
-});
-
-for (const [name, collect, consumer] of [['macro',macro,'macro-editorial'],['bubble',bubble,'bubble-editorial']]) test(`${name} actual search callers reserve both providers and report Brave unknown with zero searches`, async t => {
-  const braveStore = memory(funded()), tavilyStore = memory(emptyLedger());
+for (const [name, collect, consumer] of [['macro',macro,'macro-editorial'],['bubble',bubble,'bubble-editorial']]) test(`${name} actual search callers pass Brave through the provider gate, reserve Tavily, and send nothing when the gate is unbound`, async t => {
+  const tavilyStore = memory(emptyLedger());
   let calls = 0;
   t.mock.method(globalThis, 'fetch', async (_url, init) => { calls++; assert.equal(init.redirect, 'error'); return Response.json({ results: [], usage: { credits: 1 } }); });
-  const brave = await collect('brave', [key], { braveBudget: braveGate(braveStore) });
+  const brave = await collect('brave', [key], { braveBudget: boundBraveGate() });
   const tavily = await collect('tavily', [key], { budget: createTavilyBudget({ store: tavilyStore, readUsage: async () => usage(), now: () => clock }) });
   assert.equal(brave.status.status, 'ok'); assert.equal(tavily.status.status, 'ok');
   assert.equal(calls, 12);
-  assert.ok((await braveStore.read()).ledger.entries.every(row => row.consumer === consumer && row.state === 'success'));
   assert.ok((await tavilyStore.read()).ledger.entries.every(row => row.consumer === consumer && row.state === 'success'));
   calls = 0;
-  const held = await collect('brave', [key, 'another'], { braveBudget: braveGate(memory(emptyBraveLedger())) });
+  const held = await collect('brave', [key, 'another'], { braveBudget: createBraveProviderGate({}) });
   assert.equal(calls, 0); assert.equal(held.status.failureCount, 6);
-  assert.ok(held.status.queryRuns.every(row => row.error.startsWith('brave_budget_')));
+  assert.ok(held.status.queryRuns.every(row => row.error === 'brave_provider_binding_unverified'));
 });
 
-test('oil actual collector accounts both providers with injected durable fake ledgers and holds unknown Brave', async t => {
+test('oil actual collector sends Brave through the provider gate, accounts Tavily, and holds an unbound gate', async t => {
   const oldCwd = process.cwd(), directory = mkdtempSync(join(tmpdir(), 'gfrr-free-search-'));
   process.chdir(directory);
   t.after(() => { process.chdir(oldCwd); rmSync(directory, { recursive: true, force: true }); });
@@ -231,32 +143,30 @@ test('oil actual collector accounts both providers with injected durable fake le
   t.after(() => { for (const name of names) if (old[name] === undefined) delete process.env[name]; else process.env[name] = old[name]; });
   process.env.TAVILY_API_KEYS = key; process.env.BRAVE_API_KEYS = key;
   process.env.TAVILY_API_KEY = ''; process.env.BRAVE_API_KEY = '';
-  const braveStore = memory(funded()), tavilyStore = memory(emptyLedger()); let calls = 0;
+  const tavilyStore = memory(emptyLedger()); let calls = 0;
   t.mock.method(globalThis, 'fetch', async (_url, init) => { calls++; assert.equal(init.redirect, 'error'); return Response.json({ results: [], usage: { credits: 1 } }); });
   const options = { allowNetwork: true, sources: ['tavily','brave'], windowDays: 7, maxResults: 5, writeOutput: false,
-    braveBudget: braveGate(braveStore), budget: createTavilyBudget({ store: tavilyStore, readUsage: async () => usage(), now: () => clock }) };
+    braveBudget: boundBraveGate(), budget: createTavilyBudget({ store: tavilyStore, readUsage: async () => usage(), now: () => clock }) };
   const result = await runDiagnosis(options);
   assert.ok(result.sourceResults.every(row => row.status === 'ok'));
   assert.equal(calls, 8);
-  assert.equal((await braveStore.read()).ledger.entries.length, 4);
   assert.equal((await tavilyStore.read()).ledger.entries.length, 4);
   calls = 0;
-  const held = await runDiagnosis({ ...options, sources: ['brave'], braveBudget: braveGate(memory(emptyBraveLedger())) });
+  const held = await runDiagnosis({ ...options, sources: ['brave'], braveBudget: createBraveProviderGate({}) });
   assert.equal(calls, 0);
-  assert.ok(held.sourceResults[0].queryRuns.every(row => row.error.startsWith('brave_budget_')));
+  assert.ok(held.sourceResults[0].queryRuns.every(row => row.error === 'brave_provider_binding_unverified'));
 });
 
-test('CEO actual transport functions use shared accounting and key pool, with zero requests on unknown quota', async () => {
-  const braveStore = memory(funded()), tavilyStore = memory(emptyLedger()); let calls = 0;
+test('CEO actual transport functions use the provider gate, Tavily accounting and key pool, with zero requests when the gate is unbound', async () => {
+  const tavilyStore = memory(emptyLedger()); let calls = 0;
   const api = ceoApi(async (_url, init) => { calls++; assert.equal(init.redirect, 'error'); return Response.json({ results: [], usage: { credits: 1 } }); },
-    braveGate(braveStore), createTavilyBudget({ store: tavilyStore, readUsage: async () => usage(), now: () => clock }));
+    boundBraveGate(), createTavilyBudget({ store: tavilyStore, readUsage: async () => usage(), now: () => clock }));
   await api.braveNewsSearch(new URLSearchParams({ q: 'synthetic' }));
   await api.tavilySearch({ search_depth: 'basic', query: 'synthetic' });
   assert.equal(calls, 2);
-  assert.equal((await braveStore.read()).ledger.entries[0].consumer, 'bubble-ceo');
   assert.equal((await tavilyStore.read()).ledger.entries[0].consumer, 'bubble-ceo');
-  const held = ceoApi(never, braveGate(memory(emptyBraveLedger())), never);
-  await assert.rejects(held.braveNewsSearch(new URLSearchParams()), /quota_unknown/);
+  const held = ceoApi(never, createBraveProviderGate({}), never);
+  await assert.rejects(held.braveNewsSearch(new URLSearchParams()), /brave_provider_binding_unverified/);
 });
 
 test('CEO-only fallback removal preserves unrelated existing Wind configuration and audit opt-in', () => {
@@ -283,48 +193,29 @@ test('CEO exhausted free paths cannot call paid fallback or invent a result', as
 });
 
 test('shared accounting adapter pins immutable read, CAS parent and isolated branch; no missing-state reset', async () => {
-  for (const branch of ['brave-usage-ledger','tavily-meter-ledger']) {
-    const head = 'a'.repeat(40), next = 'b'.repeat(40), requests = [];
-    const replyJson = (body, init = {}) => Response.json(body, { ...init, headers: { Date: new Date(clock).toUTCString() } });
-    const initial = branch.startsWith('brave') ? emptyBraveLedger() : emptyMeterLedger();
-    const store = createSearchLedger({ branch, prefix: 'test_budget', token: 'synthetic', now: () => clock, initialLedger: () => initial, fetchImpl: async (url, init) => {
-      requests.push(url); assert.equal(init.redirect, 'error');
-      if (url.includes('/git/ref/heads/')) return replyJson({ object: { sha: head } });
-      if (url.includes('/contents/')) { assert.ok(url.endsWith(`?ref=${head}`)); return replyJson({ encoding: 'base64', content: Buffer.from(JSON.stringify(initial)).toString('base64') }); }
-      if (url.endsWith('/git/trees')) return replyJson({ sha: next }, { status: 201 });
-      if (url.endsWith('/git/commits')) { assert.deepEqual(JSON.parse(init.body).parents, [head]); return replyJson({ sha: next }, { status: 201 }); }
-      assert.equal(JSON.parse(init.body).force, false); return replyJson({ object: { sha: next } });
-    } });
-    assert.equal(await store.write(await store.read(), initial), true);
-    await assert.rejects(store.initialize(), /initialization_refused/);
-    assert.ok(requests.every(url => !url.includes('/heads/main')));
-  }
-  for (const factory of [createBraveLedger, createTavilyMeterStore]) {
-    const store = factory({ token: 'synthetic', now: () => clock, fetchImpl: async () => new Response('', { status: 404, headers: { Date: new Date(clock).toUTCString() } }) });
-    await assert.rejects(store.read(), /uninitialized/);
-  }
+  const branch = 'tavily-meter-ledger';
+  const head = 'a'.repeat(40), next = 'b'.repeat(40), requests = [];
+  const replyJson = (body, init = {}) => Response.json(body, { ...init, headers: { Date: new Date(clock).toUTCString() } });
+  const initial = emptyMeterLedger();
+  const store = createSearchLedger({ branch, prefix: 'test_budget', token: 'synthetic', now: () => clock, initialLedger: () => initial, fetchImpl: async (url, init) => {
+    requests.push(url); assert.equal(init.redirect, 'error');
+    if (url.includes('/git/ref/heads/')) return replyJson({ object: { sha: head } });
+    if (url.includes('/contents/')) { assert.ok(url.endsWith(`?ref=${head}`)); return replyJson({ encoding: 'base64', content: Buffer.from(JSON.stringify(initial)).toString('base64') }); }
+    if (url.endsWith('/git/trees')) return replyJson({ sha: next }, { status: 201 });
+    if (url.endsWith('/git/commits')) { assert.deepEqual(JSON.parse(init.body).parents, [head]); return replyJson({ sha: next }, { status: 201 }); }
+    assert.equal(JSON.parse(init.body).force, false); return replyJson({ object: { sha: next } });
+  } });
+  assert.equal(await store.write(await store.read(), initial), true);
+  await assert.rejects(store.initialize(), /initialization_refused/);
+  assert.ok(requests.every(url => !url.includes('/heads/main')));
+  const missing = createTavilyMeterStore({ token: 'synthetic', now: () => clock, fetchImpl: async () => new Response('', { status: 404, headers: { Date: new Date(clock).toUTCString() } }) });
+  await assert.rejects(missing.read(), /uninitialized/);
 });
 
 test('meter metadata delay cannot shorten the provider window or dispatch a stale reservation', async () => {
   const store = memory(emptyMeterLedger()), write = store.write; let time = clock;
   store.write = async (...args) => { const saved = await write(...args); time += 30001; return saved; };
   await assert.rejects(createMeteredTavilyUsage({ store, now: () => time, readUsage: never })(key), /dispatch_deadline/);
-  assert.equal((await store.read()).ledger.entries[0].state, 'reserved');
-});
-
-test('Brave unresolved receipts across processes hold even when the numeric grant is not exhausted', async () => {
-  const store = memory(funded()), write = store.write; let writes = 0;
-  store.write = (...args) => ++writes === 1 ? write(...args) : Promise.reject(new Error('receipt unavailable'));
-  await braveGate(store)(context, async () => ({ results: [] }));
-  const snapshot = (await store.read()).ledger;
-  assert.equal(summarizeBraveLedger(snapshot, clock).remainingVerifiedRequests, 5);
-  await assert.rejects(braveGate(memory(snapshot))(context, never), /pending_accounting/);
-});
-
-test('Brave grant expiry during accounting still sends zero provider requests', async () => {
-  const store = memory(funded({ expiresAt: new Date(clock + 1).toISOString() })), write = store.write; let time = clock;
-  store.write = async (...args) => { const result = await write(...args); time += 2; return result; };
-  await assert.rejects(createBraveBudget({ store, now: () => time })(context, never), /grant_expired/);
   assert.equal((await store.read()).ledger.entries[0].state, 'reserved');
 });
 
@@ -361,24 +252,17 @@ test('Oil News networkUsed records search dispatch, not budget I/O or query outc
     assert.equal(row.networkUsed, dispatched, row.source);
   };
 
-  await t.test('pre-dispatch private-proof and usage-meter holds', async () => {
-    const braveBudget = braveGate({
-      read: async () => {
-        await fetch('https://api.github.com/synthetic-ledger');
-        budgetFailure('brave_budget_private_proof_invalid');
-      },
-      write: never
-    });
+  await t.test('pre-dispatch unbound-gate and usage-meter holds', async () => {
+    const braveBudget = createBraveProviderGate({});
     const budget = createTavilyBudget({ store: memory(emptyLedger()), now: () => clock, readUsage: async () => {
       await fetch('https://api.tavily.com/usage');
       budgetFailure('tavily_budget_usage_unavailable');
     } });
     const result = await runDiagnosis({ ...config, sources: ['brave', 'tavily'], braveBudget, budget });
     assert.deepEqual(dispatches, []);
-    assert.deepEqual(budgetReads, ['https://api.github.com/synthetic-ledger', 'https://api.tavily.com/usage']);
+    assert.deepEqual(budgetReads, ['https://api.tavily.com/usage']);
     assert.deepEqual(result.sourceResults.map(row => row.networkUsed), [false, false]);
-    verify(result.sourceResults[0], { dispatched: false,
-      errors: ['brave_budget_private_proof_invalid', ...Array(3).fill('brave_budget_session_stopped')] });
+    verify(result.sourceResults[0], { dispatched: false, errors: Array(4).fill('brave_provider_binding_unverified') });
     verify(result.sourceResults[1], { dispatched: false,
       errors: ['tavily_budget_usage_unavailable', ...Array(3).fill('tavily_budget_session_stopped')] });
   });
@@ -391,14 +275,14 @@ test('Oil News networkUsed records search dispatch, not budget I/O or query outc
     await t.test(label, async () => {
       dispatches.length = 0;
       fetchSearch = response;
-      const braveBudget = braveGate(memory(funded()));
+      const braveBudget = boundBraveGate();
       const budget = createTavilyBudget({ store: memory(emptyLedger()), now: () => clock, readUsage: async () => usage() });
       const result = await runDiagnosis({ ...config, sources: ['brave', 'tavily'], braveBudget, budget });
       const success = label === 'success', transportFailure = label === 'transport failure';
       const error = success ? null : 'http_403_forbidden';
       assert.deepEqual(dispatches, [...Array(transportFailure ? 1 : 4).fill('api.search.brave.com'), ...Array(4).fill('api.tavily.com')]);
       verify(result.sourceResults[0], { dispatched: true, successes: success ? 4 : 0, errors: transportFailure
-        ? ['brave_budget_provider_outcome_unknown', ...Array(3).fill('brave_budget_session_stopped')] : Array(4).fill(error) });
+        ? Array(4).fill('brave_provider_outcome_unknown') : Array(4).fill(error) });
       verify(result.sourceResults[1], { dispatched: true, successes: success ? 4 : 0,
         errors: Array(4).fill(transportFailure ? 'network_error' : error) });
       if (transportFailure) {
@@ -407,144 +291,100 @@ test('Oil News networkUsed records search dispatch, not budget I/O or query outc
         dispatches.length = 0;
         const stopped = await runDiagnosis({ ...config, sources: ['brave'], braveBudget });
         assert.deepEqual(dispatches, []);
-        verify(stopped.sourceResults[0], { dispatched: false, errors: Array(4).fill('brave_budget_session_stopped') });
+        verify(stopped.sourceResults[0], { dispatched: false, errors: Array(4).fill('brave_provider_outcome_unknown') });
       }
     });
   }
 });
 
-test('four actual Brave callers share one full-repository allowance, not one allowance per consumer', async t => {
+test('four actual Brave callers pass one provider gate, and one quota refusal stops all of them', async t => {
   const oldCwd = process.cwd(), directory = mkdtempSync(join(tmpdir(), 'gfrr-four-callers-'));
   process.chdir(directory);
   t.after(() => { process.chdir(oldCwd); rmSync(directory, { recursive: true, force: true }); });
   const old = [process.env.BRAVE_API_KEYS, process.env.BRAVE_API_KEY];
   t.after(() => { ['BRAVE_API_KEYS','BRAVE_API_KEY'].forEach((name,index) => { if (old[index] === undefined) delete process.env[name]; else process.env[name] = old[index]; }); });
   process.env.BRAVE_API_KEYS = key; process.env.BRAVE_API_KEY = '';
-  const store = memory(funded({ usageAtActivation: 983 })); let calls = 0;
-  const fakeFetch = async () => { calls++; return Response.json({ results: [] }); };
+  const gate = boundBraveGate(); let calls = 0, refuse = false;
+  const fakeFetch = async () => { calls++; return refuse ? new Response('', { status: 402 }) : Response.json({ results: [] }); };
   t.mock.method(globalThis, 'fetch', fakeFetch);
-  assert.equal((await macro('brave', [key], { braveBudget: braveGate(store) })).status.successCount, 6);
-  assert.equal((await bubble('brave', [key], { braveBudget: braveGate(store) })).status.successCount, 6);
-  const oil = await runDiagnosis({ allowNetwork: true, sources: ['brave'], windowDays: 7, maxResults: 5, writeOutput: false, braveBudget: braveGate(store) });
+  assert.equal((await macro('brave', [key], { braveBudget: gate })).status.successCount, 6);
+  assert.equal((await bubble('brave', [key], { braveBudget: gate })).status.successCount, 6);
+  const oil = await runDiagnosis({ allowNetwork: true, sources: ['brave'], windowDays: 7, maxResults: 5, writeOutput: false, braveBudget: gate });
   assert.equal(oil.sourceResults[0].successCount, 4);
-  await ceoApi(fakeFetch, braveGate(store), never).braveNewsSearch(new URLSearchParams());
+  await ceoApi(fakeFetch, gate, never).braveNewsSearch(new URLSearchParams());
   assert.equal(calls, 17);
-  const summary = summarizeBraveLedger((await store.read()).ledger, clock);
-  assert.equal(summary.remainingVerifiedRequests, 0);
-  assert.equal(Object.keys(summary.byConsumer).length, 4);
-  await assert.rejects(ceoApi(never, braveGate(store), never).braveNewsSearch(new URLSearchParams()), /quota_exhausted/);
+  refuse = true;
+  await assert.rejects(ceoApi(fakeFetch, gate, never).braveNewsSearch(new URLSearchParams()), /brave_provider_quota_unavailable/);
+  assert.equal(calls, 18);
+  const stopped = await macro('brave', [key], { braveBudget: gate });
+  assert.equal(calls, 18, 'no further provider request in this process after a quota refusal');
+  assert.deepEqual(stopped.status.queryRuns.map(row => row.error), Array(6).fill('brave_provider_quota_unavailable'));
 });
 
-test('Brave activation requires verification after completion, not merely after request start', async () => {
-  const store = memory(funded()); let time = clock;
-  await createBraveBudget({ store, now: () => time })(context, async () => { time = clock + 20000; return { results: [] }; });
-  await assert.rejects(activateBraveGrant({ store, grant: grant({ verifiedAt: new Date(clock + 10000).toISOString() }), now: () => clock + 30000 }), /activation_pending_accounting/);
-  assert.equal((await store.read()).ledger.grants.length, 1);
-});
-
-for (const [name, callback] of [
-  ['AbortError', async () => { throw Object.assign(new Error('client abort'), { name: 'AbortError' }); }],
-  ['timeout', async () => { throw new Error('request timeout'); }],
-  ['network disconnect', async () => { throw new TypeError('socket closed'); }],
-  ['HTTP 500 response', async () => { throw rejectedResponse(500); }],
-  ['HTTP 503 response', async () => { throw rejectedResponse(503); }],
-  ['untrusted HTTP text', async () => { throw new Error('HTTP 429'); }],
-  ['malformed JSON', async () => { throw new SyntaxError('PRIVATE_RESPONSE_TEXT'); }],
-  ['unknown error body', async () => ({ error: 'PRIVATE_RESPONSE_TEXT' })],
-  ['error body with empty results', async () => ({ results: [], errors: ['PRIVATE_RESPONSE_TEXT'] })],
-  ['missing search response', async () => ({})]
-]) test(`Brave ${name} cannot reuse the last allowance through a later dashboard grant`, async () => {
-  const store = memory(funded({ requestLimit: 1000, usageAtActivation: 999 }));
-  const reports = []; let calls = 0;
-  await assert.rejects(createBraveBudget({ store, now: () => clock, report: row => reports.push(row) })(context, async () => { calls++; return callback(); }), /provider_outcome_unknown/);
-  const before = (await store.read()).ledger;
-  assert.equal(before.entries[0].state, 'reserved');
-  assert.equal(before.entries[0].finishedAt, null);
-  assert.deepEqual(summarizeBraveLedger(before, clock).byConsumer['oil-news'], { reserved: 1, success: 0, failed: 0, pending: 1 });
-  const newerSnapshot = grant({ requestLimit: 1000, usageAtActivation: 999, verifiedAt: new Date(clock + 1000).toISOString() });
-  await assert.rejects(activateBraveGrant({ store, grant: newerSnapshot, now: () => clock + 1001 }), /activation_pending_accounting/);
-  await assert.rejects(createBraveBudget({ store, now: () => clock + 1002 })(context, async () => { calls++; return { results: [] }; }), /quota_exhausted|pending_accounting/);
-  assert.equal(calls, 1, 'at most one potentially chargeable provider attempt with one free request left');
-  assert.deepEqual((await store.read()).ledger, before, 'neither a newer grant nor another process can clear unresolved debt');
-  assert.ok(reports.some(row => row.status === 'brave_budget_provider_outcome_unknown'));
-  assert.ok(!JSON.stringify(reports).includes('PRIVATE_RESPONSE_TEXT'));
-});
-
-test('Brave client timeout while provider remains active blocks concurrent grant activation and second request', async () => {
-  const store = memory(funded({ requestLimit: 1000, usageAtActivation: 999 }));
-  let completeProvider, calls = 0;
-  const providerStillRunning = new Promise(resolve => { completeProvider = resolve; });
-  const run = createBraveBudget({ store, now: () => clock });
-  await assert.rejects(run(context, async () => {
-    calls++;
-    return Promise.race([providerStillRunning, Promise.reject(Object.assign(new Error('local deadline'), { name: 'AbortError' }))]);
-  }), /provider_outcome_unknown/);
-  const newerSnapshot = grant({ requestLimit: 1000, usageAtActivation: 999, verifiedAt: new Date(clock + 1000).toISOString() });
-  const outcomes = await Promise.allSettled([
-    activateBraveGrant({ store, grant: newerSnapshot, now: () => clock + 1001 }),
-    createBraveBudget({ store, now: () => clock + 1001 })(context, async () => { calls++; return { results: [] }; })
-  ]);
-  assert.ok(outcomes.every(row => row.status === 'rejected'));
-  assert.match(outcomes[0].reason.message, /activation_pending_accounting/);
-  completeProvider({ results: [] });
-  await providerStillRunning;
-  assert.equal(calls, 1);
-  assert.equal((await store.read()).ledger.entries[0].state, 'reserved', 'late local promise completion is not provider settlement evidence');
-  await assert.rejects(activateBraveGrant({ store, grant: newerSnapshot, now: () => clock + 2000 }), /activation_pending_accounting/);
-});
-
-for (const [name, collect] of [['macro', macro], ['bubble', bubble]]) test(`${name} real Brave transport distinguishes HTTP rejection from unknown body`, async t => {
-  for (const [response, expectedState, expectedCode] of [
-    [() => new Response('rejected', { status: 429 }), 'failed', 'brave_budget_provider_quota_unknown'],
-    [() => new Response('upstream error', { status: 503 }), 'reserved', 'brave_budget_provider_outcome_unknown'],
-    [() => Response.json({ error: 'PRIVATE_RESPONSE_TEXT' }), 'reserved', 'brave_budget_provider_outcome_unknown']
+for (const [name, collect] of [['macro', macro], ['bubble', bubble]]) test(`${name} real Brave transport distinguishes a rate limit from an unknown outcome and never rotates keys`, async t => {
+  for (const [response, expectedCode] of [
+    [() => new Response('rejected', { status: 429 }), 'brave_provider_rate_limited'],
+    [() => new Response('upstream error PRIVATE_RESPONSE_TEXT', { status: 503 }), 'brave_provider_outcome_unknown']
   ]) {
-    const store = memory(funded()); let calls = 0;
+    let calls = 0;
     t.mock.method(globalThis, 'fetch', async () => { calls++; return response(); });
-    const result = await collect('brave', [key, 'different-key'], { braveBudget: braveGate(store) });
+    const result = await collect('brave', [key, 'different-key'], { braveBudget: boundBraveGate() });
     assert.equal(calls, 1);
     assert.equal(result.status.failureCount, 6);
-    assert.equal(result.status.queryRuns[0].error, expectedCode);
-    assert.equal((await store.read()).ledger.entries[0].state, expectedState);
+    assert.deepEqual(result.status.queryRuns.map(row => row.error), Array(6).fill(expectedCode));
     assert.ok(!JSON.stringify(result).includes('PRIVATE_RESPONSE_TEXT'));
     t.mock.restoreAll();
   }
-});
-
-test('CEO real Brave transport retains uncertain 5xx and body errors while persisting definite quota rejection', async () => {
-  for (const [response, state, errorCode] of [
-    [() => new Response('', { status: 429 }), 'failed', /provider_quota_unknown/],
-    [() => new Response('', { status: 503 }), 'reserved', /provider_outcome_unknown/],
-    [() => Response.json({ error: 'unknown response' }), 'reserved', /provider_outcome_unknown/]
-  ]) {
-    const store = memory(funded());
-    const api = ceoApi(async () => response(), braveGate(store), never);
-    await assert.rejects(api.braveNewsSearch(new URLSearchParams()), errorCode);
-    assert.equal((await store.read()).ledger.entries[0].state, state);
+  {
+    // The provider gate does not inspect response bodies (the retired project ledger did): a 200
+    // response that carries an error object instead of results is passed to the caller as it is.
+    // The body text must still never appear in the output.
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ error: 'PRIVATE_RESPONSE_TEXT' }));
+    const result = await collect('brave', [key, 'different-key'], { braveBudget: boundBraveGate() });
+    assert.ok(result.status.queryRuns.every(row => (row.resultCount ?? 0) === 0));
+    assert.ok(!JSON.stringify(result).includes('PRIVATE_RESPONSE_TEXT'));
   }
 });
 
-test('oil real Brave transport keeps unresolved 5xx and error bodies pending across later activation', async t => {
+test('CEO real Brave transport reports rate limits and uncertain 5xx responses through the provider gate', async () => {
+  for (const [response, errorCode] of [
+    [() => new Response('', { status: 429 }), /brave_provider_rate_limited/],
+    [() => new Response('', { status: 503 }), /brave_provider_outcome_unknown/]
+  ]) {
+    let calls = 0;
+    const api = ceoApi(async () => { calls++; return response(); }, boundBraveGate(), never);
+    await assert.rejects(api.braveNewsSearch(new URLSearchParams()), errorCode);
+    assert.equal(calls, 1);
+  }
+});
+
+test('oil real Brave transport stops after one rejected or failed response and exposes no body text', async t => {
   const oldCwd = process.cwd(), directory = mkdtempSync(join(tmpdir(), 'gfrr-brave-pending-oil-'));
   process.chdir(directory);
   t.after(() => { process.chdir(oldCwd); rmSync(directory, { recursive: true, force: true }); });
   const old = [process.env.BRAVE_API_KEYS, process.env.BRAVE_API_KEY];
   t.after(() => { ['BRAVE_API_KEYS','BRAVE_API_KEY'].forEach((name,index) => { if (old[index] === undefined) delete process.env[name]; else process.env[name] = old[index]; }); });
   process.env.BRAVE_API_KEYS = key; process.env.BRAVE_API_KEY = '';
-  for (const [response, state, code] of [
-    [() => new Response('rejected', { status: 429 }), 'failed', 'brave_budget_provider_quota_unknown'],
-    [() => new Response('unknown', { status: 503 }), 'reserved', 'brave_budget_provider_outcome_unknown'],
-    [() => Response.json({ error: 'PRIVATE_RESPONSE_TEXT' }), 'reserved', 'brave_budget_provider_outcome_unknown']
+  for (const [response, code] of [
+    [() => new Response('rejected', { status: 429 }), 'brave_provider_rate_limited'],
+    [() => new Response('unknown PRIVATE_RESPONSE_TEXT', { status: 503 }), 'brave_provider_outcome_unknown']
   ]) {
-    const store = memory(funded()); let calls = 0;
+    let calls = 0;
     t.mock.method(globalThis, 'fetch', async () => { calls++; return response(); });
-    const result = await runDiagnosis({ allowNetwork: true, sources: ['brave'], windowDays: 7, maxResults: 5, writeOutput: false, braveBudget: braveGate(store) });
+    const result = await runDiagnosis({ allowNetwork: true, sources: ['brave'], windowDays: 7, maxResults: 5, writeOutput: false, braveBudget: boundBraveGate() });
     assert.equal(calls, 1);
-    assert.equal(result.sourceResults[0].queryRuns[0].error, code);
-    assert.equal((await store.read()).ledger.entries[0].state, state);
-    if (state === 'reserved') await assert.rejects(activateBraveGrant({ store, grant: grant({ verifiedAt: new Date(clock + 1).toISOString() }), now: () => clock + 2 }), /activation_pending_accounting/);
+    assert.deepEqual(result.sourceResults[0].queryRuns.map(row => row.error), Array(4).fill(code));
     assert.ok(!JSON.stringify(result).includes('PRIVATE_RESPONSE_TEXT'));
     t.mock.restoreAll();
+  }
+  {
+    // The provider gate does not inspect response bodies (the retired project ledger did): a 200
+    // response that carries an error object instead of results is passed to the caller as it is.
+    // The body text must still never appear in the output.
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ error: 'PRIVATE_RESPONSE_TEXT' }));
+    const result = await runDiagnosis({ allowNetwork: true, sources: ['brave'], windowDays: 7, maxResults: 5, writeOutput: false, braveBudget: boundBraveGate() });
+    assert.equal(result.sourceResults[0].articleCount, 0);
+    assert.ok(!JSON.stringify(result).includes('PRIVATE_RESPONSE_TEXT'));
   }
 });
 
@@ -642,13 +482,11 @@ test('missing, invalid, stale or future GitHub Date cannot admit a usage call', 
   }
 });
 
-test('post-dispatch budget failures and stopped sessions preserve attempted evidence; pre-dispatch holds do not', async () => {
-  for (const callback of [async () => { throw rejectedResponse(429); }, async () => { throw new Error('timeout'); }, async () => ({ error: 'unknown' })]) {
-    const run = braveGate(memory(funded()));
-    await assert.rejects(run(context, callback), error => error.providerRequestAttempted === true);
-    await assert.rejects(run(context, never), error => error.budgetCode === 'brave_budget_session_stopped' && error.providerRequestAttempted === true);
+test('post-dispatch failures keep attempted evidence; an unbound Brave gate is a pre-dispatch hold', async () => {
+  for (const callback of [async () => { throw rejectedResponse(429); }, async () => { throw new Error('timeout'); }]) {
+    await assert.rejects(boundBraveGate()(context, callback), error => error.providerRequestAttempted === true);
   }
-  await assert.rejects(braveGate(memory(emptyBraveLedger()))(context, never), error => error.providerRequestAttempted !== true);
+  await assert.rejects(createBraveProviderGate({})(context, never), error => error.providerRequestAttempted !== true);
   const tavily = createTavilyBudget({ store: memory(emptyLedger()), now: () => clock, readUsage: async () => usage() });
   await assert.rejects(tavily({ ...context, payload: { search_depth: 'basic' } }, async () => { throw new Error('HTTP 503'); }), error => error.providerRequestAttempted === true);
 });
@@ -700,160 +538,28 @@ test('paused key quota errors keep attempted evidence for remaining topics', asy
   assert.equal(calls, 1);
 });
 
-test('real GitHub Brave CAS cannot dispatch at grant expiry despite an accepted slow runner clock', async () => {
-  for (const expiryOffset of [0, 1000, 31000]) {
-    const ledger = funded({ expiresAt: new Date(clock + expiryOffset).toISOString() });
-    const github = githubMeterFixture(ledger, 'brave-usage-ledger');
-    const now = () => github.now() - 29000;
-    const store = createBraveLedger({ token: 'synthetic', now, fetchImpl: github.fetch });
-    let calls = 0;
-    await assert.rejects(createBraveBudget({ store, now })(context, async () => { calls++; return { results: [] }; }), /grant_expired/);
-    assert.equal(calls, 0);
-    assert.equal(github.ledger().entries[0].state, 'reserved');
-  }
-  const github = githubMeterFixture(funded({ expiresAt: new Date(clock + 32000).toISOString() }), 'brave-usage-ledger');
-  const now = () => github.now() - 29000;
-  await createBraveBudget({ now, store: createBraveLedger({ token: 'synthetic', now, fetchImpl: github.fetch }) })(context, async () => ({ results: [] }));
-  assert.equal(github.ledger().entries[0].state, 'success');
+test('a new Tavily admission refuses a long CAS delay without dispatch or refund', async () => {
+  const store = memory(emptyLedger()), write = store.write;
+  let monotonic = 0, calls = 0;
+  store.write = async (...args) => { const saved = await write(...args); monotonic = 30000; return saved; };
+  const run = createTavilyBudget({ store, now: () => clock, monotonicNow: () => monotonic, readUsage: async () => usage() });
+  await assert.rejects(run({ ...context, payload: { search_depth: 'basic' } }, async () => { calls++; return { results: [] }; }), error => /dispatch_deadline/.test(error.budgetCode) && error.providerRequestAttempted !== true);
+  assert.equal(calls, 0);
+  assert.equal((await store.read()).ledger.entries[0].state, 'reserved');
 });
 
-test('new Tavily and Brave admissions refuse long CAS delays without dispatch or refund', async () => {
-  for (const provider of ['tavily','brave']) {
-    const store = memory(provider === 'tavily' ? emptyLedger() : funded()), write = store.write;
-    let monotonic = 0, calls = 0;
-    store.write = async (...args) => { const saved = await write(...args); monotonic = 30000; return saved; };
-    const options = { store, now: () => clock, monotonicNow: () => monotonic, readUsage: async () => usage() };
-    const run = provider === 'tavily' ? createTavilyBudget(options) : createBraveBudget(options);
-    await assert.rejects(run({ ...context, payload: { search_depth: 'basic' } }, async () => { calls++; return { results: [] }; }), error => /dispatch_deadline/.test(error.budgetCode) && error.providerRequestAttempted !== true);
-    assert.equal(calls, 0);
-    assert.equal((await store.read()).ledger.entries[0].state, 'reserved');
-  }
-});
-
-test('Brave requires authoritative snapshot time for the actual grant expiry boundary', async () => {
-  const store = memory(funded()), read = store.read;
-  store.read = async () => { const result = await read(); delete result.serverTime; return result; };
-  await assert.rejects(braveGate(store)(context, never), /clock_unknown/);
-  assert.equal((await store.read()).ledger.entries.length, 0);
-});
-
-test('project counter summaries and offline plans state reservation-time scope without claiming strict dispatch history', () => {
-  for (const summary of [summarizeLedger(emptyLedger(), clock), summarizeBraveLedger(funded(), clock)]) {
-    assert.equal(summary.countBasis, 'recorded_reservation_time');
-    assert.equal(summary.strictDispatchWindowVerified, false);
-  }
-  for (const provider of ['tavily','brave']) {
-    const result = spawnSync(process.execPath, [`scripts/review-${provider}-budget.mjs`, '--plan'], { encoding: 'utf8' });
-    assert.equal(result.status, 0);
-    const plan = JSON.parse(result.stdout);
-    assert.equal(plan.countBasis, 'recorded_reservation_time');
-    assert.equal(plan.strictDispatchWindowVerified, false);
-    assert.equal(plan.dispatchDeadlineMs, 30000);
-    assert.equal(plan.searches, 0);
-    assert.equal(plan.writes, 0);
-  }
-});
-
-
-// Synthetic evidence only. No real account identifiers or dashboard receipts.
-const sharedGrant = (patch = {}) => ({ id: randomUUID(), keyId: keyFingerprint(key), source: 'owner_dashboard',
-  scope: 'provider_enforced_free_only', plan: 'search_postpaid', evidenceSha256: 'a'.repeat(64), accountPlanBindingSha256: 'b'.repeat(64),
-  freeOnlyEnabled: true, hardStopConfirmed: true, requestLimit: 950,
-  verifiedAt: '2026-11-08T11:00:00.000Z', expiresAt: '2026-11-09T11:00:00.000Z', protectionEndsAt: '2026-12-01T00:00:00.000Z',
-  accountObservation: { source: 'owner_dashboard', observedAt: '2026-11-08T11:00:00.000Z', requestsUsed: 123, usageCostUsd: '0.62', outOfPocketCostUsd: '0.00', monthlyFreeCreditUsd: '5.00' }, ...patch });
-const sharedFunded = (patch = {}) => ({ ...emptySharedBraveLedger('2026-11-08T11:30:00.000Z'), grants: [sharedGrant(patch)] });
-
-test('shared v2 evidence is strict and cannot masquerade as v1 quota or history', () => {
-  const initial = sharedFunded(), summary = summarizeBraveLedger(initial, clock);
-  assert.equal(summary.status, 'eligible_snapshot_only');
-  assert.equal(summary.historyBeforeRecording, 'unknown');
-  assert.equal(summary.remainingVerifiedRequests, null);
-  assert.equal(summary.providerRemainingRequests, 'unknown');
-  assert.equal(summary.projectRemainingRequests, 950);
-  assert.equal(summary.accountObservation.requestsUsed, 123);
-  assert.equal(summary.reservedRequests, 0);
-  for (const patch of [{ evidenceSha256: '' }, { accountPlanBindingSha256: '' }, { freeOnlyEnabled: false }, { hardStopConfirmed: false },
-    { scope: 'exclusive_repository_key' }, { plan: 'search_prepaid' }, { requestLimit: 951 }, { requestLimit: 0 },
-    { protectionEndsAt: '2026-11-08T11:00:00.000Z' }, { expiresAt: '2027-01-01T00:00:00.000Z' },
-    { usageAtActivation: 0 }, { accountObservation: null }, { accountObservation: { ...initial.grants[0].accountObservation, outOfPocketCostUsd: '0.01' } }]) {
-    assert.throws(() => validateBraveLedger(sharedFunded(patch), clock), /grant_invalid/);
-  }
-  for (const field of Object.keys(initial.grants[0])) {
-    const invalid = structuredClone(initial); delete invalid.grants[0][field];
-    assert.throws(() => validateBraveLedger(invalid, clock), /grant_invalid/);
-  }
-  assert.throws(() => validateBraveLedger({ ...emptyBraveLedger(), grants: initial.grants }, clock), /grant_invalid/);
-  assert.throws(() => validateBraveLedger({ ...initial, grants: [grant()] }, clock), /grant_invalid/);
-  assert.throws(() => validateBraveLedger({ ...initial, historyBeforeRecording: 'zero' }, clock), /invalid_ledger/);
-});
-
-test('shared v2 retains a cross-grant 950 reservation counter and old unknown outcomes', async () => {
-  const initial = sharedFunded();
-  initial.entries = Array.from({ length: 950 }, () => ({ id: randomUUID(), keyId: keyFingerprint(key), grantId: initial.grants[0].id,
-    time: new Date(clock - 1000).toISOString(), consumer: 'oil-news', mode: 'automated', runId: '42', requests: 1, state: 'success', finishedAt: new Date(clock - 1000).toISOString() }));
-  const store = memory(initial), next = sharedGrant({ evidenceSha256: 'c'.repeat(64), verifiedAt: new Date(clock).toISOString(), accountObservation: { ...initial.grants[0].accountObservation, observedAt: new Date(clock).toISOString() } });
-  await activateBraveGrant({ store, grant: next, now: () => clock });
-  const summary = summarizeBraveLedger((await store.read()).ledger, clock);
-  assert.equal(summary.status, 'brave_budget_project_limit');
-  assert.equal(summary.projectRemainingRequests, 0);
-  await assert.rejects(braveGate(store)(context, never), /project_limit/);
-  const pending = sharedFunded(); pending.entries = [{ ...initial.entries[0], grantId: pending.grants[0].id, state: 'reserved', finishedAt: null }];
-  await assert.rejects(activateBraveGrant({ store: memory(pending), grant: next, now: () => clock }), /activation_pending_accounting/);
-  await assert.rejects(braveGate(memory(pending))(context, never), /pending_accounting/);
-  for (const patch of [{ keyId: 'f'.repeat(16) }, { accountPlanBindingSha256: 'f'.repeat(64) }]) {
-    await assert.rejects(activateBraveGrant({ store: memory(sharedFunded()), grant: { ...next, ...patch }, now: () => clock }), /grant_invalid/);
-  }
-});
-
-test('shared v2 CAS, quota rejection, unknown outcomes and dispatch expiry remain fail closed', async () => {
-  const store = memory(sharedFunded({ requestLimit: 1 })); let calls = 0;
-  await Promise.allSettled([1, 2].map(() => braveGate(store)(context, async () => { calls++; return { results: [] }; })));
-  assert.equal(calls, 1);
-  for (const error of [new Error('timeout'), rejectedResponse(503), rejectedResponse(429)]) {
-    const failed = memory(sharedFunded());
-    await assert.rejects(braveGate(failed)(context, async () => { throw error; }), /provider_/);
-    await assert.rejects(braveGate(failed)(context, never), /pending_accounting|provider_quota_unknown/);
-    assert.equal((await failed.read()).ledger.entries.length, 1);
-  }
-  const near = memory(sharedFunded({ expiresAt: new Date(clock + 31000).toISOString() }));
-  await assert.rejects(braveGate(near)(context, never), /grant_expired/);
-  assert.equal((await near.read()).ledger.entries[0].state, 'reserved');
-  const slow = memory(sharedFunded()), write = slow.write; let elapsed = 0;
-  slow.write = async (...args) => { const result = await write(...args); elapsed = 30000; return result; };
-  await assert.rejects(createBraveBudget({ store: slow, now: () => clock, monotonicNow: () => elapsed })(context, never), /dispatch_deadline/);
-  const unknown = memory(sharedFunded()); unknown.setServerTime(NaN);
-  await assert.rejects(braveGate(unknown)(context, never), /clock_unknown/);
-  const uncertain = memory(sharedFunded()), commit = uncertain.write;
-  uncertain.write = async (...args) => { await commit(...args); throw new Error('uncertain'); };
-  await assert.rejects(braveGate(uncertain)(context, never), /uncertain/);
-  assert.equal((await uncertain.read()).ledger.entries[0].state, 'reserved');
-});
-
-test('v2 create-only initialization records trusted start time without importing or resetting v1', async () => {
-  const github = githubMeterFixture(null, 'brave-usage-ledger');
-  const store = createBraveLedger({ token: 'synthetic', fetchImpl: github.fetch, now: github.now, sharedFreeOnly: true, grant: sharedGrant() });
-  await assert.rejects(store.read(), /uninitialized/);
-  assert.equal(await store.initialize(), true);
-  assert.equal(github.ledger().recordingStartedAt, new Date(clock).toISOString());
-  assert.equal(github.ledger().historyBeforeRecording, 'unknown');
-  await assert.rejects(store.initialize(), /initialization_refused/);
-  const legacy = githubMeterFixture(funded(), 'brave-usage-ledger');
-  await assert.rejects(createBraveLedger({ token: 'synthetic', fetchImpl: legacy.fetch, now: legacy.now, sharedFreeOnly: true, grant: sharedGrant() }).initialize(), /initialization_refused/);
-  assert.equal(legacy.ledger().schemaVersion, 'brave-budget-v1');
-});
-
-test('shared v2 actual Macro, Bubble and CEO transports use the same project gate', async t => {
-  const store = memory(sharedFunded()), budget = braveGate(store); let calls = 0;
-  t.mock.method(globalThis, 'fetch', async () => { calls++; return Response.json({ results: [] }); });
-  for (const collect of [macro, bubble]) {
-    await collect('brave', [key], { braveBudget: budget });
-  }
-  const api = ceoApi(async () => { calls++; return Response.json({ results: [] }); }, budget, never);
-  await api.braveNewsSearch(new URLSearchParams({ q: 'synthetic' }));
-  const rows = (await store.read()).ledger.entries;
-  assert.ok(calls > 2);
-  assert.equal(rows.length, calls);
-  assert.deepEqual([...new Set(rows.map(row => row.consumer))].sort(), ['bubble-ceo', 'bubble-editorial', 'macro-editorial']);
+test('project counter summary and offline plan state reservation-time scope without claiming strict dispatch history', () => {
+  const summary = summarizeLedger(emptyLedger(), clock);
+  assert.equal(summary.countBasis, 'recorded_reservation_time');
+  assert.equal(summary.strictDispatchWindowVerified, false);
+  const result = spawnSync(process.execPath, ['scripts/review-tavily-budget.mjs', '--plan'], { encoding: 'utf8' });
+  assert.equal(result.status, 0);
+  const plan = JSON.parse(result.stdout);
+  assert.equal(plan.countBasis, 'recorded_reservation_time');
+  assert.equal(plan.strictDispatchWindowVerified, false);
+  assert.equal(plan.dispatchDeadlineMs, 30000);
+  assert.equal(plan.searches, 0);
+  assert.equal(plan.writes, 0);
 });
 
 test('fingerprint mode is offline, reports parsed variable sets only, and refuses ambiguous parsing', () => {
@@ -882,121 +588,6 @@ test('fingerprint mode is offline, reports parsed variable sets only, and refuse
   assert.deepEqual([...isolated.matchAll(/secrets\.([A-Z_]+)/gu)].map(match => match[1]).sort(), ['BRAVE_API_KEY', 'BRAVE_API_KEYS']);
   assert.doesNotMatch(isolated, /npm |--verify|--initialize|--activate|TAVILY_|DEEPSEEK_|schedule:/u);
   assert.match(isolated, /run: node scripts\/review-brave-budget.mjs --key-fingerprints/u);
-});
-
-
-test('shared v2 Oil News transport records each request without account usage becoming project history', async t => {
-  const oldCwd = process.cwd(), directory = mkdtempSync(join(tmpdir(), 'gfrr-shared-brave-oil-'));
-  process.chdir(directory);
-  t.after(() => { process.chdir(oldCwd); rmSync(directory, { recursive: true, force: true }); });
-  const names = ['BRAVE_API_KEYS', 'BRAVE_API_KEY'], old = names.map(name => process.env[name]);
-  t.after(() => names.forEach((name, index) => { if (old[index] === undefined) delete process.env[name]; else process.env[name] = old[index]; }));
-  process.env.BRAVE_API_KEYS = key; process.env.BRAVE_API_KEY = '';
-  const store = memory(sharedFunded()); let calls = 0;
-  t.mock.method(globalThis, 'fetch', async () => { calls++; return Response.json({ results: [] }); });
-  await runDiagnosis({ allowNetwork: true, sources: ['brave'], windowDays: 7, maxResults: 5, writeOutput: false, braveBudget: braveGate(store) });
-  const summary = summarizeBraveLedger((await store.read()).ledger, clock);
-  assert.equal(calls, 4);
-  assert.equal(summary.reservedRequests, 4);
-  assert.equal(summary.accountObservation.requestsUsed, 123);
-  assert.equal(summary.byConsumer['oil-news'].success, 4);
-});
-
-// v3 is an explicit dashboard-login locator protocol, never a service ID.
-const loginGrant = (patch = {}) => sharedGrant({ bindingType: 'verified_dashboard_login_and_plan_key',
-  loginIdentityVerified: true, planKeyAssociationVerified: true, requestLimit: 50, ...patch });
-const loginFunded = (patch = {}) => ({ ...emptySharedBraveLedger('2026-11-08T11:30:00.000Z', true), grants: [loginGrant(patch)] });
-test('v3 admits only explicit reviewed login/plan-key binding with tighter limits', () => {
-  const ledger = loginFunded();
-  assert.equal(validateBraveLedger(ledger, clock), ledger);
-  assert.equal(summarizeBraveLedger(ledger, clock).projectRemainingRequests, 50);
-  assert.equal(summarizeBraveLedger(ledger, clock).providerRemainingRequests, 'unknown');
-  assert.equal(summarizeBraveLedger(ledger, clock).historyBeforeRecording, 'unknown');
-  for (const patch of [{ bindingType: 'stable_service_ids' }, { loginIdentityVerified: false },
-    { planKeyAssociationVerified: false }, { freeOnlyEnabled: false }, { hardStopConfirmed: false },
-    { requestLimit: 51 }, { expiresAt: '2026-11-09T11:00:00.001Z' },
-    { evidenceSha256: '' }, { accountPlanBindingSha256: '' }, { protectionEndsAt: '2026-11-09T10:59:59.999Z' }]) {
-    assert.throws(() => validateBraveLedger(loginFunded(patch), clock), /grant_invalid/);
-  }
-  for (const field of ['bindingType', 'loginIdentityVerified', 'planKeyAssociationVerified']) {
-    const missing = loginFunded(); delete missing.grants[0][field];
-    assert.throws(() => validateBraveLedger(missing, clock), /grant_invalid/);
-  }
-});
-test('v1/v2/v3 cannot mix binding protocols or silently convert identity semantics', async () => {
-  assert.throws(() => validateBraveLedger({ ...loginFunded(), schemaVersion: 'brave-budget-v2' }, clock), /grant_invalid/);
-  assert.throws(() => validateBraveLedger({ ...sharedFunded(), schemaVersion: 'brave-budget-v3' }, clock), /grant_invalid/);
-  assert.throws(() => validateBraveLedger({ ...funded(), schemaVersion: 'brave-budget-v3' }, clock), /invalid_ledger/);
-  const next = loginGrant({ verifiedAt: new Date(clock).toISOString(), accountObservation: { ...loginGrant().accountObservation, observedAt: new Date(clock).toISOString() } });
-  for (const patch of [{ accountPlanBindingSha256: 'c'.repeat(64) }, { keyId: 'a'.repeat(16) }, { bindingType: 'stable_service_ids' }]) {
-    await assert.rejects(activateBraveGrant({ store: memory(loginFunded()), grant: { ...next, ...patch }, now: () => clock }), /grant_invalid/);
-  }
-  await assert.rejects(activateBraveGrant({ store: memory(sharedFunded()), grant: next, now: () => clock }), /grant_invalid/);
-});
-test('v3 create-only initialization uses trusted clock and refuses existing v2 or v3', async () => {
-  const github = githubMeterFixture(null, 'brave-usage-ledger');
-  const store = createBraveLedger({ token: 'synthetic', fetchImpl: github.fetch, now: github.now, sharedFreeOnly: true, sharedLoginBinding: true, grant: loginGrant() });
-  assert.equal(await store.initialize(), true);
-  assert.equal(github.ledger().schemaVersion, 'brave-budget-v3');
-  assert.equal(github.ledger().recordingStartedAt, new Date(clock).toISOString());
-  await assert.rejects(store.initialize(), /initialization_refused/);
-  const existing = githubMeterFixture(sharedFunded(), 'brave-usage-ledger');
-  await assert.rejects(createBraveLedger({ token: 'synthetic', fetchImpl: existing.fetch, now: existing.now, sharedFreeOnly: true, sharedLoginBinding: true, grant: loginGrant() }).initialize(), /initialization_refused/);
-  assert.throws(() => createBraveLedger({ token: 'synthetic', sharedLoginBinding: true }), /grant_invalid/);
-});
-test('v3 retains CAS, unknown-outcome debt, quota hold and expiry dispatch protection', async () => {
-  const store = memory(loginFunded({ requestLimit: 1 })); let calls = 0;
-  await Promise.allSettled([1, 2].map(() => braveGate(store)(context, async () => { calls++; return { results: [] }; })));
-  assert.equal(calls, 1);
-  for (const error of [new Error('timeout'), rejectedResponse(503), rejectedResponse(429)]) {
-    const failed = memory(loginFunded());
-    await assert.rejects(braveGate(failed)(context, async () => { throw error; }), /provider_/);
-    await assert.rejects(braveGate(failed)(context, never), /pending_accounting|provider_quota_unknown/);
-    assert.equal((await failed.read()).ledger.entries.length, 1);
-  }
-  await assert.rejects(braveGate(memory(loginFunded({ expiresAt: new Date(clock + 31000).toISOString() })))(context, never), /grant_expired/);
-  const expired = loginFunded({ expiresAt: new Date(clock).toISOString() });
-  await assert.rejects(braveGate(memory(expired))(context, never), /grant_expired/);
-});
-test('v3 renewal preserves previous project reservations and cannot reset the rolling cap', async () => {
-  const ledger = loginFunded();
-  const store = memory(ledger); await braveGate(store)(context, async () => ({ results: [] }));
-  const later = clock + 1000;
-  const next = loginGrant({ verifiedAt: new Date(later).toISOString(), accountObservation: { ...loginGrant().accountObservation, observedAt: new Date(later).toISOString() } });
-  const renewed = await activateBraveGrant({ store, grant: next, now: () => later });
-  assert.equal(renewed.entries.length, 1); assert.equal(renewed.grants.length, 2);
-  assert.equal(summarizeBraveLedger(renewed, later).rollingRequests, 1);
-  const summary = summarizeBraveLedger(renewed, later);
-  assert.equal(summary.remainingVerifiedRequests, null);
-  assert.equal(summary.projectRemainingRequests, 50);
-});
-test('v3 950/31-day project ceiling spans short grants rather than refreshing each day', async () => {
-  const ledger = { ...emptySharedBraveLedger(new Date(clock - 21 * 3600000).toISOString(), true) };
-  for (let index = 0; index < 20; index++) {
-    const time = new Date(clock - (20 - index) * 3600000).toISOString();
-    const grant = loginGrant({ verifiedAt: time, expiresAt: new Date(Date.parse(time) + 86400000).toISOString(),
-      accountObservation: { ...loginGrant().accountObservation, observedAt: time } });
-    ledger.grants.push(grant);
-    if (index < 19) for (let request = 0; request < 50; request++) ledger.entries.push({ id: randomUUID(),
-      grantId: grant.id, keyId: grant.keyId, time, consumer: 'oil-news', mode: 'automated', runId: '42',
-      requests: 1, state: 'success', finishedAt: time });
-  }
-  assert.equal(summarizeBraveLedger(ledger, clock).status, 'brave_budget_project_limit');
-  assert.equal(summarizeBraveLedger(ledger, clock).projectRemainingRequests, 0);
-  await assert.rejects(braveGate(memory(ledger))(context, never), /project_limit/);
-});
-test('offline CLI plan distinguishes v3 locator evidence and limits without activating anything', () => {
-  const result = spawnSync(process.execPath, ['scripts/review-brave-budget.mjs', '--plan'], { encoding: 'utf8', env: {} });
-  assert.equal(result.status, 0);
-  const plan = JSON.parse(result.stdout);
-  assert.equal(plan.sharedFreeOnly.schemaVersion, 'brave-budget-v2');
-  assert.equal(plan.sharedLoginBinding.schemaVersion, 'brave-budget-v3');
-  assert.equal(plan.sharedLoginBinding.bindingType, 'verified_dashboard_login_and_plan_key');
-  assert.equal(plan.sharedLoginBinding.maxGrantRequests, 50);
-  assert.equal(plan.sharedLoginBinding.maxGrantDays, 1);
-  assert.equal(plan.sharedLoginBinding.automaticRenewal, false);
-  assert.equal(plan.searches, 0); assert.equal(plan.writes, 0);
-  assert.match(plan.unknownQuota, /v2_or_v3/);
 });
 
 function providerCapEnvironment() {

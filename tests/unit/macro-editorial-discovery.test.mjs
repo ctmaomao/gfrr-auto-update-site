@@ -314,50 +314,31 @@ test('a budget hold skips green with its own classification and no artifact', ()
   assert.doesNotMatch(result.stderr, /news_source_health_incomplete/);
 });
 
-// ADR-0090: exercise the real collector and budget boundary, not a fabricated
-// failure code. A paid/quota response is a request that happened, never a green
-// pre-dispatch skip, even after subsequent topics receive session_stopped.
-test('actual Brave 429, timeout and malformed success retain source-health failure', async (t) => {
-  const { createBraveBudget, emptyBraveLedger } = await import('../../scripts/lib/brave-budget.mjs');
+// ADR-0090: exercise the real collector and the production gate, not a fabricated
+// failure code. A rate-limit or timed-out response is a request that happened, never a
+// green pre-dispatch skip, even though later topics are stopped without a request.
+test('actual Brave 429 and timeout retain source-health failure', async (t) => {
+  const { createBraveProviderGate } = await import('../../scripts/lib/brave-provider-cap.mjs');
   const { keyFingerprint } = await import('../../scripts/lib/free-search-ledger.mjs');
-  const { randomUUID } = await import('node:crypto');
-  const now = Date.parse('2026-11-08T12:00:00.000Z');
-  const key = 'synthetic-offline-key';
-  for (const response of [() => new Response('{}', { status: 429 }),
-    () => { throw Object.assign(new Error('offline timeout'), { name: 'AbortError' }); },
-    () => new Response('{}')]) {
-    let ledger = { ...emptyBraveLedger(), grants: [{ id: randomUUID(), keyId: keyFingerprint(key),
-      source: 'owner_dashboard', scope: 'exclusive_repository_key', evidenceRef: 'offline-regression',
-      zeroChargeConfirmed: true, requestLimit: 1000, usageAtActivation: 999,
-      verifiedAt: '2026-11-08T11:00:00.000Z', expiresAt: '2026-11-09T11:00:00.000Z' }] };
-    let head = 0, calls = 0;
-    const store = { async read() { return { head, serverTime: now, ledger: structuredClone(ledger) }; },
-      async write(previous, next) { if (previous.head !== head) return false; ledger = structuredClone(next); head++; return true; } };
-    const braveBudget = createBraveBudget({ store, now: () => now });
+  const key = 'synthetic-offline-key', repository = 'ctmaomao/gfrr-auto-update-site';
+  const env = { GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: repository, GITHUB_REF: 'refs/heads/main', BRAVE_API_KEYS: key,
+    BRAVE_BUDGET_PRIVATE_PROOF: JSON.stringify({ schemaVersion: 'brave-private-proof-v1', repository, branch: 'brave-usage-ledger',
+      grants: [{ keyId: keyFingerprint(key), accountPlanBindingSha256: 'b'.repeat(64), bindingType: 'verified_dashboard_login_and_plan_key',
+        loginIdentityVerified: true, planKeyAssociationVerified: true, plan: 'search_postpaid', freeOnlyEnabled: true, hardStopConfirmed: true }] }) };
+  for (const [response, code] of [[() => new Response('{}', { status: 429 }), 'brave_provider_rate_limited'],
+    [() => { throw Object.assign(new Error('offline timeout'), { name: 'AbortError' }); }, 'brave_provider_outcome_unknown']]) {
+    let calls = 0;
     const mocked = t.mock.method(globalThis, 'fetch', async () => { calls++; return response(); });
-    const collected = await collectProvider('brave', [key], { braveBudget });
+    const collected = await collectProvider('brave', [key], { braveBudget: createBraveProviderGate(env) });
     assert.equal(calls, 1);
     assert.equal(collected.status.queryRuns[0].providerRequestAttempted, true);
+    assert.deepEqual(collected.status.queryRuns.map(run => run.error), Array(6).fill(code));
     const discovery = buildNewsDiscovery({ ...window, rawStories: [], sourceStatus: { ...healthy, brave: collected.status } });
     const readiness = assessEditorialNewsReadiness(discovery);
     assert.equal(readiness.expectedSkip, false);
     assert.equal(readiness.reason, 'news_source_health_incomplete');
     mocked.mock.restore();
   }
-});
-
-test('actual Brave pre-dispatch unknown quota is an explicit skip without provider requests', async (t) => {
-  const { createBraveBudget, emptyBraveLedger } = await import('../../scripts/lib/brave-budget.mjs');
-  let calls = 0;
-  t.mock.method(globalThis, 'fetch', async () => { calls++; assert.fail('no provider request is authorized'); });
-  const braveBudget = createBraveBudget({ store: { async read() { return { ledger: emptyBraveLedger() }; },
-    async write() { assert.fail('unknown quota cannot reserve'); } } });
-  const collected = await collectProvider('brave', ['synthetic-offline-key'], { braveBudget });
-  const discovery = buildNewsDiscovery({ ...window, rawStories: [], sourceStatus: { ...healthy, brave: collected.status } });
-  assert.equal(calls, 0);
-  assert.ok(collected.status.queryRuns.every(run => run.providerRequestAttempted === false));
-  assert.equal(assessEditorialNewsReadiness(discovery).reason, 'search_budget_exhausted');
-  assert.equal(assessEditorialNewsReadiness(discovery).expectedSkip, true);
 });
 
 test('budget codes without affirmative pre-dispatch evidence fail closed', () => {

@@ -160,17 +160,7 @@ npm run check:macro-risk-editorial
 - 旧 Brave 手动 canary、R2 和私有 grant 路径的记录及账本均保留为历史，不再作为可 dispatch 的付费边界。两个一次性验收流程（`brave-private-canary.yml`、`brave-oil-news-official-discovery.yml`）及其脚本和测试已于 2026-12-06 删除，此前已用 `if: false` 停用。以下旧 Brave 账本操作仅供历史审计，不适用于常规 Brave 搜索。
 
 
-Brave 另有 [ADR-0111](ADR/0111-brave-shared-free-only.md) 的显式 v2 路径：仅在账户 Search Postpaid 已保存的 Free credits only、服务商硬停、所有该plan key覆盖及实际项目key绑定均独立核验后使用。不把唯一key当独占，不把零out-of-pocket当硬停。下文独占key要求仍完整适用于v1；v2只窄范围替代独占与全账户实时配额/历史已知要求，其它hold不变。
-
-v2 的私有 grant 必须含证据与account-plan binding的SHA-256、key指纹、verification/expiry/protection boundary、至多950次项目授权和同时间的dashboard观察；字段契约见ADR-0111。expiresAt不超过31天及已审保护边界；账单日期时区不明时保守提前到期，不伪造period end。账户累计用量不是项目历史或实时余额。
-
-仅确认从未初始化、实际ref缺失且已完成证据审查后，才能显式执行 `npm run review:brave-budget -- --initialize-shared --grant-file <private-file>`。已有任何版本账本拒绝初始化，无自动迁移。初始化时间取可信GitHub Date，初始化前历史始终unknown；续grant仍用原 `--activate --grant-file` 追加，不能清pending、换key或重置950/31天计数。部署代码不等于激活。只读摘要把project剩余与provider余量unknown分开。
-
-另有经独立核验的connector create-only路径：建立只含 `usage.json` 的新树，以已核main commit作为技术parent，再原子创建 `brave-usage-ledger` ref并严格回读；不得更新main、覆盖现存ref或借此恢复已删历史。main parent不是Brave历史，此路线也不能宣称执行过CLI `--initialize`。创建含grant的ref即激活，必须事先完成同等证据、可信时间/时钟余量与初始化资格核验；任何不确定结果先回读，不盲重试，具体操作另行独审。
-
-当官方界面无稳定服务ID时，仅可按 [ADR-0111 v3](ADR/0111-brave-shared-free-only.md#reviewed-dashboard-login-binding-alternative-v3) 的显式登录身份/plan/key协议审查并首次执行 `--initialize-shared-login --grant-file <private-file>`，不能把邮箱/标签冒称服务ID。v3每grant最多50预留、24小时，身份或key变化hold，无自动续期；其余免费硬停、950/31天、pending、create-only与未知历史保护不变。
-
-私有方案原型见 [ADR-0111 v4](ADR/0111-brave-shared-free-only.md#private-proof-separation-prototype-v4-inactive)：公开只投影项目计数，完整proof与随机HMAC nonce保留私有；owner已批准将私有proof保存在本仓库Actions repository secret `BRAVE_BUDGET_PRIVATE_PROOF`，仅映射到Macro新闻、Bubble周评新闻、Oil News、Bubble全量及Free全量五个现有main步骤；不注入CI、Pages、DeepSeek步骤或无main gate的来源审计。repository secret本身没有逐step ACL，workflow编辑者可能读取，不能声称由GitHub强制仅限这五步。代码映射不证明secret已保存；真实保存、公开项目记录审批与create-only初始化均须各自核验。该proof最多50项目预留、≤24小时，到期暂停且不自动续期，secret不会自动删除；不得改走公开v3绕过拒绝。
+Brave 项目账本已退役（2026-12-06）：`brave-usage-ledger` 账本的代码（`scripts/lib/brave-budget.mjs`、`scripts/lib/brave-private-proof.mjs`）以及 `review:brave-budget` 的 `--plan`、`--initialize*`、`--activate` 和读账本模式均已删除。v2/v3/v4 授权、初始化与续期的设计记录见 [ADR-0111](ADR/0111-brave-shared-free-only.md)，仅作历史。当前唯一的准入是 `scripts/lib/brave-provider-cap.mjs`：仓库 secret `BRAVE_BUDGET_PRIVATE_PROOF` 只作为身份标记，用来确认配置的唯一 key 就是当初核验过的那一个；防扣费只靠 Brave 账户的 Free credits only 硬停。该 secret 仍只映射到 Macro 新闻、Bubble 周评新闻、Oil News、Bubble 全量及 Free 全量五个现有 main 步骤，不注入 CI、Pages、DeepSeek 步骤或来源审计（`tests/unit/brave-private-workflow-wiring.test.mjs` 检查）。远端 `brave-usage-ledger` 分支未删除，保留为历史记录。
 
 核对项目key可显式手动选择原 `Tavily Budget Status` workflow的 `brave-key-fingerprint`；默认仍Tavily状态。独立main-only job只给核验步骤两个Brave secrets，仅输出各变量与合并集合的SHA-256前16位、count/missing；无provider/ledger/network诊断。也可在已获授权的环境运行 `npm run review:brave-budget -- --key-fingerprints`，不打印原key。指纹比对仍须私密核验账户/plan归属，多个/缺失/解析有歧义时不能猜测。
 
@@ -182,17 +172,16 @@ v2 的私有 grant 必须含证据与account-plan binding的SHA-256、key指纹�
 
 默认只接受明确确认的一次手动 dispatch；合并和测试不主动调用 DeepSeek。确认旧任务已结束且当前 UTC 周没有未计入的旧请求后，可在获授权时将仓库变量 `DEEPSEEK_WEEKLY_AUTOMATIC=true` 启用原有自动触发（含已保留的 Bubble 补检）；停用变量不会重置次数或恢复旧路径。月度与旧单次记录保留供审计，不能用于在此额度之外调用。
 
-以下旧 DeepSeek 金额、初始化和人工恢复说明为历史审计记录，不是当前生产操作指引；其中 Tavily/Brave 规则仍适用。旧金额设计见 [ADR-0090](ADR/0090-shared-editorial-budget-and-free-search.md) 与 [ADR-0110](ADR/0110-monthly-cny-ten-and-balance.md)。
+以下旧 DeepSeek 金额、初始化和人工恢复说明为历史审计记录，不是当前生产操作指引；其中 Tavily 规则仍适用；Brave 账本的内容（下文第 5 项及搜索摘要里的 Brave 部分）自 2026-12-06 账本代码删除起仅为历史，现行 Brave 准入见上文。旧金额设计见 [ADR-0090](ADR/0090-shared-editorial-budget-and-free-search.md) 与 [ADR-0110](ADR/0110-monthly-cny-ten-and-balance.md)。
 
 先运行零网络、零写入的计划检查：
 
 ```sh
 npm run review:deepseek-budget -- --plan
 npm run review:tavily-budget -- --plan
-npm run review:brave-budget -- --plan
 ```
 
-默认 `review:deepseek-budget`、`review:tavily-budget`、`review:brave-budget` 仅查各自账本，不调用 provider；缺配置即 hold。Tavily `--verify` 及现有 `Tavily Budget Status` workflow 也只读账本，明确不能证明当前官方剩余额度。不要把 `--probe` / `--usage-only` 当作只读状态命令：这两项先持久预留 `/usage` meter，需对应操作授权；`--initialize*` / Brave `--activate` 则会改变远端账本，计划检查或源码部署不构成这些操作的批准。
+默认 `review:deepseek-budget`、`review:tavily-budget` 仅查各自账本，不调用 provider；缺配置即 hold。`review:brave-budget` 自 2026-12-06 起只剩离线的 `--key-fingerprints` 模式。Tavily `--verify` 及现有 `Tavily Budget Status` workflow 也只读账本，明确不能证明当前官方剩余额度。不要把 `--probe` / `--usage-only` 当作只读状态命令：这两项先持久预留 `/usage` meter，需对应操作授权；`--initialize*` 则会改变远端账本，计划检查或源码部署不构成这些操作的批准。
 
 激活前必须逐项核验：
 
@@ -200,7 +189,7 @@ npm run review:brave-budget -- --plan
 2. 单独核验当前 CNY 费率、1,048,576-token context、8,000输出上限和请求/响应模型。价格review有效期至多24小时，代码提前76秒hold；复核必须追加并单独固定digest，不能改历史。请求别名不锁定底层模型，费率变化或响应不符需停用与新审阅，不能自动换模型/汇率。
 3. DeepSeek 两个步骤分别注入 `DEEPSEEK_BUDGET_GITHUB_TOKEN`、`DEEPSEEK_BUDGET_GENESIS_SHA`、`DEEPSEEK_BUDGET_PRICE_REVIEW_SHA256`；仅付费步骤有 `DEEPSEEK_API_KEY`。`--require-eligible` 在新闻搜索之前只读预检；它不预留费用，真正provider仍先CAS预留再单次调用。不要把凭证移到job/global环境，或用手动成本确认绕过账本。 每次GitHub元数据响应、读体及完成、最终paid派发前都维持受界时钟；长停顿或clockstep即hold。若PATCH已生效但回包/派发前校时失败，零付费发送且保留pending，不清账重试。
 4. Tavily保留按记录的预留时间统计的31天项目预算：950总额/800自动/150手动，另有50账户余量；这不是已独立证实的真实dispatch滚动硬上限。所有 `/usage` 探测必须走 `tavily-meter-ledger`，缺失需另行初始化；10次/10分钟按661秒保守窗口执行，包含30秒dispatch、30秒时钟误差和1秒HTTP精度。初始化时间取GitHub首次404的可信Date，初始化后≤661秒仍hold，整秒时首次安全准入为662秒；缺旧genesis不自动迁移。未知时间/配额/PAYGO/余额即停止，无缓存替代或换key绕过。
-5. Brave免费确认不是剩余额度。`brave-usage-ledger` 的grant必须有 dashboard 实际请求上限、既有使用、到期、免费确认、来源证据与独占仓库key指纹，grant最多950剩余请求、有效期至多31天；另有按记录预留时间计算的950/31天项目计数，不能声称真实dispatch严格窗口已证实。未知、到期或key不匹配即停止，无自动续月。timeout/网络/5xx/坏JSON结果永久待核，新的grant不能清掉旧待核。实际4xx可记录失败但不退还；402/429/432/433额外hold。
+5. （历史，Brave 账本已于 2026-12-06 删除。）Brave免费确认不是剩余额度。`brave-usage-ledger` 的grant必须有 dashboard 实际请求上限、既有使用、到期、免费确认、来源证据与独占仓库key指纹，grant最多950剩余请求、有效期至多31天；另有按记录预留时间计算的950/31天项目计数，不能声称真实dispatch严格窗口已证实。未知、到期或key不匹配即停止，无自动续月。timeout/网络/5xx/坏JSON结果永久待核，新的grant不能清掉旧待核。实际4xx可记录失败但不退还；402/429/432/433额外hold。
 
 搜索摘要与 `--plan` 明示 `countBasis=recorded_reservation_time`、`strictDispatchWindowVerified=false`。保留旧账本、schema、历史与额度，不补造早期dispatch证据或重置。两搜索provider新准入均要求30秒单调时钟dispatch deadline；Brave还要求成功CAS所读的可信GitHub `serverTime + 30000ms + 1000ms` 严格早于grant到期，边界附近可提前hold。真实免费门禁仍靠Tavily已核Researcher/PAYGO禁用及官方用量/余量、旧 Brave 台账路径已核独占key免费grant与未决债务hold（仅历史）；Tavily `/usage` 独立权威时钟10次/10分钟规则不变。
 
