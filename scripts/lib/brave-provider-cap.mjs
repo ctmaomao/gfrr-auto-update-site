@@ -46,18 +46,32 @@ export function createBraveProviderGate(env) {
     if (binding === undefined) binding = readBinding(env);
     if (!binding || key !== binding) throw unavailable('binding_unverified');
     if (stopped) throw unavailable(stopped.reason, { httpStatus: stopped.httpStatus, providerRequestAttempted: false });
+    let result;
     try {
-      return await request();
+      result = await request();
     } catch (error) {
       const category = classifySearchRequestError(error);
       const httpStatus = Number(/^http_(\d{3})/u.exec(category)?.[1]) || undefined;
       const reason = PROVIDER_QUOTA.has(category) ? 'quota_unavailable'
         : category === 'http_429_rate_limited' ? 'rate_limited'
         : !httpStatus ? 'outcome_unknown' : null;
-      if (!reason) throw error; // Other definite 4xx keep the existing diagnostic.
+      if (!reason) throw error; // 401 and 403 keep their own diagnostic; any other failure is handled above.
       stopped = { reason, httpStatus };
       throw unavailable(reason, { httpStatus, providerRequestAttempted: true });
     }
+    // Every caller sends a Brave News search, whose answer is an object of type "news"
+    // with a results list. A 200 response that carries an error, or that is neither a
+    // result list nor a news answer, is not "no news": report it as an unknown outcome
+    // and stop, like a failed transport. A news answer without the list is accepted as
+    // empty, because the provider's documentation does not say the list is always sent.
+    const listed = Array.isArray(result?.results);
+    const reportsError = value => (Array.isArray(value) ? value.length > 0 : Boolean(value));
+    if (!result || typeof result !== 'object' || Array.isArray(result) || reportsError(result.error) || reportsError(result.errors)
+      || (!listed && (result.results != null || result.type !== 'news'))) {
+      stopped = { reason: 'outcome_unknown', httpStatus: undefined };
+      throw unavailable('outcome_unknown', { providerRequestAttempted: true });
+    }
+    return result;
   };
 }
 
