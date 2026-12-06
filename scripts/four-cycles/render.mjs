@@ -4,6 +4,7 @@ import { catalog } from './catalog.mjs';
 import { days, expires, formatPeriod, qualifies, tail } from './periods.mjs';
 import { cardEvidence, escape, link, inventoryReading, layerFigures, perez, readerTitle } from './figures.mjs';
 import { directions, num } from './rules.mjs';
+import { nestingFigure } from './nesting.mjs';
 
 const asset = path => path + '?v=' + createHash('sha256').update(readFileSync(new URL('../../' + path, import.meta.url), 'utf8').replaceAll('\r\n', '\n')).digest('hex').slice(0, 10);
 const paras = (...parts) => parts.map(text => '<p>' + escape(text) + '</p>').join('');
@@ -62,8 +63,6 @@ export function render(report, editions) {
   const reviewBy = [new Date(Date.parse(day) + 10 * days).toISOString().slice(0, 10), ...used.map(id => expires(id, tail(report.series[id])[0]))].sort()[0];
   const warning = Object.keys(catalog).filter(id => report.series[id]?.status !== 'ok' || !qualifies(id, report.series[id], day)).length;
   const nav = [['weekly-reports.html', '每周周报'], ['index.html?view=radar', '全球雷达'], ['bubble-watch.html', 'AI泡沫'], ['oil-market.html', '油市观察'], ['four-cycles.html', '四周期嵌套观察']];
-  const scales = [[1, '康波'], [3, '房地产'], [6, '产能'], [18, '库存']].map(([n, label]) => '<div class="lane"><span>' + label + ' × ' + n +
-    '</span><span aria-hidden="true" class="segments">' + '<i></i>'.repeat(n) + '</span></div>').join('');
   const conditions = layers.map(l => '<li><strong>' + link('#' + l.id, l.name) + '</strong>　' + escape(l.revise) + '</li>').join('');
   const history = [...editions].reverse().map(e => '<li><strong>' + escape(e.asOf.slice(0, 16).replace('T',' ')+' UTC') + '</strong>　' + escape(e.headline) +
     '<br><small>' + escape(e.phases.join(' · ')) + '</small>　' + link('data/four-cycles/' + e.file, '核对当期结论和全部观测') + '</li>').join('');
@@ -77,12 +76,13 @@ export function render(report, editions) {
     '<p class="cycle-warning" id="edition-age" hidden>本页为历史判读，已过复核日期 ' + reviewBy + '。各层结论按本期所列观察期阅读。</p>' +
     (warning ? '<p class="cycle-warning">本期有 ' + warning + ' 项沿用、超龄或缺测，详见每层来源记录。</p>' : '') + '</header>\n' +
     '<section id="comparison" class="phase-map"><h2>四个周期现在各在哪？</h2><div class="cycle-cards">'+layers.map(l=>card(l,report)).join('')+'</div></section>'+
-    '<nav class="cycle-jumps" aria-label="专题章节">'+[['#long-wave','技术扩散'],['#housing','房价涨跌'],['#capacity','行业投资'],['#inventory','库存与销售'],['#conditions','改判条件'],['#method','读图方法'],['#history','往期']].map(([url,title])=>link(url,title)).join('')+'</nav>\n'+
+    '<nav class="cycle-jumps" aria-label="专题章节">'+[['#nesting','嵌套与共振'],['#long-wave','技术扩散'],['#housing','房价涨跌'],['#capacity','行业投资'],['#inventory','库存与销售'],['#conditions','改判条件'],['#method','读图方法'],['#history','往期']].map(([url,title])=>link(url,title)).join('')+'</nav>\n'+
+    nestingFigure(report) +
     layers.map(l => layerDetail(l, report)).join('\n') +
     '<section class="cycle-section" id="conditions"><h2>什么会改变当前判断</h2><ul class="cycle-conditions">' + conditions + '</ul></section>\n' +
     '\n<section class="cycle-section" id="method"><h2>怎样读周期</h2><div class="cycle-grid"><div><h3>不同速度的四类变化</h3>' +
     '<p>借鉴周金涛《涛动周期论》和熊彼特的周期嵌套思路。技术普及通常跨数十年，住房建设、设备更替和企业备货依次更快。同一时间，企业可以扩建数据中心，也可以减少积货。</p>' +
-    '<figure><figcaption>时间尺度 · 概念示意</figcaption><div class="cycle-lanes">' + scales + '</div></figure><p>一轮康波约含三轮房地产、六轮产能、十八轮库存周期。各段仅用于比较尺度；转折由实际观测定位，年份和长度可变。</p></div>' +
+    '<p>'+link('#nesting','对照四种时间尺度与本期转向信号')+'。</p></div>' +
     '<div>'+perez()+'<h3>与金融风险栏目怎样配合</h3><p>本页判断实体经济阶段。' + link('bubble-watch.html', 'AI 泡沫专题') + '跟踪金融脆弱性累积，' +
     link('index.html?view=radar#homepage-today-judgment', '全球雷达的 OFR 金融压力指数') + '观察压力在市场上的表现。企业可以继续投资，同时融资变得脆弱，市场压力也可能稍后才出现。</p>' +
     '<p>仅供参考,不参与平台的风险打分与决策。库存的方向指需求带动的阶段，各层保留原频率和地区范围。</p><p>公开数据按来源频率发布，本站每周核对。日期分别列出观察期、可核实的发布日期和最近成功取得时间。BIS 数据中文说明为本站翻译。' +
