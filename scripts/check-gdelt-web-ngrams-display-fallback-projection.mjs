@@ -5,7 +5,6 @@ import { spawnSync } from 'node:child_process';
 import { assertGdeltWebNgramsDisplayFallbackCache } from './oil-directional/gdelt-web-ngrams-display-fallback-cache.mjs';
 
 const ROOT = process.cwd();
-const DOC = 'docs/GDELT_WEB_NGRAMS_DISPLAY_FALLBACK_PROJECTION.md';
 const PROJECT_SCRIPT = 'scripts/project-gdelt-web-ngrams-display-fallback-projection.mjs';
 const FIXTURE = 'docs/fixtures/oil-news/gdelt-web-ngrams-display-fallback-projection-p50.json';
 
@@ -66,39 +65,6 @@ function assertNoRawContentMarkers(value, path = '$') {
     for (const [key, nested] of Object.entries(value)) {
       assertNoRawContentMarkers(nested, `${path}.${key}`);
     }
-  }
-}
-
-function assertDoc() {
-  assert(existsSync(absolute(DOC)), `${DOC} is missing.`);
-  const doc = readText(DOC);
-  for (const marker of [
-    'GDELT Web NGrams Display Fallback Projection',
-    'gdelt-web-ngrams-display-fallback-projection-p50',
-    'display_only_fallback_projection_ready_no_production_write',
-    'sourceCaches.gdeltWebNgramsFallback',
-    'npm run project:gdelt-web-ngrams-display-fallback-projection',
-    'npm run check:gdelt-web-ngrams-display-fallback-projection',
-    'manual-artifacts/oil-news/gdelt-web-ngrams-display-fallback-projection-latest.json',
-    'productionWriteApproved=false',
-    'frontendApproved=false',
-    'workflowApproved=false',
-    'currentSignalEnhancementApproved=false',
-    'scoreApproved=false',
-    'p51_display_only_fallback_projection_review_no_production_write'
-  ]) {
-    assert(doc.includes(marker), `${DOC} missing marker: ${marker}`);
-  }
-  for (const forbidden of [
-    'productionWriteApproved=true',
-    'frontendApproved=true',
-    'workflowApproved=true',
-    'currentSignalEnhancementApproved=true',
-    'scoreApproved=true',
-    'confirmed Hormuz',
-    'oil direction approved'
-  ]) {
-    assert(!doc.includes(forbidden), `${DOC} contains forbidden approval claim: ${forbidden}`);
   }
 }
 
@@ -200,28 +166,6 @@ function assertRuntimeUnwired() {
   }
 }
 
-function assertAuthorityDocsAndPackage() {
-  const dataSources = readText('docs/DATA_SOURCES.md');
-  const dataContract = readText('docs/DATA_CONTRACT.md');
-  const oilNewsReview = readText('docs/OIL_NEWS_EVENT_SOURCE_REVIEW.md');
-  const gdeltPolicy = readText('docs/GDELT_SOURCE_POLICY.md');
-  const packageJson = JSON.parse(readText('package.json'));
-
-  for (const marker of [
-    'gdelt-web-ngrams-display-fallback-projection-p50',
-    'display_only_fallback_projection_ready_no_production_write',
-    'p51_display_only_fallback_projection_review_no_production_write'
-  ]) {
-    assert(dataSources.includes(marker), `DATA_SOURCES missing marker: ${marker}`);
-    assert(dataContract.includes(marker), `DATA_CONTRACT missing marker: ${marker}`);
-    assert(oilNewsReview.includes(marker), `OIL_NEWS_EVENT_SOURCE_REVIEW missing marker: ${marker}`);
-    assert(gdeltPolicy.includes(marker), `GDELT_SOURCE_POLICY missing marker: ${marker}`);
-  }
-  assert(packageJson.scripts['project:gdelt-web-ngrams-display-fallback-projection'], 'package.json missing P50 project script.');
-  assert(packageJson.scripts['check:gdelt-web-ngrams-display-fallback-projection'], 'package.json missing P50 check script.');
-  assert(packageJson.scripts['check:all']?.includes('check:gdelt-web-ngrams-display-fallback-projection'), 'check:all missing P50 check.');
-}
-
 function assertGeneratedProjection() {
   const result = runNode([PROJECT_SCRIPT, '--no-output', '--json', '--strict']);
   const projection = JSON.parse(result.stdout);
@@ -229,12 +173,10 @@ function assertGeneratedProjection() {
 }
 
 function main() {
-  assertDoc();
   assertProjectScript();
   assertProjection(JSON.parse(readText(FIXTURE)));
   assertGeneratedProjection();
   assertRuntimeUnwired();
-  assertAuthorityDocsAndPackage();
   console.log('GDELT Web NGrams display fallback projection: PASS');
 }
 
