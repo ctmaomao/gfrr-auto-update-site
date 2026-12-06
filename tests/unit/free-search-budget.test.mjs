@@ -1020,21 +1020,25 @@ function providerCapEnvironment() {
     })
   };
 }
-const stagedOilPolicy = { 'oil-news': ['schedule'] };
 
-test('staged provider gate refuses default/other workflows and missing, rotated or ambiguous keys without any dispatch', async () => {
+test('provider gate refuses other repositories, non-main refs and missing, rotated or ambiguous keys without any dispatch', async () => {
   const env = providerCapEnvironment();
-  await assert.rejects(createBraveProviderGate(env, {})(context, never), /brave_provider_disabled/);
   for (const patch of [{ GITHUB_ACTIONS: 'false' }, { GITHUB_REPOSITORY: 'another/repository' },
-    { GITHUB_REF: 'refs/heads/pr' }, { GITHUB_EVENT_NAME: 'workflow_dispatch' }, { GITHUB_WORKFLOW_REF: 'ci' },
+    { GITHUB_REF: 'refs/heads/pr' },
     { BRAVE_API_KEYS: '', BRAVE_API_KEY: '' }, { BRAVE_BUDGET_PRIVATE_PROOF: 'SYNTHETIC_SECRET_BAD_JSON' },
     { BRAVE_BUDGET_PRIVATE_PROOF: undefined }, { BRAVE_API_KEYS: 'different', BRAVE_API_KEY: 'different' },
     { BRAVE_API_KEYS: key + ',different' }, { BRAVE_API_KEY: 'different' }, { BRAVE_API_KEYS: key + ' two' }]) {
-    const run = createBraveProviderGate({ ...env, ...patch }, stagedOilPolicy);
-    await assert.rejects(run(context, never), /^Error: brave_provider_(?:disabled|binding_unverified)$/u);
+    const run = createBraveProviderGate({ ...env, ...patch });
+    await assert.rejects(run(context, never), /^Error: brave_provider_binding_unverified$/u);
   }
-  const run = createBraveProviderGate(env, stagedOilPolicy);
-  await assert.rejects(run({ ...context, consumer: 'macro-editorial' }, never), /brave_provider_disabled/);
+  // Every in-repository consumer, workflow and trigger is admitted on the same terms.
+  for (const patch of [{ GITHUB_EVENT_NAME: 'workflow_dispatch' }, { GITHUB_EVENT_NAME: 'workflow_run' },
+    { GITHUB_WORKFLOW_REF: 'ctmaomao/gfrr-auto-update-site/.github/workflows/macro-risk-editorial-refresh.yml@refs/heads/main' }]) {
+    for (const consumer of ['macro-editorial', 'bubble-editorial', 'oil-news', 'bubble-ceo']) {
+      assert.equal(await createBraveProviderGate({ ...env, ...patch })({ ...context, consumer }, () => 'ok'), 'ok');
+    }
+  }
+  const run = createBraveProviderGate(env);
   await assert.rejects(run({ ...context, key: 'not-the-configured-key' }, never), /brave_provider_binding_unverified/);
   for (let i = 0; i < 51; i++) assert.equal(await run(context, () => 'ok'), 'ok');
 });
@@ -1070,12 +1074,12 @@ test('real Oil collector treats quota refusals as Brave-only, leaves Tavily inta
   }
   const disabled = await execute(undefined);
   assert.equal(disabled.sourceResults[0].networkUsed, false);
-  assert.ok(disabled.sourceResults[0].queryRuns.every(row => /^brave_provider_(?:disabled|binding_unverified)$/u.test(row.error)));
+  assert.ok(disabled.sourceResults[0].queryRuns.every(row => row.error === 'brave_provider_binding_unverified'));
   assert.deepEqual(checkpoint, Array(4).fill('api.tavily.com'));
   for (const status of [402, 432, 433, 429, 503, 'transport']) {
     firstResponse = status;
     checkpoint.length = 0;
-    const run = createBraveProviderGate(env, stagedOilPolicy);
+    const run = createBraveProviderGate(env);
     const { sourceResults: [brave, tavily, gdelt] } = await execute(run, status === 402);
     assert.deepEqual(checkpoint, ['api.search.brave.com', ...Array(4).fill('api.tavily.com'),
       ...(status === 402 ? ['api.gdeltproject.org'] : [])]);
@@ -1090,7 +1094,7 @@ test('real Oil collector treats quota refusals as Brave-only, leaves Tavily inta
   }
   firstResponse = null;
   checkpoint.length = 0;
-  const { sourceResults: [brave, tavily] } = await execute(createBraveProviderGate(env, stagedOilPolicy));
+  const { sourceResults: [brave, tavily] } = await execute(createBraveProviderGate(env));
   assert.deepEqual(checkpoint, [...Array(4).fill('api.search.brave.com'), ...Array(4).fill('api.tavily.com')]);
   assert.equal(brave.status, 'ok'); assert.equal(tavily.status, 'ok');
 });

@@ -1,17 +1,12 @@
 // Production admission uses only Brave's Search plan-level Free credits only
 // hard stop. The historical private proof is an identity pin, not a grant:
 // remaining requests, expiry, reservations and the public ledger are not used.
+// Any in-repository caller on main in GitHub Actions may use Brave once that
+// identity check passes; there is no per-workflow or per-event allowlist.
 import { keyFingerprint, SEARCH_REPOSITORY } from './free-search-ledger.mjs';
 import { classifySearchRequestError } from './search-request-policy.mjs';
-import policy from '../../config/brave-provider-cap.json' with { type: 'json' };
 
 const PROVIDER_QUOTA = new Set(['http_402_payment_required', 'http_432_plan_limit', 'http_433_paygo_limit']);
-const WORKFLOWS = Object.freeze({
-  'macro-editorial': ['macro-risk-editorial-refresh.yml'],
-  'bubble-editorial': ['bubble-watch-weekly-editorial-refresh.yml'],
-  'oil-news': ['refresh-oil-news-event-watch.yml'],
-  'bubble-ceo': ['refresh-bubble-watch.yml', 'refresh-bubble-watch-free.yml']
-});
 const unavailable = (suffix, details) => {
   const code = `brave_provider_${suffix}`;
   // budgetCode here is the key pool's hard-stop marker. It must not try a
@@ -45,14 +40,9 @@ function readBinding(env) {
   }
 }
 
-export function createBraveProviderGate(env, enabled = policy.enabled) {
+export function createBraveProviderGate(env) {
   let binding, stopped;
-  return async ({ key, consumer }, request) => {
-    if (!Object.hasOwn(WORKFLOWS, consumer) || !Array.isArray(enabled?.[consumer])
-      || !enabled[consumer].includes(env.GITHUB_EVENT_NAME)
-      || !WORKFLOWS[consumer].some(file => env.GITHUB_WORKFLOW_REF === `${SEARCH_REPOSITORY}/.github/workflows/${file}@refs/heads/main`)) {
-      throw unavailable('disabled');
-    }
+  return async ({ key }, request) => {
     if (binding === undefined) binding = readBinding(env);
     if (!binding || key !== binding) throw unavailable('binding_unverified');
     if (stopped) throw unavailable(stopped.reason, { httpStatus: stopped.httpStatus, providerRequestAttempted: false });

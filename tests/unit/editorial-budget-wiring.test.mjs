@@ -69,7 +69,7 @@ test('real article search collectors cannot use supplied keys without free-only 
         assert.equal(result.status.queryRuns.length, 6);
         for (const row of result.status.queryRuns) {
           assert.equal(row.status, 'error');
-          assert.match(row.error, provider === 'tavily' ? /^tavily_budget_/u : /^brave_provider_disabled$/u);
+          assert.match(row.error, provider === 'tavily' ? /^tavily_budget_/u : /^brave_provider_binding_unverified$/u);
         }
       }
     `, { TAVILY_API_KEY: key });
