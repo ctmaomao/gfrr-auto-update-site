@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "frozen-artifacts-v1",
+  "note": "Verified by scripts/check-frozen-artifacts.mjs (part of check:docs). A listed file may only change together with its hash here.",
+  "groups": [
+    {
+      "id": "gdelt-web-ngrams-fallback-source-review-p45",
+      "reason": "Stage record from 2026-07-04, committed once and never changed. The display fallback it reviewed as a candidate has been in production since P56. Replaces check:gdelt-web-ngrams-fallback-source-review, which looked for phrases in these two files.",
+      "files": {
+        "docs/GDELT_WEB_NGRAMS_FALLBACK_SOURCE_REVIEW.md": "fda864a83f191348c998f00d51e220ec6581dcdf6e42545cb784b2a9495dce7e",
+        "docs/fixtures/oil-news/gdelt-web-ngrams-fallback-source-review-p45.json": "edd19cc7dc726cca67c14f1b791cc14f1a50f50f71dbf5e82628cb05ab0ae1b5"
+      }
+    },
+    {
+      "id": "gdelt-web-ngrams-fallback-gate-review-p49",
+      "reason": "Stage record from 2026-07-06, committed once and never changed. The fixture is still read as input by scripts/project-gdelt-web-ngrams-display-fallback-projection.mjs, so its content must stay exactly as reviewed. Replaces check:gdelt-web-ngrams-fallback-gate-review.",
+      "files": {
+        "docs/GDELT_WEB_NGRAMS_FALLBACK_GATE_REVIEW.md": "ed7f3306077ce7aa9be6dbdbbd573cdd468a8b331a3bc1649fd51dc11d509630",
+        "docs/fixtures/oil-news/gdelt-web-ngrams-fallback-gate-review-p49.json": "c0461a9a847861c3a0d22ab70f5fcfa6ffa514d4220d652c2c735816daefd54b"
+      }
+    }
+  ]
+}
