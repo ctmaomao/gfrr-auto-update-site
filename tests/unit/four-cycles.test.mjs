@@ -6,9 +6,26 @@ import { assess } from '../../scripts/four-cycles/rules.mjs';
 import { collect, parseChina, cloudSeries } from '../../scripts/four-cycles/sources.mjs';
 import { expires, normalize, periodEnd } from '../../scripts/four-cycles/periods.mjs';
 import { render } from '../../scripts/four-cycles/render.mjs';
+import { nestingFigure } from '../../scripts/four-cycles/nesting.mjs';
 import { isAllowedPagesArtifactFile } from '../../scripts/build-pages-artifact.mjs';
 
 const day = '2026-12-04T01:00:00.000Z';
+
+test('nesting separates US downside alignment from mixed, stale and disjoint observations', () => {
+  const asOf = '2026-11-11T00:00:00Z';
+  const months = ['2026-08','2026-09','2026-10'];
+  const row = (dates, values) => ({status:'ok',points:dates.map((date,i)=>[date,values[i]])});
+  const series = { inventories:row(months,[8,9,10]), sales:row(months,[12,11,10]), ratio:row(months,[1,1.1,1.2]),
+    equipment:row(['2026-Q1','2026-Q2','2026-Q3'],[100,95,90]) };
+  const figure = (date = asOf) => nestingFigure({asOf:date,series,assessment:assess(series,date)});
+  assert.match(figure(),/已出现初步向下共振/); // September is in both observation windows.
+  series.equipment = row(['2025-Q4','2026-Q1','2026-Q2'],[100,95,90]);
+  assert.match(figure(),/两层都向下，观察期尚未对齐/);
+  series.equipment = row(['2026-Q1','2026-Q2','2026-Q3'],[90,95,100]);
+  assert.match(figure(),/设备投资仍在扩张，尚未与库存形成向下共振/);
+  assert.match(figure('2028-11-01'),/尚缺同时向下的证据/);
+  assert.doesNotMatch(figure('2028-11-01'),/已出现初步向下共振|NaN|undefined/);
+});
 const monthly = (values, dates = ['2026-07', '2026-08', '2026-09']) => ({
   points: dates.map((p, i) => [p, values[i]]), status: 'ok', fetchedAt: day, url: 'https://example.org',
 });

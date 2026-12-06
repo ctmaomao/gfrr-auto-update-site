@@ -82,6 +82,24 @@ test('old compiled edition visibly ages even if the update job stops', async ({ 
 
 const mounts = [['GitHub Pages', prefix], ['EdgeOne', '']];
 for (const [host, mount] of mounts) for (const width of [320, 390, 1440]) {
+  test(host + ' ' + width + 'px nesting figure, scale and linked layers', async ({page}) => {
+    await page.setViewportSize({width,height:width===1440?940:844});
+    const base = origin + mount + '/';
+    const pointer = await (await page.request.get(base+'data/four-cycles/current.json')).json();
+    const issue = await (await page.request.get(base+'data/four-cycles/'+pointer.file)).json();
+    await page.goto(base+'four-cycles.html');
+    await page.getByRole('link',{name:'嵌套与共振',exact:true}).click();
+    const nesting = page.locator('figure#nesting');
+    await expect(nesting).toBeInViewport();
+    await expect(nesting.locator('.nesting-intro')).toContainText(issue.assessment.alignment);
+    await expect(nesting.locator('.nesting-label a')).toHaveText(issue.assessment.layers.map(l=>l.name));
+    await expect(nesting.locator('.nesting-path li')).toHaveCount(3);
+    const axis = await nesting.locator('.nesting-scale div').boundingBox();
+    const bar = await nesting.locator('.nesting-layers svg').first().boundingBox();
+    expect(Math.abs(axis.x-bar.x)+Math.abs(axis.width-bar.width)).toBeLessThan(1);
+    await expect(nesting.locator('.nesting-verdict')).toContainText('观察窗口有交集');
+    expect(await nesting.evaluate(f=>f.scrollWidth<=f.clientWidth)).toBe(true);
+  });
   test(host + ' ' + width + 'px four chart reading questions and source links', async ({page}) => {
     await page.setViewportSize({ width, height: width === 1440 ? 940 : 844 });
     const base = origin + mount + '/';
