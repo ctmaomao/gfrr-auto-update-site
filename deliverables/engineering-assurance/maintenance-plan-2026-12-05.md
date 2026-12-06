@@ -614,7 +614,7 @@ F21 里仍未处理的项各自独立成 PR：CSP receiver 语法检查与单测
 - 这两个检查不执行任何业务代码，逐条看过源码后确认只做三类事。哈希锁接手第一类，另外两类不再保留：
   1. 在上面两份文档和样例里找十几个字样、核对样例里若干字段的值。哈希锁比它严格：改一个字符就失败。
   2. 要求 `DATA_SOURCES.md`、`DATA_CONTRACT.md`、`OIL_NEWS_EVENT_SOURCE_REVIEW.md`、`GDELT_SOURCE_POLICY.md` 里出现同样的三个标记，并要求 package.json 和 `check:all` 里有它自己。这是 F11 说的“文档润色就会红”的那一类，放弃。
-  3. 要求 9 个线上文件（页面、构建脚本、workflow、三份数据）里“不出现”P45/P49 的标记。这些标记只是阶段名，线上代码从来不会写它们；真正的边界（回退缓存只读展示、不进评分）由仍在 `check:all` 里的 `check:gdelt-web-ngrams-production-display-fallback-contract`、`check:gdelt-web-ngrams-automated-display-cache` 和数据校验守着。放弃。
+  3. 要求 9 个线上文件（页面、构建脚本、workflow、三份数据）里“不出现”P45/P49 的标记。这些标记只是阶段名，线上代码从来不会写它们；即使有人把回退数据接进评分，代码里也不需要出现这些字样，所以这类断言本来就拦不住那种改动。放弃。真正守着边界（回退缓存只读展示、不进评分和油价方向）的是 `check:oil-directional` 段里的三个检查，都还在，数据层和发布层也都会跑：`check-gdelt-web-ngrams-frontend-aggregate-health.mjs`（油价方向构建脚本、`data/oil-directional-pressure.json`、`data/radar-data.json` 里不得出现 `gdeltWebNgramsFallback`）、`check-gdelt-web-ngrams-automated-display-cache.mjs`（线上缓存必须通过合同函数，五个“不作为信号/评分输入”的标志全为 false）、`check-oil-news-event-watch-contract.mjs`（对线上数据做同样的断言）。审阅时纠正过一处：最初写的 `validate-data.mjs` 和 P46 合同检查并不守这条边界，前者根本不读这块数据，后者和下线的两个是同一类文字检查。下线前就存在、这次也没有补的一个空档：没有检查禁止“新增一个文件去读这块缓存”。
 - `check:all` 从 48 段减到 46 段，叶子 524 → 523（少两个脚本叶子，多一个哈希锁）。
 - 与原计划不同的一处：计划写“脚本文件先保留一个发布周期”。这两个脚本自己断言“`check:all` 里必须有我”，下线后手动运行必然失败，留着只会误导，所以连同 npm script 一起删除，需要时从 Git 历史取回（#842 之后的 main 上仍可找到）。`check-gdelt-source-policy.mjs` 里“必须存在这个检查脚本并含有某些字样”的两段随之删除。
 - 这一批没有碰同一条线上另外 5 个阶段检查（投影评审、writer 合同设计、disabled writer 脚手架与评审、生产写入就绪）：它们会实际运行工具或调用生产合同函数，不是纯文字核对，要分别判断。

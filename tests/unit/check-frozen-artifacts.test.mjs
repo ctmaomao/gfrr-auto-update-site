@@ -27,10 +27,14 @@ test('any change, a missing file or an incomplete entry is reported', () => {
   assert.match(run(config({ reason: ' ' }))[0], /a reason is required/u);
   assert.match(run(config({ files: {} }))[0], /no files/u);
   assert.match(run(config({ files: { 'docs/a.md': 'abc' } }))[0], /no valid hash/u);
-  assert.match(run(config({ files: { '../a.md': hashContent(body) } }))[0], /not a repository path/u);
+  for (const alias of ['../a.md', './docs/a.md', 'docs/./a.md', 'docs//a.md', '/docs/a.md']) {
+    assert.match(run(config({ files: { [alias]: hashContent(body) } }))[0], /not a repository path/u, alias);
+  }
   assert.match(run({ schemaVersion: 'frozen-artifacts-v1', groups: [config().groups[0], config().groups[0]] })[0], /listed twice/u);
   assert.deepEqual(run({ schemaVersion: 'other', groups: [] }), ['config is not frozen-artifacts-v1']);
   assert.deepEqual(run(null), ['config is not frozen-artifacts-v1']);
+  // An emptied list must not pass as "nothing changed".
+  assert.deepEqual(run({ schemaVersion: 'frozen-artifacts-v1', groups: [] }), ['config lists no groups']);
 });
 
 test('the committed list is valid and every listed file is unchanged', () => {

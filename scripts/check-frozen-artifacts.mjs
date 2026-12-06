@@ -27,13 +27,14 @@ export function verifyFrozenArtifacts(config, { readFile = (file) => fs.readFile
   const problems = [];
   const seen = new Set();
   if (config?.schemaVersion !== 'frozen-artifacts-v1' || !Array.isArray(config.groups)) return ['config is not frozen-artifacts-v1'];
+  if (config.groups.length === 0) return ['config lists no groups'];
   for (const group of config.groups) {
     const label = typeof group?.id === 'string' && group.id ? group.id : '(group without id)';
     if (typeof group?.reason !== 'string' || !group.reason.trim()) problems.push(`${label}: a reason is required`);
     const files = group?.files && typeof group.files === 'object' && !Array.isArray(group.files) ? Object.entries(group.files) : [];
     if (files.length === 0) problems.push(`${label}: no files`);
     for (const [file, expected] of files) {
-      if (path.isAbsolute(file) || file.includes('\\') || file.split('/').includes('..')) { problems.push(`${label}: not a repository path: ${file}`); continue; }
+      if (path.isAbsolute(file) || file.includes('\\') || file.split('/').some((part) => part === '..' || part === '.' || part === '')) { problems.push(`${label}: not a repository path: ${file}`); continue; }
       if (seen.has(file)) { problems.push(`${label}: listed twice: ${file}`); continue; }
       seen.add(file);
       if (!/^[a-f0-9]{64}$/u.test(expected || '')) { problems.push(`${label}: no valid hash recorded for ${file}`); continue; }
@@ -50,11 +51,13 @@ function main(argv) {
     console.log(hashContent(fs.readFileSync(path.join(ROOT, argv[1]))));
     return;
   }
-  const config = JSON.parse(fs.readFileSync(path.join(ROOT, FROZEN_ARTIFACTS_PATH), 'utf8'));
+  let config = null;
+  try { config = JSON.parse(fs.readFileSync(path.join(ROOT, FROZEN_ARTIFACTS_PATH), 'utf8')); } catch { /* reported below as an invalid config */ }
   const problems = verifyFrozenArtifacts(config);
   if (problems.length) {
     for (const problem of problems) console.error(problem);
     console.error(`Frozen artifacts check failed. A frozen file may only change together with its hash in ${FROZEN_ARTIFACTS_PATH}.`);
+    console.error('To get the hash to record: node scripts/check-frozen-artifacts.mjs --hash <file>');
     process.exit(1);
   }
   const count = config.groups.reduce((total, group) => total + Object.keys(group.files).length, 0);
