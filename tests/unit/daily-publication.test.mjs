@@ -1,11 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, lstatSync, rmSync, unlinkSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, linkSync, symlinkSync, lstatSync, rmSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { BUBBLE_CREDIT_OUTPUTS, publishBubbleCreditCandidate, WORLD_ORDER_OUTPUTS, publishWorldOrderCandidate, retainWorldOrderCandidate, DAILY_OUTPUTS, publishDailyCandidate, safeConcurrentPath, retainDailyCandidate } from '../../scripts/publish-daily-candidate.mjs';
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+function stageFixturePath(cwd, path, value, asLink) {
+  if (asLink) {
+    // The publisher inspects tree entries. Stage a genuine Git symlink and let
+    // Git check it out using the platform's native representation.
+    const oid = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd, input: value, encoding: 'utf8' }).trim();
+    git(cwd, 'update-index', '--add', '--cacheinfo', `120000,${oid},${path}`);
+    git(cwd, 'checkout-index', '--force', '--', path);
+    assert.match(git(cwd, 'ls-files', '--stage', '--', path), /^120000 /);
+  } else {
+    writeFileSync(join(cwd, path), value);
+    git(cwd, 'add', '--', path);
+  }
+}
 function fixture(t, outputs = DAILY_OUTPUTS, baseDoc = null, updatedOutputs = outputs, baseDocLink = null) {
   const dir = mkdtempSync(join(tmpdir(), 'daily-publication-test-'));
   t.after(() => rmSync(dir, { force: true, recursive: true }));
@@ -16,9 +29,7 @@ function fixture(t, outputs = DAILY_OUTPUTS, baseDoc = null, updatedOutputs = ou
   for (const file of outputs) { mkdirSync(join(cwd, 'data'), { recursive: true }); writeFileSync(join(cwd, file), 'old\n'); }
   if (baseDoc) {
     mkdirSync(join(cwd, 'docs'));
-    if (baseDocLink) symlinkSync(baseDocLink, join(cwd, baseDoc));
-    else writeFileSync(join(cwd, baseDoc), 'original\n');
-    git(cwd, 'add', '--', baseDoc);
+    stageFixturePath(cwd, baseDoc, baseDocLink || 'original\n', Boolean(baseDocLink));
   }
   writeFileSync(join(cwd, '.gitignore'), 'node_modules/\n');
   git(cwd, 'add', 'data', '.gitignore'); git(cwd, 'commit', '-m', 'base'); git(cwd, 'push', 'origin', 'main');
@@ -29,8 +40,8 @@ function fixture(t, outputs = DAILY_OUTPUTS, baseDoc = null, updatedOutputs = ou
   const candidate = git(cwd, 'rev-parse', 'HEAD');
   function advance(path, content = 'concurrent\n', symlink = false) {
     mkdirSync(join(other, path, '..'), { recursive: true });
-    if (symlink) symlinkSync(content, join(other, path)); else writeFileSync(join(other, path), content);
-    git(other, 'add', path); git(other, 'commit', '-m', 'concurrent'); git(other, 'push', 'origin', 'main');
+    stageFixturePath(other, path, content, symlink);
+    git(other, 'commit', '-m', 'concurrent'); git(other, 'push', 'origin', 'main');
   }
   return { cwd, other, remote, candidate, advance, head: () => git(dir, '--git-dir', remote, 'rev-parse', 'main') };
 }
@@ -184,10 +195,14 @@ test('replay makes existing dependencies usable inside a Git-ignored real direct
   mkdirSync(packageDir, { recursive: true });
   mkdirSync(join(deps, '.bin'));
   writeFileSync(join(packageDir, 'index.js'), 'module.exports = "resolved";\n');
-  symlinkSync('../@fixture/checked/index.js', join(deps, '.bin', 'checked'));
+  const bin = join(deps, '.bin', 'checked');
+  if (process.platform === 'win32') linkSync(join(packageDir, 'index.js'), bin);
+  else symlinkSync('../@fixture/checked/index.js', bin);
+  writeFileSync(join(deps, '.package-lock.json'), '{}\n');
   const result = publishBubbleCreditCandidate({ cwd: f.cwd, validate: cwd => {
     const replayDeps = join(cwd, 'node_modules');
     assert.equal(lstatSync(replayDeps).isDirectory(), true);
+    assert.equal(readFileSync(join(replayDeps, '.package-lock.json'), 'utf8'), '{}\n');
     assert.equal(git(cwd, 'ls-files', '--others', '--exclude-standard'), '');
     assert.equal(readFileSync(join(replayDeps, '.bin', 'checked'), 'utf8'), 'module.exports = "resolved";\n');
     assert.equal(execFileSync(process.execPath, ['-p', 'require("@fixture/checked")'], { cwd, encoding: 'utf8' }).trim(), 'resolved');

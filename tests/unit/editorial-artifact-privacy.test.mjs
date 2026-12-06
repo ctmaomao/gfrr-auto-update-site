@@ -64,9 +64,23 @@ test('malformed, oversized and linked files do not expose their contents or arbi
   try {
     fs.writeFileSync(path.join(directory,'deepseek-failure-latest.json'),privateText);
     fs.writeFileSync(path.join(directory,'deepseek-output-latest.json'),'X'.repeat(2*1024*1024+1));
-    const privateFile=path.join(root,'private-file');fs.writeFileSync(privateFile,privateText);fs.symlinkSync(privateFile,path.join(directory,'editorial-input-latest.json'));
+    const privateDir=path.join(root,'private');
+    fs.mkdirSync(privateDir);
+    const privateFile=path.join(privateDir,'private-file');
+    fs.writeFileSync(privateFile,privateText);
+    function linkPrivateTarget(name) {
+      const destination=path.join(directory,name);
+      try { fs.symlinkSync(privateFile,destination,'file'); }
+      catch (error) {
+        if (process.platform!=='win32' || error.code!=='EPERM') throw error;
+        // An unprivileged Windows junction still exercises lstat on a live link.
+        fs.symlinkSync(privateDir,destination,'junction');
+      }
+      assert.equal(fs.lstatSync(destination).isSymbolicLink(),true);
+    }
+    linkPrivateTarget('editorial-input-latest.json');
     const r=buildEditorialDiagnosticReceipt({consumer:'macro',root});assert.equal(r.providerDiagnostics,null);assert.equal(r.files.output.state,'not_read');assert.equal(r.files.input.state,'not_read');assert.equal(JSON.stringify(r).includes('PRIVATE'),false);
-    fs.symlinkSync(privateFile,path.join(directory,'safe-diagnostic-receipt.json'));
+    linkPrivateTarget('safe-diagnostic-receipt.json');
     const run=spawnSync(process.execPath,[cli,'--consumer','macro'],{cwd:root,encoding:'utf8'});assert.notEqual(run.status,0);assert.equal((run.stdout+run.stderr).includes('PRIVATE'),false);assert.equal(fs.readFileSync(privateFile,'utf8'),privateText);
   } finally {fs.rmSync(root,{recursive:true,force:true});}
 });

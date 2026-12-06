@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { devNull, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildPagesArtifact } from './build-pages-artifact.mjs';
@@ -13,13 +13,15 @@ const RELEASE_URL = 'https://github.com/' + RELEASE_REPO + '.git';
 const MAIN = 'refs/heads/main';
 const SHA = /^[a-f0-9]{40}$/u;
 const checkout = resolve(fileURLToPath(new URL('..', import.meta.url)));
+// Git for Windows accepts NUL, but rejects Node's extended-length device path.
+const gitNullDevice = process.platform === 'win32' ? 'NUL' : '/dev/null';
 
 function runGit(cwd, ...args) {
   // Never reuse checkout credentials or filters. The probe is public read-only.
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
-  return execFileSync('git', ['-c', 'credential.helper=', '-c', 'http.followRedirects=false', '-c', 'core.attributesFile=' + devNull, ...args], {
+  return execFileSync('git', ['-c', 'credential.helper=', '-c', 'http.followRedirects=false', '-c', 'core.attributesFile=' + gitNullDevice, ...args], {
     cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 10000,
-    env: { ...env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: devNull, GIT_ATTR_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' }
+    env: { ...env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: gitNullDevice, GIT_ATTR_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0' }
   }).trim();
 }
 

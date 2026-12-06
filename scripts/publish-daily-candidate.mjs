@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, symlinkSync, writeFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, statSync, symlinkSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,7 +52,12 @@ function linkInstalledDependencies(cwd, workspace) {
   // Git's node_modules/ ignore rule only matches a real directory. A top-level
   // symlink would be treated as an untracked file by the documentation gate.
   mkdirSync(target);
-  for (const name of readdirSync(source)) symlinkSync(join(source, name), join(target, name));
+  for (const name of readdirSync(source)) {
+    const from = join(source, name), to = join(target, name);
+    if (process.platform !== 'win32') symlinkSync(from, to);
+    else if (statSync(from).isDirectory()) symlinkSync(from, to, 'junction');
+    else copyFileSync(from, to);
+  }
 }
 
 function publishCandidate({ outputs, label, verifyReplayBlobs = false }, { cwd = process.cwd(), validate, maxAttempts = 3, runGit } = {}) {
