@@ -638,7 +638,7 @@ test('provider gate refuses other repositories, non-main refs and missing, rotat
   for (let i = 0; i < 51; i++) assert.equal(await run(context, () => answer), answer);
   // An answer that is not a result list is refused as an unknown outcome, and the gate then stays stopped.
   // A news answer is accepted with its list, with an empty list, or (type "news") without one.
-  for (const good of [{ type: 'news', results: [{ title: 'x' }] }, { results: [] }, { results: [], errors: [] }, { type: 'news', query: { original: 'x' } }]) {
+  for (const good of [{ type: 'news', results: [{ title: 'x' }] }, { results: [] }, { results: [], errors: [] }, { type: 'news', query: { original: 'x' } }, { type: 'news', results: null }]) {
     assert.equal(await createBraveProviderGate(env)(context, () => good), good);
   }
   for (const bad of ['ok', null, undefined, [], {}, { results: null }, { type: 'news', results: 'x' }, { type: 'web' },

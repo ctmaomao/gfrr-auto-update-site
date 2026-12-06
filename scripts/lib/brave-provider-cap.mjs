@@ -67,7 +67,7 @@ export function createBraveProviderGate(env) {
     const listed = Array.isArray(result?.results);
     const reportsError = value => (Array.isArray(value) ? value.length > 0 : Boolean(value));
     if (!result || typeof result !== 'object' || Array.isArray(result) || reportsError(result.error) || reportsError(result.errors)
-      || (!listed && (result.results !== undefined || result.type !== 'news'))) {
+      || (!listed && (result.results != null || result.type !== 'news'))) {
       stopped = { reason: 'outcome_unknown', httpStatus: undefined };
       throw unavailable('outcome_unknown', { providerRequestAttempted: true });
     }
