@@ -143,9 +143,14 @@ export function assessEditorialNewsReadiness(discovery) {
   const budgetHeld = providers.some(providerHeldByBudget);
   const holdsAreOnlyBudget = providers.every((status) => status.status === 'ok' || providerHeldByBudget(status));
   const budgetSkip = credibleCount === 0 && !searchProvidersHealthy && budgetHeld && holdsAreOnlyBudget;
+  // ADR-0122 section 4 (2026-12-06): Brave switched off for this consumer by this repository's
+  // own configuration is, like a budget hold, raised before any provider request and says
+  // nothing about source health. With Tavily fully healthy and no credible story, the refresh
+  // is skipped under its own reason instead of failing. Anything else stays a hard failure.
+  const policySkip = credibleCount === 0 && policyLimited;
   return {
     editorialReady: credibleCount > 0,
-    expectedSkip: credibleCount === 0 && (searchProvidersHealthy || budgetSkip),
+    expectedSkip: credibleCount === 0 && (searchProvidersHealthy || budgetSkip || policySkip),
     reason: credibleCount > 0
       ? null
       : searchProvidersHealthy ? 'no_credible_news'

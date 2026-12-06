@@ -43,7 +43,8 @@ async function appendWorkflowFile(name, text) {
 // step summary so a green run never hides why the AI layer did not refresh.
 const SKIP_CLASSIFICATION = Object.freeze({
   no_credible_news: 'SKIPPED_NO_CREDIBLE_NEWS',
-  search_budget_exhausted: 'SKIPPED_SEARCH_BUDGET_EXHAUSTED'
+  search_budget_exhausted: 'SKIPPED_SEARCH_BUDGET_EXHAUSTED',
+  news_source_policy_incomplete: 'SKIPPED_NEWS_SOURCE_POLICY_LIMITED'
 });
 
 async function reportWorkflowState(readiness, discovery) {
@@ -55,12 +56,15 @@ async function reportWorkflowState(readiness, discovery) {
   if (!readiness.expectedSkip) return;
   const classification = SKIP_CLASSIFICATION[readiness.reason] || 'SKIPPED_NO_CREDIBLE_NEWS';
   const budgetHeld = readiness.reason === 'search_budget_exhausted';
+  const policyLimited = readiness.reason === 'news_source_policy_incomplete';
   // Bounded, classified diagnostics: a green skip must still state which codes
   // stopped the collection, so a budget hold is never invisible in the log.
   const diagnostics = formatProviderHealth(describeProviderHealth(discovery));
   console.log(`::warning title=Macro Risk AI not refreshed::${budgetHeld
     ? `The shared search budget refused every provider call before any request, so the AI layer was not refreshed (${diagnostics}). DeepSeek calls: 0; production writes: 0. The account cannot recover through code: top up the plan or wait for the billing period. This run stays green, so check the step summary, the artifact, or dispatch the read-only Tavily Budget Status probe.`
-    : 'No credible news survived the evidence gate. DeepSeek calls: 0; production writes: 0. Check the discovery artifact; workflow success does not mean AI availability.'}`);
+    : policyLimited
+      ? `Only one search provider ran: the other is switched off for this workflow by repository configuration, and no credible news survived the evidence gate (${diagnostics}). A single provider cannot confirm that there was no news. DeepSeek calls: 0; production writes: 0. This run stays green; workflow success does not mean AI availability.`
+      : 'No credible news survived the evidence gate. DeepSeek calls: 0; production writes: 0. Check the discovery artifact; workflow success does not mean AI availability.'}`);
   await appendWorkflowFile('GITHUB_STEP_SUMMARY', [
     '### Macro Risk Editorial refresh skipped safely',
     '',
@@ -71,6 +75,7 @@ async function reportWorkflowState(readiness, discovery) {
     '- Credible stories: 0 (`official=0`, `cross_checked=0`)',
     '- DeepSeek calls: 0',
     '- Production data writes: 0',
+    ...(policyLimited ? ['- Cause: one search provider is switched off for this workflow by repository configuration (no request was sent to it); the other answered every query and nothing passed the evidence gate. This is not confirmation that there was no news.'] : []),
     ...(budgetHeld ? ['- Cause: the shared Tavily budget guard refused before any provider request; no index or source-health failure is implied.', '- Alerting: this skip is not a failure, so budget exhaustion raises no red run. Verify with the manual read-only `Tavily Budget Status` workflow.'] : []),
     '- Deterministic Macro Risk Overview remains the fallback.',
     ''
@@ -89,9 +94,9 @@ async function main() {
     return;
   }
   if (!readiness.editorialReady) {
-    // Incomplete source coverage fails closed whether it is deliberate or a
-    // provider error. Keep policy-disabled coverage distinct in the diagnostic,
-    // without promoting it to a successful no-credible-news skip.
+    // Incomplete source coverage fails closed. Coverage limited by repository
+    // configuration reaches this branch only when the caller did not allow an
+    // expected skip; with that flag it is reported above under its own reason.
     const health = describeProviderHealth(discovery);
     await appendWorkflowFile('GITHUB_STEP_SUMMARY', [
       '### Macro Risk Editorial refresh failed closed',

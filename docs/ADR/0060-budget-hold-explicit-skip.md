@@ -1,5 +1,7 @@
 # ADR-0060: Pre-network search budget holds are explicit editorial skips
 
+> Status pointer (2026-12-06): "The downgrade applies **only** when every unhealthy provider is budget-held" in the Decision is extended by [ADR-0122](0122-ci-tiering-and-checker-retirement.md) section 4 to one more hold raised before any provider request: Brave switched off for the Macro workflow by repository configuration, with Tavily fully healthy. It is reported as `SKIPPED_NEWS_SOURCE_POLICY_LIMITED`. Every real provider failure stays a hard failure.
+
 ## Status
 
 Owner-authorized implementation on 2026-09-21, after the `Macro Risk Editorial Refresh` failure investigation, as the approved follow-up to PR #412. Independent review remains required before merge. This amends only the readiness/expected-skip clause of [ADR-0059](0059-tavily-runtime-budget.md); every other ADR-0059 clause, including the ledger, the rolling limits, the atomic reservation and the no-refund rule, is unchanged. No paid search, subscription, provider-frequency change or loosened credible-news threshold is part of this decision.

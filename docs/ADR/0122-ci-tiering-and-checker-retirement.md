@@ -13,6 +13,7 @@ Proposed（提案）。本 ADR 随所在 PR 经独立 AI 审阅并合并进 main
 - [ADR-0095](0095-bubble-full-free-refresh.md)「full `check:all` before committing the existing four outputs」：该 workflow 按第 2 节迁到数据层的那个 PR 合并后，由第 2 节替代；迁移前原句有效。它提交的文件里有 `config/bubble-watch-curated.json`，按第 2 节属于代码路径，所以迁移的前提是先给这个文件登记白名单项和对应的数据层检查。
 - [BUBBLE_CREDIT_DAILY_REFRESH_2026_11_12.md](../BUBBLE_CREDIT_DAILY_REFRESH_2026_11_12.md)「full `check:all` before commit」和 [BUBBLE_INDEPENDENT_MARKET_OBSERVATIONS.md](../BUBBLE_INDEPENDENT_MARKET_OBSERVATIONS.md)「complete validation」（都指 `Refresh Bubble Credit Spreads` 提交前的检查）：由第 2 节替代，2026-12-06 补入。发布方重放时重跑全量的要求不变。
 - 发布前跑全量检查的六处表述，由第 2 节的发布规则替代，2026-12-06 补入：[ADR-0032](0032-macro-editorial-upstream-admission.md) 决定 7「the full checks」（EdgeOne 发布保留的保护之一）；[ADR-0057](0057-publication-current-main-and-odp-tail.md)「run unchanged full checks」；[ADR-0066](0066-pages-publication-coalescing.md)「完整 check:all」；[ADR-0085](0085-oil-news-publication-completion.md) 决定 3、[ADR-0114](0114-thermal-publication-completion.md) 和 [ADR-0119](0119-daily-publication-completion.md) 各自保留清单里的「full checks」。这些 ADR 的其余内容不变，包括检出最新 main、记录并绑定实际检查的提交、白名单产物、串行发布、无变化跳过和配额门。ADR-0057 和 ADR-0119 验收段落里的「full checks」指的是对那次改动本身的检查，不在替代范围内。
+- [ADR-0060](0060-budget-hold-explicit-skip.md) Decision 第 2 点「The downgrade applies **only** when every unhealthy provider is budget-held」：由第 4 节 2026-12-06 的决定扩展一种情况（Brave 被本仓库配置对该 workflow 停用），其余不变。
 - AGENTS §4、§5、§8、§10 的对应表述改为指向本 ADR。
 
 没有被替代的：[ADR-0090](0090-shared-editorial-budget-and-free-search.md) 和 [ADR-0109](0109-macro-budget-pause-notifications.md) 关于哪些情况算失败、哪些算预期跳过的判定，见第 4 节。
@@ -99,7 +100,15 @@ owner 的授权原话（2026-12-05）：「我希望你帮我大刀阔斧的对�
 
 暂停只包括代码里已经判定为预期跳过（expected skip）或已审计的无操作（audited no-op）的结果。这些以退出码 0 结束，并写入运行摘要。故障以非零退出。
 
-把现在判为失败的原因改判为暂停，是判定条件变更，不在本节授权内。例子：`news_source_policy_incomplete`、预算用尽、provider 不健康。要改就单独成 PR，写明替代 ADR-0090 或 ADR-0109 的哪一句，并经独立审阅。
+把现在判为失败的原因改判为暂停，是判定条件变更，不在本节授权内。例子：预算用尽、provider 不健康。要改就单独成 PR，写明替代哪一份 ADR 的哪一句，并经独立审阅。
+
+**2026-12-06 的一项改判**（owner 当日把「预期暂停不报红」连同其中改判定条件的部分交给 AI 判断并处理）：Macro 编辑刷新的 `news_source_policy_incomplete` 从失败改为预期跳过，分类名 `SKIPPED_NEWS_SOURCE_POLICY_LIMITED`。
+
+- 条件不变，仍是代码里原有的三条同时成立：Tavily 六个主题全部健康；Brave 六个主题全部在发出请求之前被本仓库的配置拒绝（`brave_provider_disabled`，请求数为 0）；没有一条新闻通过证据门。
+- 理由与 [ADR-0060](0060-budget-hold-explicit-skip.md) 相同：本仓库自己在发请求之前做出的拒绝，不携带来源是否健康的信息。Brave 目前只对油市新闻开放（`config/brave-provider-cap.json`），这是配置，不是故障，红灯没有可执行的修复动作。
+- 不变的：只要有一处真实的 provider 失败（HTTP 错误、超时、凭据缺失、绑定未验证、回执残缺），仍是 `news_source_health_incomplete` 并失败。跳过时不调用 DeepSeek、不写生产数据。没有带 `--allow-expected-news-skip` 的调用方仍然失败。
+- 代价：单一来源无法确认「当天确实没有新闻」。这一点写在跳过时的告警和运行摘要里，但不再以红灯呈现。Brave 对 Macro 是否重新开放是来源和额度的决定，不在本 ADR 范围内。
+- 这类跳过的运行以成功结束，会像已有的 `no_credible_news` 跳过一样唤起发布 workflow；它没有提交任何内容，发布方没有新内容可发。
 
 红灯本身就是告警的监控类 workflow 不适用本节，包括 Worker 和 Realtime 健康检查、已发布快照核对、来源审计。暂停的运行不得触发下游发布。
 

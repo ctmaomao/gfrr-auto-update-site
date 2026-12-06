@@ -263,7 +263,7 @@ test('a budget hold never masks a second real provider failure or a missing key'
   assert.equal(assessEditorialNewsReadiness(withoutBraveKey).reason, 'news_source_health_incomplete');
 });
 
-test('disabled Brave with fully healthy Tavily is a distinct hard failure, without a provider request', async (t) => {
+test('disabled Brave with fully healthy Tavily is a distinct expected skip, without a provider request', async (t) => {
   const { createBraveProviderGate } = await import('../../scripts/lib/brave-provider-cap.mjs');
   const fetch = t.mock.method(globalThis, 'fetch', async () => assert.fail('unexpected provider request'));
   const { status: brave } = await collectProvider('brave', ['synthetic-offline-key'], { braveBudget: createBraveProviderGate({}, {}) });
@@ -271,7 +271,7 @@ test('disabled Brave with fully healthy Tavily is a distinct hard failure, witho
   const discovery = buildNewsDiscovery({ ...window, rawStories: [], sourceStatus: { ...healthy, brave } });
   const { reason, editorialReady, expectedSkip } = assessEditorialNewsReadiness(discovery);
   assert.deepEqual({ reason, editorialReady, expectedSkip }, {
-    reason: 'news_source_policy_incomplete', editorialReady: false, expectedSkip: false
+    reason: 'news_source_policy_incomplete', editorialReady: false, expectedSkip: true
   });
 
   const malformedCases = [
@@ -300,11 +300,23 @@ test('disabled Brave with fully healthy Tavily is a distinct hard failure, witho
   const result = spawnSync(process.execPath,
     ['scripts/macro-risk/build-editorial-input.mjs', '--discovery', file, '--allow-expected-news-skip'],
     { encoding: 'utf8', windowsHide: true, timeout: 20000 });
-  assert.equal(result.status, 1, result.stdout);
-  assert.match(result.stderr, /news_source_policy_incomplete/);
-  assert.match(result.stderr, /brave=skipped_by_policy\(requests=0, reason=brave_provider_disabled\)/u);
-  assert.doesNotMatch(result.stderr, /brave=error/u);
-  assert.doesNotMatch(result.stdout, /SKIPPED_NO_CREDIBLE_NEWS|editorial input PASS/);
+  // With the workflow's flag: a green skip under its own classification, never the no-news one.
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /editorial input SKIP \(classification=SKIPPED_NEWS_SOURCE_POLICY_LIMITED, reason=news_source_policy_incomplete/u);
+  assert.match(result.stdout, /brave=skipped_by_policy\(requests=0, reason=brave_provider_disabled\)/u);
+  assert.match(result.stdout, /DeepSeekCalls=0, productionDataWrites=0/u);
+  assert.doesNotMatch(result.stdout, /brave=error/u);
+  assert.doesNotMatch(result.stdout, /SKIPPED_NO_CREDIBLE_NEWS|SKIPPED_SEARCH_BUDGET_EXHAUSTED|editorial input PASS/);
+
+  // Without the flag (any caller that did not opt in) it is still a hard failure.
+  const strict = spawnSync(process.execPath,
+    ['scripts/macro-risk/build-editorial-input.mjs', '--discovery', file],
+    { encoding: 'utf8', windowsHide: true, timeout: 20000 });
+  assert.equal(strict.status, 1, strict.stdout);
+  assert.match(strict.stderr, /news_source_policy_incomplete/);
+  assert.match(strict.stderr, /brave=skipped_by_policy\(requests=0, reason=brave_provider_disabled\)/u);
+  assert.doesNotMatch(strict.stderr, /brave=error/u);
+  assert.doesNotMatch(strict.stdout, /SKIPPED_|editorial input PASS/);
 });
 
 test('a real provider failure fails closed naming the cause, not a generic input error', () => {
