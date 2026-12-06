@@ -34,6 +34,7 @@ jobs:
   refresh:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       ACLED_CONFIG_COMMIT: ${{ inputs.acled_config_commit }}
       ACLED_WEEKLY_SHA256: ${{ inputs.acled_weekly_sha256 }}
