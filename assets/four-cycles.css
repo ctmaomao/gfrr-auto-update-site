@@ -71,7 +71,7 @@
 .scenario-path::before { left:0; right:0; top:-13px; border-top:1px solid var(--paper-muted); }
 .scenario-path:first-child::before { left:50%; }.scenario-path:last-child::before { right:50%; }
 .scenario-path::after { left:50%; top:-13px; height:12px; border-left:1px solid var(--paper-muted); }
-.scenario-marked { box-shadow:inset 0 3px var(--paper-ink); background:var(--paper-bg); }
+.scenario-marked { border-top:4px solid var(--paper-ink); background:var(--paper-bg); }
 .scenario-marked .scenario-status { background:var(--paper-ink); color:var(--paper-bg-canvas); padding:2px 6px; }
 .scenario-path h3,.scenario-window-title { font:700 20px/1.4 var(--font-display); margin:6px 0; }
 .scenario-path h4 { font:700 15px/1.5 var(--font-serif); margin:12px 0 2px; }
