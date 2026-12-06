@@ -157,7 +157,7 @@ npm run check:macro-risk-editorial
 - 没有开关文件。准入只看三件事：在 GitHub Actions 里、是本仓库的主分支、注入的 key 恰好一把且与私有证明的身份一致。任何一项不满足都不发请求，记为 `brave_provider_binding_unverified`。新流程要用 Brave，在该流程做搜索的那一步注入 `BRAVE_API_KEYS` 和 `BRAVE_BUDGET_PRIVATE_PROOF` 即可（下文「五个现有 main 步骤」是历史清单，不是上限；CI、Pages 和来源审计仍不注入私有证明）。若 key 或计划/免费设置要改变，先移除 workflow 里的注入并重新核验；程序无法实时读取后台设置。
 - Brave 返回 402/432/433 时，本次仅 Brave 不可用，不换 key、不重试，不阻断 Tavily/GDELT，也不变更新闻证据或发布门槛。429、5xx 或传输/解析结果不确定时，本轮同样不再尝试 Brave，但分别记录限速或未知结果，不冒称额度用完。下一次自然运行可重新尝试；不需要月度重置或授权。其他账户应用可以更早用完共享免费额度。
 - 排程：油市新闻自 2026-12-06 起每天一次（原为每 6 小时）。31 天保守自动估计 395 次，加入 200 次手动规划余量共 595 次；这是计划估算，不是项目运行配额、实际账单或官方剩余次数。Tavily/DeepSeek 预算规则不变。
-- 旧 Brave 手动 canary、R2 和私有 grant 路径的记录及账本均保留为历史，不再作为可 dispatch 的付费边界。以下旧 Brave 账本操作仅供历史审计，不适用于常规 Brave 搜索。
+- 旧 Brave 手动 canary、R2 和私有 grant 路径的记录及账本均保留为历史，不再作为可 dispatch 的付费边界。两个一次性验收流程（`brave-private-canary.yml`、`brave-oil-news-official-discovery.yml`）及其脚本和测试已于 2026-12-06 删除，此前已用 `if: false` 停用。以下旧 Brave 账本操作仅供历史审计，不适用于常规 Brave 搜索。
 
 
 Brave 另有 [ADR-0111](ADR/0111-brave-shared-free-only.md) 的显式 v2 路径：仅在账户 Search Postpaid 已保存的 Free credits only、服务商硬停、所有该plan key覆盖及实际项目key绑定均独立核验后使用。不把唯一key当独占，不把零out-of-pocket当硬停。下文独占key要求仍完整适用于v1；v2只窄范围替代独占与全账户实时配额/历史已知要求，其它hold不变。
