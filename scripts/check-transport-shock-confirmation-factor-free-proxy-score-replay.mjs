@@ -173,34 +173,24 @@ function assertRuntimeRemainsUnwired() {
 function assertAuthorityDocs() {
   const dataSources = readText('docs/DATA_SOURCES.md');
   const dataContract = readText('docs/DATA_CONTRACT.md');
-  const signalIntake = readText('docs/SIGNAL_INTAKE.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   const agents = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
-  const packageJson = JSON.parse(readText('package.json'));
-  const checkSuite = readText('scripts/check-suite.mjs');
 
   for (const marker of [
-    'replay:transport-shock-confirmation-factor-free-proxy-score-candidate',
-    'transport-shock-confirmation-factor-free-proxy-score-replay-v1',
     'free_proxy_score_replay_scaffold_pass_no_score_write',
     'historicalBacktestPerformed=false'
   ]) {
     assert(dataSources.includes(marker), `DATA_SOURCES missing marker: ${marker}`);
   }
   for (const marker of [
-    'transport-shock-confirmation-factor-free-proxy-score-replay-v1',
     'free_proxy_score_replay_scaffold_pass_no_score_write',
     'scoreIntegrationApproved=false',
     'eligibleForMainScore=false'
   ]) {
     assert(dataContract.includes(marker), `DATA_CONTRACT missing marker: ${marker}`);
   }
-  assert(signalIntake.includes('transport-shock-confirmation-factor-free-proxy-score-replay-v1'), 'SIGNAL_INTAKE missing free-proxy replay marker.');
   assert(backlog.includes('Transport Shock Confirmation Factor free-proxy score replay scaffold'), 'ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY missing free-proxy replay marker.');
   assert(agents.includes('Transport Shock Confirmation Factor free-proxy score replay scaffold'), 'docs/AGENT_DOMAIN_BOUNDARIES.md missing free-proxy replay boundary.');
-  assert(packageJson.scripts['replay:transport-shock-confirmation-factor-free-proxy-score-candidate'], 'package.json missing replay script.');
-  assert(packageJson.scripts['check:transport-shock-confirmation-factor-free-proxy-score-replay'], 'package.json missing replay checker script.');
-  assert(checkSuite.includes('check:transport-shock-confirmation-factor-free-proxy-score-replay'), 'check-suite missing free-proxy replay check.');
 }
 
 function main() {

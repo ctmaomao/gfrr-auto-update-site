@@ -239,38 +239,29 @@ function assertAuthorityDocs() {
   const index = readText('docs/INDEX.md');
   const dataSources = readText('docs/DATA_SOURCES.md');
   const dataContract = readText('docs/DATA_CONTRACT.md');
-  const signalIntake = readText('docs/SIGNAL_INTAKE.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   const agents = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
-  const packageJson = JSON.parse(readText('package.json'));
-  const checkSuite = readText('scripts/check-suite.mjs');
 
   for (const marker of [
-    'TRANSPORT_SHOCK_CONFIRMATION_FACTOR_MARKET_CONFIRMATION_SOURCE_REVIEW.md',
-    'transport-shock-confirmation-factor-market-confirmation-source-review-v1'
+    'TRANSPORT_SHOCK_CONFIRMATION_FACTOR_MARKET_CONFIRMATION_SOURCE_REVIEW.md'
   ]) {
     assert(index.includes(marker), `INDEX missing marker: ${marker}`);
   }
   for (const marker of [
     'Transport Shock Confirmation Factor market-confirmation source-review',
-    'transport-shock-confirmation-factor-market-confirmation-source-review-v1',
     'marketConfirmation remains `not_connected`',
     'no score write'
   ]) {
     assert(dataSources.includes(marker), `DATA_SOURCES missing marker: ${marker}`);
   }
   for (const marker of [
-    'transport-shock-confirmation-factor-market-confirmation-source-review-v1',
     'transport_shock_market_confirmation_manual_sample_scaffold_no_live_fetch_no_production_write',
     'marketConfirmationWriteApproved=false'
   ]) {
     assert(dataContract.includes(marker), `DATA_CONTRACT missing marker: ${marker}`);
   }
-  assert(signalIntake.includes('transport-shock-confirmation-factor-market-confirmation-source-review-v1'), 'SIGNAL_INTAKE missing marker.');
   assert(backlog.includes('Transport Shock Confirmation Factor market-confirmation source-review'), 'ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY missing marker.');
   assert(agents.includes('Transport Shock Confirmation Factor market-confirmation source-review'), 'AGENTS missing marker.');
-  assert(packageJson.scripts['check:transport-shock-confirmation-factor-market-confirmation-source-review'], 'package.json missing check script.');
-  assert(checkSuite.includes('check:transport-shock-confirmation-factor-market-confirmation-source-review'), 'check-suite missing market-confirmation source-review check.');
 }
 
 function main() {

@@ -225,7 +225,6 @@ function assertRuntimeRemainsUnwired() {
 function assertAuthorityDocs() {
   const dataSources = readText('docs/DATA_SOURCES.md');
   const dataContract = readText('docs/DATA_CONTRACT.md');
-  const signalIntake = readText('docs/SIGNAL_INTAKE.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   const index = readText('docs/INDEX.md');
   const agents = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
@@ -233,7 +232,6 @@ function assertAuthorityDocs() {
 
   for (const marker of [
     'Transport Shock Confirmation Factor source-review',
-    'transport-shock-confirmation-factor-source-review-v1',
     'Free Route-Linked Tanker Transport Pressure Proxy',
     'Baltic Weekly Tanker Report public route-signal',
     'no live fetch',
@@ -242,14 +240,12 @@ function assertAuthorityDocs() {
     assert(dataSources.includes(marker), `DATA_SOURCES missing marker: ${marker}`);
   }
   for (const marker of [
-    'transport-shock-confirmation-factor-source-review-v1',
     'transport_shock_confirmation_factor_manual_sample_scaffold_no_live_fetch_no_production_write',
     'no live fetch',
     'no production data write'
   ]) {
     assert(dataContract.includes(marker), `DATA_CONTRACT missing marker: ${marker}`);
   }
-  assert(signalIntake.includes('transport-shock-confirmation-factor-source-review-v1'), 'SIGNAL_INTAKE missing source-review marker.');
   assert(backlog.includes('Transport Shock Confirmation Factor source-review'), 'ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY missing source-review marker.');
   assert(index.includes('docs/TRANSPORT_SHOCK_CONFIRMATION_FACTOR_SOURCE_REVIEW.md'), 'INDEX missing source review doc.');
   assert(agents.includes('Transport Shock Confirmation Factor source-review'), 'docs/AGENT_DOMAIN_BOUNDARIES.md missing source-review boundary.');

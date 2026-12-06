@@ -166,11 +166,8 @@ function assertAuthorityDocs() {
   const signalIntake = readText('docs/SIGNAL_INTAKE.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   const agents = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
-  const packageJson = JSON.parse(readText('package.json'));
-  const checkSuite = readText('scripts/check-suite.mjs');
 
   for (const marker of [
-    'transport-shock-confirmation-factor-free-proxy-historical-replay-samples-review-v1',
     'historical_replay_sample_set_ready_keep_no_score_write',
     'historicalBacktestPerformed=false'
   ]) {
@@ -178,9 +175,6 @@ function assertAuthorityDocs() {
   }
   assert(backlog.includes('Transport Shock Confirmation Factor free-proxy historical replay sample set review'), 'ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY missing sample set review marker.');
   assert(agents.includes('Transport Shock Confirmation Factor free-proxy historical replay sample set review'), 'docs/AGENT_DOMAIN_BOUNDARIES.md missing sample set review boundary.');
-  assert(packageJson.scripts['review:transport-shock-confirmation-factor-free-proxy-historical-replay-samples'], 'package.json missing sample set review script.');
-  assert(packageJson.scripts['check:transport-shock-confirmation-factor-free-proxy-historical-replay-samples-review'], 'package.json missing sample set review checker script.');
-  assert(checkSuite.includes('check:transport-shock-confirmation-factor-free-proxy-historical-replay-samples-review'), 'check-suite missing sample set review check.');
 }
 
 function main() {

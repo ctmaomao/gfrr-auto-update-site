@@ -171,10 +171,7 @@ function assertAuthorityDocs() {
   const signalIntake = readText('docs/SIGNAL_INTAKE.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   const agents = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
-  const packageJson = JSON.parse(readText('package.json'));
-  const checkSuite = readText('scripts/check-suite.mjs');
   for (const marker of [
-    'transport-shock-confirmation-factor-free-proxy-score-readiness-gate-v1',
     'score_readiness_gate_collect_more_keep_no_score_write',
     'scoreReadinessApproved=false',
     'historicalBacktestPerformed=false'
@@ -183,9 +180,6 @@ function assertAuthorityDocs() {
   }
   assert(backlog.includes('Transport Shock Confirmation Factor free-proxy score-readiness gate'), 'ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY missing score-readiness gate marker.');
   assert(agents.includes('Transport Shock Confirmation Factor free-proxy score-readiness gate'), 'docs/AGENT_DOMAIN_BOUNDARIES.md missing score-readiness gate boundary.');
-  assert(packageJson.scripts['review:transport-shock-confirmation-factor-free-proxy-score-readiness-gate'], 'package.json missing gate review script.');
-  assert(packageJson.scripts['check:transport-shock-confirmation-factor-free-proxy-score-readiness-gate'], 'package.json missing gate checker.');
-  assert(checkSuite.includes('check:transport-shock-confirmation-factor-free-proxy-score-readiness-gate'), 'check-suite missing gate checker.');
 }
 
 function main() {

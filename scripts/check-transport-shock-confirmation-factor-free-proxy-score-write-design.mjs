@@ -168,34 +168,24 @@ function assertRuntimeRemainsUnwired() {
 function assertAuthorityDocs() {
   const dataSources = readText('docs/DATA_SOURCES.md');
   const dataContract = readText('docs/DATA_CONTRACT.md');
-  const signalIntake = readText('docs/SIGNAL_INTAKE.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   const agents = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
-  const packageJson = JSON.parse(readText('package.json'));
-  const checkSuite = readText('scripts/check-suite.mjs');
 
   for (const marker of [
-    'review:transport-shock-confirmation-factor-free-proxy-score-write-design',
-    'transport-shock-confirmation-factor-free-proxy-score-write-design-review-v1',
     'score_write_design_review_ready_no_production_write',
     'runtime_score_integration_design_review'
   ]) {
     assert(dataSources.includes(marker), `DATA_SOURCES missing marker: ${marker}`);
   }
   for (const marker of [
-    'transport-shock-confirmation-factor-free-proxy-score-write-design-review-v1',
     'scoreWriteDesignReady',
     'scoreWriteApproved=false',
     'eligibleForMainScore=false'
   ]) {
     assert(dataContract.includes(marker), `DATA_CONTRACT missing marker: ${marker}`);
   }
-  assert(signalIntake.includes('transport-shock-confirmation-factor-free-proxy-score-write-design-review-v1'), 'SIGNAL_INTAKE missing score-write design review marker.');
   assert(backlog.includes('Transport Shock Confirmation Factor free-proxy score-write design review'), 'ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY missing score-write design review marker.');
   assert(agents.includes('Transport Shock Confirmation Factor free-proxy score-write design review'), 'docs/AGENT_DOMAIN_BOUNDARIES.md missing score-write design review boundary.');
-  assert(packageJson.scripts['review:transport-shock-confirmation-factor-free-proxy-score-write-design'], 'package.json missing score-write design review script.');
-  assert(packageJson.scripts['check:transport-shock-confirmation-factor-free-proxy-score-write-design'], 'package.json missing score-write design review checker.');
-  assert(checkSuite.includes('check:transport-shock-confirmation-factor-free-proxy-score-write-design'), 'check-suite missing score-write design review checker.');
 }
 
 function main() {

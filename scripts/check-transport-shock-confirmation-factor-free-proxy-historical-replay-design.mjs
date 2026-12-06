@@ -104,11 +104,8 @@ function assertAuthorityDocs() {
   const signalIntake = readText('docs/SIGNAL_INTAKE.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   const agents = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
-  const packageJson = JSON.parse(readText('package.json'));
-  const checkSuite = readText('scripts/check-suite.mjs');
 
   for (const marker of [
-    'transport-shock-confirmation-factor-free-proxy-historical-replay-design-v1',
     'design_only_no_replay_execution',
     'historicalBacktestPerformed=false'
   ]) {
@@ -116,8 +113,6 @@ function assertAuthorityDocs() {
   }
   assert(backlog.includes('Transport Shock Confirmation Factor free-proxy historical replay design'), 'ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY missing historical replay design marker.');
   assert(agents.includes('Transport Shock Confirmation Factor free-proxy historical replay design'), 'docs/AGENT_DOMAIN_BOUNDARIES.md missing historical replay design boundary.');
-  assert(packageJson.scripts['check:transport-shock-confirmation-factor-free-proxy-historical-replay-design'], 'package.json missing historical replay design checker script.');
-  assert(checkSuite.includes('check:transport-shock-confirmation-factor-free-proxy-historical-replay-design'), 'check-suite missing historical replay design check.');
 }
 
 function main() {

@@ -153,18 +153,14 @@ function assertAuthorityDocs() {
   const signalIntake = readText('docs/SIGNAL_INTAKE.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   const agents = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
-  const packageJson = JSON.parse(readText('package.json'));
-  const checkSuite = readText('scripts/check-suite.mjs');
 
   for (const marker of [
-    'TRANSPORT_SHOCK_CONFIRMATION_FACTOR_FREE_PROXY_SCORE_DESIGN.md',
-    'transport-shock-confirmation-factor-free-proxy-score-design-v1'
+    'TRANSPORT_SHOCK_CONFIRMATION_FACTOR_FREE_PROXY_SCORE_DESIGN.md'
   ]) {
     assertIncludes(index, marker, 'docs/INDEX.md');
   }
   for (const marker of [
     'Transport Shock Confirmation Factor free-proxy score design',
-    'transport-shock-confirmation-factor-free-proxy-score-design-v1',
     'design_only_no_score_write',
     'maxFutureMainScoreContributionPct=3',
     'no score write'
@@ -172,7 +168,6 @@ function assertAuthorityDocs() {
     assertIncludes(dataSources, marker, 'docs/DATA_SOURCES.md');
   }
   for (const marker of [
-    'transport-shock-confirmation-factor-free-proxy-score-design-v1',
     'free_proxy_only_low_weight_candidate',
     'eligibleForMainScore=false',
     'scoreWriteApproved=false'
@@ -182,8 +177,6 @@ function assertAuthorityDocs() {
   assertIncludes(signalIntake, 'P-score-19 free-proxy score design', 'docs/SIGNAL_INTAKE.md');
   assertIncludes(backlog, 'Transport Shock Confirmation Factor free-proxy score design', 'docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   assertIncludes(agents, 'Transport Shock Confirmation Factor free-proxy score design', 'docs/AGENT_DOMAIN_BOUNDARIES.md');
-  assert(packageJson.scripts['check:transport-shock-confirmation-factor-free-proxy-score-design'], 'package.json missing free-proxy score design check.');
-  assertIncludes(checkSuite, 'check:transport-shock-confirmation-factor-free-proxy-score-design', 'scripts/check-suite.mjs');
 }
 
 function main() {

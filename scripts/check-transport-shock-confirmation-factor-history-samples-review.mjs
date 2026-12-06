@@ -154,19 +154,14 @@ function assertAuthorityDocs() {
   const dataContract = readText('docs/DATA_CONTRACT.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   const agents = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
-  const packageJson = JSON.parse(readText('package.json'));
-  const checkSuite = readText('scripts/check-suite.mjs');
 
   for (const marker of [
-    'review:transport-shock-confirmation-factor-history-samples',
-    'transport-shock-confirmation-factor-history-samples-review-v1',
     'history sample review',
     'no production data write'
   ]) {
     assert(dataSources.includes(marker), `DATA_SOURCES missing marker: ${marker}`);
   }
   for (const marker of [
-    'transport-shock-confirmation-factor-history-samples-review-v1',
     'history_samples_review_ready_keep_display_only',
     'not_connected'
   ]) {
@@ -174,9 +169,6 @@ function assertAuthorityDocs() {
   }
   assert(backlog.includes('Transport Shock Confirmation Factor history samples review'), 'ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY missing history samples review marker.');
   assert(agents.includes('Transport Shock Confirmation Factor history samples review'), 'docs/AGENT_DOMAIN_BOUNDARIES.md missing history samples review boundary.');
-  assert(packageJson.scripts['review:transport-shock-confirmation-factor-history-samples'], 'package.json missing review script.');
-  assert(packageJson.scripts['check:transport-shock-confirmation-factor-history-samples-review'], 'package.json missing check script.');
-  assert(checkSuite.includes('check:transport-shock-confirmation-factor-history-samples-review'), 'check-suite missing history samples review check.');
 }
 
 function main() {

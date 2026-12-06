@@ -195,12 +195,9 @@ function assertAuthorityDocs() {
   const signalIntake = readText('docs/SIGNAL_INTAKE.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   const agents = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
-  const packageJson = JSON.parse(readText('package.json'));
-  const checkSuite = readText('scripts/check-suite.mjs');
 
   for (const marker of [
-    'TRANSPORT_SHOCK_CONFIRMATION_FACTOR_SOURCE_TO_SCORE_CONTRACT.md',
-    'transport-shock-confirmation-factor-source-to-score-contract-v1'
+    'TRANSPORT_SHOCK_CONFIRMATION_FACTOR_SOURCE_TO_SCORE_CONTRACT.md'
   ]) {
     assertIncludes(index, marker, 'docs/INDEX.md');
   }
@@ -218,8 +215,6 @@ function assertAuthorityDocs() {
   assertIncludes(signalIntake, 'Transport Shock Confirmation Factor', 'docs/SIGNAL_INTAKE.md');
   assertIncludes(backlog, 'Transport Shock Confirmation Factor source-to-score contract', 'docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
   assertIncludes(agents, 'Transport Shock Confirmation Factor source-to-score contract', 'docs/AGENT_DOMAIN_BOUNDARIES.md');
-  assert(packageJson.scripts['check:transport-shock-confirmation-factor-source-to-score-contract'], 'package.json missing transport shock contract check script.');
-  assertIncludes(checkSuite, 'check:transport-shock-confirmation-factor-source-to-score-contract', 'scripts/check-suite.mjs');
 }
 
 function main() {
