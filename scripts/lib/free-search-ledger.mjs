@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 // Account state lives outside deployment branches and is shared by every checkout.
 export const SEARCH_REPOSITORY = 'ctmaomao/gfrr-auto-update-site';
 export const SEARCH_CLOCK_POLICY = Object.freeze({ maxSkewMs: 30000, httpDatePrecisionMs: 1000 });
-const BRANCHES = new Set(['tavily-meter-ledger', 'brave-usage-ledger']);
+const BRANCHES = new Set(['tavily-meter-ledger']);
 export const keyFingerprint = key => createHash('sha256').update(key).digest('hex').slice(0, 16);
 export const isCount = value => Number.isSafeInteger(value) && value >= 0;
 export const isTime = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
