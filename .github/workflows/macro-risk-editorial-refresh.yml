@@ -38,6 +38,7 @@ jobs:
     name: macro-risk-editorial-refresh
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment: external-ai-production-refresh
     steps:
       - name: Checkout repository

@@ -89,6 +89,7 @@ jobs:
   provider_test_dry_run_and_gate:
     name: provider-test-dry-run-and-gate
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     outputs:
       provider_path_requested: ${{ steps.evaluate_provider_gates.outputs.provider_path_requested }}
     steps:
@@ -323,6 +324,7 @@ jobs:
   provider_call_artifact_only:
     name: provider-call-artifact-only
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: provider_test_dry_run_and_gate
     if: ${{ needs.provider_test_dry_run_and_gate.outputs.provider_path_requested == 'true' }}
     environment: external-ai-manual
