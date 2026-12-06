@@ -621,6 +621,7 @@ F21 里仍未处理的项各自独立成 PR：CSP receiver 语法检查与单测
 - **第二批（12-07，已对照 ADR-0122 第 3 节修订后的文字）**：同一条线上 P50 到 P55 六个阶段检查，脚本全部保留，只退役其中两类断言。
   - 退役一：对各自阶段文档的「必须含/不得含某字样」断言。六份阶段文档和五份样例（P50 到 P54）自 2026-07-06 提交后未改过，现在锁哈希，改一个字符就失败。P55 样例不锁：生产代码 `gdelt-web-ngrams-display-fallback-cache.mjs` 会读它，按定义不算冻结，原有检查照旧。
   - 退役二：对四份现行权威文档的阶段标识断言（合同版本号、状态字符串、下一步标识、命令名，共 27 个字符串，每个查四份文档）和「自己在 package.json 与 `check:all` 里」的接线断言。接线仍由检查清单的一致性比对守着：从 `check:all` 里拿掉任何一项，`review:check-manifest --check` 会失败。
+  - 退役三（没有替代）：五个脚本里「package.json 里必须有某个 `project:` / `review:` 工具别名」的断言。这些别名不是 `check:all` 的检查项，现在没有任何检查守着它们。可以接受的理由：检查是直接运行工具文件，不经过 npm 别名；每个工具文件的语法检查仍在 `check:all` 里；别名被删只影响手动敲命令的方便。
   - 保留：四份权威文档里的限制与审批声明（`productionWriteApproved=false`、`scoreApproved=false`、`currentSignalEnhancementApproved=false`、`p56ProductionDataWriteApproved=true`、`sourceCaches.gdeltWebNgramsFallback`）；对工具源码的安全断言；运行工具并核对输出；对线上源码、workflow、数据文件的全部「不得出现」断言（这一批一条都没动）。
   - P56（生产写入）检查没有碰，它守的是线上现状。
 - 这一批没有碰同一条线上另外 5 个阶段检查（投影评审、writer 合同设计、disabled writer 脚手架与评审、生产写入就绪）：它们会实际运行工具或调用生产合同函数，不是纯文字核对，要分别判断。
