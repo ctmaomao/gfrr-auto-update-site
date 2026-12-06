@@ -7,6 +7,7 @@ import { collect, parseChina, cloudSeries } from '../../scripts/four-cycles/sour
 import { expires, normalize, periodEnd } from '../../scripts/four-cycles/periods.mjs';
 import { render } from '../../scripts/four-cycles/render.mjs';
 import { nestingFigure } from '../../scripts/four-cycles/nesting.mjs';
+import { scenarioFigure } from '../../scripts/four-cycles/scenarios.mjs';
 import { isAllowedPagesArtifactFile } from '../../scripts/build-pages-artifact.mjs';
 
 const day = '2026-12-04T01:00:00.000Z';
@@ -31,6 +32,29 @@ const monthly = (values, dates = ['2026-07', '2026-08', '2026-09']) => ({
 });
 const layer = (rows, name, asOf = day) => assess(rows, asOf).layers.find(l => l.id === name);
 const stocks = (a, b, c) => ({ inventories: monthly(a), sales: monthly(b), ratio: monthly(c) });
+
+test('scenario emphasis follows the edition, overlapping observations and diffusion, independent of calendar windows', () => {
+  const quarters = ['2026-Q1','2026-Q2','2026-Q3'];
+  const series = {usPrice:monthly([-1],['2026-Q2']), equipment:monthly([1,2,3],quarters)};
+  const chart = (date = day) => scenarioFigure({series,asOf:date,assessment:assess(series,date)});
+  assert.match(chart(), /本期证据更支持渐进调整/);
+  series.usPrice = monthly([0],['2026-Q2']);
+  assert.match(chart(), /不足以选出/);
+  Object.assign(series, stocks([8,9,10],[12,11,10],[1,1.1,1.2]), { equipment:monthly([3,2,1],quarters) });
+  assert.match(chart(), /美国已有初步信号/);
+  series.equipment = monthly([3,2,1],['2025-Q4','2026-Q1','2026-Q2']);
+  assert.match(chart('2026-10-15'), /不足以选出/);
+  for (const id of ['manufacturingAI','constructionAI','factoryEquipment','builderEquipment','factorySoftware','builderSoftware']) {
+    series[id] = monthly([1,2,3], ['2023','2024','2025']);
+  }
+  series.productivity = monthly([100,102,115],['2020-Q3','2023-Q3','2026-Q3']);
+  assert.match(chart(), /AI 扩张情景获得更多支持/);
+  series.equipment = monthly([3,2,1],quarters);
+  assert.match(chart(), /美国短周期转弱与欧美技术扩散并存/);
+  for (const date of [day,'2033-12-04']) assert.match(chart(date), /2026—2027[\s\S]*2032—2035/);
+  assert.match(chart('2033-12-04'), /不足以选出/);
+  assert.doesNotMatch(chart('2033-12-04'), /class="scenario-path scenario-marked"|NaN|undefined/);
+});
 
 test('pending cards distinguish observed movements from missing or stale months and label research outcomes', () => {
   const rows = stocks([103, 102, 101], [98, 100, 99], [1.36, 1.35, 1.33]);

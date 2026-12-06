@@ -99,6 +99,15 @@ for (const [host, mount] of mounts) for (const width of [320, 390, 1440]) {
     expect(Math.abs(axis.x-bar.x)+Math.abs(axis.width-bar.width)).toBeLessThan(1);
     await expect(nesting.locator('.nesting-verdict')).toContainText('观察窗口有交集');
     expect(await nesting.evaluate(f=>f.scrollWidth<=f.clientWidth)).toBe(true);
+    await page.getByRole('link',{name:'十年三种情景'}).click();
+    const scenarios = page.locator('figure#scenarios');
+    await expect(scenarios).toBeInViewport();
+    await expect(scenarios.locator('.scenario-origin')).toContainText(issue.asOf.slice(0,10));
+    await expect(scenarios.locator('.scenario-path h3')).toHaveText(['渐进调整','多周期向下共振','AI 带动新一轮扩张']);
+    await expect(scenarios.locator('.scenario-windows b')).toHaveText(['2026—2027','2027—2029','2029—2032','2032—2035']);
+    const positions = await scenarios.locator('.scenario-path').evaluateAll(nodes=>nodes.map(n=>[n.offsetLeft,n.offsetTop]));
+    expect(width===1440 ? positions[2][0]>positions[0][0] : positions[2][1]>positions[0][1]).toBe(true);
+    expect(await scenarios.evaluate(f=>f.scrollWidth<=f.clientWidth)).toBe(true);
   });
   test(host + ' ' + width + 'px four chart reading questions and source links', async ({page}) => {
     await page.setViewportSize({ width, height: width === 1440 ? 940 : 844 });
