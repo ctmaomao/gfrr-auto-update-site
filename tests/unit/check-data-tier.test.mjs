@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import {
-  DATA_PATHS, DATA_SETS, DATA_TIER_SKIPPED_SEGMENTS, chooseTier, choosePublishTier, codeTreeKey, isDataPath, parseRawDiff, readChangedFiles,
-  segmentsForTier,
+  DATA_PATHS, DATA_SETS, DATA_TIER_SKIPPED_SEGMENTS, HISTORY_DEPENDENT_SEGMENTS, chooseTier, choosePublishTier, codeTreeKey, isDataPath,
+  parseRawDiff, publishSkippedSegments, readChangedFiles, segmentsForTier,
 } from '../../scripts/check-data-tier.mjs';
 import { readCheckAllSegments } from '../../scripts/check-all-parallel.mjs';
 import { listedPathsRead } from '../../scripts/review-data-tier-readers.mjs';
@@ -199,6 +199,25 @@ test('the code tree key ignores the content of listed data files and nothing els
     assert.equal(seen.has(key), false, `${what} must change the key`);
     seen.add(key);
   }
+});
+
+test('the key does not see history, so a publisher still runs the segments that read it', (t) => {
+  const { write, commit, remove } = temporaryRepository(t);
+  const first = commit();
+  write('weekly-reports/2026-12-07.html', '<p>issue</p>\n');
+  const withIssue = commit();
+  assert.notEqual(withIssue, first);
+  remove('weekly-reports/2026-12-07.html');
+  // Same tree as the first commit, but a published issue is now missing from it.
+  assert.equal(commit(), first);
+
+  assert.deepEqual([...HISTORY_DEPENDENT_SEGMENTS], ['check:weekly-reports']);
+  const publish = segmentsForTier('data', allSegments, publishSkippedSegments());
+  const refresh = segmentsForTier('data', allSegments);
+  assert.ok(publish.includes('check:weekly-reports'));
+  assert.equal(refresh.includes('check:weekly-reports'), false);
+  assert.deepEqual(publish.filter((name) => !refresh.includes(name)), ['check:weekly-reports']);
+  assert.deepEqual(refresh.filter((name) => !publish.includes(name)), []);
 });
 
 test('there is no code tree key for a checkout that is not clean, or when git fails', (t) => {

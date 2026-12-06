@@ -57,6 +57,18 @@ export const DATA_TIER_SKIPPED_SEGMENTS = Object.freeze([
   'check:frontend-zh-copy',
 ]);
 
+// Skipped before a refresh commits, but not when publishing. These segments read the
+// repository's git history, which the code tree key does not cover: a commit that adds a
+// weekly issue and a later one that removes it give back an earlier key, with a history in
+// which a published issue has gone missing. check:weekly-reports is what stops that.
+export const HISTORY_DEPENDENT_SEGMENTS = Object.freeze(['check:weekly-reports']);
+
+export function publishSkippedSegments() {
+  const unknown = HISTORY_DEPENDENT_SEGMENTS.filter((name) => !DATA_TIER_SKIPPED_SEGMENTS.includes(name));
+  if (unknown.length > 0) throw new Error(`HISTORY_DEPENDENT_SEGMENTS names segments that are not skipped: ${unknown.join(', ')}`);
+  return DATA_TIER_SKIPPED_SEGMENTS.filter((name) => !HISTORY_DEPENDENT_SEGMENTS.includes(name));
+}
+
 export function isDataPath(file) {
   return typeof file === 'string' && DATA_PATHS.includes(file);
 }
@@ -126,6 +138,7 @@ export function readChangedFiles({ git = runGit, lastCommit = false } = {}) {
 // every tracked path with its mode, and the content of every file that is not a listed data
 // file stored as a regular file. Two commits with the same key differ in nothing but the
 // content of listed data files, which is exactly the change the skip list was established for.
+// The key says nothing about git history, the runner image or the Node patch version.
 // Null when this is not a clean checkout or git fails; the caller then runs the full list.
 export function codeTreeKey({ git = runGit } = {}) {
   try {
@@ -174,7 +187,7 @@ async function main() {
   const decision = publishing
     ? choosePublishTier({ checkedKey: args[0].slice(keyPrefix.length), currentKey: codeTreeKey() })
     : chooseTier(readChangedFiles({ lastCommit: args.includes('--last-commit') }));
-  const names = segmentsForTier(decision.tier, allSegments);
+  const names = segmentsForTier(decision.tier, allSegments, publishing ? publishSkippedSegments() : DATA_TIER_SKIPPED_SEGMENTS);
   console.log(`check:data-tier: ${decision.tier} tier (${decision.reason}); ${names.length} of ${allSegments.length} segments`);
   const summary = await runSegments(names, { label: `check:data-tier (${decision.tier})` });
   return summary.ok ? 0 : 1;
