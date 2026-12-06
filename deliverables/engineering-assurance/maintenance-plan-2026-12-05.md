@@ -601,6 +601,24 @@ F21 里仍未处理的项各自独立成 PR：CSP receiver 语法检查与单测
 - **不做**：不下线行为检查和数据契约检查；不改被冻结产物的内容。
 - **验收**：每批 PR 列出下线的检查名、它原来守护的文件、这些文件在哈希清单里的条目；修改任一冻结文件一个字符，`check:frozen-artifacts` 失败。
 
+**12-07 执行记录（哈希锁与第一批）**
+
+- 新增 `scripts/check-frozen-artifacts.mjs` 和清单 `config/frozen-artifacts.json`：对清单里的文件校验 SHA-256（先把换行统一成 LF，Windows 上结果相同）。任何改动都会失败，想改必须在同一次变更里改清单里的哈希。它挂在 `check:docs` 末尾，没有新增 `check:all` 的段，也没有新增 npm script（原计划的 `check:frozen-artifacts` 入口省掉了）。
+- 第一批选了 GDELT Web NGrams 回退这条线上最早的两个阶段检查，作为试点：
+
+| 下线的检查 | 它守护的冻结文件 | 冻结依据 |
+|---|---|---|
+| `check:gdelt-web-ngrams-fallback-source-review`（P45） | `docs/GDELT_WEB_NGRAMS_FALLBACK_SOURCE_REVIEW.md`、`docs/fixtures/oil-news/gdelt-web-ngrams-fallback-source-review-p45.json` | 2026-07-04 提交后从未改动；它评审的“候选回退”早已在 P56 上线 |
+| `check:gdelt-web-ngrams-fallback-gate-review`（P49） | `docs/GDELT_WEB_NGRAMS_FALLBACK_GATE_REVIEW.md`、`docs/fixtures/oil-news/gdelt-web-ngrams-fallback-gate-review-p49.json` | 2026-07-06 提交后从未改动；其中的样例文件仍是投影工具的输入，所以内容必须锁住 |
+
+- 这两个检查不执行任何业务代码，逐条看过源码后确认只做三类事。哈希锁接手第一类，另外两类不再保留：
+  1. 在上面两份文档和样例里找十几个字样、核对样例里若干字段的值。哈希锁比它严格：改一个字符就失败。
+  2. 要求 `DATA_SOURCES.md`、`DATA_CONTRACT.md`、`OIL_NEWS_EVENT_SOURCE_REVIEW.md`、`GDELT_SOURCE_POLICY.md` 里出现同样的三个标记，并要求 package.json 和 `check:all` 里有它自己。这是 F11 说的“文档润色就会红”的那一类，放弃。
+  3. 要求 9 个线上文件（页面、构建脚本、workflow、三份数据）里“不出现”P45/P49 的标记。这些标记只是阶段名，线上代码从来不会写它们；真正的边界（回退缓存只读展示、不进评分）由仍在 `check:all` 里的 `check:gdelt-web-ngrams-production-display-fallback-contract`、`check:gdelt-web-ngrams-automated-display-cache` 和数据校验守着。放弃。
+- `check:all` 从 48 段减到 46 段，叶子 524 → 523（少两个脚本叶子，多一个哈希锁）。
+- 与原计划不同的一处：计划写“脚本文件先保留一个发布周期”。这两个脚本自己断言“`check:all` 里必须有我”，下线后手动运行必然失败，留着只会误导，所以连同 npm script 一起删除，需要时从 Git 历史取回（#842 之后的 main 上仍可找到）。`check-gdelt-source-policy.mjs` 里“必须存在这个检查脚本并含有某些字样”的两段随之删除。
+- 这一批没有碰同一条线上另外 5 个阶段检查（投影评审、writer 合同设计、disabled writer 脚手架与评审、生产写入就绪）：它们会实际运行工具或调用生产合同函数，不是纯文字核对，要分别判断。
+
 #### WP-10 · 收拢留下来的检查器的公共函数
 
 只对 WP-09 之后留下的脚本做。把 `assert`、`readText`、`absolute`、`readJson`、`isPlainObject`、`parseArgs` 的通用部分、路径安全判断等收进 `scripts/lib/`。验收：F13 表里这些名字的定义文件数降到个位数；`check:all` 结果不变。
