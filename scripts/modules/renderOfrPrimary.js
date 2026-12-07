@@ -1,7 +1,7 @@
-import { provenanceTime } from './dataProvenanceView.js?v=narrative-retired-20261207';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=narrative-retired-20261207';
-import { worldOrderWarningView, tailWarningView } from './independentWarningView.js?v=narrative-retired-20261207';
-import { buildFourLaneReadout } from './fourLaneReadout.js?v=narrative-retired-20261207';
+import { provenanceTime } from './dataProvenanceView.js?v=static-leftovers-20261207';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=static-leftovers-20261207';
+import { worldOrderWarningView, tailWarningView } from './independentWarningView.js?v=static-leftovers-20261207';
+import { buildFourLaneReadout } from './fourLaneReadout.js?v=static-leftovers-20261207';
 
 const DAY = 86400000;
 const finite = Number.isFinite;
@@ -57,8 +57,6 @@ function row(label, status, detail) {
 }
 
 export function renderOfrPrimary({ radarData, worldOrderStressData, nowMs = Date.now() } = {}) {
-  for (const id of ['trend-line-score', 'trend-line-overlay']) document.getElementById(id)?.setAttribute('points', '');
-  for (const id of ['trend-dots-score', 'trend-dots-overlay']) document.getElementById(id)?.replaceChildren();
   const v = buildOfrView(radarData, nowMs);
   const label = STATUS[v.status];
   text('hero-score-value', v.current ? raw(v.value) : '—');

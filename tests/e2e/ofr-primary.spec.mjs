@@ -43,7 +43,7 @@ for (const width of [1440,390]) for (const state of ['negative','zero','cached',
     if (state === 'missing') await expect(page.locator('#hero-verdict-headline')).toHaveText('最新观察缺值');
     await expect(page.locator('#macro-risk-editorial')).toBeHidden();
     await expect(page.locator('.threshold-bar-wrap')).toBeHidden();
-    await expect(page.locator('#trend-line-score')).toBeHidden();
+    await expect(page.locator('#trend-line-score')).toHaveCount(0);
     await expect(page.locator('#c2-gold-badge')).toHaveText('背景');
     if (state === 'negative' || state === 'zero') {
       await expect(page.locator('#ofr-trend-svg polyline')).toHaveCount(1);
@@ -53,7 +53,7 @@ for (const width of [1440,390]) for (const state of ['negative','zero','cached',
     }
     await page.locator('#execution-risk-detail > summary').click();
     await expect(page.locator('#advice-retirement-notice')).toBeVisible();
-    await expect(page.locator('#legacy-advice-body')).toBeHidden();
+    await expect(page.locator('#legacy-advice-body')).toHaveCount(0);
     const execution = await page.locator('#execution-risk-detail').innerText();
     expect(execution).not.toMatch(/30%|35%|42%|只允许减仓|禁止新增/);
     const dimensions = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth, nav: document.querySelectorAll('.dashboard-jump-nav a').length }));

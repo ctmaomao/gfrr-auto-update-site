@@ -5,21 +5,21 @@
 
 import {
   $,
-} from './config.js?v=narrative-retired-20261207';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=narrative-retired-20261207';
+} from './config.js?v=static-leftovers-20261207';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=static-leftovers-20261207';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=narrative-retired-20261207';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=narrative-retired-20261207';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=narrative-retired-20261207';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=narrative-retired-20261207';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=narrative-retired-20261207';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=narrative-retired-20261207';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=narrative-retired-20261207';
+} from './macroOverviewDisplayHelpers.js?v=static-leftovers-20261207';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=static-leftovers-20261207';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=static-leftovers-20261207';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=static-leftovers-20261207';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=static-leftovers-20261207';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=static-leftovers-20261207';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=static-leftovers-20261207';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 

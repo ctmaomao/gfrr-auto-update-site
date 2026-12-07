@@ -271,8 +271,7 @@ test.describe('desktop smoke', () => {
 
     await page.goto('/index.html?view=radar');
     await expect(page.locator('body')).toHaveClass(/gfrr-data-ready/u);
-    await expect(page.locator('#trend-line-score')).toBeHidden();
-    await expect(page.locator('#trend-line-score')).toHaveAttribute('points', '');
+    await expect(page.locator('#trend-line-score')).toHaveCount(0);
     await expect(page.locator('#ofr-trend-svg')).toContainText('OFR有日期的趋势待累计');
     await expect(page.locator('#ofr-trend-svg polyline')).toHaveCount(0);
     expect(consoleErrors).toEqual([]);
@@ -351,10 +350,8 @@ test.describe('mobile smoke', () => {
     await expect(page.locator('#homepage-risk-engines')).toBeVisible();
     await expect(page.locator('#homepage-cross-validation')).toBeVisible();
     await expect(page.locator('#homepage-macro-coherence')).toBeVisible();
-    await expect(page.locator('#trend-line-score')).toHaveAttribute('points', '');
-    await expect(page.locator('#trend-line-overlay')).toHaveAttribute('points', '');
-    await expect(page.locator('#trend-dots-score circle')).toHaveCount(0);
-    await expect(page.locator('#trend-dots-overlay circle')).toHaveCount(0);
+    await expect(page.locator('#trend-line-score')).toHaveCount(0);
+    await expect(page.locator('#trend-line-overlay')).toHaveCount(0);
     await expect(page.locator('#trend-overlay-mode')).toContainText('不是首次发布版本');
     await expectNoHorizontalOverflow(page);
     expect(missingRequests).toBe(6);

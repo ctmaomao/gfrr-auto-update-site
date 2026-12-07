@@ -1,4 +1,4 @@
-﻿import { formatFiniteNumber } from './format.js?v=narrative-retired-20261207';
+﻿import { formatFiniteNumber } from './format.js?v=static-leftovers-20261207';
 
 export const dataUrl = './data/radar-data.json';
 export const historyUrl = './data/radar-history.json';
