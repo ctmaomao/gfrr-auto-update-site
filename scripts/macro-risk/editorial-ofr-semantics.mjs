@@ -16,22 +16,26 @@ export const OFR_SITE_COVERAGE_FACT = '本站当前 OFR 快照未包含类别及
 const ofrSubject = /OFR|金融压力(?:指数|原值|读数)?|压力(?:原值|指数|读数|区间|水平|整体|低位|高位)/iu;
 const independentSubject = /(?:NFCI|SOFR|OAS|联邦基金利率|政策利率|信用利差|国债收益率|通胀|失业率|油价|股价|美联储|央行)/iu;
 const directionWords = /低于|高于|等于|位于.{0,4}中位|(?:偏|较|相对)?低位|(?:偏|较|相对)?高位|偏低|偏高|较低|较高|上半(?:部|区|段)|下半(?:部|区|段)|宽松|紧张/gu;
-const negativeBoundary = /(?:不(?:能|可|足以)?|无法)(?:直接|据此|仅凭原值|仅凭负值|仅凭正值)?(?:代表|意味着|说明|表示|推断|推出|推导出|得出|判断|判定|断定|认定|视为|当作|看作|解读为|理解为|等同于|证明)|不等于|并非|不是/u;
+// A double negative ("不得不判断", "不能不认定") is an affirmation, not a denial.
+const negativeBoundary = /(?<!不得|不能|不可|无法)(?:不(?:能|可|足以)?|无法)(?:直接|据此|仅凭原值|仅凭负值|仅凭正值)?(?:代表|意味着|说明|表示|推断|推出|推导出|得出|判断|判定|断定|认定|视为|当作|看作|解读为|理解为|等同于|证明)|不等于|并非|不是/u;
 // A negation must govern this comparison/absence, not an earlier proposition.
 // Accept only a bounded grammatical bridge after its last governing verb.
-// In particular, a risk-score noun, assertion verb, or a state adjective that
-// is not part of the denied list ends the exemption even when no
-// punctuation/conjunction was supplied.
-// Owner decision 2026-12-08: one denial may govern a noun list ("不是宽松、
-// 紧张或风险等级") and name the thing denied ("不意味着金融条件宽松"). Only
-// list connectors keep the denial open; 而/但/且/仍 or any new predicate still
-// ends it, so "并非紧张而处于历史低位" remains an assertion.
-const deniedListItem = new RegExp(`(?:${directionWords.source})(?:状态|位置|水平|区间|底色|环境)?(?:、|或者|或|以及|及|和|与)`, 'gu');
-function directlyNegates(prefix) {
+// In particular, another state adjective, risk-score noun, or assertion verb
+// ends the exemption even when no punctuation/conjunction was supplied.
+const bridgeFiller = '(?:严格)?(?:过去|近)(?:十|10)年|金融压力|校准历史均值|OFR|FSI|官方|该机构|当前|压力|指数|原值|读数|整体|处于|处在|历史|相对|同口径|样本|窗口|水平|位置|所处|本站|站内|快照|输入|类别|地区|贡献|分解|数据|其|的|为|是|中|在|该|也|已|尚|\\s';
+// Owner decision 2026-12-08: a denied comparison may name what is denied
+// ("不意味着金融条件宽松") and may be one of a list of denied states joined by
+// list connectors ("不是宽松、紧张或风险等级"). After a connector only the
+// next denied state may follow: any subject, copula or predicate there
+// ("不是宽松、是紧张", "不代表宽松、压力处于低位") is a new assertion.
+const deniedObject = '金融条件|金融环境|融资条件|融资环境|市场环境';
+const deniedListItem = `(?:${directionWords.source}|高低位置)(?:状态|位置|水平|区间|底色|环境)?(?:、|或者|或|以及|及|和|与)`;
+const comparisonBridge = new RegExp(`^(?:${bridgeFiller}|${deniedObject})*(?:${deniedListItem})*$`, 'iu');
+const absenceBridge = new RegExp(`^(?:${bridgeFiller})*$`, 'iu');
+function directlyNegates(prefix, bridgePattern = absenceBridge) {
   const match = [...prefix.matchAll(new RegExp(negativeBoundary.source, 'gu'))].at(-1);
   if (!match) return false;
-  const bridge = prefix.slice(match.index + match[0].length).replace(deniedListItem, '');
-  return bridge.replace(/(?:严格)?(?:过去|近)(?:十|10)年|高低位置|金融压力|金融条件|金融环境|融资条件|融资环境|市场环境|流动性|校准历史均值|OFR|FSI|官方|该机构|当前|压力|指数|原值|读数|整体|处于|处在|历史|相对|同口径|样本|窗口|水平|位置|所处|本站|站内|快照|输入|类别|地区|贡献|分解|数据|状态|状况|等级|任何|、|或者|或|以及|及|和|与|其|的|为|是|中|在|该|也|已|尚|\s/giu, '') === '';
+  return bridgePattern.test(prefix.slice(match.index + match[0].length));
 }
 const baseline = /(?:OFR\s*(?:的|自身|官方)?\s*(?:校准|长期)?历史(?:平均值|均值|平均水平))|(?:OFR\s*(?:的)?\s*校准(?:均值|平均值|基准))|校准历史均值/iu;
 const priorWindow = /(?:严格)?(?:过去|近)(?:十|10)年(?:的)?(?:同口径)?(?:历史)?(?:样本|窗口)|严格过去十年/iu;
@@ -62,18 +66,19 @@ export function inspectOfrSemanticField(text, { snapshot, sourceRefIds = [], def
         const before = clause.slice(0, match.index);
         // “高低位置” names a position without asserting a side.
         if (match[0] === '低位' && before.endsWith('高') && clause[match.index + 2] === '置') continue;
-        // “不等于” denying a later state ("为负不等于宽松") is a boundary, and
-        // that state is judged on its own. Used as the comparison itself
-        // ("不等于校准历史均值") it still needs an explicit direction.
+        // “不等于” directly denying a state ("为负不等于宽松") is a boundary and
+        // that state is judged on its own. As the comparison itself, or with
+        // the calibrated baseline anywhere after it, it stays a negated
+        // comparison and falls through to the checks below.
         if (match[0] === '等于' && before.endsWith('不')) {
-          const deniesLaterState = new RegExp(directionWords.source, 'u').test(clause.slice(match.index + 2));
-          if (scoped && !deniesLaterState && (baseline.test(clause) || priorWindow.test(clause))) errors.add('ofr_negated_comparison_requires_explicit_direction');
-          continue;
+          const rest = clause.slice(match.index + 2);
+          const next = new RegExp(directionWords.source, 'u').exec(rest);
+          if (next && comparisonBridge.test(rest.slice(0, next.index)) && !baseline.test(rest) && !priorWindow.test(rest.slice(next.index))) continue;
         }
         // Only negated inference boundaries are exempt, not arbitrary clauses
         // containing “不”. Assertions following a comma are checked separately.
         if (/^(?:若|如果|一旦|未来若)/u.test(clause.trim())) continue;
-        if (directlyNegates(before)) {
+        if (directlyNegates(before, comparisonBridge)) {
           // A denial of an inference is a boundary. A negated numerical
           // relation needs explicit direction instead of silently bypassing it.
           const negation = [...before.matchAll(new RegExp(negativeBoundary.source, 'gu'))].at(-1)?.[0];
