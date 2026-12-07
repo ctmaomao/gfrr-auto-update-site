@@ -95,9 +95,8 @@ test('mismatched source snapshot, rollback, missing, malformed and invalid inspe
   }
 });
 
-test('normal and degraded Daily paths both preserve history, and the required suite checks it', () => {
+test('the Daily build preserves history, and the required suite checks it', () => {
   const source = readFileSync('scripts/run-daily-pipeline.mjs', 'utf8');
-  assert.match(source, /preserveEditorialPreviousIssue\(next, prevData, new Date\(isoNow\)\)/u);
   assert.match(source, /preserveEditorialPreviousIssue\(data, prevData, new Date\(isoNow\)\)/u);
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
   assert.match(scripts['check:macro-risk-editorial'], /npm run check:macro-risk-editorial-history/u);

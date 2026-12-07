@@ -831,7 +831,7 @@ Daily 成功提交 `data/*.json` 后，Pages 部署通过 `Deploy Static Site to
 
 管线内审计的 **stale** 或 **unavailable** 只记 `WARNING`，本身不拦截也不触发备用构建；不改变评分、决策或 Brent 主值，推荐值不等于主值。托管 Daily 的门禁在生成前：[输入预检](#realtime-stale-recovery)不通过时最多请求一次现有 Build Realtime Market，限次轮询后仍无可信输入则停止，不生成或发布 Daily。
 
-排查先核对 `realtime-data` 的提交及 `updatedAt`、`sourceMode`、`cacheOnly`、`healthScore`、`criticalMissing`，再看 Build Realtime Market 和 Check Realtime Health。Daily 与前端按 [`canUseRealtimePayloadValues`](DATA_CONTRACT.md) 拒绝不可信 payload，不用它重算基线或叠加实时值；这不保证 Daily 会改跑 `buildFallback`。GitHub `realtime-data` 快照与 Worker 预览分别核对，前者陈旧不等于 Worker 故障，后者正常也不能放行 Daily。
+排查先核对 `realtime-data` 的提交及 `updatedAt`、`sourceMode`、`cacheOnly`、`healthScore`、`criticalMissing`，再看 Build Realtime Market 和 Check Realtime Health。Daily 与前端按 [`canUseRealtimePayloadValues`](DATA_CONTRACT.md) 拒绝不可信 payload，不用它重算基线或叠加实时值；实时输入不可用时 Daily 直接失败并保留上一版文件，没有降级发布路径（`buildFallback` 已删除，见 [ADR-0043](ADR/0043-score-input-continuity.md)）。GitHub `realtime-data` 快照与 Worker 预览分别核对，前者陈旧不等于 Worker 故障，后者正常也不能放行 Daily。
 
 ### Daily vs Worker Input Audit
 

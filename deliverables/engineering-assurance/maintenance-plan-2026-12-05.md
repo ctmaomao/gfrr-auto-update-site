@@ -734,7 +734,7 @@ lint 从 25 降到 1，剩下的 1 个是上一步刻意保留的 `buildFallback
   | 标题允许的标签集合 | 同上 | 现行的标签集合由 `check-observation-reaction-layer.mjs` 和 `score-transition.test.mjs` 的分档用例守着 |
   | `renderMacroOverview.js` 不得直接输出 `dailyBrief.oneLineConclusion` | `renderMacroOverview.js`（非冻结） | 边界已不存在：现在没有任何模块渲染这个字段，页面顶部标题由 `renderOfrPrimary.js` 写三条固定文字。没有迁入别的检查 |
   | `app.js` 的调用形状 | `app.js`（非冻结） | 只是在强制保留已无人接收的实参，不迁移 |
-  | 计划层不得被管线引用（`run-daily-pipeline.mjs`、`validate-data.mjs`、`buildCrossValidationMatrix.js` 不得出现计划函数名和版本号） | 三个非冻结文件 | 边界已不存在：函数和版本号都删了；若有人重新导入已删的导出，`check-module-imports` 会报错 |
+  | 计划层不得被管线引用（`run-daily-pipeline.mjs`、`validate-data.mjs`、`buildCrossValidationMatrix.js` 不得出现计划函数名和版本号） | 三个非冻结文件 | 边界已不存在：函数和版本号都删了；若有人重新导入已删的导出：`buildCrossValidationMatrix.js` 由 `check-module-imports` 报错；另两个文件不在它的范围内，会在脚本加载时由 Node 直接报错（这一点读过源码，没有实际演示） |
   | `radar-data.json` 不得带 `macroOverviewNarrative` / `macroNarrativePlan` 字段 | `data/radar-data.json`（非冻结） | 边界已不存在：已没有任何代码会产生这两个字段。这一条没有别的检查接替，理由只有这一句 |
 
   第 3 节有三处文字需要明说：
@@ -750,6 +750,22 @@ lint 从 25 降到 1，剩下的 1 个是上一步刻意保留的 `buildFallback
 - 版本号从 `orphan-modules-20261207` 升到 `narrative-retired-20261207`。
 - 更正上一条记录：那里写被删用例的行为「在现行路径上仍有覆盖」。审阅复核时指出，其中只有「尾部记录缺失、无效、有效为空要分得开」和「传入空数据时隐藏」两项核实过有测试；「重复渲染不叠加」「不改动传入的数据」两项没有找到针对 `renderOfrPrimary.js` 的断言（代码每次先清空再画，但没有测试守着）。以这里为准。
 - 验证：全量检查 46/46。全部单测 2646 个（少 3 个），9 个失败，与未改动的 main 相同，属于这台 Windows 机器的固有失败。浏览器检查以 CI 为准。
+
+**12-07 执行记录（WP-12 收尾：删除 `buildFallback()`，lint 归零）**
+
+lint 从 1 降到 0。整改开始时是 246。
+
+- 结论是删，不是恢复调用。`buildFallback()` 原来的作用：实时输入不可用时，克隆上一版数据、换上当天的时间戳发布。[ADR-0043](../../docs/ADR/0043-score-input-continuity.md)（2026-09-11，`2a83f256`）有意停用了它，改成直接失败并保留上一版文件，理由是不能把昨天的分数和解读标成今天生成的。ADR 原文写明函数「保留但不再有调用」。恢复调用等于推翻这个决定；留着则是一段永远走不到的代码，外加数据合同里一行描述不存在路径的文字。
+- 删掉的代码（`scripts/run-daily-pipeline.mjs`，85 行）：`buildFallback()`（45 行）、只被它调用的 `fetchDisplayOnlyMacroDrivers()`（39 行）、只被它用的一个导入 `buildUnavailableDailyBrief`。还在运行的语句没有改动。
+- 跟着改的测试 2 处：
+  - `tests/unit/china-official-number.test.mjs` 删 1 个用例。它按函数名截取 `fetchDisplayOnlyMacroDrivers` 的源码来运行，测的是「某个中国数据源失败时，降级聚合仍返回缺失标记而不是崩溃」。少掉的覆盖要说清楚：正常路径的聚合函数 `fetchMacroDrivers` 里有同样写法的分支，但这个用例从来没有测过它，现在也没有别的用例直接测那一个分支。两个数据源各自的「缺失」构造函数仍由同文件的其他用例覆盖。
+  - `tests/unit/editorial-history.test.mjs` 的一个用例靠源码文字断言「正常路径和降级路径都调用了保留上一期的函数」。去掉降级路径那一条，正常路径那一条保留。全量检查第一遍 45/46，报红的就是这一条。
+- 文档：`DATA_CONTRACT.md` 里「Daily degraded display-only refresh」一行改成退役说明；`OPERATIONS.md` 里「这不保证 Daily 会改跑 `buildFallback`」一句改成现状（实时输入不可用时直接失败，没有降级发布路径）。ADR-0043 是历史记录，不改。
+- 没有动的：`scripts/daily/daily-brief.mjs` 仍导出 `buildUnavailableDailyBrief`，现在只有它自己的单测在用；`recovery.degradedMode` 字段仍由正常路径产出，页面仍在读，与本次无关。
+- 顺带修正上一条记录留下的两处措辞（审阅复核时提出）：对照表里「重新导入已删的导出会被哪个检查拦住」那一行按文件分开写；`MACRO_RISK_EDITORIAL_DESIGN.md` 第 8 节补上「本期无效但上一期合格时展示上一期文章」的情况。
+- 没有用实际运行证明的：按规则本机不跑 Daily。实时输入不可用时 Daily 会失败并保留上一版文件，这一点的依据是读代码（`build()` 开头的那句 `throw` 没有改动）和 ADR-0043，不是演示。
+- 验证：全量检查第一遍 45/46（见上），改后该段通过，其余 45 段在第一遍已通过；之后只改了一个测试文件和文档，文档检查重跑通过。全部单测 2645 个（少 1 个），除上面那一条外，失败的仍是这台 Windows 机器固有的 9 个。
+- WP-12 到此结束。「lint 进 PR 门」的判断：不加。理由是已有的 PR 门跑全量检查和全部单测，这一轮删代码时真正拦住错误的是它们（五次里四次是检查或单测报红才发现依赖）；lint 没有拦住过一次真实错误，它的作用是指出哪里可以删。保持 `npm run lint` 手动可用即可，需要时再跑。
 
 #### WP-13 · 文档去标记化与拆分
 
