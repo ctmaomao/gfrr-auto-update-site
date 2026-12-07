@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ofrEditorialFixture } from '../fixtures/macro-editorial-ofr.mjs';
 import { fixtureDeepSeekBudget } from '../helpers/deepseek-budget-fixture.mjs';
-import { buildEditorialSystemPrompt, buildEditorialUserPrompt, requestEditorial } from '../../scripts/macro-risk/editorial-provider.mjs';
+import { buildEditorialSystemPrompt, buildEditorialUserPrompt, ofrSafeSentences, requestEditorial } from '../../scripts/macro-risk/editorial-provider.mjs';
+import { inspectOfrSemanticField, ofrBaselineMeaning, ofrPercentileMeaning, OFR_SITE_COVERAGE_FACT } from '../../scripts/macro-risk/editorial-ofr-semantics.mjs';
 import { validateEditorialOutput } from '../../scripts/macro-risk/editorial-contract.mjs';
 import { buildWeeklyEditorialSystemPrompt, buildWeeklyEditorialUserPrompt } from '../../scripts/bubble-watch/weekly-editorial-prompt.mjs';
 
@@ -103,4 +104,49 @@ test('Bubble sparse-evidence prompt requires dated support without filling slots
   assert.match(user, /Copy the required v3 scorecardDisclosureZh verbatim into scorecardSynthesisZh/);
   assert.match(user, /Outside that fixed disclosure/);
   assert.match(system, /for v3, copy input\.scoringSnapshot\.scorecardDisclosureZh EXACTLY/);
+});
+
+// 2026-12-06/07 runs: DeepSeek returned a complete brief and the unchanged OFR
+// wording checker rejected it in the headline, pressure synthesis, data gaps
+// and confidence note. The prompt only stated the principle, and the site's
+// own evidence sentences failed the checker when echoed.
+test('OFR evidence sentences and prompt-supplied wording pass the unchanged wording checker in every field', () => {
+  const refs = ['site:ofr:pressure', 'site:ofr:percentile', 'site:ofr:coverage'];
+  for (const value of [-1.783, 0, 2.1, null]) for (const rank of [0, 20, 50, 57.9, 100, null]) {
+    const snapshot = { index: { value }, percentile: { value: rank } };
+    const safe = ofrSafeSentences(snapshot);
+    assert.equal(safe.baseline === null, value === null);
+    assert.equal(safe.rank === null, rank === null);
+    const both = [safe.baseline, safe.rank].filter(Boolean);
+    for (const text of [ofrBaselineMeaning(value), ofrPercentileMeaning(rank), OFR_SITE_COVERAGE_FACT,
+      ...both, safe.coverage, safe.boundary, `${both.join('，但')}；${safe.boundary}。`]) {
+      for (const defaultPressure of [true, false]) {
+        assert.deepEqual(inspectOfrSemanticField(text, { snapshot, sourceRefIds: refs, defaultPressure }), [], `${value}/${rank}/${defaultPressure}: ${text}`);
+      }
+    }
+    // The stated source requirement is real: the same sentence fails without it.
+    if (safe.baseline) assert.ok(inspectOfrSemanticField(safe.baseline, { snapshot, sourceRefIds: ['site:ofr:percentile'] }).includes('ofr_comparison_source_required'));
+    if (safe.rank) assert.ok(inspectOfrSemanticField(safe.rank, { snapshot, sourceRefIds: ['site:ofr:pressure'] }).includes('ofr_comparison_source_required'));
+    assert.ok(inspectOfrSemanticField(safe.coverage, { snapshot, sourceRefIds: ['site:ofr:pressure'] }).includes('ofr_contribution_scope_source_required'));
+  }
+});
+
+test('OFR user prompt hands the model the checked words and this run\'s accepted sentences, and a brief built from them passes', () => {
+  const { input, output } = ofrEditorialFixture();
+  const prompt = buildEditorialUserPrompt(input);
+  const safe = ofrSafeSentences(input.pressureSnapshot);
+  for (const marker of ['受检词：低于、高于、等于、位于中位、低位、高位、偏低、偏高、较低、较高、上半、下半、宽松、紧张', 'headlineZh 与 pressureSynthesis.assessmentZh 的每个分句',
+    safe.baseline, safe.coverage, safe.boundary, 'site:ofr:pressure', 'site:ofr:percentile', 'site:ofr:coverage', '顶层 sourceRefIds 同时支撑']) assert.ok(prompt.includes(marker), marker);
+  for (const fact of input.structuredFacts.filter(f => f.id.startsWith('fact:ofr:'))) {
+    assert.deepEqual(inspectOfrSemanticField(fact.factZh, { snapshot: input.pressureSnapshot, sourceRefIds: fact.sourceRefIds.concat('site:ofr:pressure', 'site:ofr:percentile', 'site:ofr:coverage'), defaultPressure: true }), [], fact.id);
+  }
+  output.headlineZh = safe.baseline;
+  output.leadZh = `${safe.baseline}；${safe.boundary}。`;
+  output.pressureSynthesis.assessmentZh = `${safe.baseline}，${safe.boundary}。`;
+  output.pressureSynthesis.sourceRefIds = ['site:ofr:pressure'];
+  output.dataGaps = [`${safe.coverage}。`];
+  output.confidence.reasonZh = `${safe.coverage}，编辑信心有限。`;
+  for (const id of ['site:ofr:pressure', 'site:ofr:coverage']) if (!output.sourceRefIds.includes(id)) { output.sourceRefIds.push(id); output.sourceAttribution.push({ sourceRefId: id }); }
+  const result = validateEditorialOutput(output, input);
+  assert.equal(result.ok, true, result.errors.join('; '));
 });

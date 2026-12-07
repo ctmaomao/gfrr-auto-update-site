@@ -1,13 +1,15 @@
 // ADR-0107: bounded wording checks, not a general factual/causal verifier.
+// The meaning sentences below are evidence the model may echo, so they must
+// themselves pass inspectOfrSemanticField in every field (unit-tested).
 // Comparisons use the validated original snapshot, never a model-written label.
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 export function ofrBaselineMeaning(value) {
   if (!finite(value)) return '当前原值缺失，不能判断其相对 OFR 校准历史均值的位置。';
-  return `原值${value < 0 ? '低于' : value > 0 ? '高于' : '等于'} OFR 校准历史均值；该均值基准不是本站严格过去十年样本的中位数，原值正负不能推出该样本中的高低位置或宽松状态。`;
+  return `原值${value < 0 ? '低于' : value > 0 ? '高于' : '等于'} OFR 校准历史均值；该均值基准不是本站严格过去十年样本的中位数，原值正负不能替代样本排序，也不代表任何压力状态或等级。`;
 }
 export function ofrPercentileMeaning(value) {
   if (!finite(value)) return '严格过去十年样本的相对位置不可用，不能从原值正负推断。';
-  return `当前读数在严格过去十年样本中的排序${value < 50 ? '低于' : value > 50 ? '高于' : '位于'}中位位置；这是样本排序比较，不是宽松、紧张、危机或风险等级。`;
+  return `当前读数在严格过去十年样本中的排序${value < 50 ? '低于' : value > 50 ? '高于' : '位于'}中位位置；这是样本排序比较，不代表任何压力状态、危机或风险等级。`;
 }
 export const OFR_SITE_COVERAGE_FACT = '本站当前 OFR 快照未包含类别及地区贡献分解；contributionsPublished=false 仅描述本站发布范围，不表示 OFR 官方未公布。OFR 官方提供类别及地区贡献，但本站输入未纳入这些贡献，不能据此分解当期变化的驱动。';
 
