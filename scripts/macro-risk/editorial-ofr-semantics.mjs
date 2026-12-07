@@ -16,8 +16,9 @@ export const OFR_SITE_COVERAGE_FACT = '本站当前 OFR 快照未包含类别及
 const ofrSubject = /OFR|金融压力(?:指数|原值|读数)?|压力(?:原值|指数|读数|区间|水平|整体|低位|高位)/iu;
 const independentSubject = /(?:NFCI|SOFR|OAS|联邦基金利率|政策利率|信用利差|国债收益率|通胀|失业率|油价|股价|美联储|央行)/iu;
 const directionWords = /低于|高于|等于|位于.{0,4}中位|(?:偏|较|相对)?低位|(?:偏|较|相对)?高位|偏低|偏高|较低|较高|上半(?:部|区|段)|下半(?:部|区|段)|宽松|紧张/gu;
-// A double negative ("不得不判断", "不能不认定") is an affirmation, not a denial.
-const negativeBoundary = /(?<!不得|不能|不可|无法)(?:不(?:能|可|足以)?|无法)(?:直接|据此|仅凭原值|仅凭负值|仅凭正值)?(?:代表|意味着|说明|表示|推断|推出|推导出|得出|判断|判定|断定|认定|视为|当作|看作|解读为|理解为|等同于|证明)|不等于|并非|不是/u;
+// A double negative ("不得不判断", "并非不能推出", "未必无法认定") affirms; a
+// negator or rhetorical marker right before the denial cancels it.
+const negativeBoundary = /(?<!(?:并非|不是|未必|不可能|不会|不能够|不得|不能|不可|无法|难道|岂|莫非)\s*)(?:不(?:能|可|足以)?|无法)(?:直接|据此|仅凭原值|仅凭负值|仅凭正值)?(?:代表|意味着|说明|表示|推断|推出|推导出|得出|判断|判定|断定|认定|视为|当作|看作|解读为|理解为|等同于|证明)|不等于|并非|不是/u;
 // A negation must govern this comparison/absence, not an earlier proposition.
 // Accept only a bounded grammatical bridge after its last governing verb.
 // In particular, another state adjective, risk-score noun, or assertion verb
@@ -31,6 +32,7 @@ const bridgeFiller = '(?:严格)?(?:过去|近)(?:十|10)年|金融压力|校准
 const deniedObject = '金融条件|金融环境|融资条件|融资环境|市场环境';
 const deniedListItem = `(?:${directionWords.source}|高低位置)(?:状态|位置|水平|区间|底色|环境)?(?:、|或者|或|以及|及|和|与)`;
 const comparisonBridge = new RegExp(`^(?:${bridgeFiller}|${deniedObject})*(?:${deniedListItem})*$`, 'iu');
+const deniedStateOnly = new RegExp(`^(?:${deniedObject})?$`, "u");
 const absenceBridge = new RegExp(`^(?:${bridgeFiller})*$`, 'iu');
 function directlyNegates(prefix, bridgePattern = absenceBridge) {
   const match = [...prefix.matchAll(new RegExp(negativeBoundary.source, 'gu'))].at(-1);
@@ -73,7 +75,7 @@ export function inspectOfrSemanticField(text, { snapshot, sourceRefIds = [], def
         if (match[0] === '等于' && before.endsWith('不')) {
           const rest = clause.slice(match.index + 2);
           const next = new RegExp(directionWords.source, 'u').exec(rest);
-          if (next && comparisonBridge.test(rest.slice(0, next.index)) && !baseline.test(rest) && !priorWindow.test(rest.slice(next.index))) continue;
+          if (next && deniedStateOnly.test(rest.slice(0, next.index)) && !baseline.test(rest) && !priorWindow.test(rest)) continue;
         }
         // Only negated inference boundaries are exempt, not arbitrary clauses
         // containing “不”. Assertions following a comma are checked separately.
