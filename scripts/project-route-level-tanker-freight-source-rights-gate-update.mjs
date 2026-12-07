@@ -8,7 +8,6 @@ const GATE_VERSION = 'route-level-tanker-freight-source-rights-approval-gate-v1'
 const DEFAULT_SOURCE_RIGHTS_REVIEW = 'manual-artifacts/route-level-tanker-freight/route-level-tanker-freight-source-rights-review-latest.json';
 const DEFAULT_GATE = 'docs/fixtures/route-level-tanker-freight-source-rights-approval-gate-v1.json';
 const DEFAULT_OUTPUT = 'manual-artifacts/route-level-tanker-freight/route-level-tanker-freight-source-rights-gate-update-proposal-latest.json';
-const FUTURE_FIELD = 'macroDrivers.energyTransport.routeFreightConfirmation';
 const BOUNDARY = 'dry-run-only route-level tanker freight source-rights gate update proposal; not production data; not in values, scoring, decision, execution, position, Brent promotion, ODP finalBias, Global Risk Heatmap, or cross-validation';
 
 function printUsage() {

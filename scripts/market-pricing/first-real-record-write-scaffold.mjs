@@ -33,7 +33,6 @@ const DEFAULT_SANITIZED_OUTPUT_BASE = 'manual-artifacts/market-pricing/sanitized
 const DEFAULT_HISTORY_FILE = 'data/market-pricing-history.json';
 const SOURCE_VENDOR = 'nasdaq_official_manual_download';
 const NASDAQ_DOWNLOAD_URL = ['https:', '', 'www.nasdaq.com', 'market-activity', 'etf', 'qqq', 'historical'].join('/');
-const TARGET_ASSET_KEY = 'qqq';
 const PRESERVED_ASSET_KEYS = ['ndx', 'ixic', 'spx'];
 export const MIN_INCOMING_RECORD_COUNT = 1;
 export const MIN_MERGED_RECORD_COUNT = 50;

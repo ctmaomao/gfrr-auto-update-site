@@ -18,7 +18,10 @@ import globals from 'globals';
 // formatter or autofix would invalidate.
 const correctnessRules = {
   'no-undef': 'error',
-  'no-unused-vars': 'error',
+  // Two idioms are not dead code and are not reported: dropping a field with a rest
+  // sibling (`const { preparedAt, ...rest } = value`) and a catch clause that does not
+  // need the error object.
+  'no-unused-vars': ['error', { ignoreRestSiblings: true, caughtErrors: 'none' }],
   'no-unreachable': 'error',
   'no-const-assign': 'error',
   'no-dupe-keys': 'error',
@@ -53,6 +56,19 @@ export default [
       globals: { ...globals.node },
     },
     rules: correctnessRules,
+  },
+  {
+    // Playwright specs run in Node but pass callbacks to `page.evaluate`, whose bodies
+    // execute in the page. Both sets of globals are therefore legitimate in these files,
+    // so this block deliberately adds browser globals on top of the Node block above.
+    // The scope is only the files that do this. The other files under tests/csp are
+    // Node-side code, where a browser name such as `name` or `status` used without a
+    // declaration is a real mistake and must still be reported.
+    // Page-defined identifiers (for example `drawTrend`) are still declared per file with
+    // a `/* global */` comment, so a typo in one is still reported.
+    name: 'gfrr/browser-tests',
+    files: ['tests/e2e/**/*.spec.mjs', 'tests/csp/**/*.spec.mjs', 'tests/csp/helper.mjs'],
+    languageOptions: { globals: { ...globals.browser } },
   },
   {
     name: 'gfrr/browser',

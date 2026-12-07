@@ -12,7 +12,7 @@ import {
 } from '../../workers/gfrr-csp-report-receiver/src/storage.js';
 import { createNodeSqliteAdapter } from '../../workers/gfrr-csp-report-receiver/src/storage-adapter.js';
 import {
-  buildPlan, buildPolicyTable, mapBlocked, mapDirective, mapDoc, readBodyWithinLimit,
+  buildPlan, mapBlocked, mapDirective, mapDoc, readBodyWithinLimit,
 } from '../../workers/gfrr-csp-report-receiver/src/normalize.js';
 import { createCspReceiverObject, nextCleanupAt } from '../../workers/gfrr-csp-report-receiver/src/receiver-object.js';
 import { evaluateHealth } from '../../workers/gfrr-csp-report-receiver/src/health.js';

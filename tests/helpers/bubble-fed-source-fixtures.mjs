@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {FED_MEETINGS,FED_CALENDAR_URL,fedFutureSymbol}from'../../scripts/bubble-watch/qualified-fed-path.mjs';
+import {FED_MEETINGS,FED_CALENDAR_URL}from'../../scripts/bubble-watch/qualified-fed-path.mjs';
 const today='2026-10-15',now=()=>Date.parse('2026-10-15T12:00:00Z');
 const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function calendarHtml(){return Object.entries(FED_MEETINGS).map(([year,dates])=>`<h4><a id="${year}">${year} FOMC Meetings</a></h4>`+dates.map(d=>`<div class="row fomc-meeting"><div class="fomc-meeting__month"><strong>${monthNames[Number(d.slice(0,2))-1]}</strong></div><div class="fomc-meeting__date">${Number(d.slice(3))-1}-${Number(d.slice(3))}</div></div>`).join('')).join('')+'<div>Last Update: October 07, 2026</div>';}

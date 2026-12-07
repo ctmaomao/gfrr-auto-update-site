@@ -718,7 +718,6 @@ function main() {
     const options = parseArgs(process.argv.slice(2));
     const { resolvedOutput, relativeToRepo } = assertSafeOutputPath(options.output);
     const resolvedInput = path.resolve(options.input);
-    const resolvedReview = options.review ? path.resolve(options.review) : null;
     const { raw: deepseekOutputJsonString, value: input } = readJsonWithRaw(resolvedInput);
     const displayState = resolveDisplayState(options);
 

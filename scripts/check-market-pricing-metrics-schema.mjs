@@ -2,7 +2,6 @@ import { readJson } from './lib/check-script-helpers.mjs';
 // check-market-pricing-metrics-schema.mjs — direct guard for the production sidecar
 // consumed by the homepage market-temperature and cross-validation renderers.
 
-const ROOT = process.cwd();
 const METRICS_PATH = 'data/market-pricing-metrics.json';
 const EXPECTED_CONTRACT_VERSION = 'v28.0M-91-multi-asset-metrics-1';
 const WINDOW_SIZE = 60;

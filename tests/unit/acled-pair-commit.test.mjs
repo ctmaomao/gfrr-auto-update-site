@@ -42,7 +42,7 @@ function preserved(f) {
   assert.equal(git(f.root, ['status', '--porcelain']), '');
   // Read-only production calls must not refresh or replace the user's index.
   assert.deepEqual(fs.readFileSync(path.join(f.root, '.git/index')), f.index);
-  for (const [kind, file] of Object.entries(files)) assert.equal(sha(fs.readFileSync(path.join(f.root, file))), sha(fs.readFileSync(file)));
+  for (const file of Object.values(files)) assert.equal(sha(fs.readFileSync(path.join(f.root, file))), sha(fs.readFileSync(file)));
 }
 function intercept(t, fn) {
   cp.execFileSync = fn; syncBuiltinESMExports();

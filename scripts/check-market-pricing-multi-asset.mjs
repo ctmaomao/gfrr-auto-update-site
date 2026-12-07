@@ -1,6 +1,5 @@
 import { readJson } from './lib/check-script-helpers.mjs';
 
-const ROOT = process.cwd();
 const HISTORY_PATH = 'data/market-pricing-history.json';
 const METRICS_PATH = 'data/market-pricing-metrics.json';
 const WINDOW_SIZE = 60;

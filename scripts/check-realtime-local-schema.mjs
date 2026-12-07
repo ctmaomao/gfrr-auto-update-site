@@ -3,7 +3,6 @@ import { matchesOdpBrentSpotPair, validOdpBrentSpotPair } from './realtime/odp-b
 // check-realtime-local-schema.mjs — local fallback/Daily-baseline realtime payload schema guard.
 // This intentionally does not enforce freshness; local realtime may lag Worker runtime.
 
-const ROOT = process.cwd();
 const REALTIME_PATH = 'realtime/market.json';
 const ALLOWED_SOURCE_MODES = new Set(['live', 'degraded', 'live-with-fallback', 'cache-only', 'fallback', 'mock']);
 const REQUIRED_VALUE_KEYS = ['brent', 'dxy', 'hyOas', 'vix', 'spx', 'us10y', 'us2y', 'real10y', 'breakeven10y', 'gold'];

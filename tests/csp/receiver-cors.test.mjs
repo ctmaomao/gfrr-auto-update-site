@@ -125,7 +125,6 @@ test('the default allowlist is empty, so no origin is allowed by default', async
 });
 
 test('a preflight asking for another method or header is refused', async () => {
-  const { env } = envWithStub();
   const wrongMethod = await handlePreflight(
     request({ method: 'OPTIONS', headers: preflightHeaders({ 'access-control-request-method': 'PUT' }) }),
     { allowedOrigins: ALLOWED },

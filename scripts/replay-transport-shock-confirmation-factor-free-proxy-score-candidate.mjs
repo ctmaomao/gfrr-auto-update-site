@@ -236,7 +236,6 @@ function buildReplay(input) {
     historicalBacktestPerformed: false,
     historicalBacktestReady: false,
     replayScope: 'hard_cap_control_scaffold_only',
-    inputStatus: candidate.status,
     candidateScoreContributionPct: candidate.candidateScoreContributionPct,
     maxFutureMainScoreContributionPct: candidate.maxFutureMainScoreContributionPct,
     falsePositiveGuard: replayControlPass ? 'zero_contribution_controls_pass' : 'hard_cap_control_failed',

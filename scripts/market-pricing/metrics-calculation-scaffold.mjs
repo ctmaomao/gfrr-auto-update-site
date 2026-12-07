@@ -239,7 +239,7 @@ function buildFailure({
   };
 }
 
-function readHistory(inputHistoryPath, inputHistoryDisplay) {
+function readHistory(inputHistoryPath) {
   if (!fs.existsSync(inputHistoryPath)) {
     return {
       ok: false,
@@ -585,7 +585,7 @@ export function buildMetricsCalculationReport(options = {}) {
     throw Object.assign(new Error('M-26 supports only window size 60'), { exitCode: 2 });
   }
 
-  const historyRead = readHistory(inputHistoryPath, inputHistoryDisplay);
+  const historyRead = readHistory(inputHistoryPath);
   if (!historyRead.ok) {
     return buildFailure({
       dryRun,

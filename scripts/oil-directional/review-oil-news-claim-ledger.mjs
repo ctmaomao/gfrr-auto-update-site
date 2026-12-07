@@ -119,10 +119,6 @@ function finiteNumber(value, fallback = 0) {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-function round(value, digits = 3) {
-  return Number.isFinite(value) ? Number(value.toFixed(digits)) : null;
-}
-
 function readInputFile(filePath) {
   if (!existsSync(resolve(filePath))) throw new Error(`Input file does not exist: ${filePath}`);
   if (!isSafeInputPath(filePath)) throw new Error(`Refusing unsafe input path: ${filePath}`);
