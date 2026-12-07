@@ -1,4 +1,4 @@
-import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=narrative-retired-20261207';
+import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=static-leftovers-20261207';
 
 const MAX_AGE_HOURS = 30;
 
