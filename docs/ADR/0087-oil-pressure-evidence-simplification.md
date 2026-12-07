@@ -63,4 +63,4 @@ The owner's later serial integration/publication authorization is recorded in PR
 
 ## 2026-12-07 amendment
 
-Decision 6 kept compatible DOM IDs for the retired sections as hidden, inert nodes. The retired nodes were removed from `oil-market.html` under ADR-0122. The checks that required them to stay hidden now require them to be absent, and the renderer no longer names their IDs. Nothing else in this record changes.
+Decision 6 kept compatible DOM IDs for the retired sections as hidden, inert nodes. The retired nodes were removed from `oil-market.html` under ADR-0122 (PR #865). The checks that required them to stay hidden now require them to be absent, and the renderer no longer names their IDs. Nothing else in this record changes.

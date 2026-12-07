@@ -22,4 +22,4 @@ Rollback this isolated presentation patch; production artifacts are untouched.
 
 ## 2026-12-07 amendment
 
-The move to the oil page carried the retired hidden, inert nodes along. The retired nodes were removed from `oil-market.html` under ADR-0122. The checks that required them to stay hidden now require them to be absent, and the renderer no longer names their IDs. Nothing else in this record changes.
+The move to the oil page carried the retired hidden, inert nodes along. The retired nodes were removed from `oil-market.html` under ADR-0122 (PR #865). The checks that required them to stay hidden now require them to be absent, and the renderer no longer names their IDs. Nothing else in this record changes.
