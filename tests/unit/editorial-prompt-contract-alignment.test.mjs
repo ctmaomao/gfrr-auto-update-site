@@ -94,6 +94,10 @@ test('Bubble sparse-evidence prompt requires dated support without filling slots
   const user = buildWeeklyEditorialUserPrompt(input);
   const system = buildWeeklyEditorialSystemPrompt(input);
   assert.match(user, /There is no timeline item quota/);
+  // The validator's array maxima are disclosed as maxima, not quotas, and repeated in the final preflight.
+  assert.match(system, /weeklyTimeline at most 8 rows, keyTensions at most 6, categoryAnalysis at most 6, watchNextWeek 1-6, dataGaps 1-12/);
+  assert.match(user, /Count weeklyTimeline rows: more than 8 is rejected/);
+  assert.match(user, /delete the figure and describe the report without it/);
   assert.match(user, /only when those inputs establish a dated observation or change/);
   assert.match(user, /never create a company event or event date from a static indicator or publication date/);
   assert.match(user, /Copy the required v3 scorecardDisclosureZh verbatim into scorecardSynthesisZh/);
