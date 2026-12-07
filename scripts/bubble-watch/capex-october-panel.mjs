@@ -25,7 +25,6 @@ const sha=s=>createHash('sha256').update(s).digest('hex');
 const plain=h=>htmlToText(h).replace(/\s+/gu,' ').trim();
 const requireFact=(ok,why)=>{if(!ok)throw Error(why);};
 const equal=(a,b)=>isDeepStrictEqual(JSON.parse(JSON.stringify(a)),JSON.parse(JSON.stringify(b)));
-const only=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 const one=(s,re)=>{const rows=[...s.matchAll(re)];requireFact(rows.length===1,'guidance_clause_ambiguous');return rows[0];};
 const checkedGuidance=Object.freeze({
  MSFT:{status:'lowered_or_mixed',current:[170,170],previous:[175,175],basis:'issuer_reported_annual_capex_after_lease_reclassification'},

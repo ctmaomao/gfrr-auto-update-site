@@ -111,7 +111,7 @@ function parseStooqCsv(text) {
   const lines = text.trim().split(/\r?\n/);
   const out = [];
   for (const line of lines.slice(1)) {
-    const [date, open, high, low, close] = line.split(',');
+    const [date, , , , close] = line.split(','); // date, open, high, low, close
     const value = Number(close);
     if (!date || !Number.isFinite(value)) continue;
     out.push({ date, value });
@@ -253,7 +253,6 @@ function buildUnavailableCandidate(source, fetchedAt, delayClass, reason) {
 }
 
 function summarizeWebReason(consensusCandidates, recommendedSource, selectedPair, divergencePct) {
-  const availableSources = consensusCandidates.map((item) => item.source).join('/');
   if (consensusCandidates.length < 2) {
     return '无足够可用候选源，暂不形成 Brent 推荐值；FRED 仅作低频锚点参考。';
   }
@@ -858,7 +857,7 @@ async function fetchBrentStooqCandidate(fetchedAt) {
     if (fields.length < 4) {
       return buildUnavailableCandidate(source, fetchedAt, delayClass, 'parse-failed:csv-structure');
     }
-    const [, date, time, close] = fields;
+    const [, date, , close] = fields; // second: date, third: time (not used), fourth: close
     if (!close || /N\/?D/i.test(close) || /N\/?D/i.test(date ?? '')) {
       return buildUnavailableCandidate(source, fetchedAt, delayClass, 'parse-failed:symbol-no-data');
     }

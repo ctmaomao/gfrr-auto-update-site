@@ -28,7 +28,7 @@ test('actual NVDA forward PE fetcher preserves the source date',async()=>{
  const cut=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b));
  const urls=[];
  const context=vm.createContext({parseStockAnalysisMetricDate,parseBubbleFredRows,stripTags,isoDate:()=>today,BROWSER_UA:'test',UA:'test',FRED_API_KEY:'',fetchWithTimeout:async url=>{urls.push(url);return 'Forward PE 14.75 Last updated: Nov 11, 2026 Financial statistics are provided';}});
- vm.runInContext(cut('async function fetchNvdaForwardPe()','async function crunchbaseWpSearch')+'globalThis.pe=fetchNvdaForwardPe;',context);
+ vm.runInContext(cut('async function fetchNvdaForwardPe()','async function crunchbaseWpPosts(')+'globalThis.pe=fetchNvdaForwardPe;',context);
  assert.equal((await context.pe()).observationDate,'2026-11-11');
  assert.equal(urls.length,1);
  // Nothing reads the Multpl feed any more (unreachable since 2026-11-24 at the latest).

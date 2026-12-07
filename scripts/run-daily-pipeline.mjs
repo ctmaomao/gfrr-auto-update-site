@@ -150,8 +150,6 @@ const WORLD_ECONOMY_INDEXES = [
   { key: 'bovespa', symbol: '^BVSP', labelZh: '巴西 Bovespa', min: 50000, max: 300000 }
 ];
 const EURO_VOLATILITY_SOURCE = 'DeutscheBoerse:quote_box:V2TX; STOXX(fallback)';
-const EURO_VOLATILITY_PRIMARY_SOURCE = 'DeutscheBoerse:quote_box:V2TX';
-const EURO_VOLATILITY_FALLBACK_SOURCE = 'STOXX:index-page:V2TX';
 const EURO_VOLATILITY_QUOTE_URL = 'https://api.boerse-frankfurt.de/v1/data/quote_box/single?isin=DE000A0C3QF1&mic=XFRA';
 const EURO_VOLATILITY_STOXX_URL = 'https://stoxx.com/index/V2TX/';
 const EURO_VOLATILITY_FETCH_TIMEOUT_MS = 10000;
@@ -290,7 +288,6 @@ const CHINA_TSF_COMPONENT_DEFINITIONS = [
     pattern: /非金融企业境内股票融资(?<verb>增加|减少|下降)?(?<value>\d+(?:\.\d+)?)(?<unit>万亿元|亿元)/u
   }
 ];
-const CHINA_TSF_COMPONENT_KEYS = new Set(CHINA_TSF_COMPONENT_DEFINITIONS.map((component) => component.key));
 const CHINA_MLF_SOURCE = 'EastMoney:MLF-aggregated-news';
 const CHINA_MLF_DISPLAY_NOTE =
   '东方财富聚合转载的央行中期借贷便利 MLF 操作新闻,非 PBOC 官方原始公告;按新闻毛额操作句提取操作量和期限,不取净投放/净回笼/到期金额;mlfRate 未披露时为 null;display-only,不进 scoring/decision/execution/position,不代表逐机构/逐笔 raw tape。';
@@ -357,7 +354,6 @@ const CHINA_PROPERTY_PRICE_TIER_DEFINITIONS = [
     ]
   }
 ];
-const CHINA_PROPERTY_PRICE_TIER_KEYS = CHINA_PROPERTY_PRICE_TIER_DEFINITIONS.map((tier) => tier.key);
 
 function assertChinaPropertyTierDefinitions() {
   const officialCitySet = new Set(CHINA_PROPERTY_PRICE_CITIES);
@@ -460,6 +456,9 @@ const ENERGY_TRANSPORT_QUERY_RECORD_LIMIT = 1000;
 const ENERGY_TRANSPORT_STALE_DAYS = 21;
 const ENERGY_TRANSPORT_USAGE_TERMS_PINNED = 'imf_data_terms_pinned';
 const ENERGY_TRANSPORT_SHOCK_CANDIDATE_CONTRACT_VERSION = 'transport-shock-candidate-v1';
+// Not read by this file. scripts/transport-shock-refresh-history.mjs looks for this exact string in
+// the pipeline source to tell which commits contain the candidate writer, so it must stay.
+// eslint-disable-next-line no-unused-vars
 const ENERGY_TRANSPORT_SHOCK_CANDIDATE_WRITER_ANCHOR = 'transport-shock-candidate-writer-anchor-v1';
 const ENERGY_TRANSPORT_CORE_KEYS = ['suez', 'babElMandeb', 'malacca', 'hormuz', 'capeGoodHope', 'gibraltar'];
 const ENERGY_TRANSPORT_CHOKEPOINTS = [
@@ -492,12 +491,6 @@ function readJson(file, fallback = null) {
 function finiteNumberOrNull(value) {
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
-}
-
-function textOrNull(value) {
-  if (value === null || value === undefined) return null;
-  const text = String(value).trim();
-  return text.length ? text : null;
 }
 
 
@@ -1473,7 +1466,6 @@ export function selectedBrentObservation(sourceDetails, selectedSource, selected
 function buildBrentPricingLayer({
   realtimePayload,
   displayInputsBaseline,
-  dailyRealtimeInput,
   ulsdData = null,
   futuresCurveData = null,
   futuresPriceCurveData = null,
@@ -2136,11 +2128,6 @@ function parseLooseNumber(value) {
   if (!cleaned || cleaned === '-' || cleaned === 'N/D') return null;
   const number = Number(cleaned);
   return Number.isFinite(number) ? number : null;
-}
-
-function parsePercentRatio(value) {
-  const number = parseLooseNumber(value);
-  return Number.isFinite(number) ? +(number / 100).toFixed(4) : null;
 }
 
 function resolveAbsoluteUrl(href, baseUrl) {
@@ -3230,7 +3217,7 @@ function buildMissingCopperGold(prevCopperGold = null) {
 // Resolve a single copperGold leg: gold-api spot (primary) with a Yahoo futures
 // fallback (different provider, so both legs survive a gold-api outage). Returns
 // { quote, sourceStatus, changePct } or null when both providers fail.
-async function fetchCopperGoldLeg(config, prevLeg) {
+async function fetchCopperGoldLeg(config) {
   try {
     const goldApi = await fetchGoldApiPrice(config.symbol);
     if (isPlausibleCopperGoldQuote(goldApi, config)) {
@@ -3254,7 +3241,7 @@ async function fetchCopperGoldLeg(config, prevLeg) {
 
 async function resolveCopperGold(prevCopperGold) {
   const results = await Promise.allSettled(
-    COPPER_GOLD_LEGS.map((config) => fetchCopperGoldLeg(config, prevCopperGold?.[config.key]))
+    COPPER_GOLD_LEGS.map((config) => fetchCopperGoldLeg(config))
   );
 
   const next = {
@@ -10265,8 +10252,6 @@ export function lockEngine(score, risk, rt, gatingResult) {
     || risk.brent >= el.yellow.brentThreshold
     || risk.hy >= el.yellow.hyThreshold
     || risk.vix >= el.yellow.vixThreshold;
-
-  const structurallyTriggered = (!baseRed && gatingResult.structuralRed) || (!baseYellow && gatingResult.structuralYellow && !baseRed && !gatingResult.structuralRed);
 
   if (baseRed || gatingResult.structuralRed) {
     const structDesc = gatingResult.structuralRed && !baseRed

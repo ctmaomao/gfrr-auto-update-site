@@ -1,5 +1,5 @@
 import { assessUnderlyingObservationFreshness } from './observation-freshness.mjs';
-import { decodeHtmlEntities, htmlToText } from './public-html-parsers.mjs';
+import { htmlToText } from './public-html-parsers.mjs';
 
 export function requireDailyObservation(date, today, label) {
   const freshness = assessUnderlyingObservationFreshness({ observationDate: date, asOfDate: today, maxAgeDays: 7 });
