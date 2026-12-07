@@ -3,18 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-// Share the actual versioned builder instance used by the renderer/app.
-const RENDERER_URL = pathToFileURL(`${process.cwd()}/scripts/modules/renderFourLaneReadout.js`);
-const rendererSource = fs.readFileSync(RENDERER_URL, 'utf8');
-const builderSpecifier = /from\s+['"]([^'"]*fourLaneReadout\.js\?v=[^'"]+)['"]/.exec(rendererSource)?.[1];
-assert.ok(builderSpecifier, 'renderFourLaneReadout must import a versioned fourLaneReadout.js');
-const { buildFourLaneReadout } = await import(new URL(builderSpecifier, RENDERER_URL).href);
-
-const overviewUrl = pathToFileURL(`${process.cwd()}/scripts/modules/renderMacroOverview.js`);
-const overviewText = fs.readFileSync(overviewUrl, 'utf8');
-const renderSpecifier = /from\s+['"]([^'"]*renderFourLaneReadout\.js\?v=[^'"]+)['"]/.exec(overviewText)?.[1];
-assert.ok(renderSpecifier);
-const { renderFourLaneReadout } = await import(new URL(renderSpecifier, overviewUrl).href);
+// Share the actual versioned builder instance used by the page consumer.
+const ROOT = process.cwd();
+const CONSUMER_URL = pathToFileURL(`${ROOT}/scripts/modules/renderOfrPrimary.js`);
+const consumerSource = fs.readFileSync(CONSUMER_URL, 'utf8');
+const builderSpecifier = /from\s+['"]([^'"]*fourLaneReadout\.js\?v=[^'"]+)['"]/.exec(consumerSource)?.[1];
+assert.ok(builderSpecifier, 'renderOfrPrimary must import a versioned fourLaneReadout.js');
+const { buildFourLaneReadout } = await import(new URL(builderSpecifier, CONSUMER_URL).href);
 
 const now = Date.parse('2026-10-23T08:00:00Z');
 const baseline = { brent: 125.4, dxy: 121.4, vix: 16.46, hyOas: 3.29, us10y: 5.1, real10y: 2.78, breakeven10y: 2.35, gold: 4166, spx: 7659, asOf: '2026-10-23T00:48:31.687Z' };
@@ -189,65 +184,10 @@ test('valid zero is preserved and old snapshot values are explicitly historical'
   assert.equal(stale.lanes.shock.scoreRecord.historical, true);
 });
 
-function renderedText(data, at = now) {
-  const previous = globalThis.document;
-  const element = () => ({ children: [], textContent: '', append(...nodes) { this.children.push(...nodes); }, replaceChildren() { this.children = []; } });
-  const host = element();
-  globalThis.document = { getElementById: () => host, createElement: element };
-  try {
-    renderFourLaneReadout({ radarData: data, nowMs: at });
-    const text = node => node.textContent + node.children.map(text).join(' ');
-    return { text: text(host), rows: host.children.length, hidden: host.hidden };
-  } finally {
-    globalThis.document = previous;
-  }
-}
-
-test('renderer labels the floor and actual additions without summing alert conditions', () => {
-  const data = publishedSnapshot();
-  // Two recorded conditions share one applied floor; neither is an extra score.
-  data.tailRiskOverlay.reasons.push({ key: 'banking_curve_stress', floor: 66 });
-  const out = renderedText(data);
-  assert.equal(out.rows, 4);
-  assert.match(out.text, /六模块基础读数.*53\/100/u);
-  assert.match(out.text, /尾部保底 \+15 · 运输 \+3/u);
-  assert.match(out.text, /综合分下限 68/u);
-  assert.match(out.text, /多项条件共用保底，不逐项累加/u);
-  assert.match(out.text, /加分已包含在综合分中/u);
-  assert.doesNotMatch(out.text, /独立冲击警报|连续金融压力|\+134/u);
-});
-
-test('renderer distinguishes unknown reasons, zero increment and missing payload', () => {
-  const unknown = publishedSnapshot();
-  unknown.tailRiskOverlay.reasons = [{ key: 'new_unknown_rule', floor: 90 }];
-  assert.match(renderedText(unknown).text, /部分记录待核验/u);
-  const noIncrement = publishedSnapshot();
-  noIncrement.score = 83;
-  noIncrement.tailRiskOverlay = { baseScore: 80, adjustedScore: 80, scoreAdd: 0, applied: false, reasons: [{ key: 'energy_inflation_tail', floor: 68 }] };
-  noIncrement.transportShockScoringImpact.scoreBeforeTransport = 80;
-  noIncrement.transportShockScoringImpact.scoreAfterTransport = 83;
-  assert.match(renderedText(noIncrement).text, /尾部保底 \+0/u);
-  assert.match(renderedText(noIncrement).text, /综合分下限 68/u);
-  assert.match(renderedText(noIncrement, Date.parse('2026-10-31T12:00:00Z')).text, /历史记录/u);
-  assert.equal(renderedText(undefined).hidden, true);
-});
-
-test('positive tail addition with empty reasons is partial; true zero with empty reasons is valid', () => {
-  const missingReason = publishedSnapshot();
-  missingReason.tailRiskOverlay.reasons = [];
-  const out = renderedText(missingReason);
-  assert.match(out.text, /53\/100/u);
-  assert.match(out.text, /尾部保底 \+15.*部分记录待核验/u);
-  assert.match(out.text, /尾部警报原因待确认/u);
-  assert.doesNotMatch(out.text, /快照未记录尾部触发/u);
-
-  const zero = publishedSnapshot();
-  zero.score = 56;
-  zero.tailRiskOverlay = { baseScore: 53, adjustedScore: 53, scoreAdd: 0, applied: false, reasons: [] };
-  zero.transportShockScoringImpact.scoreBeforeTransport = 53;
-  zero.transportShockScoringImpact.scoreAfterTransport = 56;
-  const validEmpty = renderedText(zero);
-  assert.match(validEmpty.text, /尾部保底 \+0/u);
-  assert.match(validEmpty.text, /快照未记录尾部触发/u);
-  assert.doesNotMatch(validEmpty.text, /部分记录待核验|尾部警报原因待确认/u);
+test('hero host and hidden CSS contract are present', () => {
+  const html = fs.readFileSync(`${ROOT}/index.html`, 'utf8');
+  const css = fs.readFileSync(`${ROOT}/assets/styles.css`, 'utf8');
+  assert.match(html, /<dl id="hero-four-lanes" class="hero-four-lanes" hidden><\/dl>/);
+  assert.match(css, /\.hero-four-lanes\[hidden\]\s*\{\s*display:\s*none;\s*\}/);
+  assert.match(css, /\.hero-lane-row\s*\{/);
 });

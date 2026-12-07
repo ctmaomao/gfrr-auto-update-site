@@ -1,4 +1,4 @@
-import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=lint-pages-20261207';
+import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=orphan-modules-20261207';
 
 const MAX_AGE_HOURS = 30;
 

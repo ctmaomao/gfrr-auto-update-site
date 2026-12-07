@@ -5,26 +5,21 @@
 
 import {
   $,
-} from './config.js?v=lint-pages-20261207';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=lint-pages-20261207';
+} from './config.js?v=orphan-modules-20261207';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=orphan-modules-20261207';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=lint-pages-20261207';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=lint-pages-20261207';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=lint-pages-20261207';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=lint-pages-20261207';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=lint-pages-20261207';
-// Not called here: renderOfrPrimary draws #hero-four-lanes. The import stays because
-// tests/unit/four-lane-readout.test.mjs and four-lane-render.test.mjs read this line to
-// find the versioned module they test.
-// eslint-disable-next-line no-unused-vars
-import { renderFourLaneReadout } from './renderFourLaneReadout.js?v=lint-pages-20261207';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=lint-pages-20261207';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=lint-pages-20261207';
+} from './macroOverviewDisplayHelpers.js?v=orphan-modules-20261207';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=orphan-modules-20261207';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=orphan-modules-20261207';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=orphan-modules-20261207';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=orphan-modules-20261207';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=orphan-modules-20261207';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=orphan-modules-20261207';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 

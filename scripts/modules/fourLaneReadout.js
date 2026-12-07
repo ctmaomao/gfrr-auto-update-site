@@ -2,11 +2,11 @@
 // never derives a new pressure/fragility total or changes score/decision.
 //
 // Tail records are kept as records, not as a new score: the floor is the old
-// tail-overlay floor and is rendered as such by renderFourLaneReadout. Missing
-// or invalid records must stay distinguishable from a valid empty list.
+// tail-overlay floor. Missing or invalid records must stay distinguishable from
+// a valid empty list. The page consumer is renderOfrPrimary.js.
 
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=lint-pages-20261207';
-import { scoreAttributionText } from './macroOverviewNarrative.js?v=lint-pages-20261207';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=orphan-modules-20261207';
+import { scoreAttributionText } from './macroOverviewNarrative.js?v=orphan-modules-20261207';
 
 const NUM = (v) => typeof v === 'number' && Number.isFinite(v);
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

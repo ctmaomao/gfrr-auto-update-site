@@ -311,11 +311,8 @@ test('static CRE meta uses the existing composite tiers and no single-threshold 
 });
 
 
-test('overview and legacy trend numeric helpers never fabricate zero from missing values', () => {
-  const trendSource = fs.readFileSync(`${ROOT}/scripts/modules/renderMacroTrend.js`, 'utf8');
-  const helper = trendSource.match(/function asNumber\(value\) \{[\s\S]*?\n\}/u)[0];
-  const trendAsNumber = vm.runInNewContext(`${helper}; asNumber`);
-  for (const fn of [api.asNumber, trendAsNumber]) {
+test('overview numeric helper never fabricates zero from missing values', () => {
+  for (const fn of [api.asNumber]) {
     for (const value of [null, undefined, '', '  ', false, true, [], {}, NaN, Infinity]) {
       assert.equal(fn(value), null, `missing/invalid ${String(value)} stays missing`);
     }
