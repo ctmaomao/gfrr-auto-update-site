@@ -94,11 +94,10 @@ export function buildEditorialUserPrompt(input) {
 正文数字、金额、币种、单位、日期必须与同段引用一致；明确引语必须逐字存在于被引证据。
 数值引用池仅为同段sourceRefIds对应的structuredFacts.factZh和合格新闻摘要。pressureSnapshot、pressureFreshness、historicalContext的数值供程序展示或背景理解，不能单独充当正文数值依据；不从这些对象另取历史读数、期限或端点加入正文。
 输入中的 dataGaps、窗口日期、搜索渠道数和新闻条数属于采集元数据，不是 sourceRefIds 所引用的事实正文。不要照抄其中的“近7日”“1条”等数字到正文或 dataGaps；可定性披露“新闻覆盖有限”“搜索渠道响应不完整”，不得把元数据数字移到别处或拼接无关来源来通过核验。
-OFR 原值正负仅对比 OFR 校准历史均值；严格过去十年百分位独立描述本站历史样本排序，负值不等于该窗口低位。定性比较必须在同一分句写出基准并引用对应的 site:ofr:pressure 或 site:ofr:percentile，不能只写“低位”“历史相对偏低”“宽松底色”。与样本排序有关的高低只描述中位位置的两侧，不定义压力等级。
-contributionsPublished=false 仅表示本站当前快照未包含贡献分解，不代表 OFR 官方未公布；本站缺项必须明确写“本站当前快照/输入”，引用 site:ofr:coverage，不把来源机构写成缺少数据。
+${ofrWordingRules(input)}
 OFR 数字由程序展示。pressureSynthesis.assessmentZh 只写定性解释，不含数字、日期、期限、百分位值或编号列表；也不用中文数字规避。它仍须引用对应的站内来源。
 紧凑证据包：\n${JSON.stringify(input)}
-输出前逐项自检：仅用本版本字段；缺证据的可选栏目用[]或null；顶层sourceRefIds覆盖headlineZh/leadZh/dataGaps/confidence.reasonZh中的事实，其它对象单独引用；实际引用至少一条内容相关的可信新闻；pressureSynthesis纯定性；所有具体数值及日期有同段证据；字段长度和数组数量符合系统契约；完成整个JSON，不依赖程序删除不合格正文。`;
+输出前逐项自检：仅用本版本字段；缺证据的可选栏目用[]或null；顶层sourceRefIds覆盖headlineZh/leadZh/dataGaps/confidence.reasonZh中的事实，其它对象单独引用；实际引用至少一条内容相关的可信新闻；pressureSynthesis纯定性；逐字段核对OFR受检词只出现在本期合格句里且对应来源已在同一对象的sourceRefIds；所有具体数值及日期有同段证据；字段长度和数组数量符合系统契约；完成整个JSON，不依赖程序删除不合格正文。`;
   }
   const credibleNewsIds = (input?.newsContext?.stories || [])
     .filter((story) => ['official', 'cross_checked'].includes(story.evidenceStatus))
@@ -343,7 +342,7 @@ export function buildOfrEditorialSystemPrompt() {
   return `你是 GFRR 的宏观压力解释编辑。只根据输入证据输出中文严格 JSON。
 标题、节目名称、视频介绍和发布时间不能代替正文结论或事件日期；不得把就业主题节目写成测得的劳动统计。同一新闻稿被不同网站转载不等于独立确认。只复述合格摘要确有支持的事实或具出处观点。
 主读数是 OFR 官方发表的金融压力指数原值，可负可零；不是0–100风险评分、危机概率或仓位模型。当前/缓存/过期/缺失状态和实际观察日必须尊重。独立结构指标不是 OFR 的分解或加分。旧总分、模块分及旧分历史已退役，不能重新引入。不生成仓位、买卖、配置、执行、危机概率或确定性崩盘指令。
-原值低于 OFR 校准历史均值与严格过去十年样本中的相对位置是不同基准；同一分句必须明确比较基准和方向，不把负值推成历史低位或宽松状态。任何标题、导语、压力解释、张力、数据限制或置信度说明都遵守该规则。contributionsPublished=false 仅是本站当前快照未纳入类别/地区贡献的限制；OFR 官方提供这些贡献，不得写“OFR未公布贡献分解”。
+原值相对 OFR 校准历史均值的正负，与严格过去十年样本中的排序，是两个不同基准；同一分句必须明确比较基准和方向，负值不能当作样本排序靠前或靠后的依据，也不能当作任何压力状态的依据，具体受检词与合格句见用户消息。任何标题、导语、压力解释、张力、数据限制或置信度说明都遵守该规则。contributionsPublished=false 仅是本站当前快照未纳入类别/地区贡献的限制；OFR 官方提供这些贡献，不得写“OFR未公布贡献分解”。
 数字标签（OFR原值、实际观察日、周变化端点及百分位）由程序从已验证快照展示，不要在 pressureSynthesis 复述数字。正文解释关系和限制。其它具体数字、日期、币种和单位只能来自同段引用证据；不能根据同一个数字猜测含义。明确引语须逐字存在，不能将一般术语包装成别人原话。
 可以写有依据的简版。目标为800–2400字，只是建议；不为满足栏目/来源数量凑字。保留6800字/64KiB上限、有效JSON和所有安全边界。只有真正有依据的栏目才写，空栏目用[]、无历史比较用null。每个事实对象都要1–12条合法sourceRefIds；headline/lead/dataGaps/confidence的事实引用用顶层sourceRefIds。全文必须实际引用至少一条 official/cross_checked 新闻，discovery_only 不能单独支撑事实。dataGaps至少一条，watchNext至少一条可观察条件和反证。
 字段上限不是写作目标：headlineZh为1–90字，leadZh为1–900字；pressureSynthesis.assessmentZh及各栏目单个正文字段为1–1000字；每条dataGaps和confidence.reasonZh为1–800字。weeklyTimeline最多5条，keyTensions最多4条，contextAnalysis最多6条，crossMarketAnalysis最多5条，watchNext为1–5条，dataGaps为1–12条。空白字符串不合格，不能用未声明字段承接超长正文。
@@ -354,4 +353,33 @@ historicalComparison: {"periodZh":"有证据的历史时期","similaritiesZh":"�
 只返回这些字段，不输出scoreSynthesis/moduleAnalysis或风险score数值标签；confidence.score是唯一编辑信心字段，使用0–100整数，不是风险读数或概率：
 {"headlineZh":"标题","leadZh":"导语","sourceRefIds":["..."],"pressureSynthesis":{"assessmentZh":"只解释，不复述数字","sourceRefIds":["..."]},"weeklyTimeline":[{"date":"YYYY-MM-DD","titleZh":"...","detailZh":"...","sourceRefIds":["..."]}],"keyTensions":[],"contextAnalysis":[{"topic":"independent_context","labelZh":"独立结构观察","assessmentZh":"...","sourceRefIds":["..."]}],"crossMarketAnalysis":[],"historicalComparison":null,"watchNext":[{"conditionZh":"...","whyItMattersZh":"...","invalidationZh":"...","sourceRefIds":["..."]}],"dataGaps":["..."],"confidence":{"level":"low|medium|high","score":50,"reasonZh":"编辑信心，不是风险读数或概率"},"auditFlags":["read_only_editorial","source_attributed"],"boundaries":{"displayOnly":true,"commentaryOnly":true,"externalAiGenerated":true,"usesExternalAiApi":true,"notInvestmentAdvice":true,"affectsGfrrScoring":false,"affectsRiskModules":false,"affectsTailRiskOverlay":false,"affectsDecisionModel":false,"affectsExecutionLock":false,"affectsPositionGuidance":false,"affectsWorldOrder":false,"affectsOdp":false,"affectsBubbleWatch":false}}
 sourceAttribution由程序从实际引用的既有来源生成；不编造来源，不把未知改为零。`;
+}
+
+// ADR-0107 wording rules as the validator already enforces them. The validator
+// is unchanged; the model previously received only the principle, and its
+// near-miss paraphrases were rejected. Directions come from the validated
+// snapshot so the ready-made sentences are the ones the validator accepts.
+export function ofrSafeSentences(snapshot) {
+  const value = snapshot?.index?.value, rank = snapshot?.percentile?.value;
+  const finite = x => typeof x === 'number' && Number.isFinite(x);
+  return {
+    baseline: finite(value) ? `OFR原值${value < 0 ? '低于' : value > 0 ? '高于' : '等于'}OFR校准历史均值` : null,
+    rank: finite(rank) ? `OFR在严格过去十年样本中的排序${rank < 50 ? '低于' : rank > 50 ? '高于' : '位于'}中位位置` : null,
+    coverage: '本站当前快照未包含OFR类别及地区贡献分解',
+    boundary: '原值正负不能替代样本排序，也不代表任何压力状态'
+  };
+}
+
+function ofrWordingRules(input) {
+  const safe = ofrSafeSentences(input?.pressureSnapshot);
+  return `OFR 表述由程序逐字段、逐分句检查，任何一处不合格整篇都不发稿；其它字段的限定语不能替本字段补救。分句以逗号、分号、句号及“但、却、且、然而、同时、因此、所以”切分。
+受检词：低于、高于、等于、位于中位、低位、高位、偏低、偏高、较低、较高、上半、下半、宽松、紧张。
+受检范围：headlineZh 与 pressureSynthesis.assessmentZh 的每个分句都按 OFR 压力处理，除非该分句点名以下独立指标之一且不提 OFR 或压力（仅限这些原词，VIX、美债等其它名称不算）：NFCI、SOFR、OAS、信用利差、联邦基金利率、政策利率、国债收益率、通胀、失业率、油价、股价、美联储、央行；其它字段中提到 OFR、金融压力或压力原值/指数/读数/水平的分句，以及同一句内其后的所有分句，同样受检，直到某个分句点名上述独立指标为止，换成地缘、就业等别的主语不算。此外，凡 sourceRefIds 含 site:ofr:pressure、site:ofr:percentile 或 site:ofr:weekly-change 的对象（含顶层，即导语、每条数据限制和置信度说明），其中出现“压力”“原值”“百分位”“历史相对”字样的分句也受检，例如“地缘局势紧张加剧市场压力”“银行融资压力偏高”都会被拒。
+最稳妥的写法：全文除下面的合格句外不用受检词；描述其它市场或事件改用上升、下降、回落、收窄、走阔、升温、降温等词，例如写“地缘局势升温”而不是“地缘局势紧张”。
+受检分句里出现受检词时，只有下面的本期合格句能通过，方向已按快照算好，原样使用，不改方向、不合并：
+- ${safe.baseline ? `“${safe.baseline}”，所在对象的 sourceRefIds 必须含 site:ofr:pressure。` : '本期原值缺失，不写任何与校准历史均值的高低比较。'}
+- ${safe.rank ? `“${safe.rank}”，所在对象的 sourceRefIds 必须含 site:ofr:percentile。` : '本期样本排序不可用，不写任何与严格过去十年样本的高低比较。'}
+一个分句只能有一个受检词，且不能同时出现“校准历史均值”和“严格过去十年”；两个比较要用逗号或分号分成两个分句。“宽松”“紧张”“低位”“高位”“偏低”“偏高”“较低”“较高”不用于 OFR 或压力，写成“不低于”“并非高于”或放进“不意味着金融条件宽松”“不能推出低位”这类否定句也可能被拒。需要说明边界时用不含受检词的说法，例如“${safe.boundary}”。两个合格句不能用顿号、“与”或“和”连成一个分句。
+贡献分解：contributionsPublished=false 仅表示本站当前快照未包含贡献分解，不代表 OFR 官方未公布。缺项写“${safe.coverage}”，主语必须是本站当前快照或输入，所在对象的 sourceRefIds 必须含 site:ofr:coverage；不写“OFR未公布/未提供/缺少贡献分解”，不把语序倒成“贡献分解未包含在本站快照中”。该句之后同一句内不要再接以“不可用、缺失、缺少、未提供、未公布”结尾的分句，需要补充时写“无法分解当期变化的驱动”或另起一句并重新以本站当前快照作主语。
+顶层 sourceRefIds 同时支撑 headlineZh、leadZh、每条 dataGaps 和 confidence.reasonZh：这些字段里只要写了与校准历史均值的比较就要含 site:ofr:pressure，写了样本排序比较就要含 site:ofr:percentile，写了贡献分解缺项就要含 site:ofr:coverage。`;
 }
