@@ -61,10 +61,13 @@ export default [
     // Playwright specs run in Node but pass callbacks to `page.evaluate`, whose bodies
     // execute in the page. Both sets of globals are therefore legitimate in these files,
     // so this block deliberately adds browser globals on top of the Node block above.
+    // The scope is only the files that do this. The other files under tests/csp are
+    // Node-side code, where a browser name such as `name` or `status` used without a
+    // declaration is a real mistake and must still be reported.
     // Page-defined identifiers (for example `drawTrend`) are still declared per file with
     // a `/* global */` comment, so a typo in one is still reported.
     name: 'gfrr/browser-tests',
-    files: ['tests/e2e/**/*.mjs', 'tests/csp/**/*.mjs'],
+    files: ['tests/e2e/**/*.spec.mjs', 'tests/csp/**/*.spec.mjs', 'tests/csp/helper.mjs'],
     languageOptions: { globals: { ...globals.browser } },
   },
   {
