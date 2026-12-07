@@ -153,10 +153,17 @@ const monthLabels = {
   '主动去库迹象':'偏主动去库', '被动去库，销售吸收库存':'偏被动去库', '补库动机待确认':'单月信号不一致',
 };
 function monthPatterns(window) {
-  return [1,2].map(i => {
-    const moves = window.values.map(row => [Math.sign(row[i]-row[i-1])]);
-    return monthLabels[inventoryPattern(...moves).phase];
-  });
+  return [1,2].map(i => monthLabels[monthPattern(window,i)]);
+}
+
+function monthPattern(window,i) {
+  const moves = window.values.map(row => [Math.sign(row[i]-row[i-1])]);
+  return inventoryPattern(...moves).phase;
+}
+
+export function latestInventoryPattern(report,end) {
+  const window = stockWindow(report,end);
+  return window && monthPattern(window,2);
 }
 
 export function inventoryTransition(report, layer) {

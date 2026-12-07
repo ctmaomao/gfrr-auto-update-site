@@ -4,11 +4,32 @@ import test from 'node:test';
 import { cardEvidence, indexedStocks, houseBars, layerFigures, trend } from '../../scripts/four-cycles/figures.mjs';
 import { verifyFigureCutoff } from '../../scripts/four-cycles/weekly-figure.mjs';
 import { render } from '../../scripts/four-cycles/render.mjs';
+import { phaseCurve } from '../../scripts/four-cycles/phase-curve.mjs';
+import { assess } from '../../scripts/four-cycles/rules.mjs';
 import { pressureNodes } from '../../scripts/modules/researchPanels.js';
 import { worldValues, collectOutlook, indicators } from '../../scripts/four-cycles/world-outlook.mjs';
 import { globalManufacturingReference } from '../../scripts/four-cycles/survey-references.mjs';
 const original=JSON.parse(readFileSync(new URL('../../data/four-cycles/2026-12-04T10-30-17-619Z-5aec2a53a90664e9.json',import.meta.url),'utf8'));
 const section=(s,id)=>s.slice(s.indexOf('href="#'+id+'"><span class="phase-name"')).split('</a>')[0];
+
+test('phase schematics place the measured series and distinguish partial evidence and unlocated editions',()=>{
+  const curves = report => Object.fromEntries(report.assessment.layers.map(l=>[l.id,phaseCurve(report,l)]));
+  const current = curves(original);
+  assert.match(current['long-wave'],/phase-pin band-1 partial/);
+  assert.match(current.housing,/全球实际房价 · 回落/);
+  assert.match(current.capacity,/美国设备投资 · 扩张/);
+  assert.match(current.inventory,/美国最新单月 · 主动去库/);
+  assert.match(current.inventory,/phase-pin band-3 partial/);
+  const collect = (series,asOf=original.asOf) => curves({series,asOf,assessment:assess(series,asOf)});
+  for (const plot of Object.values(collect(original.series,'2040-01-01'))) {
+    assert.match(plot,/本期暂不定位/); assert.doesNotMatch(plot,/class="phase-pin/);
+  }
+  const monthly = values=>({status:'ok',points:values.map((v,i)=>[['2026-07','2026-08','2026-09'][i],v])});
+  const rising=collect({inventories:monthly([1,2,3]),sales:monthly([4,5,6]),ratio:monthly([1,1,1])});
+  assert.match(rising.inventory,/美国连续两月 · 主动补库/);assert.match(rising.inventory,/phase-pin band-1"/);
+  const flat=collect({worldPrice:{status:'ok',points:[['2026-Q2',0]]}});
+  assert.doesNotMatch(flat.housing,/class="phase-pin/);
+});
 
 test('December 4 frozen observations retain all four directions without three repeated summaries',()=>{
   const html=render(original,[]);
