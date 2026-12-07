@@ -35,7 +35,7 @@ import { summarizeEvidence, evidenceHistoryFields } from './bubble-watch/evidenc
 // 边界:display-only 独立专题页数据,不进 GFRR scoring/decision/execution/position。
 
 import { stripTags, decodeHtmlEntities, htmlToText, parseFedSepMedians } from './bubble-watch/public-html-parsers.mjs';
-import { mean, standardDeviation, pctReturn, closesByDate, commonDatesForSeries, sliceCommonCloses, dailyReturnsFromCloses, covariance, correlation, betaToBenchmark, rsi14, bollingerPctB } from './bubble-watch/market-statistics.mjs';
+import { mean, pctReturn, closesByDate, commonDatesForSeries, sliceCommonCloses, dailyReturnsFromCloses, correlation, betaToBenchmark, rsi14, bollingerPctB } from './bubble-watch/market-statistics.mjs';
 import fs from 'node:fs';
 import { qualifiedEdgarLtmRevenue, qualifiedMirrorLtmRevenue } from './bubble-watch/ltm-revenue.mjs';
 import { inspectNvdaNumerator, qualifyNvdaRatio, buildNvdaGap } from './bubble-watch/nvda-ratio-evidence.mjs';
@@ -896,29 +896,6 @@ function parseSaCompactNumber(text, kind) {
   return value * multiplier;
 }
 
-function parseSaMetricRow(html, label, kind, minCount = 1) {
-  const values = [];
-  let from = 0;
-  while (from < html.length) {
-    const idx = html.indexOf(label, from);
-    if (idx < 0) break;
-    from = idx + label.length;
-    const trStart = html.lastIndexOf('<tr', idx);
-    const trEnd = html.indexOf('</tr>', idx);
-    if (trStart < 0 || trEnd < idx) continue;
-    const row = html.slice(trStart, trEnd + 5).replace(/<!--[\s\S]*?-->/gu, '');
-    const cells = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/giu)].map((m) => m[1]);
-    if (cells.length < 2) continue;
-    const rowValues = cells.slice(1)
-      .map((cell) => parseSaCompactNumber(htmlToText(cell), kind))
-      .filter((value) => Number.isFinite(value));
-    if (rowValues.length >= minCount) return rowValues;
-    values.push(...rowValues);
-  }
-  if (values.length >= minCount) return values;
-  throw new Error(`stockanalysis metrics 行「${label}」未解析到 ≥${minCount} 个${kind === 'percent' ? '百分比' : '数值'}`);
-}
-
 const SA_RPO_METRICS = {
   MSFT: {
     pathSuffix: 'metrics/',
@@ -996,8 +973,6 @@ function classifyHyperscalerCashFlowCoverage(ratioPct, over100Count) {
 function buildHyperscalerCashFlowCoverageSelfContractAudit({ companies, sourceTag, ratioPct, status, perCompany, nowOcf, nowCapex, prevOcf, prevCapex }) {
   const replayNowOcf = perCompany.reduce((acc, c) => acc + c.nowOcf, 0);
   const replayNowCapex = perCompany.reduce((acc, c) => acc + c.nowCapex, 0);
-  const replayPrevOcf = perCompany.reduce((acc, c) => acc + c.prevOcf, 0);
-  const replayPrevCapex = perCompany.reduce((acc, c) => acc + c.prevCapex, 0);
   const replayRatioPct = (replayNowCapex / replayNowOcf) * 100;
   const over100Count = perCompany.filter((c) => c.capexOcfPct >= 100).length;
   const replayStatus = classifyHyperscalerCashFlowCoverage(replayRatioPct, over100Count);
@@ -1091,36 +1066,6 @@ async function fetchNvdaForwardPe() {
     }
   }
   throw new Error('stockanalysis NVDA forward PE 解析失败');
-}
-
-async function crunchbaseWpSearch(query, perPage = 8) {
-  const params = new URLSearchParams({ search: query, per_page: String(perPage) });
-  const rows = await fetchWithTimeout(`https://news.crunchbase.com/wp-json/wp/v2/search?${params}`, {
-    asJson: true,
-    headers: { 'User-Agent': BROWSER_UA }
-  });
-  if (!Array.isArray(rows)) throw new Error('Crunchbase search 返回结构异常');
-  return rows
-    .filter((row) => row?.id)
-    .map((row) => ({
-      id: row.id,
-      title: htmlToText(typeof row.title === 'object' ? row.title?.rendered : row.title),
-      url: row.url || row.link || null
-    }));
-}
-
-async function crunchbaseWpPost(id) {
-  const params = new URLSearchParams({
-    _fields: 'id,date,link,title,excerpt,content'
-  });
-  const post = await fetchWithTimeout(`https://news.crunchbase.com/wp-json/wp/v2/posts/${id}?${params}`, {
-    asJson: true,
-    headers: { 'User-Agent': BROWSER_UA }
-  });
-  const title = htmlToText(post?.title?.rendered || post?.title || '');
-  const text = htmlToText(`${post?.title?.rendered || ''} ${post?.excerpt?.rendered || ''} ${post?.content?.rendered || ''}`);
-  if (!title || !text) throw new Error(`Crunchbase post ${id} 正文解析失败`);
-  return { id: post.id || id, date: post.date || null, link: post.link || null, title, text };
 }
 
 async function crunchbaseWpPosts(query, perPage = 10, options = {}) {
@@ -3142,17 +3087,6 @@ function formatCeoHedgingSourceSummary(entry) {
   return `${entry.source}:${entry.result.value_display}(新闻${counts.articleCount ?? 'n/a'},高管${counts.executiveHitCount ?? 'n/a'})`;
 }
 
-function collectCeoHedgingEvidenceText(entries) {
-  return entries
-    .filter((entry) => entry?.result)
-    .flatMap((entry) => [
-      ...(entry.result.detail?.topArticles || []),
-      ...(entry.result.detail?.crossConfirmations || []).flatMap((confirmation) => confirmation.topArticles || [])
-    ])
-    .map((article) => `${article.title || ''} ${article.snippet || ''} ${article.source || ''}`)
-    .join(' ');
-}
-
 function ageHours(isoValue) {
   return gdeltCacheAgeHours(isoValue);
 }
@@ -4270,26 +4204,9 @@ function cleanIndicatorNote(note) {
     .trim();
 }
 
-function indicatorClause(ind, maxChars = 150) {
-  if (!ind) return '';
-  const note = shortenText(cleanIndicatorNote(ind.note), maxChars).replace(/[。；;，,]+$/u, '');
-  const head = `${ind.name_zh} ${ind.value_display}（${STATUS_ZH[ind.status]}）`;
-  return note ? `${head}: ${note}` : head;
-}
-
-function compactIndicatorClause(ind, maxChars = 80) {
-  if (!ind) return '';
-  const note = shortenText(cleanIndicatorNote(ind.note), maxChars).replace(/[。；;，,]+$/u, '');
-  return `${ind.name_zh} ${ind.value_display}（${STATUS_ZH[ind.status]}）${note ? `: ${note}` : ''}`;
-}
-
 function indicatorValueBrief(ind) {
   if (!ind) return '';
   return `${ind.name_zh} ${ind.value_display}（${STATUS_ZH[ind.status]}）`;
-}
-
-function joinClauses(clauses) {
-  return clauses.filter(Boolean).join('；');
 }
 
 function statusMoveText(flip) {
@@ -4320,10 +4237,6 @@ function buildCategorySnapshots(indicators) {
       greenItems: items.filter((i) => i.status === 'green').map((i) => i.id)
     };
   });
-}
-
-function pickIndicators(byId, ids) {
-  return ids.map((id) => byId.get(id)).filter(Boolean);
 }
 
 function buildEvidenceHighlights(byId, flips) {
