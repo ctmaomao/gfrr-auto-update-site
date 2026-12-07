@@ -1351,11 +1351,10 @@ shadow 使用。生产 display 字段 contract 为
 
 ### GDELT Web NGrams article shadow readiness
 
-`GDELT Web NGrams Article Shadow Readiness` 每日只读已提交的 Oil News watch
-历史。它不联网查询新闻源、不读取 secrets、不刷新数据、不 commit/push；输出
-仅为 GitHub Summary 和 35-day artifact。
-
-本地等价检查：
+每日定时 workflow `GDELT Web NGrams Article Shadow Readiness` 已于 2026-12-08
+停用并删除（[ADR-0123](ADR/0123-second-stage-reduction-owner-decisions.md) 第 3 项）。
+它只读已提交的 Oil News watch 历史，没有自己的状态；影子样本仍由
+`Refresh Oil News Event Watch` 写进数据文件，需要看就绪情况时在本地运行：
 
 ```bash
 npm run check:gdelt-web-ngrams-article-shadow-history-review
