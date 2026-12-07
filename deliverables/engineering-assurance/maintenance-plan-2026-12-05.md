@@ -683,6 +683,25 @@ lint 从 54 降到 25。这一步只动数据管线这一侧的 5 个文件：`r
 - 跟着改的测试 1 处：`tests/unit/bubble-source-observation-inputs.test.mjs` 按函数名从 Bubble 构建源码里截取一段来运行，截取的终点正好是被删的 `crunchbaseWpSearch`。把终点换成紧随其后的 `crunchbaseWpPosts`，截出来的内容与原来相同。这个测试不在全量检查里，是另外跑全部单测时才发现的。
 - 验证：全部单测 2655 个，9 个失败，集中在 5 个文件；在没有改动的 main 上跑这 5 个文件，同样是这 9 个失败，属于这台 Windows 机器的固有失败。全量检查第一遍 44/46，两段报红都指向上面那个锚点常量；恢复后这两段单独重跑通过，其余 44 段本机没有重跑（之后唯一的改动就是把那一行加回去），最终提交上的完整检查以 PR 的 CI 为准。
 
+**12-07 执行记录（第三步：页面模块与两个 Worker）**
+
+lint 从 25 降到 1，剩下的 1 个是上一步刻意保留的 `buildFallback()`。
+
+- 页面模块（`scripts/modules/` 下 4 个文件）：
+  - `renderMacroOverview.js` 删掉三个已退役的渲染函数 `renderHero`、`renderThresholdBlock`、`renderExecutionRiskDetail`。它们自 OFR 主读数迁移（`587c4f32`）起就没有任何调用：页面顶部和标尺现在由 `renderOfrPrimary.js` 画，旧的执行建议区改成了静态的退役说明。原注释写的是「保留作历史诊断」，但没有任何诊断入口调用它，历史在 Git 里。
+  - 跟着变成没人用的一并删掉：9 个辅助函数（`deriveModuleBreakdown`、`formatScoreNumber`、`formatPctPlain`、`formatUtcMinute`、`formatBoolean`、`joinNonEmpty`、`setListItems`、`allocationByTarget`、`setAllocationRow`）、8 个导入名（`fmtSigned`、`fmtNumSafe`、`fmtDeltaSafe`、`riskBiasZh`、`renderTrendSvg`、`buildMacroOverviewHeadline`、`buildMacroOverviewVerdictBody`、`scoreAttributionText`），以及入口函数两个没用到的参数。
+  - `macroOverviewNarrative.js` 删 2 个函数，`freshness.js` 删 1 个导入，`buildCrossValidationMatrix.js` 删 1 个只算不用的变量。
+- 页面上看得到的东西不应有变化：删掉的代码都不会被执行。有两处运行时差别要说明。一是去掉 `renderTrendSvg` 的导入后，浏览器不再加载 `renderMacroTrend.js`。它的窗口缩放监听只在 `renderTrendSvg` 内部才会挂上，而这个函数自迁移起没人调用，所以监听从未挂过；模块加载时只算了几个常量（最初我写成「挂了监听但立即返回」，审阅指出不对）。二是 `freshness.js` 不再导入 `config.js`。页面并不加载 `freshness.js`，用它的是主管线、实时输入准备和世界秩序的市场确认脚本，所以这三条管线不再顺带加载 `config.js` 和 `format.js`。这两个模块加载时只声明导出，没有别的动作，行为不变；但这意味着本步并非只碰页面和 Worker。
+- 刻意保留 1 处：`renderMacroOverview.js` 对 `renderFourLaneReadout` 的导入。这里不调用它，但两个单测靠读这一行找到要测的带版本号的模块。已加注释和单行豁免。
+- 跟着改的检查 1 处：`scripts/check-macro-overview-narrative.mjs` 有两条断言要求 `renderMacroOverview.js` 必须导入标题和正文生成函数、必须出现 `oilDirectionalData`。迁移之后这两条只是在强制保留没人用的导入和参数，已删除并注明原因。同一检查里对生成函数本身的行为断言没动。
+- Worker（3 个文件）：CSP 接收端 `normalize.js` 删 4 个没用到的导入名；实时 Worker 删 2 个没人调用的函数（`buildSecondaryPreviewFailurePayload`、`looksLikeHtml`）。行为不变。合并后仓库里的 Worker 源码与线上已部署的版本有这几行差异，下次部署时自然带上，不需要为此专门部署。
+- 版本号从 `brent-cohort-20261205` 升到 `lint-pages-20261207`，升完后全仓搜旧版本号，除归档和交付物外无残留。
+- 这一步暴露但没处理的事：
+  - `renderMacroTrend.js` 现在没有任何页面入口加载；`renderFourLaneReadout.js` 只被两个单测使用，页面上的四行读数由 `renderOfrPrimary.js` 自己画。`macroOverviewNarrative.js` 里的标题和正文生成函数也只剩检查和单测在用。这三处是迁移留下的整块孤儿代码，删不删涉及对应的测试和检查，要单独决定。
+  - 同一检查里还剩两条同类断言没动：一条要求 `app.js` 继续把 `radarHistoryData`、`oilDirectionalData` 传给入口函数，而入口函数已不再接收它们（多传无害，但等于强制保留没用的实参）；另一条禁止 `renderMacroOverview.js` 直接输出每日结论，可现在画页面顶部的是 `renderOfrPrimary.js`，这条断言看的已不是那个文件。`app.js` 第 239 行的注释也还写着旧的分工。这些和上面的孤儿代码一起处理。
+  - 「lint 进 PR 门」仍然没做，理由同前：现在 lint 已经基本干净，是否加这道门由 WP-12 收尾时单独判断，默认不加。
+- 验证：全量检查第一遍 45/46，报红的一段就是上面那两条断言；改后该段通过。全部单测 9 个失败，与未改动的 main 相同，属于这台 Windows 机器的固有失败。浏览器检查以 CI 为准。
+
 #### WP-13 · 文档去标记化与拆分
 
 在 WP-09 解除文档上的字符串断言之后做。把 `DATA_CONTRACT.md`、`DATA_SOURCES.md`、`AGENT_DOMAIN_BOUNDARIES.md` 按领域拆成「现行契约」和「历史记录」，现行部分每个领域 60 KB 以内，AGENTS 的必读表指向拆分后的现行文件。验收：按必读表做一个数据源任务需要加载的文本总量降到 150 KB 以内；文档链接与锚点检查通过。

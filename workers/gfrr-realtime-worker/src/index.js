@@ -392,16 +392,6 @@ function buildSecondaryPreviewPayload({ vix, gold, dxy, us10y, spx }) {
   };
 }
 
-function buildSecondaryPreviewFailurePayload(error) {
-  return buildSecondaryPreviewPayload({
-    vix: { status: 'failed', error },
-    gold: { status: 'unavailable', error: 'not attempted after secondary preview failure' },
-    dxy: { status: 'unavailable', error: 'not attempted after secondary preview failure' },
-    us10y: { status: 'unavailable', error: 'not attempted after secondary preview failure' },
-    spx: { status: 'unavailable', error: 'not attempted after secondary preview failure' },
-  });
-}
-
 function buildSecondaryPreviewUnavailablePayload() {
   return {
     ok: false,

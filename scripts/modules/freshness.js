@@ -1,6 +1,4 @@
-﻿import { fmtNumSafe } from './config.js?v=brent-cohort-20261205';
-
-export const FRESHNESS_WINDOWS = {
+﻿export const FRESHNESS_WINDOWS = {
   fresh: 30,
   aging: 90,
   stale: 360

@@ -1133,10 +1133,6 @@ function parseGoogleFinanceProbeHtml(text) {
   };
 }
 
-function looksLikeHtml(text, contentType) {
-  return /html/i.test(contentType || '') || /^\s*<(?:!doctype\s+html|html|head|body)\b/i.test(text);
-}
-
 async function probeGoogleFinanceBrentSource({ probeId, url }) {
   const result = await fetchTextWithDiagnostics(url, {
     headers: { Accept: 'text/html,text/plain,*/*' },

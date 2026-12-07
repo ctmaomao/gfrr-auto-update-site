@@ -5,174 +5,28 @@
 
 import {
   $,
-  fmtSigned,
-  fmtNumSafe,
-  fmtDeltaSafe,
-} from './config.js?v=brent-cohort-20261205';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=brent-cohort-20261205';
+} from './config.js?v=lint-pages-20261207';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=lint-pages-20261207';
 import {
   moduleTone,
-  riskBiasZh,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=brent-cohort-20261205';
-import { buildMacroOverviewHeadline, buildMacroOverviewVerdictBody } from './macroOverviewNarrative.js?v=brent-cohort-20261205';
-import { scoreAttributionText, classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=brent-cohort-20261205';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=brent-cohort-20261205';
-import { renderTrendSvg } from './renderMacroTrend.js?v=brent-cohort-20261205';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=brent-cohort-20261205';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=brent-cohort-20261205';
-import { renderFourLaneReadout } from './renderFourLaneReadout.js?v=brent-cohort-20261205';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=brent-cohort-20261205';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=brent-cohort-20261205';
+} from './macroOverviewDisplayHelpers.js?v=lint-pages-20261207';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=lint-pages-20261207';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=lint-pages-20261207';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=lint-pages-20261207';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=lint-pages-20261207';
+// Not called here: renderOfrPrimary draws #hero-four-lanes. The import stays because
+// tests/unit/four-lane-readout.test.mjs and four-lane-render.test.mjs read this line to
+// find the versioned module they test.
+// eslint-disable-next-line no-unused-vars
+import { renderFourLaneReadout } from './renderFourLaneReadout.js?v=lint-pages-20261207';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=lint-pages-20261207';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=lint-pages-20261207';
 
-// ---------- 阈值 + 派生 helper ----------
-
-// 6 module 真实派生 X red / Y yellow / Z green count
-function deriveModuleBreakdown(modules) {
-  if (!modules) return null;
-  let red = 0, yellow = 0, green = 0;
-  const keys = ['energy', 'geopolitical', 'inflation', 'liquidity', 'debt', 'banking'];
-  for (const k of keys) {
-    const tone = moduleTone(modules[k]);
-    if (tone === 'red') red++;
-    else if (tone === 'yellow') yellow++;
-    else if (tone === 'green') green++;
-  }
-  return { red, yellow, green };
-}
-
-// ---------- Block 1: Hero (editorial-big-number) ----------
-
-function renderHero({ radarData, worldOrderStressData, marketPricingMetricsData, oilDirectionalData }) {
-  try {
-    if (!radarData) {
-      console.warn('[renderMacroOverview] renderHero: radarData missing, skip');
-      return;
-    }
-
-    // big-left .value (顶层 score)
-    if (Number.isFinite(radarData.score)) {
-      const valueEl = $('hero-score-value');
-      if (valueEl) {
-        valueEl.textContent = '';
-        valueEl.append(document.createTextNode(String(radarData.score)));
-        const denominator = document.createElement('sup');
-        denominator.textContent = '/100';
-        valueEl.append(denominator);
-      }
-    }
-
-    const attributionEl = $('hero-score-attribution');
-    if (attributionEl) attributionEl.textContent = scoreAttributionText(radarData);
-
-    // big-left .breakdown — 派生 X 红 / Y 黄 / Z 绿
-    const breakdown = deriveModuleBreakdown(radarData.modules);
-    if (breakdown) {
-      const breakdownEl = $('hero-breakdown-counts');
-      if (breakdownEl) {
-        breakdownEl.textContent = '';
-        const strong = document.createElement('strong');
-        strong.textContent = `${breakdown.red} 红 / ${breakdown.yellow} 黄 / ${breakdown.green} 绿`;
-        breakdownEl.append(strong);
-      }
-    }
-
-    // big-left .breakdown 第二行 — World Order overlay 数字
-    if (worldOrderStressData && Number.isFinite(worldOrderStressData.score)) {
-      const overlayEl = $('hero-overlay-score');
-      if (overlayEl) {
-        overlayEl.textContent = `${worldOrderStressData.score}(升档提示)`;
-      }
-    }
-
-    // big-right .verdict-kicker
-    const kickerEl = $('hero-verdict-kicker');
-    if (kickerEl && radarData.dailyBrief?.macroState) {
-      kickerEl.textContent = `THIS ISSUE · ${radarData.dailyBrief.macroState}`;
-    }
-
-    // big-right h2 — concise verdict label; long risk chain stays in the body/footer.
-    const h2El = $('hero-verdict-headline');
-    if (h2El) {
-      const headline = buildMacroOverviewHeadline({
-        radarData,
-        worldOrderStressData,
-        marketPricingMetricsData,
-        oilDirectionalData,
-      });
-      if (headline) h2El.textContent = headline;
-    }
-
-    // big-right p — verdict body(Bubble Watch 改版:接活数据,每期自动派生)
-    const bodyEl = $('hero-verdict-body');
-    const verdictBody = buildMacroOverviewVerdictBody({
-      radarData,
-      worldOrderStressData,
-      marketPricingMetricsData,
-      oilDirectionalData,
-    });
-    if (bodyEl && verdictBody) bodyEl.textContent = verdictBody;
-
-    // big-footer DOMINANT RISK CHAIN
-    const chainEl = $('hero-dominant-chain');
-    if (chainEl && radarData.dailyBrief?.dominantRiskChain?.labelZh) {
-      chainEl.textContent = radarData.dailyBrief.dominantRiskChain.labelZh;
-    }
-
-    // big-footer WEEKLY CHANGE
-    const weeklyEl = $('hero-weekly-change');
-    if (weeklyEl) {
-      weeklyEl.textContent = Number.isFinite(radarData.scoreChange7d) ? `${fmtSigned(radarData.scoreChange7d)} (WoW)` : '趋势待累计';
-    }
-
-    // big-footer DATA HEALTH
-    const healthEl = $('hero-data-health');
-    if (healthEl) healthEl.textContent = snapshotDisplayHealth(radarData).heroLabel;
-  } catch (error) {
-    console.error('[renderMacroOverview] renderHero failed:', error);
-  }
-}
-
-// ---------- Block 2: Threshold ----------
-
-function renderThresholdBlock({ radarData, worldOrderStressData }) {
-  try {
-    if (!radarData) return;
-
-    // .now 行 — 文案动态(主 score + overlay state)
-    const nowEl = $('threshold-now-line');
-    if (nowEl && Number.isFinite(radarData.score) && worldOrderStressData) {
-      const woScore = worldOrderStressData.score;
-      const woLabel = worldOrderStressData.labelZh || '';
-      nowEl.textContent = `模型综合分 ${radarData.score} · 世界秩序 ${Number.isFinite(woScore) ? woScore : '—'}(${woLabel},独立观察)`;
-    }
-
-    // 主 marker — left: ${score}%
-    const mainMarkerEl = $('threshold-marker-main');
-    if (mainMarkerEl && Number.isFinite(radarData.score)) {
-      mainMarkerEl.style.left = `${radarData.score}%`;
-      const labelSpan = mainMarkerEl.querySelector('.marker-label');
-      if (labelSpan) {
-        labelSpan.textContent = `综合分 ${radarData.score}`;
-      }
-    }
-
-    // overlay marker — left: ${woScore}%
-    const overrideMarkerEl = $('threshold-marker-override');
-    if (overrideMarkerEl && worldOrderStressData && Number.isFinite(worldOrderStressData.score)) {
-      overrideMarkerEl.style.left = `${worldOrderStressData.score}%`;
-      const labelSpan = overrideMarkerEl.querySelector('.marker-label');
-      if (labelSpan) {
-        labelSpan.textContent = `升档 ${worldOrderStressData.score}`;
-      }
-    }
-  } catch (error) {
-    console.error('[renderMacroOverview] renderThresholdBlock failed:', error);
-  }
-}
+// Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 
 // ---------- Block 3: Pressure Sources (6 mini-card) ----------
 
@@ -1005,12 +859,6 @@ function updateHeatmapCell(cellKey, entryKey, radarData) {
   }
 }
 
-function formatScoreNumber(value, digits = 0) {
-  const n = asNumber(value);
-  if (n === null) return '—';
-  return n.toFixed(digits);
-}
-
 function formatSignedScore(value, digits = 2, suffix = '') {
   const n = asNumber(value);
   if (n === null) return '—';
@@ -1767,12 +1615,6 @@ function formatCountM(value, digits = 2) {
   return `${(n / 1000000).toFixed(digits)}M`;
 }
 
-function formatPctPlain(value, digits = 1) {
-  const n = asNumber(value);
-  if (n === null) return null;
-  return `${n.toFixed(digits)}%`;
-}
-
 function creditHyTone(value) {
   const n = asNumber(value);
   if (n === null) return null;
@@ -2340,13 +2182,6 @@ function findByField(items, fieldName, expectedValue) {
   return items.find((item) => item && item[fieldName] === expectedValue) || null;
 }
 
-function formatUtcMinute(isoValue) {
-  if (!isoValue) return null;
-  const date = new Date(isoValue);
-  if (Number.isNaN(date.getTime())) return null;
-  return `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
-}
-
 function signedInteger(value) {
   const n = asNumber(value);
   if (n === null) return null;
@@ -2664,132 +2499,9 @@ function textValue(value) {
   return text.length > 0 ? text : null;
 }
 
-function joinNonEmpty(parts, separator = ' · ') {
-  return parts
-    .map((part) => textValue(part))
-    .filter(Boolean)
-    .join(separator);
-}
-
-function formatBoolean(value) {
-  if (value === true) return '是';
-  if (value === false) return '否';
-  if (value === null || value === undefined) return null;
-  return String(value);
-}
-
-function setListItems(prefix, items, maxCount) {
-  if (!Array.isArray(items) || items.length === 0) return;
-  for (let i = 0; i < maxCount; i += 1) {
-    const value = textValue(items[i]);
-    if (value) setLeafText(`${prefix}-${i + 1}`, value);
-  }
-}
-
-function allocationByTarget(positioning, target) {
-  const allocations = positioning?.coreAllocations;
-  if (!Array.isArray(allocations)) return null;
-  return allocations.find((item) => item?.target === target) || null;
-}
-
-function setAllocationRow(slug, allocation) {
-  if (!allocation) return;
-  if (textValue(allocation.name)) setLeafText(`exec-alloc-${slug}-name`, allocation.name);
-  if (textValue(allocation.target)) setLeafText(`exec-alloc-${slug}-target`, allocation.target);
-  if (textValue(allocation.weight)) setLeafText(`exec-alloc-${slug}-weight`, allocation.weight);
-  if (textValue(allocation.reason)) setLeafText(`exec-alloc-${slug}-reason`, allocation.reason);
-}
-
-function renderExecutionRiskDetail({ radarData }) {
-  try {
-    if (!radarData) return;
-    const decision = radarData.decisionModel || {};
-    const guidance = decision.positionGuidance || {};
-    const trading = radarData.tradingSystem || {};
-    const lock = trading.executionLock || {};
-    const triggerPanel = radarData.triggerPanel || {};
-    const triggerMonitor = decision.triggerMonitor || {};
-    const warning = radarData.warningSystem || {};
-    const positioning = trading.positioning || {};
-    const riskControl = trading.riskControl || {};
-    const discipline = trading.discipline || {};
-
-    const strategyStateZh = ({ Defensive: '防守(Defensive)', Caution: '谨慎(Caution)', Crisis: '危机(Crisis)', Neutral: '中性(Neutral)', Balanced: '均衡(Balanced)', Offensive: '进攻(Offensive)' })[decision.strategyState] || decision.strategyState;
-    const stateText = joinNonEmpty([strategyStateZh, decision.stateLabel]);
-    if (stateText) setLeafText('exec-decision-state', stateText);
-    if (asNumber(decision.stateScore) !== null) setLeafText('exec-decision-score', Math.round(decision.stateScore));
-    if (textValue(decision.stateReason)) setLeafText('exec-decision-reason', decision.stateReason);
-    const structural = Array.isArray(decision.structuralSignals) ? decision.structuralSignals[0] : null;
-    const structuralText = structural ? joinNonEmpty([structural.label, structural.detail]) : null;
-    if (structuralText) setLeafText('exec-structural-signal', structuralText);
-    if (asNumber(decision.structuralScoreBump) !== null) setLeafText('exec-structural-bump', `+${Math.round(decision.structuralScoreBump)}`);
-    if (Array.isArray(decision.dominantDrivers) && decision.dominantDrivers.length > 0) {
-      const drivers = decision.dominantDrivers
-        .map((driver) => {
-          const label = textValue(driver.labelZh) || textValue(driver.key);
-          return label && asNumber(driver.score) !== null ? `${label} (${Math.round(driver.score)})` : null;
-        })
-        .filter(Boolean);
-      if (drivers.length > 0) setLeafText('exec-dominant-drivers', drivers.join(' / '));
-    }
-    if (textValue(guidance.totalExposureBand)) setLeafText('exec-exposure-band', guidance.totalExposureBand);
-    if (textValue(guidance.riskBudget)) setLeafText('exec-risk-budget', guidance.riskBudget);
-    if (textValue(guidance.targetGrossExposure)) setLeafText('exec-target-gross', guidance.targetGrossExposure);
-    if (textValue(guidance.cashBufferTarget)) setLeafText('exec-cash-target', guidance.cashBufferTarget);
-    if (textValue(guidance.riskAssetBias)) setLeafText('exec-risk-asset-bias', guidance.riskAssetBias);
-    if (asNumber(guidance.structuralBandShift) !== null) setLeafText('exec-band-shift', `${Math.round(guidance.structuralBandShift)}`);
-
-    updateToneClass('exec-lock-card', ['red', 'yellow', 'green'], lock.level);
-    if (textValue(lock.tag)) setLeafText('exec-lock-kicker', `EXECUTION LOCK · ${lock.tag}`);
-    if (textValue(lock.levelLabel)) setLeafText('exec-lock-state', lock.levelLabel);
-    if (textValue(lock.title)) setLeafText('exec-lock-title', lock.title);
-    if (textValue(lock.description)) setLeafText('exec-lock-desc', lock.description);
-    setListItems('exec-lock-allow', lock.allow, 3);
-    setListItems('exec-lock-block', lock.block, 3);
-    setListItems('exec-lock-mandatory', lock.mandatory, 3);
-
-    setListItems('exec-trigger-critical', triggerPanel.critical, 3);
-    if (Array.isArray(triggerMonitor.upgradeTriggers) && triggerMonitor.upgradeTriggers.length >= 5) {
-      if (textValue(triggerMonitor.upgradeTriggers[3])) setLeafText('exec-trigger-critical-4', triggerMonitor.upgradeTriggers[3]);
-      if (textValue(triggerMonitor.upgradeTriggers[4])) setLeafText('exec-trigger-critical-5', triggerMonitor.upgradeTriggers[4]);
-    }
-    setListItems('exec-trigger-driver', triggerPanel.drivers, 3);
-    setListItems('exec-trigger-watch', triggerPanel.watchlist, 3);
-
-    const warningSummary = joinNonEmpty([
-      warning.status,
-      asNumber(warning.criticalCount) !== null ? `critical ${Math.round(warning.criticalCount)}` : null,
-      asNumber(warning.warningCount) !== null ? `warning ${Math.round(warning.warningCount)}` : null,
-      asNumber(warning.watchCount) !== null ? `watch ${Math.round(warning.watchCount)}` : null,
-    ], ' / ');
-    if (warningSummary) setLeafText('exec-warning-summary', `系统按 5 条规则自动触发预警等级: ${warningSummary}`);
-    setListItems('exec-warning-rule', warning.rules, 5);
-
-    setAllocationRow('usd', allocationByTarget(positioning, '核心1'));
-    setAllocationRow('cash', allocationByTarget(positioning, '缓冲层'));
-    setAllocationRow('gold', allocationByTarget(positioning, '对冲'));
-    setAllocationRow('energy', allocationByTarget(positioning, '防守受益'));
-    setAllocationRow('equity', allocationByTarget(positioning, '观察仓'));
-
-    if (textValue(positioning.regime)) setLeafText('exec-position-regime', positioning.regime);
-    if (textValue(riskControl.maxDrawdown)) setLeafText('exec-risk-max-drawdown', riskControl.maxDrawdown);
-    if (textValue(riskControl.singleAssetMax)) setLeafText('exec-risk-single-asset-max', riskControl.singleAssetMax);
-    if (textValue(riskControl.systemState)) setLeafText('exec-risk-system-state', riskControl.systemState);
-    setListItems('exec-hard-threshold', riskControl.hardThresholds, 6);
-    setListItems('exec-reset-threshold', riskControl.resetThresholds, 4);
-
-    if (textValue(discipline.tag)) setLeafText('exec-discipline-tag', discipline.tag);
-    setListItems('exec-entry-condition', discipline.entryConditions, 3);
-    setListItems('exec-prohibited', discipline.prohibitedBehaviors, 3);
-    setListItems('exec-mandatory-rule', discipline.mandatoryRules, 3);
-  } catch (error) {
-    console.error('[renderMacroOverview] renderExecutionRiskDetail failed:', error);
-  }
-}
-
 // ---------- 主入口 ----------
 
-export function renderMacroOverview({ radarData, worldOrderStressData, marketPricingMetricsData, radarHistoryData, oilDirectionalData }) {
+export function renderMacroOverview({ radarData, worldOrderStressData, marketPricingMetricsData }) {
   observationReactionContext.worldOrderStressData = worldOrderStressData || null;
   // Old editorial has no OFR input contract. This local display projection also
   // fails closed while an old JSON snapshot is served during deployment.
@@ -2834,8 +2546,8 @@ export function renderMacroOverview({ radarData, worldOrderStressData, marketPri
   // Integrated read-only editorial + deterministic evidence fallback + execution-risk appendix narratives
   const editorialVisible = renderMacroRiskEditorial({ radarData });
   syncProfessionalEvidenceDisclosure(editorialVisible);
-  // Old execution renderer is retained for historical diagnostics only. Current
-  // UI uses the static retirement notice and never reads those advice fields.
+  // The old execution renderer is gone. The UI shows the static retirement notice
+  // and never reads those advice fields.
 
   console.log('[renderMacroOverview] Stage 5d-2 renders complete (all Stage 5 frontend binding complete)');
 }
