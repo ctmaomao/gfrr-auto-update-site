@@ -160,7 +160,7 @@ M-94 V0 起,首页按 `mock v2.1` 的报纸式阅读路径组织。主路径不�
       ├─ #macro-risk-editorial             宏观判读（本期合格 AI 优先；间隙可展示注明原日期的合格上一期）
       ├─ #wow-key-changes                 本期关键变化
       ├─ .threshold-block                 风险阈值尺
-      ├─ .trend-block                     8 周趋势
+      ├─ .trend-block                     OFR 近期原值
       ├─ #homepage-macro-drivers          宏观驱动
       ├─ #homepage-market-temperature     Market Pricing Temperature
       └─ #macro-professional-evidence     专业证据与模型诊断（局部 details）

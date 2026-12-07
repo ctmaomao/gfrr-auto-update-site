@@ -42,7 +42,7 @@ for (const width of [1440,390]) for (const state of ['negative','zero','cached',
     if (state === 'cached') await expect(page.locator('#hero-verdict-headline')).toHaveText('抓取失败 · 保留旧观察');
     if (state === 'missing') await expect(page.locator('#hero-verdict-headline')).toHaveText('最新观察缺值');
     await expect(page.locator('#macro-risk-editorial')).toBeHidden();
-    await expect(page.locator('.threshold-bar-wrap')).toBeHidden();
+    await expect(page.locator('.threshold-bar-wrap')).toHaveCount(0);
     await expect(page.locator('#trend-line-score')).toHaveCount(0);
     await expect(page.locator('#c2-gold-badge')).toHaveText('背景');
     if (state === 'negative' || state === 'zero') {

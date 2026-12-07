@@ -1,7 +1,7 @@
-import { provenanceTime } from './dataProvenanceView.js?v=static-leftovers-20261207';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=static-leftovers-20261207';
-import { worldOrderWarningView, tailWarningView } from './independentWarningView.js?v=static-leftovers-20261207';
-import { buildFourLaneReadout } from './fourLaneReadout.js?v=static-leftovers-20261207';
+import { provenanceTime } from './dataProvenanceView.js?v=hidden-blocks-20261207';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=hidden-blocks-20261207';
+import { worldOrderWarningView, tailWarningView } from './independentWarningView.js?v=hidden-blocks-20261207';
+import { buildFourLaneReadout } from './fourLaneReadout.js?v=hidden-blocks-20261207';
 
 const DAY = 86400000;
 const finite = Number.isFinite;
