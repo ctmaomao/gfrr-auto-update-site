@@ -131,6 +131,26 @@ test('OFR evidence sentences and prompt-supplied wording pass the unchanged word
   }
 });
 
+test('OFR prompt statements about the wording checker match what it rejects and accepts', () => {
+  const snapshot = { index: { value: -1.783 }, percentile: { value: 57.9 } };
+  const refs = ['site:ofr:pressure', 'site:ofr:percentile', 'site:ofr:coverage'];
+  const inspect = (text, sourceRefIds = refs, defaultPressure = false) => inspectOfrSemanticField(text, { snapshot, sourceRefIds, defaultPressure });
+  const safe = ofrSafeSentences(snapshot);
+  const system = buildEditorialSystemPrompt({ schemaVersion: 'macro-risk-editorial-ofr-input-v2' });
+  const basisSentence = system.split('\n').find(line => line.includes('两个不同基准')).split('。')[0];
+  assert.match(basisSentence, /见用户消息$/u);
+  for (const defaultPressure of [true, false]) assert.deepEqual(inspect(basisSentence, refs, defaultPressure), []);
+  // Each example the prompt calls rejected is rejected; each alternative it offers passes.
+  for (const text of ['地缘局势紧张加剧市场压力', '银行融资压力偏高', `${safe.baseline}，地缘局势紧张`,
+    `${safe.baseline}、${safe.rank}`, `${safe.baseline}与${safe.rank}`, `${safe.coverage}，驱动因素不可用`,
+    `${safe.coverage}，相关数据缺失`, 'OFR类别及地区贡献分解未包含在本站当前快照中']) assert.ok(inspect(text).length, text);
+  for (const text of ['VIX偏高', '美债收益率偏高']) assert.ok(inspect(text, refs, true).length, text);
+  for (const text of ['地缘局势升温', '信用利差收窄', '国债收益率偏高', '股价处于高位',
+    `${safe.coverage}，无法分解当期变化的驱动`, `${safe.baseline}，但${safe.rank}`]) assert.deepEqual(inspect(text, refs, true), [], text);
+  const user = buildEditorialUserPrompt(ofrEditorialFixture().input);
+  for (const marker of ['仅限这些原词', '股价、美联储、央行', '同一句内其后的所有分句', 'site:ofr:weekly-change', '地缘局势升温', '无法分解当期变化的驱动']) assert.ok(user.includes(marker), marker);
+});
+
 test('OFR user prompt hands the model the checked words and this run\'s accepted sentences, and a brief built from them passes', () => {
   const { input, output } = ofrEditorialFixture();
   const prompt = buildEditorialUserPrompt(input);
