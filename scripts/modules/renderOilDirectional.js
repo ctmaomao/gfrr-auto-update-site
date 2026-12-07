@@ -11,7 +11,7 @@
 // (guarded by check:oil-directional-zh-copy) — these are observational assessments,
 // not instructions.
 
-import { qualifyOdpDisplay, oilObservationMillis, oilEvidenceNumber } from './oilEvidenceQuality.js?v=oil-hidden-blocks-20261207';
+import { qualifyOdpDisplay, oilObservationMillis, oilEvidenceNumber } from './oilEvidenceQuality.js?v=unused-styles-20261208';
 
 const $ = (id) => document.getElementById(id);
 
@@ -977,7 +977,6 @@ export function renderOilDirectional({ oilData, radarData, worldOrderStressData,
   const qualified = qualifyOdpDisplay(oilData, radarData);
   const ev = qualified.evidence;
   renderEnergyAddendum(radarData, worldOrderStressData, oilData ? { ...oilData, evidence: ev } : null, oilNewsEventWatchData);
-  // Retired DOM remains for compatibility, but never invokes the old confirmation renderers.
   if (!oilData || typeof oilData !== 'object') {
     setLeafText('odp-verdict', '数据不可用');
     setLeafText('hero-odp-ref-verdict', '数据不可用');
