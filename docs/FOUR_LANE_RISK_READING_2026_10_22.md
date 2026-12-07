@@ -27,7 +27,7 @@
 - `node --check` 两个模块 + 两个 test：exit 0。
 - `node tests/unit/four-lane-readout.test.mjs`：**3/3 pass、0 skip**；`node tests/unit/four-lane-render.test.mjs`：**5/5 pass、0 skip**。
 - 真实 latest snapshot 只读 render 抽样：4 行、主分字段未动；当前 `transport.applied=false/0` 显示“1 条快照记录”（tail 1，不计 transport）+“运输 未记录触发/阻塞 · 未触发/阻塞，不计入警报”；floor 显示“原模型保底阈值 68”。snapshot `2026-10-23T00:48:31.687Z`；before facts 为主分 68/100、nav 13、1440 scroll 1425、390 scroll 375。
-- Chrome after（同 worktree、同 2026-10-23T00:48:31.687Z 快照）：1440/390 均 4 行；主分 68/100、nav 13；scrollWidth 1425/375；paper/serif/ink/warm 保持。before/after 四图与 README 已登记在 `docs/review-evidence/four-lane-20261023/`。
+- Chrome after（同 worktree、同 2026-10-23T00:48:31.687Z 快照）：1440/390 均 4 行；主分 68/100、nav 13；scrollWidth 1425/375；paper/serif/ink/warm 保持。before/after 四图与 README 已登记在 `docs/review-evidence/four-lane-20261023/`（2026-12-08 起该目录已移出主干，原文在标签 `archive/pre-r3a-2026-12-08`）。
 - 完整 `check:changed`/`check:all`、coverage 与独立 review 仍待 Codex 执行；本报告不预称通过。
 
 ## 4. 边界与后续

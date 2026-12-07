@@ -30,7 +30,7 @@
 
 ## 4. 证据与边界
 
-- `docs/review-evidence/c2-c3-null-20261023/` 已登记 before 4 图 + after 4 图（C2 两视口 + C3 桌面/手机，合计 8 图）与 README；实际格式为 JPEG（`.jpg` 正确，不是 PNG 误命名），已逐图验尺寸/SHA256。
+- `docs/review-evidence/c2-c3-null-20261023/`（2026-12-08 起该目录已移出主干，原文在标签 `archive/pre-r3a-2026-12-08`） 已登记 before 4 图 + after 4 图（C2 两视口 + C3 桌面/手机，合计 8 图）与 README；实际格式为 JPEG（`.jpg` 正确，不是 PNG 误命名），已逐图验尺寸/SHA256。
 - before 为 Oct 23 同 G worktree 未改版；after 为 Oct 24 对同一 17 JSON 快照的真实当前展示。**两批图都不是当日行情**；after 事实 main 68/nav13/n6 32、NFCI -0.496/温和宽松 GREEN、CRE 1.53/稳定 GREEN、目标 rect top≈0、无横溢。
 - 当前所有目标字段有值；missing/partial/true0 仅为合成测试，不声称实际发生。四卡截图仅展示对照，不作准确率/历史标签。
 - 本包仅本地证据登记与冻结；未 full/coverage/独立 review/publish/commit/push。Codex 完整检查待跑；本 PR 符合 DESIGN.md 的所有规则，无新 section/nav/颜色/字体/阈值。

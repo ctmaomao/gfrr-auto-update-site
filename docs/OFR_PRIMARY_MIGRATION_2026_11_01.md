@@ -59,4 +59,4 @@
 
 故障时优先保留退役界面、隔离失效OFR并显示待更新；不直接退回会恢复仓位指令的旧HTML/旧建议版本。代码回退须审阅完整差异，保留退役保护和原始/历史数据。最终合并、两站部署及生产验收待完整补丁可审后owner确认。
 
-受控前后界面和两视口验收见[视觉记录](review-evidence/ofr-primary-20261101/README.md)。
+受控前后界面和两视口验收见[视觉记录](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3a-2026-12-08/docs/review-evidence/ofr-primary-20261101/README.md)。
