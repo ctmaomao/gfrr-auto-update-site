@@ -201,3 +201,4 @@
 - [ADR-0121: Private budget offline store](0121-private-budget-offline-store.md) — fixed private identity and redacted status; no runtime activation or ledger initialization.
 
 - [ADR-0122: CI tiering and checker retirement](0122-ci-tiering-and-checker-retirement.md) — owner-delegated decisions D1–D7 of the 2026-12-05 maintenance plan: data-tier checks for data refreshes and data-only publishes, hash locks instead of frozen-stage marker checks, unchanged data-contract, budget and independent-review protections; each work package lands as its own PR.
+- [ADR-0123: Second-stage reduction owner decisions](0123-second-stage-reduction-owner-decisions.md) — owner replies of 2026-12-08 to the reduction plan: historical material leaves the trunk and five unused monitors stop per the R4 table; transport research tooling deferred; tool-script and whole-file checker deletion unanswered. Supersedes one ADR-0122 sentence for those five monitors only.
