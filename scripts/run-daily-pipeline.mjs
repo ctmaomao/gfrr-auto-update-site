@@ -21,7 +21,6 @@ import { ALLOWED_EXTERNAL_AI_PRODUCTION_SCHEMA_VERSIONS } from './external-ai/pr
 import {
   MODULE_LABELS_CN,
   buildDailyBrief,
-  buildUnavailableDailyBrief,
 } from './daily/daily-brief.mjs';
 import { buildDivergenceLayer } from './daily/divergence-layer.mjs';
 import { calendarScoreChanges, calendarScoreWindow } from './daily/score-change.mjs';
@@ -9628,45 +9627,6 @@ async function fetchMacroDrivers(prev, hyOasLive) {
   };
 }
 
-async function fetchDisplayOnlyMacroDrivers(prevMd) {
-  const results = await Promise.allSettled([
-    resolveWorldEconomy(prevMd?.worldEconomy),
-    resolveChinaEquity(prevMd?.chinaEquity),
-    resolveInflationEnergy(prevMd?.inflationEnergy),
-    resolveCopperGold(prevMd?.copperGold),
-    resolveChinaBond(prevMd?.chinaBond),
-    resolveCfetsRmb(prevMd?.cfetsRmb),
-    resolveChinaInflation(prevMd?.chinaInflation),
-    resolveChinaPmi(prevMd?.chinaPmi),
-    resolveEuroVolatility(prevMd?.euroVolatility),
-    resolveChinaPropertyPrice(prevMd?.chinaPropertyPrice),
-    resolveChinaOmo(prevMd?.chinaOmo),
-    resolveChinaTsf(prevMd?.chinaTsf),
-    resolveChinaMlf(prevMd?.chinaMlf),
-    resolveEnergySpareCapacity(prevMd?.energySpareCapacity),
-    resolveEnergyInventoryBalance(prevMd?.energyInventoryBalance),
-    resolveEnergyTransport(prevMd?.energyTransport)
-  ]);
-  return {
-    worldEconomy: results[0].status === 'fulfilled' ? results[0].value : buildMissingWorldEconomy(prevMd?.worldEconomy),
-    chinaEquity: results[1].status === 'fulfilled' ? results[1].value : buildMissingChinaEquity(prevMd?.chinaEquity),
-    inflationEnergy: results[2].status === 'fulfilled' ? results[2].value : buildMissingInflationEnergy(prevMd?.inflationEnergy),
-    copperGold: results[3].status === 'fulfilled' ? results[3].value : buildMissingCopperGold(prevMd?.copperGold),
-    chinaBond: results[4].status === 'fulfilled' ? results[4].value : buildMissingChinaBond(prevMd?.chinaBond),
-    cfetsRmb: results[5].status === 'fulfilled' ? results[5].value : buildMissingCfetsRmb(prevMd?.cfetsRmb),
-    chinaInflation: results[6].status === 'fulfilled' ? results[6].value : buildMissingChinaInflation(prevMd?.chinaInflation),
-    chinaPmi: results[7].status === 'fulfilled' ? results[7].value : buildMissingChinaPmi(prevMd?.chinaPmi),
-    euroVolatility: results[8].status === 'fulfilled' ? results[8].value : buildMissingEuroVolatility(prevMd?.euroVolatility),
-    chinaPropertyPrice: results[9].status === 'fulfilled' ? results[9].value : buildMissingChinaPropertyPrice(prevMd?.chinaPropertyPrice),
-    chinaOmo: results[10].status === 'fulfilled' ? results[10].value : buildMissingChinaOmo(prevMd?.chinaOmo),
-    chinaTsf: results[11].status === 'fulfilled' ? results[11].value : buildMissingChinaTsf(prevMd?.chinaTsf),
-    chinaMlf: results[12].status === 'fulfilled' ? results[12].value : buildMissingChinaMlf(prevMd?.chinaMlf),
-    energySpareCapacity: results[13].status === 'fulfilled' ? results[13].value : buildMissingEnergySpareCapacity('resolver_rejected'),
-    energyInventoryBalance: results[14].status === 'fulfilled' ? results[14].value : buildMissingEnergyInventoryBalance('resolver_rejected'),
-    energyTransport: results[15].status === 'fulfilled' ? results[15].value : buildMissingEnergyTransport('resolver_rejected')
-  };
-}
-
 // 判断结构信号数据源是否"全不可用"
 export function isAllStructuralSourcesMissing(macroDrivers) {
   const fed = macroDrivers?.fedLiquidity?.sourceStatus || {};
@@ -10630,51 +10590,6 @@ function buildVersionSemantics() {
     decisionModelContractVersion: DATA_CONTRACT_VERSION,
     note: 'releaseVersion drives user-visible release display; version remains the legacy data contract marker.'
   };
-}
-
-async function buildFallback() {
-  const next = structuredClone(prevData);
-  next.version = DATA_CONTRACT_VERSION;
-  next.releaseVersion = RELEASE_VERSION;
-  next.versionSemantics = buildVersionSemantics();
-  next.updatedAt = isoNow;
-  next.decisionLine = '实时快变量暂不可用，系统沿用上次有效慢变量结构，但保留今日更新时间戳。';
-  next.summary = `${RELEASE_VERSION} 日构建已退回到上次有效慢变量结构。`;
-  const prevInputs = (prevData && typeof prevData.displayInputsBaseline === 'object' && prevData.displayInputsBaseline)
-    ? prevData.displayInputsBaseline
-    : null;
-  const normFinite = (value) => (Number.isFinite(value) ? value : null);
-  next.displayInputsBaseline = {
-    brent: normFinite(prevInputs?.brent),
-    dxy: normFinite(prevInputs?.dxy),
-    vix: normFinite(prevInputs?.vix),
-    hyOas: normFinite(prevInputs?.hyOas),
-    us10y: normFinite(prevInputs?.us10y),
-    real10y: normFinite(prevInputs?.real10y),
-    breakeven10y: normFinite(prevInputs?.breakeven10y),
-    gold: normFinite(prevInputs?.gold),
-    spx: normFinite(prevInputs?.spx),
-    asOf: normalizeIsoOrNull(prevInputs?.asOf) ?? normalizeIsoOrNull(prevData?.updatedAt) ?? null
-  };
-  next.recovery = {
-    degradedMode: true,
-    safeOutput: true,
-    lastRun: isoNow,
-    notes: ['日构建未拿到可用实时快照，已回退到上次有效结果。']
-  };
-  next.dailyRealtimeInput = buildDailyRealtimeInput(realtime);
-  next.dailyBrief = prevData.dailyBrief && typeof prevData.dailyBrief === 'object'
-    ? { ...prevData.dailyBrief, generatedAt: isoNow }
-    : buildUnavailableDailyBrief(isoNow);
-  next.aiInterpretationLayer = prevData.aiInterpretationLayer && typeof prevData.aiInterpretationLayer === 'object'
-    ? { ...prevData.aiInterpretationLayer, generatedAt: isoNow }
-    : buildAiInterpretationLayer(next, isoNow);
-  preserveExternalAiInterpretationLayer(next);
-  preserveEditorialPreviousIssue(next, prevData, new Date(isoNow));
-
-  const displayMacro = await fetchDisplayOnlyMacroDrivers(prevData?.macroDrivers || {});
-  next.macroDrivers = { ...(next.macroDrivers || {}), ...displayMacro };
-  return { data: next, history: prevHistory, historyFull: prevHistoryFull };
 }
 
 async function build() {

@@ -181,7 +181,7 @@
 
 ## 8. Frontend
 
-- Hero headline/body 始终由 `renderOfrPrimary.js` 写入确定性的 OFR 读数，与 AI 层是否有效无关（OFR 主读数迁移之前是：有效 AI 层时用 `headlineZh` + `leadZh`，否则用确定性输出）。AI 层无效时隐藏长篇判读并展开确定性依据区。
+- Hero headline/body 始终由 `renderOfrPrimary.js` 写入确定性的 OFR 读数，与 AI 层是否有效无关（OFR 主读数迁移之前是：有效 AI 层时用 `headlineZh` + `leadZh`，否则用确定性输出）。本期 AI 层无效时展开确定性依据区；长篇判读区此时隐藏，或在上一期合格时展示带标注的上一期文章。
 - Hero 后增加纸媒式长篇，不创建 SaaS card、彩色 pill、圆角或阴影。
 - 展示 provider/model/generatedAt/confidence/quality warnings 和 HTTPS 来源账本。
 - 枚举映射为中文，不暴露内部 `medium` / `warn` / `cross_checked` 等值。

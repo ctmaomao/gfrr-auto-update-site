@@ -56,16 +56,6 @@ test('actual CFETS and bond renderers show unavailable instead of zero or fabric
   assert.equal(cells['c2-cfets-number'],'—');assert.ok(cells['c2-cfets-aux'].includes('BIS — · SDR —'));assert.equal(cells['c6-china-10y-number'],'—');assert.ok(cells['c6-china-10y-aux'].endsWith('差 —'));assert.deepEqual(signals,['unavailable','unavailable']);
 });
 
-test('actual display-only aggregate survives failed China sources without previous cache',async()=>{
-  const h=harness();const code=extract(source,'fetchDisplayOnlyMacroDrivers');const globals={...h};
-  for(const name of code.match(/resolve\w+(?=\()/g)) if(!(name in globals))globals[name]=async()=>({unrelated:true});
-  const aggregate=vm.runInNewContext(code+'\nfetchDisplayOnlyMacroDrivers',globals);
-  const result=await aggregate(null);assert.equal(result.chinaBond.sourceStatus.yield10y,'missing');assert.equal(result.cfetsRmb.sourceStatus.cfets,'missing');assert.equal(result.worldEconomy.unrelated,true);
-  // Also exercise the post-allSettled missing-builder branch directly.
-  const rejected=vm.runInNewContext(code+'\nfetchDisplayOnlyMacroDrivers',{...globals,resolveChinaBond:async()=>{throw Error('rejected');},resolveCfetsRmb:async()=>{throw Error('rejected');}});
-  assert.equal((await rejected(undefined)).chinaBond.yield10y.value,null);
-});
-
 test('latest invalid cell is filtered like existing nonnumeric cells, retaining the earlier source date',async()=>{
   const payload={heList:[{workTime:'2026-11-13',tenYear:'1.63'},{workTime:'2026-11-16',tenYear:null}],records:[{showDate:'2026-11-06',cfetsIndexRate:'104.43'},{showDate:'2026-11-13',cfetsIndexRate:' '}]};
   const h=harness(payload);const bond=await h.resolveChinaBond(null),cfets=await h.resolveCfetsRmb(null);
