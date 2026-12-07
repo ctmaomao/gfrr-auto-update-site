@@ -41,12 +41,17 @@ const spot = (r, id, label, value, period = r.period(id)) => ({
   id, label, value: period && value !== null ? value : '待确认', period,
 });
 
-function longWave(r) {
-  const capex = r.last('cloudCapex');
-  const uptake = ['manufacturingAI', 'constructionAI'];
-  const growing = uptake.every(id => same(r.sequence(id), 1)) && r.period(uptake[0]) === r.period(uptake[1]);
-  const sectorIds = ['factoryEquipment', 'builderEquipment', 'factorySoftware', 'builderSoftware'];
-  const widening = new Set(sectorIds.map(r.period)).size === 1 && sectorIds.every(id => same(r.sequence(id), 1));
+const uptake = ['manufacturingAI', 'constructionAI'];
+const sectorIds = ['factoryEquipment', 'builderEquipment', 'factorySoftware', 'builderSoftware'];
+function annualBreadth(r, ids) {
+  const year = r.period(ids[0]);
+  if (!year || !ids.every(id => r.period(id) === year && r.sequence(id))) return null;
+  return {year, rising:ids.filter(id => same(r.sequence(id), 1))};
+}
+
+function technologyEvidence(r) {
+  const adoption = annualBreadth(r, uptake);
+  const investment = annualBreadth(r, sectorIds);
   const p = r.period('productivity');
   function annualized(end) {
     const growth = r.delta('productivity', 12, end);
@@ -55,6 +60,18 @@ function longWave(r) {
   const recent = p && annualized(p);
   const prior = p && annualized(shiftPeriod(p, -12));
   const accelerating = recent !== null && prior !== null && recent > 0 && recent > prior;
+  return {adoption, investment, p, recent, prior, accelerating};
+}
+
+export function technologyEvidenceAt(report) {
+  return technologyEvidence(reader(report.series,report.asOf));
+}
+
+function longWave(r) {
+  const capex = r.last('cloudCapex');
+  const {adoption,investment,p,recent,prior,accelerating} = technologyEvidence(r);
+  const growing = adoption?.rising.length === uptake.length;
+  const widening = investment?.rising.length === sectorIds.length;
   const invested = capex !== null && capex > 0;
   let phase = '技术扩散阶段待确认', dir = 'pending';
   if (growing && widening && accelerating) { phase = '多行业应用和投资扩散'; dir = 'up'; }
@@ -126,6 +143,16 @@ function capacity(r) {
   };
 }
 
+// Applied to both consecutive movements for the archived phase, or a single
+// movement when describing a month's pattern in the evidence table.
+export function inventoryPattern(stock, demand, ratio) {
+  if (same(stock, 1) && same(demand, -1) && same(ratio, 1)) return {phase:'被动补库，有积压迹象',dir:'down'};
+  if (same(stock, 1) && same(demand, 1) && ratio?.every(n => n <= 0)) return {phase:'主动补库迹象',dir:'up'};
+  if (same(stock, -1) && same(demand, -1) && ratio?.every(n => n <= 0)) return {phase:'主动去库迹象',dir:'down'};
+  if (same(stock, -1) && same(demand, 1) && same(ratio, -1)) return {phase:'被动去库，销售吸收库存',dir:'up'};
+  return {phase:'补库动机待确认',dir:'pending'};
+}
+
 function inventory(r) {
   const ids = ['inventories', 'sales', 'ratio'];
   const periods = ids.map(r.period);
@@ -133,11 +160,7 @@ function inventory(r) {
   const common = newest && [...periods].sort()[0];
   const p = common && common >= shiftPeriod(newest, -1) && ids.every(id => r.at(id, common) !== null && expires(id, common) >= r.asOf.slice(0, 10)) ? common : null;
   const [stock, demand, ratio] = ids.map(id => p ? r.sequence(id, p) : null);
-  let phase = '补库动机待确认', dir = 'pending';
-  if (same(stock, 1) && same(demand, -1) && same(ratio, 1)) { phase = '被动补库，有积压迹象'; dir = 'down'; }
-  if (same(stock, 1) && same(demand, 1) && ratio?.every(n => n <= 0)) { phase = '主动补库迹象'; dir = 'up'; }
-  if (same(stock, -1) && same(demand, -1) && ratio?.every(n => n <= 0)) { phase = '主动去库迹象'; dir = 'down'; }
-  if (same(stock, -1) && same(demand, 1) && same(ratio, -1)) { phase = '被动去库，销售吸收库存'; dir = 'up'; }
+  const {phase,dir} = inventoryPattern(stock,demand,ratio);
   const span = p ? formatPeriod(shiftPeriod(p, -2)) + ' 至 ' + formatPeriod(p) : '共同月份待确认';
   const movement = moves => moves ? moves.map(v => v > 0 ? '升' : v < 0 ? '降' : '平').join('、') : '缺少连续月份';
   return {

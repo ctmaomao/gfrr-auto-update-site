@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { catalog } from './catalog.mjs';
 import { days, expires, formatPeriod, qualifies, tail } from './periods.mjs';
-import { cardEvidence, escape, link, inventoryReading, layerFigures, perez, readerTitle } from './figures.mjs';
-import { directions, num } from './rules.mjs';
+import { cardEvidence, escape, link, inventoryReading, inventoryTransition, investmentBreadth, layerFigures, perez, readerTitle } from './figures.mjs';
+import { directions, num, technologyEvidenceAt } from './rules.mjs';
 import { nestingFigure } from './nesting.mjs';
 import { scenarioFigure } from './scenarios.mjs';
 import { watchlist } from './watchlist.mjs';
@@ -34,7 +34,8 @@ function ledger(id, series, asOf) {
 
 function layerDetail(layer, report) {
   const head = '<h2>' + layer.name + '</h2><div class="cycle-period">' + layer.span + ' · ' + layer.scope + '</div>';
-  const text = '<h3>' + layer.phase + '</h3>' + paras(layer.basis) + '<h3>反向证据与局限</h3>' + paras(layer.contrary);
+  const transition = layer.id === 'inventory' && inventoryTransition(report,layer);
+  const text = '<h3>' + escape(transition || layer.phase) + '</h3>' + paras(layer.basis) + '<h3>反向证据与局限</h3>' + paras(layer.contrary);
   const extra = layer.id === 'housing' ? ['advancedPrice','emergingPrice'] : layer.id === 'inventory' ? ['manufacturingOutput'] : [];
   const ids = [...layer.ids, ...extra.filter(id => Object.hasOwn(report.series,id))];
   return '<section class="cycle-section" id="' + layer.id + '">' + head + '<p class="layer-verdict">' + escape(readerTitle(report, layer)) + '</p>'+layerFigures(report,layer)+
@@ -44,15 +45,31 @@ function layerDetail(layer, report) {
 
 const gaps = { 'long-wave':'研究估计，采用 AI 的欧盟企业人均营收提高约 4.1%', housing:'等待成交与开工同向', capacity:'等待行业投资形成同向证据' };
 function card(l, report) {
-  const lead=l.lead, arrow={up:'↑',down:'↓',mixed:'↑↓',flat:'→',pending:'…'}[l.dir];
+  const lead=l.lead, arrow={up:'↑ ',down:'↓ ',mixed:'↑↓ ',flat:'→ ',pending:''}[l.dir];
   const scopes={'long-wave':'欧美样本',housing:'全球及四地',capacity:'美国设备投资',inventory:'美国企业'};
   const pendingLabels = { 'long-wave': '长波方向待确认', inventory: '存货动机待确认' };
-  const dirLabel = l.dir === 'pending' ? pendingLabels[l.id] ?? directions.pending : directions[l.dir];
+  let dirLabel = l.dir === 'pending' ? pendingLabels[l.id] ?? directions.pending : directions[l.dir];
+  let title = readerTitle(report,l);
   let support = l.dir === 'pending' ? gaps[l.id] : '';
-  if (l.id === 'inventory' && l.dir === 'pending') support = inventoryReading(report, lead.period);
+  if (l.id === 'inventory' && l.dir === 'pending') {
+    support = inventoryReading(report, lead.period);
+    const transition = inventoryTransition(report,l);
+    if (transition) {
+      title = transition;
+      dirLabel = '两月动因不同，持续性待确认';
+    }
+  }
+  if (l.id === 'long-wave' && l.dir === 'pending') {
+    const {adoption,investment} = technologyEvidenceAt(report);
+    if (adoption?.rising.length === 2 && investment && investment.rising.length < 4) {
+      title = 'AI 应用扩散，行业投资尚未全面跟进';
+      dirLabel = '扩散期 · 长期盈利持续性待确认';
+      support = investmentBreadth(investment);
+    }
+  }
   if (l.id === 'housing' || l.id === 'capacity') support = cardEvidence(report,l) || support;
   return '<a class="cycle-card phase-row" href="#'+l.id+'"><span class="phase-name"><strong>'+l.name+'</strong><small>'+l.span+'</small></span>'+
-    '<span class="phase-dir"><b>'+escape(readerTitle(report,l))+'</b><small>'+scopes[l.id]+' · '+arrow+' '+dirLabel+'</small></span>'+
+    '<span class="phase-dir"><b>'+escape(title)+'</b><small>'+scopes[l.id]+' · '+arrow+dirLabel+'</small></span>'+
     '<span class="phase-evidence">'+(support?'<span>'+escape(support)+'</span>':'')+'<small>'+escape(lead.label)+' <b class="cycle-value">'+escape(lead.value)+'</b> · '+formatPeriod(lead.period)+(report.series[lead.id]?.status==='cached'?' · 沿用':'')+'</small></span></a>';
 }
 
