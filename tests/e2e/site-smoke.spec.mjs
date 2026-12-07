@@ -208,26 +208,8 @@ test.describe('desktop smoke', () => {
     await expect(page.locator('#odp-news-event-web-ngrams-health')).toContainText('不用于当前新闻信号');
     // ADR-0087: legacy satellite data must not repopulate the retired display.
     // News health above establishes the completed auxiliary render; primary-ready alone does not.
-    // The enclosing evidence fold is open, so hidden means retired, not collapsed.
-    const thermalSection = page.locator('.odp-energy-group:has(#odp-thermal-status)');
-    await expect(thermalSection).toHaveCount(1);
-    await expect(thermalSection).toHaveClass(/legacy-model-retired/u);
-    await expect(thermalSection).toHaveAttribute('hidden', '');
-    await expect(thermalSection).toHaveAttribute('inert', '');
-    await expect(thermalSection).toBeHidden();
-    await expect(thermalSection).toHaveCSS('display', 'none');
-    const retiredThermalIds = [
-      'odp-thermal-status', 'odp-thermal-source', 'odp-thermal-request-health',
-      'odp-thermal-window', 'odp-thermal-facility', 'odp-thermal-baseline-quality',
-      'odp-thermal-signal', 'odp-thermal-note',
-    ];
-    await expect(thermalSection.locator('[id^="odp-thermal-"]')).toHaveCount(retiredThermalIds.length);
-    for (const id of retiredThermalIds) {
-      const leaf = thermalSection.locator('#' + id);
-      await expect(leaf).toHaveCount(1);
-      await expect(leaf).toBeHidden();
-      await expect(leaf).toHaveText('—');
-    }
+    await expect(page.locator('[id^="odp-thermal-"]')).toHaveCount(0);
+    await expect(page.locator('.legacy-model-retired')).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
 

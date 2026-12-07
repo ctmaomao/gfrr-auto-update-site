@@ -151,8 +151,6 @@ function validateStaticFrontendContract() {
     'odp-attribution-thesis',
     'odp-attribution-support',
     'odp-attribution-counter',
-    'odp-attribution-caps',
-    'odp-attribution-triggers',
   ];
   for (const id of requiredIds) {
     if (!html.includes(`id="${id}"`)) fail(`oil-market.html missing attribution DOM id: ${id}`);

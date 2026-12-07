@@ -5,21 +5,21 @@
 
 import {
   $,
-} from './config.js?v=hidden-blocks-20261207';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=hidden-blocks-20261207';
+} from './config.js?v=oil-hidden-blocks-20261207';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=oil-hidden-blocks-20261207';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=hidden-blocks-20261207';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=hidden-blocks-20261207';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=hidden-blocks-20261207';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=hidden-blocks-20261207';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=hidden-blocks-20261207';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=hidden-blocks-20261207';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=hidden-blocks-20261207';
+} from './macroOverviewDisplayHelpers.js?v=oil-hidden-blocks-20261207';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=oil-hidden-blocks-20261207';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=oil-hidden-blocks-20261207';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=oil-hidden-blocks-20261207';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=oil-hidden-blocks-20261207';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=oil-hidden-blocks-20261207';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=oil-hidden-blocks-20261207';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 

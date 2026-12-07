@@ -11,7 +11,7 @@
 // (guarded by check:oil-directional-zh-copy) — these are observational assessments,
 // not instructions.
 
-import { qualifyOdpDisplay, oilObservationMillis, oilEvidenceNumber } from './oilEvidenceQuality.js?v=hidden-blocks-20261207';
+import { qualifyOdpDisplay, oilObservationMillis, oilEvidenceNumber } from './oilEvidenceQuality.js?v=oil-hidden-blocks-20261207';
 
 const $ = (id) => document.getElementById(id);
 
@@ -72,35 +72,12 @@ const REASON_IDS = [
   'odp-reason-inventory', 'odp-reason-diesel', 'odp-reason-curve',
   'odp-reason-refinery', 'odp-reason-spr', 'odp-reason-demand',
 ];
-const LADDER_IDS = [
-  'odp-ladder-core',
-  'odp-ladder-market',
-  'odp-ladder-global',
-  'odp-ladder-watch',
-];
 const ATTRIBUTION_LIST_IDS = [
   'odp-attribution-support',
   'odp-attribution-counter',
-  'odp-attribution-caps',
-  'odp-attribution-triggers',
 ];
-const EVIDENCE_TIMING_SUMMARY_ID = 'odp-evidence-timing-summary';
-const EVIDENCE_READINESS_MATRIX_ID = 'odp-evidence-readiness-matrix';
 const ENERGY_TEXT_IDS = [
   'odp-brent-basis-alert',
-  'odp-brent-basis-status',
-  'odp-brent-basis-daily',
-  'odp-brent-basis-worker',
-  'odp-brent-basis-futures',
-  'odp-brent-basis-spread',
-  'odp-brent-basis-note',
-  'odp-pulse-factor-status',
-  'odp-pulse-factor-wpsr',
-  'odp-pulse-factor-inventory',
-  'odp-pulse-factor-crack',
-  'odp-pulse-factor-refinery',
-  'odp-pulse-factor-window',
-  'odp-pulse-factor-note',
   'odp-global-forecast-status',
   'odp-global-forecast-us-weekly',
   'odp-global-forecast-global-stocks',
@@ -108,13 +85,6 @@ const ENERGY_TEXT_IDS = [
   'odp-global-forecast-buffer',
   'odp-global-forecast-window',
   'odp-global-forecast-note',
-  'odp-global-overlay-status',
-  'odp-global-overlay-effect',
-  'odp-global-overlay-supply',
-  'odp-global-overlay-demand',
-  'odp-global-overlay-transport',
-  'odp-global-overlay-confidence',
-  'odp-global-overlay-note',
   'odp-news-event-status',
   'odp-news-event-window',
   'odp-news-event-conflict',
@@ -128,40 +98,6 @@ const ENERGY_TEXT_IDS = [
   'odp-news-event-claim-quality',
   'odp-news-event-title-risk',
   'odp-news-event-note',
-  'odp-thermal-status',
-  'odp-thermal-source',
-  'odp-thermal-request-health',
-  'odp-thermal-window',
-  'odp-thermal-facility',
-  'odp-thermal-baseline-quality',
-  'odp-thermal-signal',
-  'odp-thermal-note',
-  'odp-cross-confirmation-status',
-  'odp-cross-confirmation-eia',
-  'odp-cross-confirmation-market',
-  'odp-cross-confirmation-news',
-  'odp-cross-confirmation-thermal',
-  'odp-cross-confirmation-summary',
-  'odp-cross-confirmation-note',
-  'odp-qc-ledger-status',
-  'odp-qc-ledger-wpsr',
-  'odp-qc-ledger-odp',
-  'odp-qc-ledger-daily',
-  'odp-qc-ledger-worker',
-  'odp-qc-ledger-monthly',
-  'odp-qc-ledger-note',
-  'odp-energy-spare-status',
-  'odp-energy-spare-value',
-  'odp-energy-spare-regime',
-  'odp-energy-spare-period',
-  'odp-energy-spare-note',
-  'odp-energy-transport-status',
-  'odp-energy-transport-date',
-  'odp-energy-transport-coverage',
-  'odp-energy-transport-hormuz',
-  'odp-energy-transport-rerouting',
-  'odp-energy-transport-ais-caveat',
-  'odp-energy-transport-note',
   'odp-energy-source-boundary',
 ];
 const EVENT_REGION_ZH = {
@@ -292,10 +228,7 @@ function formatMbbl(v) {
 function clearEnergyAddendum() {
   for (const id of ENERGY_TEXT_IDS) setLeafText(id, '—');
   setToneClass('odp-brent-basis-alert', 'odp-brent-basis-alert', '');
-  setToneClass('odp-brent-basis-status', 'odp-brent-basis-status', '');
-  setToneClass('odp-pulse-factor-status', 'odp-pulse-factor-status', '');
   setToneClass('odp-global-forecast-status', 'odp-global-forecast-status', '');
-  setToneClass('odp-global-overlay-status', 'odp-global-overlay-status', '');
   setToneClass('odp-news-event-status', 'odp-news-event-status', '');
   setToneClass('odp-news-event-headline-gate', 'odp-news-headline-gate', '');
   setToneClass('odp-news-event-source-health', 'odp-news-source-health', '');
@@ -303,14 +236,6 @@ function clearEnergyAddendum() {
   setToneClass('odp-news-event-web-ngrams-age', 'odp-news-web-ngrams-health', '');
   setToneClass('odp-news-event-claim-polarity', 'odp-news-claim-polarity', '');
   setToneClass('odp-news-event-claim-quality', 'odp-news-claim-quality', '');
-  setToneClass('odp-thermal-status', 'odp-thermal-status', '');
-  setToneClass('odp-thermal-request-health', 'odp-thermal-request-health', '');
-  setToneClass('odp-thermal-baseline-quality', 'odp-thermal-baseline-quality', '');
-  setToneClass('odp-cross-confirmation-status', 'odp-cross-confirmation-status', '');
-  setToneClass('odp-qc-ledger-status', 'odp-qc-ledger-status', '');
-  setToneClass('odp-energy-spare-regime', 'odp-energy-regime', '');
-  const coreHost = $('odp-energy-transport-core');
-  if (coreHost) coreHost.textContent = '—';
 }
 function renderGlobalForecastGap(oilData, radarData) {
   const macro = radarData?.macroDrivers || {};
@@ -935,14 +860,6 @@ function evidenceRoleText(e) {
   if (e.directionalRole === 'market_confirmation') return '市场读数 · 须核对真实观察日';
   return '背景资料 · 用途待核';
 }
-function clearEvidenceTimingSummary() {
-  const host = $(EVIDENCE_TIMING_SUMMARY_ID);
-  if (host) host.textContent = '—';
-}
-function clearEvidenceReadinessMatrix() {
-  const host = $(EVIDENCE_READINESS_MATRIX_ID);
-  if (host) host.textContent = '—';
-}
 function curveRegimeZh(regime) {
   return ({
     backwardation: 'backwardation(近月高于远月)',
@@ -1061,9 +978,6 @@ export function renderOilDirectional({ oilData, radarData, worldOrderStressData,
   const ev = qualified.evidence;
   renderEnergyAddendum(radarData, worldOrderStressData, oilData ? { ...oilData, evidence: ev } : null, oilNewsEventWatchData);
   // Retired DOM remains for compatibility, but never invokes the old confirmation renderers.
-  for (const id of LADDER_IDS) setLeafText(id, '—');
-  clearEvidenceTimingSummary();
-  clearEvidenceReadinessMatrix();
   if (!oilData || typeof oilData !== 'object') {
     setLeafText('odp-verdict', '数据不可用');
     setLeafText('hero-odp-ref-verdict', '数据不可用');

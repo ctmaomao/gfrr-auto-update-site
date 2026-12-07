@@ -454,19 +454,11 @@
   #oil-directional-pressure .section-title.red { color: var(--risk-red); }
   #oil-directional-pressure .section-title.yellow { color: var(--risk-yellow); }
   #oil-directional-pressure .section-title.green { color: var(--risk-green); }
-  #oil-directional-pressure .odp-brent-basis-status.red,
   #oil-directional-pressure .odp-brent-basis-alert.red { color: var(--risk-red); border-color: var(--risk-red); }
-  #oil-directional-pressure .odp-brent-basis-status.yellow,
   #oil-directional-pressure .odp-brent-basis-alert.yellow { color: var(--risk-yellow); border-color: var(--risk-yellow); }
-  #oil-directional-pressure .odp-brent-basis-status.green,
   #oil-directional-pressure .odp-brent-basis-alert.green { color: var(--risk-green); border-color: var(--risk-green); }
-  #oil-directional-pressure .odp-pulse-factor-status.yellow { color: var(--risk-yellow); }
-  #oil-directional-pressure .odp-pulse-factor-status.green { color: var(--risk-green); }
   #oil-directional-pressure .odp-global-forecast-status.yellow { color: var(--risk-yellow); }
   #oil-directional-pressure .odp-global-forecast-status.green { color: var(--risk-green); }
-  #oil-directional-pressure .odp-global-overlay-status.red { color: var(--risk-red); }
-  #oil-directional-pressure .odp-global-overlay-status.yellow { color: var(--risk-yellow); }
-  #oil-directional-pressure .odp-global-overlay-status.green { color: var(--risk-green); }
   #oil-directional-pressure .odp-news-event-status.red { color: var(--risk-red); }
   #oil-directional-pressure .odp-news-event-status.yellow { color: var(--risk-yellow); }
   #oil-directional-pressure .odp-news-event-status.green { color: var(--risk-green); }
@@ -482,19 +474,6 @@
   #oil-directional-pressure .odp-news-claim-quality.red { color: var(--risk-red); }
   #oil-directional-pressure .odp-news-claim-quality.yellow { color: var(--risk-yellow); }
   #oil-directional-pressure .odp-news-claim-quality.green { color: var(--risk-green); }
-  #oil-directional-pressure .odp-thermal-status.yellow { color: var(--risk-yellow); }
-  #oil-directional-pressure .odp-thermal-status.green { color: var(--risk-green); }
-  #oil-directional-pressure .odp-thermal-baseline-quality.yellow { color: var(--risk-yellow); }
-  #oil-directional-pressure .odp-thermal-baseline-quality.green { color: var(--risk-green); }
-  #oil-directional-pressure .odp-cross-confirmation-status.red { color: var(--risk-red); }
-  #oil-directional-pressure .odp-cross-confirmation-status.yellow { color: var(--risk-yellow); }
-  #oil-directional-pressure .odp-cross-confirmation-status.green { color: var(--risk-green); }
-  #oil-directional-pressure .odp-qc-ledger-status.yellow { color: var(--risk-yellow); }
-  #oil-directional-pressure .odp-qc-ledger-status.green { color: var(--risk-green); }
-  /* 能源补充层缓冲状态叶子:极低缓冲=red / 偏低=yellow / 宽松=green(renderOilDirectional 动态上色) */
-  #oil-directional-pressure .odp-energy-regime.red { color: var(--risk-red); }
-  #oil-directional-pressure .odp-energy-regime.yellow { color: var(--risk-yellow); }
-  #oil-directional-pressure .odp-energy-regime.green { color: var(--risk-green); }
   .odp-reader-flow { display: grid; gap: 18px; margin: 0 0 18px 0; }
   .odp-flow-block { border-top: 2px solid var(--paper-line-strong); padding-top: 14px; min-width: 0; }
   .odp-flow-heading { display: grid; grid-template-columns: minmax(112px, 0.28fr) minmax(150px, 0.44fr) minmax(0, 1fr); gap: 10px 18px; align-items: baseline; margin: 0 0 10px 0; }
@@ -507,11 +486,6 @@
   .odp-meta > div { display: flex; gap: 8px; align-items: baseline; }
   .odp-meta dt { color: var(--paper-muted); letter-spacing: 0.1em; text-transform: uppercase; font-size: 10px; }
   .odp-meta dd { margin: 0; color: var(--paper-ink); font-weight: 600; }
-  .odp-ladder { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0 0 16px 0; padding: 12px 0 14px 0; border-top: 1px solid var(--paper-line); border-bottom: 1px solid var(--paper-line); }
-  .odp-ladder-card { min-width: 0; border-top: 3px solid var(--paper-line-strong); padding: 10px 0 0 0; }
-  .odp-ladder-card strong { display: block; margin: 4px 0 6px 0; font-family: var(--font-display); font-size: 16px; color: var(--paper-ink); }
-  .odp-ladder-card p { margin: 0; font-family: var(--font-serif); font-size: 13px; line-height: 1.65; color: var(--paper-warm); overflow-wrap: anywhere; }
-  .odp-ladder-kicker { display: block; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; color: var(--paper-muted); text-transform: uppercase; }
   .odp-attribution-thesis { margin: 0 0 14px 0; padding-bottom: 12px; border-bottom: 1px solid var(--paper-line); font-family: var(--font-display); font-size: 18px; line-height: 1.45; font-weight: 700; color: var(--paper-ink); }
   .odp-support-grid { display: grid; grid-template-columns: minmax(220px, 0.9fr) minmax(0, 1.75fr); gap: 18px 24px; align-items: start; }
   .odp-challenge-panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -535,23 +509,6 @@
   .odp-detail-subhead:first-child { margin-top: 4px; border-top: none; padding-top: 0; }
   .odp-detail-subhead span { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; color: var(--paper-muted); text-transform: uppercase; }
   .odp-detail-subhead strong { font-family: var(--font-display); font-size: 17px; color: var(--paper-ink); }
-  .odp-evidence-timing-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 10px 0 14px 0; padding: 10px 0; border-top: 1px solid var(--paper-line); border-bottom: 1px solid var(--paper-line); }
-  .odp-evidence-timing-card { min-width: 0; border-top: 3px solid var(--paper-line-strong); padding-top: 8px; }
-  .odp-evidence-timing-card span { display: block; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; color: var(--paper-muted); text-transform: uppercase; }
-  .odp-evidence-timing-card strong { display: block; margin: 4px 0 5px 0; font-family: var(--font-display); font-size: 15px; color: var(--paper-ink); }
-  .odp-evidence-timing-card p { margin: 0; font-family: var(--font-serif); font-size: 12.5px; line-height: 1.6; color: var(--paper-warm); overflow-wrap: anywhere; }
-  .odp-evidence-readiness-matrix { margin: 10px 0 14px 0; padding: 10px 0 12px 0; border-top: 1px solid var(--paper-line); border-bottom: 1px solid var(--paper-line); }
-  .odp-readiness-note { margin: 0 0 10px 0; font-family: var(--font-serif); font-size: 12.5px; line-height: 1.7; color: var(--paper-muted); }
-  .odp-readiness-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; }
-  .odp-readiness-item { min-width: 0; border-top: 3px solid var(--paper-line-strong); padding-top: 8px; }
-  .odp-readiness-item.red { border-top-color: var(--risk-red); }
-  .odp-readiness-item.yellow { border-top-color: var(--risk-yellow); }
-  .odp-readiness-item.green { border-top-color: var(--risk-green); }
-  .odp-readiness-kicker { display: block; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; color: var(--paper-muted); text-transform: uppercase; }
-  .odp-readiness-item strong { display: block; margin: 4px 0 5px 0; font-family: var(--font-display); font-size: 15px; color: var(--paper-ink); }
-  .odp-readiness-item p { margin: 0 0 5px 0; font-family: var(--font-serif); font-size: 12.5px; line-height: 1.55; color: var(--paper-warm); overflow-wrap: anywhere; }
-  .odp-readiness-item .odp-readiness-status { font-family: var(--font-mono); font-size: 11.5px; color: var(--paper-ink); }
-  .odp-readiness-item .odp-readiness-gate { color: var(--paper-muted); }
   .odp-evidence-list { display: grid; gap: 12px; margin: 10px 0; }
   .odp-evidence-tier { padding: 10px 0 2px 0; border-top: 1px solid var(--paper-line-strong); }
   .odp-evidence-tier:first-child { border-top: none; }
@@ -576,10 +533,6 @@
   .odp-energy-metrics b { display: block; margin-top: 3px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; color: var(--paper-ink); overflow-wrap: anywhere; }
   .odp-energy-note, .odp-energy-source-boundary { font-family: var(--font-serif); font-size: 12px; line-height: 1.7; color: var(--paper-muted); margin: 8px 0 0 0; }
   .odp-energy-source-boundary { padding-top: 10px; border-top: 1px dashed var(--paper-line); font-style: italic; }
-  .odp-energy-core-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 12px; margin: 8px 0 0 0; font-family: var(--font-mono); font-size: 11px; line-height: 1.5; color: var(--paper-warm); }
-  .odp-energy-core-item { display: grid; grid-template-columns: 112px 1fr; gap: 8px; border-bottom: 1px dotted var(--paper-line); padding: 3px 0; }
-  .odp-energy-core-item span:first-child { color: var(--paper-ink); font-weight: 600; }
-  .odp-energy-core-item span:last-child { color: var(--paper-muted); }
   .odp-boundary-note { font-family: var(--font-serif); font-size: 12px; font-style: italic; line-height: 1.7; color: var(--paper-muted); margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--paper-line); }
 
   @media (max-width: 760px) {
@@ -588,16 +541,10 @@
     .odp-flow-heading,
     .odp-support-grid,
     .odp-challenge-panels,
-    .odp-ladder,
-    .odp-evidence-timing-summary,
-    .odp-readiness-grid,
     .odp-reason-panels { grid-template-columns: minmax(0, 1fr); }
     .odp-flow-heading,
     .odp-support-grid,
     .odp-challenge-panels,
-    .odp-ladder,
-    .odp-evidence-timing-summary,
-    .odp-readiness-grid,
     .odp-reason-panels { gap: 12px; }
     .odp-flow-heading { gap: 4px; }
     .odp-flow-heading strong { font-size: 17px; }
@@ -654,13 +601,8 @@
     .odp-reasons li { grid-template-columns: minmax(0, 1fr); gap: 3px; }
     .odp-reason-label { align-self: start; }
     .odp-attribution-panel li { font-size: 12px; }
-    .odp-evidence-timing-summary { gap: 10px; }
     .odp-energy-metrics { grid-template-columns: minmax(0, 1fr); }
     .odp-energy-metrics div.wide { grid-column: auto; }
-    .odp-energy-core-list { grid-template-columns: 1fr; }
-    .odp-energy-core-item { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-    /* 资产收益矩阵 6 列表:窄屏给表保底宽度,外层容器横向滚动——表在容器内横滑,
-       不挤压列、不触发整页横向滚动(PC 上表 width:100% 放得下,wrapper 不出滚动条)*/
   }
   @media (max-width: 440px) {
     /* 窄手机:首屏「今日判读」footer 三列改单列,每项独占一行更易读 */
@@ -694,8 +636,7 @@
   @media print { .page-bookmarks { display:none; } }
 
 
-/* ADR-0080: raw OFR observations and formally retired legacy advice. */
-.legacy-model-retired[hidden] { display: none !important; }
+/* ADR-0080: raw OFR observations. */
 #hero-score-value.ofr-primary-value { font-size: clamp(48px, 7vw, 96px); }
 .ofr-trend-line { fill: none; stroke: var(--paper-ink); stroke-width: 2; }
 .ofr-trend-label { font-family: var(--font-mono); font-size: 11px; fill: var(--paper-muted); }

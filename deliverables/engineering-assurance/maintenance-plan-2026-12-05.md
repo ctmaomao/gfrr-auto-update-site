@@ -824,6 +824,43 @@ lint 从 1 降到 0。整改开始时是 246。
   - lint 0 错误。
   - 没有在浏览器里人工看过合并前的页面；上线后核对。
 
+**12-07 执行记录（油价页隐藏的退役内容）**
+
+- 起因：`oil-market.html` 有 12 块 `legacy-model-retired hidden inert` 内容。它们是 ADR-0087 退役展示时留下的「兼容节点」，读者看不到；渲染代码每次只往里填「—」；但有 5 条检查和 2 组测试要求这些节点必须存在并保持隐藏，所以一直删不掉。
+- `oil-market.html` 删 161 行、63 个 id，12 块全部删除：判断链 4 张卡片、置信封顶、改变判断条件、证据时效与成熟度矩阵、Brent 口径校验、脉冲因子、全球叠加、卫星热点、交叉确认、质检台账、闲置产能、咽喉转运。删除后该页没有任何 `legacy-model-retired` 节点，`<div>` 55/55、`<section>` 11/11 配平。读者可见内容没有变化。
+- `scripts/modules/renderOilDirectional.js` 删 86 行：只负责把这些节点清成「—」或清掉颜色的 id 列表项、两个清空函数和几行调用。往仍在页面上的元素写数据的代码没有动。不涉及评分、判定和数据字段。
+- `assets/styles.css` 删 59 行、改 1 行注释：只给这些块用的规则，包括 `.legacy-model-retired[hidden]` 本身（全站已没有这个类）。逐个类名查过，页面和页面脚本里都不再出现，含运行时拼出来的类名。同时删掉上一批审阅指出的那两行无对象注释。
+- 对照 ADR-0122 §3（含 12-07 修订）：本次没有退役任何检查脚本，`check:all` 的叶子数不变。改的是 5 个保留检查和 2 个测试文件里的个别断言，按 §3 逐类说明：
+
+  | 检查或测试 | 原断言（读的文件） | 去向 |
+  |---|---|---|
+  | `check-oil-directional-evidence-timing` | 页面必须含时效摘要节点、且包在隐藏包装里（`oil-market.html`） | 改成否定断言：页面和样式表都不得再出现时效摘要。保留为行为检查，没有退役 |
+  | 同上 | 渲染代码必须含 `EVIDENCE_TIMING_SUMMARY_ID`、`clearEvidenceTimingSummary` 等 3 个标记；样式表必须含 2 个时效卡片类（源码、样式表） | 删除。它们守的是「清空那个节点的代码还在」，节点不存在后这条边界不存在；反方向由上一行的否定断言守住 |
+  | `check-oil-directional-zh-copy` | 26 个退役 id 必须位于隐藏且 inert 的包装内（`oil-market.html`） | 改成否定断言：这 26 个 id 不得出现在页面里。同一循环里「渲染代码不得往这些 id 写结论」的断言原样保留 |
+  | `check-oil-directional-reading-structure` | 阅读顺序里必须依次出现判断链、置信封顶、改变判断条件、时效摘要、成熟度矩阵；4 个判断链 id 必须存在（`oil-market.html`） | 删除这 9 项。其余顺序和 id 断言原样保留。这些节点不得回来由单测的 16 个代表 id 和 zh-copy 的 26 个 id 守住 |
+  | `check-oil-directional-attribution` | 页面和渲染代码都必须含 `odp-attribution-caps`、`odp-attribution-triggers` | 删除这 2 项。单测现在断言这两个 id 不在页面里、渲染代码也不再写出它们 |
+  | `check-oil-directional-responsive-readability` | 窄屏样式必须含判断链、时效摘要、咽喉列表项的 4 条规则；页面必须含时效摘要节点 | 删除这 5 项。对应元素不存在，规则已无对象 |
+  | `tests/unit/oil-directional-display.test.mjs` | 16 个代表 id 在真实页面里必须处于隐藏祖先之下，且渲染后只能是空或「—」 | 改成：16 个 id 不在真实页面里，渲染代码里也不出现。「旧产物里带结论、读取即抛错」的那部分原样保留 |
+  | `tests/e2e/site-smoke.spec.mjs` | 卫星区存在、带隐藏和 inert 属性、`display: none`、8 个叶子都是「—」 | 改成：页面上没有任何 `odp-thermal-*` 元素，也没有 `legacy-model-retired` 元素 |
+
+  没有涉及数据契约、来源权利、预算类检查；没有冻结文件，也不需要哈希登记。改之前先在删完节点的页面上跑了这 5 条检查和单测，全部按预期报红，说明这些断言确实在管这件事；改完后全部通过。
+- ADR-0087 和 ADR-0117 各加一段 12-07 修订说明：原文写的「保留兼容 DOM id / 连同隐藏节点一起搬到油价页」已由本次删除替代，其余不变。
+- 顺带处理上一批（#864）审阅留下的三条：
+  - 首页详细数据折叠区的标签由「4 章节」改成「2 章节」，与实际一致。读者可见。
+  - 样式表里的无对象注释已删（见上）。
+  - 说明一下：首页不再读取 `timeDimension`、`assetReturnMap`、`scenarioTree` 这三个已发布的数据字段。数据字段本身没有动，管线仍在产出；以后有人整理数据契约时可以据此判断它们是否还需要。
+- 版本号从 `hidden-blocks-20261207` 升到 `oil-hidden-blocks-20261207`；`four-cycles.html` 按样式表新指纹重新生成（1 行）。
+- 没有动的：
+  - 样式表里和这些块无关的另外几族无人使用的规则（`ai-warning-block`、`micro-chart`、`path-tag`、`oil-conclusion-body` 等 9 个类名）。
+  - 首页传导诊断区侧栏写死的「4 句话总结」旧文字，属于内容决定。
+  - `docs/ENERGY_STRESS_FRONTEND_DISPLAY_BRIEF.md`、`docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md` 里提到这些 id 的历史描述，是当时的实施记录，没有改。
+- 验证：
+  - 全量检查 46/46 通过。
+  - 全部单测 2645 个，9 个失败，与未改动的 main 相同，属于这台 Windows 机器的固有失败。
+  - 浏览器用例（重新组装站点后跑三个文件）：第一遍 44 过 3 败，三个都是超时类失败（页面一直停在加载中、连接超时），那一遍整体用了 12 分钟，平时是 2 分钟；单独重跑 47 个全过，用时 2 分钟。判断是当时机器负载所致，但本机无法完全排除偶发问题，以 CI 的浏览器用例结果为准。
+  - lint 0 错误。
+  - 没有在浏览器里人工看过合并前的页面；上线后核对。
+
 #### WP-13 · 文档去标记化与拆分
 
 在 WP-09 解除文档上的字符串断言之后做。把 `DATA_CONTRACT.md`、`DATA_SOURCES.md`、`AGENT_DOMAIN_BOUNDARIES.md` 按领域拆成「现行契约」和「历史记录」，现行部分每个领域 60 KB 以内，AGENTS 的必读表指向拆分后的现行文件。验收：按必读表做一个数据源任务需要加载的文本总量降到 150 KB 以内；文档链接与锚点检查通过。

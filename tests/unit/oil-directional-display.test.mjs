@@ -29,8 +29,8 @@ class Element {
   replaceChildren(...children) { this.ownText = ''; this.children = children; }
 }
 
-// Only model the renderer's DOM operations. Hidden ancestry is read from the actual
-// static HTML, so a removed hidden wrapper or accidentally reactivated leaf fails.
+// Only model the renderer's DOM operations. Elements and hidden ancestry are read from
+// the actual static HTML, so a retired leaf that returns to the page fails.
 function staticElements(markup = html) {
   const elements = new Map();
   const stack = [];
@@ -152,14 +152,14 @@ test('missing, future and stale quote clocks do not become a current price direc
     assert.match(dom.text('odp-divergence'), /未知/);
   }
 });
-test('retired display leaves stay hidden and inactive even when old artifacts contain conclusions', (t) => {
+test('retired display leaves stay absent and inactive even when old artifacts contain conclusions', (t) => {
   const dom = harness(t); const oil = oilFixture();
   const forbiddenRead = new Proxy({}, { get() { throw new Error('retired layer was read'); } });
   oil.interpretation.globalOverlay = forbiddenRead; oil.interpretation.attribution = forbiddenRead;
   dom.render(oil, radarFixture(), { oilThermalWatchData: forbiddenRead });
   for (const id of RETIRED_IDS) {
-    assert.equal(dom.elements.get(id)?.hiddenByAncestor, true, `${id} must remain hidden in the actual HTML`);
-    assert.ok(['', '—'].includes(dom.text(id)), `${id} must not receive a current conclusion`);
+    assert.equal(dom.elements.has(id), false, `${id} must stay out of the actual HTML`);
+    assert.ok(!renderer.includes(`'${id}'`), `${id} must not be written by the renderer`);
   }
   assert.equal(dom.elements.get('odp-attribution-counter').hiddenByAncestor, false);
   assert.doesNotMatch(renderer, /deriveDisplayGlobalOverlay/);
@@ -222,8 +222,8 @@ test('committed JSON replay is read-only and cannot restore retired conclusions'
   dom.render(oil, radar, { worldOrderStressData: readData('world-order-stress.json'), oilNewsEventWatchData: readData('oil-news-event-watch.json') });
   assert.doesNotMatch(dom.visible(), FORBIDDEN);
   assert.match(dom.text('odp-reason-refinery'), /裂解价差未知|暂不判断/);
-  assert.equal(dom.text('odp-global-overlay-supply'), '—');
-  assert.equal(dom.text('odp-cross-confirmation-status'), '—');
+  assert.equal(dom.elements.has('odp-global-overlay-supply'), false);
+  assert.equal(dom.elements.has('odp-cross-confirmation-status'), false);
   assert.equal(JSON.stringify({ oil, radar }), before);
 });
 
