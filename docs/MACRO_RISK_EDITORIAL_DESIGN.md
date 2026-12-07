@@ -21,7 +21,8 @@
 
 1. `score`、六大模块、`tailRiskOverlay`、`dailyBrief`、`divergenceLayer`、
    `decisionModel` 和所有执行/仓位字段只能由现有 deterministic pipeline 决定。
-2. `buildMacroOverviewHeadline` + `buildMacroOverviewVerdictBody` 永远保留为 fallback。
+2. 页面顶部必须始终有不依赖 AI 的确定性读数。原实现是 `buildMacroOverviewHeadline` + `buildMacroOverviewVerdictBody`
+   作为 fallback；OFR 主读数迁移后改由 `renderOfrPrimary.js` 直接绘制，这两个函数已于 2026-12-07 删除。
 3. DeepSeek 只能读取 allowlisted compact input；provider 不浏览、不抓网页、不读 secrets。
 4. 新闻只作解释 evidence；collector 失败不影响 radar data 或评分有效性。
 5. 用户可见输出不得包含交易、仓位、现金、敞口、执行指令、战争概率、危机概率或

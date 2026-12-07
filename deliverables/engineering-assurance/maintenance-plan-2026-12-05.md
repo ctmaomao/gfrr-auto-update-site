@@ -718,6 +718,23 @@ lint 从 25 降到 1，剩下的 1 个是上一步刻意保留的 `buildFallback
 - 版本号从 `lint-pages-20261207` 升到 `orphan-modules-20261207`。
 - 没处理的：第三块孤儿代码（`macroOverviewNarrative.js` 里的标题和正文生成函数，连同只为它存在的 `check-macro-overview-narrative.mjs` 和 `DATA_CONTRACT.md` 里的对应描述）单独处理；`fourLaneReadout.js` 里是否还有只被已删渲染函数读取的输出字段，没有核查；`assets/styles.css` 里是否有只被已删模块使用的样式，没有系统核查。审阅顺带找到三处同类的静态残留，都是自迁移起就不起作用，不是本步造成的：`index.html` 里的 `threshold-marker-override` 和 `trend-overlay-mode` 两个元素已没有任何模块写入（后者只有一个浏览器用例提到，它断言了什么没有核查）；样式 `.trend-line-overlay.is-fallback` 已没有地方会加上这个类名。
 
+**12-07 执行记录（第三步的后续：退役旧的标题和正文生成函数）**
+
+三块孤儿代码里的最后一块。和前两块不同，它在两份现行文档里有规定，所以代码和文档一起改。
+
+- `scripts/modules/macroOverviewNarrative.js` 从 491 行减到 64 行。删掉本地叙事计划层：7 个导出（`buildMacroOverviewEvidencePack`、`buildMacroOverviewNarrativePlan`、`buildMacroOverviewHeadline`、`buildMacroOverviewVerdictBodyFromPlan`、`buildMacroOverviewVerdictBody` 和两个常量），以及只被它们使用的 20 个内部函数和常量。保留仍在使用的 5 个函数：回购利差证据措辞 3 个、已记录分数组成的文字 2 个，内容没动。
+- 为什么可以删：这些函数自 OFR 主读数迁移（`587c4f32`）起没有任何页面调用。`MACRO_RISK_EDITORIAL_DESIGN.md` 的边界第 2 条原来写「`buildMacroOverviewHeadline` + `buildMacroOverviewVerdictBody` 永远保留为 fallback」。这条的用意是页面顶部不能依赖 AI；迁移之后顶部由 `renderOfrPrimary.js` 直接画确定性读数，用意已由另一种实现满足，而原来的 fallback 实际上早就没有接线。所以这是把文档改成与现状一致，不是放弃这条边界。边界第 2 条已改写为「页面顶部必须始终有不依赖 AI 的确定性读数」并说明实现的变化。
+- `docs/DATA_CONTRACT.md` 的「macro-overview-narrative-v1 local narrative planner」一节改成退役说明，写明模块现在还保留什么。原节里仍然有效的两段（观察层主判断标签的允许集合及 ADR-0073、主分档只接受有限数值）保留。原来描述 `#hero-score-attribution` 的一段在迁移后已不符合页面实际，按现状改写：该元素现在显示 OFR 原值与观察日，分数组成文字只被 `fourLaneReadout.js` 用来判断记录是否自洽。
+- 退役检查 `scripts/check-macro-overview-narrative.mjs`（`check:macro-overview-narrative`）。它的全部断言都是关于已删的计划层：版本号、章节数、字节预算、正文必须出现的词、计划层没有被管线引用、`app.js` 的调用形状。从 `package.json`、`check-suite.mjs` 移除，`config/check-manifest.json` 重新生成（522 → 521 项）。上一步记下的两条同类过期断言随之消失。
+- 测试：
+  - `tests/unit/score-transition.test.mjs` 删 2 个只测已删正文的用例，另从 3 个用例里各去掉对已删函数的断言（共 4 行）。同一批用例里对仍在使用的 `scoreDecompositionText`、`scoreAttributionText` 和观察层标签的断言全部保留。
+  - `tests/unit/repo-evidence-display.test.mjs` 删 1 个测计划层回购措辞的用例；对 `classifyRepoEvidence` 等现行函数的用例保留。
+- 少掉的保护要说清楚：主雷达标签的分档边界（25/40/60）原来由两处各算一遍，一处在已删的标题函数里，一处在仍在使用的观察层（`renderMacroOverview.js` 的 `scoreRiskBand`）。删掉的断言测的是前者；后者的断言在同一个用例里保留，边界值逐个不变。
+- 没有动的：ADR-0023、ADR-0073 和几份带日期的迁移文档仍提到这些函数和这条检查，它们是历史记录，不改。
+- 版本号从 `orphan-modules-20261207` 升到 `narrative-retired-20261207`。
+- 更正上一条记录：那里写被删用例的行为「在现行路径上仍有覆盖」。审阅复核时指出，其中只有「尾部记录缺失、无效、有效为空要分得开」和「传入空数据时隐藏」两项核实过有测试；「重复渲染不叠加」「不改动传入的数据」两项没有找到针对 `renderOfrPrimary.js` 的断言（代码每次先清空再画，但没有测试守着）。以这里为准。
+- 验证：全量检查 46/46。全部单测 2646 个（少 3 个），9 个失败，与未改动的 main 相同，属于这台 Windows 机器的固有失败。浏览器检查以 CI 为准。
+
 #### WP-13 · 文档去标记化与拆分
 
 在 WP-09 解除文档上的字符串断言之后做。把 `DATA_CONTRACT.md`、`DATA_SOURCES.md`、`AGENT_DOMAIN_BOUNDARIES.md` 按领域拆成「现行契约」和「历史记录」，现行部分每个领域 60 KB 以内，AGENTS 的必读表指向拆分后的现行文件。验收：按必读表做一个数据源任务需要加载的文本总量降到 150 KB 以内；文档链接与锚点检查通过。

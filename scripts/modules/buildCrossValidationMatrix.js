@@ -1,4 +1,4 @@
-import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=orphan-modules-20261207';
+import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=narrative-retired-20261207';
 
 const ASSESSMENT_LABELS = {
   strong_confirmation: '强确认',

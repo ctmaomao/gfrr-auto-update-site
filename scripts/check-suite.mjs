@@ -13,7 +13,6 @@ const SUITES = {
     'check:thematic-card-ia',
     'check:null-zero-display-guards',
     'check:dom',
-    'check:macro-overview-narrative',
     'check:macro-overview-display-helpers',
     'check:macro-overview-evidence-fold',
     'check:macro-coherence-display-only',
