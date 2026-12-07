@@ -170,3 +170,23 @@ test('OFR user prompt hands the model the checked words and this run\'s accepted
   const result = validateEditorialOutput(output, input);
   assert.equal(result.ok, true, result.errors.join('; '));
 });
+
+// Owner decision 2026-12-08: denials of an inference are boundaries, not
+// assertions. Everything that asserts a state or a negated comparison stays out.
+test('OFR wording checker accepts denied inferences and conditional watch clauses the prompt offers, and nothing wider', () => {
+  const snapshot = { index: { value: -1.783 }, percentile: { value: 57.9 } };
+  const refs = ['site:ofr:pressure', 'site:ofr:percentile', 'site:ofr:coverage'];
+  const inspect = text => inspectOfrSemanticField(text, { snapshot, sourceRefIds: refs, defaultPressure: true });
+  for (const text of ['OFR原值为负不代表金融条件宽松', '这不是宽松、紧张或风险等级', '不能据此推出压力处于低位',
+    '原值正负不能推出该样本中的高低位置或宽松状态', 'OFR原值为负不意味着金融条件宽松', 'OFR原值为负不代表宽松或紧张状态',
+    'OFR原值为负不等于宽松', 'OFR原值为负不等于严格过去十年样本中的低位', '无法判断压力处于高位',
+    '若OFR原值转为高于OFR校准历史均值，需复核原观察日', '一旦OFR原值回到高于OFR校准历史均值，需复核原观察日']) assert.deepEqual(inspect(text), [], text);
+  for (const text of ['OFR并非紧张而处于历史低位', 'OFR不是风险评分仍处于历史低位', 'OFR并非宽松而是紧张', 'OFR原值为负不代表宽松，整体偏低',
+    '不代表宽松、压力仍处于低位', 'OFR不代表风险评分与压力低位', '不是宽松和紧张并存而是压力处于低位', '压力处于高低位置的低位',
+    'OFR原值不低于OFR校准历史均值', 'OFR并非低于OFR校准历史均值', 'OFR原值不等于OFR校准历史均值', 'OFR原值不等于严格过去十年样本中位数',
+    'OFR不等于风险评分压力处于低位', '金融条件宽松', 'OFR压力处于低位', '需观察OFR原值是否升至高于OFR校准历史均值',
+    '若OFR原值转为高于OFR校准历史均值，则压力偏高']) assert.ok(inspect(text).length, text);
+  const user = buildEditorialUserPrompt(ofrEditorialFixture().input);
+  for (const marker of ['OFR原值为负不代表金融条件宽松', '这不是宽松、紧张或风险等级', '不能据此推出压力处于低位', '并非紧张而处于低位',
+    '若OFR原值转为高于OFR校准历史均值', '未披露、未纳入、未包含”等表示缺项的词']) assert.ok(user.includes(marker), marker);
+});
