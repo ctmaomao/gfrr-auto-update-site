@@ -1,6 +1,6 @@
 import test from'node:test';import assert from'node:assert/strict';
 import fs from'node:fs';import os from'node:os';import path from'node:path';import {fileURLToPath}from'node:url';import {spawnSync}from'node:child_process';
-import {CAPEX_COMPANIES,collectCapexEventPanel,secRows,selectQuarterReports,earningsExhibit,parseRelease,compareGuidance,matchedPrices}from'../../scripts/bubble-watch/capex-event-collector.mjs';
+import {CAPEX_COMPANIES,collectCapexEventPanel,secRows,selectQuarterReports,earningsExhibit,parseRelease,compareGuidance}from'../../scripts/bubble-watch/capex-event-collector.mjs';
 import {cashEventWindow}from'../../scripts/bubble-watch/capex-event-session.mjs';
 const today='2026-10-16',now=()=>Date.parse('2026-10-16T02:00:00Z');
 function submissions(symbol){const cik=CAPEX_COMPANIES[symbol];const rows=[

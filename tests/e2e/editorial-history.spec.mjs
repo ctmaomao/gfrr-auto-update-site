@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { editorialHistoryFixture } from '../fixtures/macro-editorial-history.mjs';
 
 for (const width of [1440, 390]) {
-  test(`legacy current and previous editorials cannot explain OFR at ${width}px`, async ({ page }, testInfo) => {
+  test(`legacy current and previous editorials cannot explain OFR at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));

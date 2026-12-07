@@ -816,7 +816,7 @@ if (isV3) {
     try {
       const revision = modelRevision(entry.scoring_model_version);
       const cards = [
-        ...CORE_LAYOUT.map(([id, axis, category]) => ({ id, axis, category, ...(entry.gap_metadata?.[id] || {}), id, axis, category, score_role: 'core', status: entry.statuses?.[id] })),
+        ...CORE_LAYOUT.map(([id, axis, category]) => Object.assign({ id, axis, category }, entry.gap_metadata?.[id] || {}, { id, axis, category, score_role: 'core', status: entry.statuses?.[id] })),
         ...EVIDENCE_SHADOW_IDS.map(id => ({ id, score_role: 'shadow', status: entry.statuses?.[id] }))
       ];
       for (const [id, gap] of Object.entries(entry.gap_metadata || {})) {

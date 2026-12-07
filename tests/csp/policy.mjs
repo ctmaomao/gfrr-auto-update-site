@@ -16,7 +16,6 @@
 //
 // The extra hashes are appended through the shared serializer rather than by editing policy text,
 // so the template stays single-sourced.
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {

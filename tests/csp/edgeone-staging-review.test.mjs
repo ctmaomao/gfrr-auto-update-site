@@ -47,7 +47,7 @@ function writeConfig(tag, config) {
  * path, or null when the environment cannot create either — an unexecuted assertion is reported as
  * skipped, never as passing.
  */
-function tryCreateLink({ targetDir, linkDir, linkName, linkTarget, kind }) {
+function tryCreateLink({ linkDir, linkName, linkTarget, kind }) {
   const link = resolve(linkDir, linkName);
   if (kind === 'file') {
     try {
@@ -503,15 +503,6 @@ function stepRunScript(stepName) {
   const body = step.lines.slice(runIndex + 1);
   const indent = Math.min(...body.filter((line) => line.trim()).map((line) => line.length - line.trimStart().length));
   return `${body.map((line) => line.slice(indent)).join('\n')}\n`;
-}
-
-function bashPath(winPath) {
-  // Git Bash accepts /c/... drive paths for POSITIONAL arguments. On other platforms the path is
-  // already usable as-is, so no conversion is applied.
-  if (process.platform !== 'win32') return resolve(winPath);
-  const normalized = resolve(winPath).replaceAll('\\', '/');
-  const match = /^([A-Za-z]):\/(.*)$/u.exec(normalized);
-  return match ? `/${match[1].toLowerCase()}/${match[2]}` : normalized;
 }
 
 /**

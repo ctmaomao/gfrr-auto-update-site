@@ -41,10 +41,6 @@ const EVENT_WINDOWS = [
 const rules = JSON.parse(fs.readFileSync(path.resolve('config', 'rules.json'), 'utf8'));
 const mainScoreSourcePolicy = JSON.parse(fs.readFileSync(SOURCE_POLICY_PATH, 'utf8'));
 
-function clamp(n, min = 0, max = 100) {
-  return Math.max(min, Math.min(max, Math.round(n)));
-}
-
 function round(value, digits = 4) {
   if (!Number.isFinite(value)) return null;
   return Number(value.toFixed(digits));

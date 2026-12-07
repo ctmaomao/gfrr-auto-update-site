@@ -57,7 +57,7 @@ function frozenProductionCli(root) {
   return (args, env) => spawnSync(process.execPath, ['--require',gitProbe,...args], { cwd, encoding: 'utf8', timeout: 5000, env });
 }
 test('remote handoff persists and reads back identical original; retries do not overwrite', async t => {
-  const {remote,input,git,client,moduleUrl} = await fixture(t);
+  const {remote,input,git,client} = await fixture(t);
   const {persistRemoteHandoff,readRemoteHandoff,readRemoteHandoffs}=client;
   const args = {remote,source:input,date:issue,sha:digest(html)};
   const first = persistRemoteHandoff(args);
@@ -74,14 +74,13 @@ test('remote handoff persists and reads back identical original; retries do not 
   assert.deepEqual(readRemoteHandoff(args).bytes,html);
 });
 test('missing and mismatched handoffs fail closed', async t => {
-  const {remote,client,moduleUrl} = await fixture(t);
-  const {persistRemoteHandoff,readRemoteHandoff,readRemoteHandoffs}=client;
+  const {remote,client} = await fixture(t);
+  const {readRemoteHandoff}=client;
   assert.throws(() => readRemoteHandoff({remote,date:issue,sha:digest(html)}),/failed/i);
   assert.throws(() => readRemoteHandoff({remote,date:'../invalid',sha:digest(html)}));
 });
 test('real CLI requires remote handoff and explicit expected identity before admission', async t => {
-  const {root,remote,input,git,client,moduleUrl} = await fixture(t);
-  const {persistRemoteHandoff,readRemoteHandoff,readRemoteHandoffs}=client;
+  const {root,remote,input,git} = await fixture(t);
   const project = join(root,'project');
   git(root,'clone',remote,project);
   mkdirSync(join(project,'scripts')); mkdirSync(join(project,'weekly-reports'));
@@ -137,7 +136,7 @@ test('real CLI requires remote handoff and explicit expected identity before adm
 });
 
 test('same-date revision pins its predecessor without exposing it or advancing its branch', async t => {
-  const {root,remote,input,git,client,moduleUrl} = await fixture(t);
+  const {root,remote,input,git,client} = await fixture(t);
   const revision = issue + '-r2';
   const revised = Buffer.from(html.toString().replace('11月23日','11月23日 · 第2版').replace('已验收正文','已验收修订稿'));
   const revisedInput = join(root,'revised.html');
@@ -188,7 +187,7 @@ test('accepted push with lost response is read back without a second push', asyn
 
 test('two competing originals for one date cannot both be accepted', async t => {
   const {root,remote,input,client,moduleUrl,trackChild} = await fixture(t);
-  const {persistRemoteHandoff,readRemoteHandoff,readRemoteHandoffs}=client;
+  const {readRemoteHandoff}=client;
   const alternate = join(root,'alternate.html');
   const other = Buffer.from(html.toString().replace('已验收正文','另一份原件'));
   writeFileSync(alternate,other);
@@ -228,8 +227,8 @@ test('racing revisions cannot overwrite the winning remote handoff', async t => 
 });
 
 test('batch read verifies multiple independently stored weekly originals', async t => {
-  const {root,remote,input,client,moduleUrl} = await fixture(t);
-  const {persistRemoteHandoff,readRemoteHandoff,readRemoteHandoffs}=client;
+  const {root,remote,input,client} = await fixture(t);
+  const {persistRemoteHandoff,readRemoteHandoffs}=client;
   const nextDate='2026-11-30';
   const next=Buffer.from(html.toString().replace('2026年11月23日','2026年11月30日'));
   const nextInput=join(root,'next.html'); writeFileSync(nextInput,next);
@@ -241,9 +240,8 @@ test('batch read verifies multiple independently stored weekly originals', async
 });
 
 test('production CLI refuses fetch and push URL rewrites before any remote mutation', async t => {
-  const {root,remote,input,git,client,moduleUrl} = await fixture(t);
+  const {root,remote,input,git} = await fixture(t);
   const cli = frozenProductionCli(root);
-  const {persistRemoteHandoff,readRemoteHandoff,readRemoteHandoffs}=client;
   const canonical='https://github.com/ctmaomao/gfrr-auto-update-site.git';
   for (const key of ['insteadOf','pushInsteadOf']) {
     const config=join(root,'poison-'+key);
@@ -265,8 +263,7 @@ test('production CLI refuses fetch and push URL rewrites before any remote mutat
 });
 
 test('production CLI refuses a separately configured pushurl', async t => {
-  const {remote,input,git,client,moduleUrl} = await fixture(t);
-  const {persistRemoteHandoff,readRemoteHandoff,readRemoteHandoffs}=client;
+  const {remote,input,git} = await fixture(t);
   const env={...process.env,GIT_CONFIG_COUNT:'1',GIT_CONFIG_KEY_0:'remote.origin.pushurl',GIT_CONFIG_VALUE_0:`file://${remote}`};
   const child=spawnSync(process.execPath,['scripts/weekly-remote-handoff.mjs','save',issue,digest(html),input],{encoding:'utf8',timeout:5000,env});
   assert.equal(child.status,1,child.stderr);

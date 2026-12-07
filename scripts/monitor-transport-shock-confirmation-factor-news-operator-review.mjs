@@ -131,10 +131,6 @@ function isTransportShockManualArtifactPath(filePath) {
   return safeRelativePath(filePath)?.startsWith('manual-artifacts/transport-shock-confirmation-factor/') === true;
 }
 
-function isFixturePath(filePath) {
-  return safeRelativePath(filePath)?.startsWith('docs/fixtures/') === true;
-}
-
 function isAllowedClaimLedgerPath(filePath) {
   const relativePath = safeRelativePath(filePath);
   return relativePath?.startsWith('manual-artifacts/oil-news/') === true

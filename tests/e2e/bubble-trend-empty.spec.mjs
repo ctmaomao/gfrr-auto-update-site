@@ -1,3 +1,4 @@
+/* global lastData:writable, drawTrend */ // eslint-disable-line no-unused-vars -- lastData is only assigned, inside page.evaluate
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 

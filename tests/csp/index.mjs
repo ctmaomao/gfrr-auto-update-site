@@ -238,7 +238,6 @@ async function main() {
   // same artifact bytes AND the same candidate policy; otherwise a stale run's ledger must not be
   // reused at all. Both are required — see `sameGenerationLedger`.
   const ledgerBefore = readDigestLedger();
-  const before = checkLedgerCompleteness(ledgerBefore, expected);
   const sameGeneration = sameGenerationLedger(ledgerBefore, expected);
   const accumulate = !fresh && requested && sameGeneration;
 

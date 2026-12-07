@@ -133,12 +133,6 @@ function ageHours(value, nowMs = Date.now()) {
   return Number.isFinite(age) ? Number(age.toFixed(2)) : null;
 }
 
-function compact(value, maxLength = 180) {
-  if (value === null || value === undefined) return null;
-  const text = String(value).replace(/\s+/gu, ' ').trim();
-  return text.length > maxLength ? `${text.slice(0, maxLength - 1)}…` : text;
-}
-
 function pushFinding(row, severity, code, message) {
   row.findings.push({ severity, code, message });
 }

@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { pressureFeatures, scorePressure, validateResearchProtocol, digest, quantile, mean } from './daily/pressure-model.mjs';
+import { pressureFeatures, scorePressure, validateResearchProtocol, digest, quantile } from './daily/pressure-model.mjs';
 import { agreementMetrics, bootstrapAgreement, appendShadowLedger, shadowReadiness, validateShadowLedger } from './daily/pressure-evaluation.mjs';
 import { parseFredCsv } from './audit-main-score-backtest.mjs';
 import { deriveHistoricalRisk } from './daily/historical-score.mjs';
