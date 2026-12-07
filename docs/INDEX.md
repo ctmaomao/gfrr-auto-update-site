@@ -107,7 +107,7 @@
 - [历史交接与完成原件](MILESTONE_INDEX.md#immutable-handoffs)和[Energy/Transport 历史](ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md)：原批准、失败、预算、验收与限制保留，归档不等于解除。
 - [V27_BASELINE.md](V27_BASELINE.md)、[SYSTEM_UPGRADE_PLAN.md](SYSTEM_UPGRADE_PLAN.md)、已完成 milestone scope docs、旧 M-92/M-93 设计/源审计：只说明对应阶段。仍有效的具体来源契约以本页现行入口明确引用为准。
 - `docs/evidence/`、`deliverables/engineering-assurance/` 与日期化审计/修复报告：证据、当时结论或限定任务契约，不证明最新线上健康。测试 fixture README / `manual-artifacts/` README 只说明对应样本和工具。
-- `docs/review-evidence/`（历次 PR 的评审截图与说明）已于 2026-12-08 移出主干（[ADR-0123](ADR/0123-second-stage-reduction-owner-decisions.md) 第 2 项）。原文在标签 `archive/pre-r3a-2026-12-08`，用 `git show archive/pre-r3a-2026-12-08:docs/review-evidence/<路径>` 取回，或在 GitHub 上按该标签浏览。它们是当时的证据，不含仍然有效的授权或限制。新的评审截图放在 PR 里，不再提交进仓库。
+- `docs/review-evidence/`（历次 PR 的评审截图与说明）已于 2026-12-08 移出主干（[ADR-0123](ADR/0123-second-stage-reduction-owner-decisions.md) 第 2 项）。原文在标签 `archive/pre-r3a-2026-12-08`，用 `git show archive/pre-r3a-2026-12-08:docs/review-evidence/<路径>` 取回，或在 GitHub 上按该标签浏览。它们是当时的证据，不含只存在于此的有效授权或限制。新的评审截图放在 PR 里，不再提交进仓库。
 - 未逐个列出的任务文档按文内明确范围与后续修订解释；不能因有“必须”二字升级为全仓规则。无法确定是否已被替代时核对相关 ADR、代码和最新回执，不自动删证据或放宽门禁。
 
 ## 指令维护入口

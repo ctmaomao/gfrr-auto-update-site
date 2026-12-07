@@ -1487,10 +1487,10 @@ cache 容器保留 v1 兼容格式，以 `crossSourceTelemetryContractVersion` �
 
 即使全部门槛通过，review 也只能输出
 `ready_for_manual_cutover_review`；`promotionEligible=false` 与
-`automaticCutoverApproved=false` 始终不变。每日只读 workflow
-`GDELT Web NGrams Article Shadow Readiness` 仅生成 GitHub Summary 和 35-day
-ignored artifact，不读取 secrets、不访问新闻源、不 commit/push、不写
-production data。它不会自动切换 discovery，也不改变 frontend/current signal/
+`automaticCutoverApproved=false` 始终不变。原每日只读 workflow
+`GDELT Web NGrams Article Shadow Readiness` 已于 2026-12-08 停用并删除
+（[ADR-0123](ADR/0123-second-stage-reduction-owner-decisions.md) 第 3 项），review 改为按需在本地运行；它只读 git 历史，不读取 secrets、不访问新闻源、不 commit/push、不写
+production data。review 不会自动切换 discovery，也不改变 frontend/current signal/
 event confirmation/ODP finalBias/scoring/decision/execution/position。
 
 #### SIPRI normalized input

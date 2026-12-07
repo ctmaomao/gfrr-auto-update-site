@@ -1351,11 +1351,10 @@ shadow 使用。生产 display 字段 contract 为
 
 ### GDELT Web NGrams article shadow readiness
 
-`GDELT Web NGrams Article Shadow Readiness` 每日只读已提交的 Oil News watch
-历史。它不联网查询新闻源、不读取 secrets、不刷新数据、不 commit/push；输出
-仅为 GitHub Summary 和 35-day artifact。
-
-本地等价检查：
+每日定时 workflow `GDELT Web NGrams Article Shadow Readiness` 已于 2026-12-08
+停用并删除（[ADR-0123](ADR/0123-second-stage-reduction-owner-decisions.md) 第 3 项）。
+它只读已提交的 Oil News watch 历史，没有自己的状态；影子样本仍由
+`Refresh Oil News Event Watch` 写进数据文件，需要看就绪情况时在本地运行：
 
 ```bash
 npm run check:gdelt-web-ngrams-article-shadow-history-review
@@ -1365,7 +1364,7 @@ npm run review:gdelt-web-ngrams-article-shadow-history -- --no-output
 - `insufficient_history`：尚无 aggregate shadow cache，或首个 post-merge
   refresh 尚未提交；等待正常 `Refresh Oil News Event Watch`。
 - `collecting_shadow_history`（旧v1审阅产物）：已有真实样本，但 30 天/120 usable samples 或
-  availability/coverage/support 任一门槛未过；查看 artifact 的 `gates[]`，不得
+  availability/coverage/support 任一门槛未过；查看 review 输出的 `gates[]`，不得
   为消除 WAIT 而放宽 classifier、pair validator 或独立来源规则。
 - `legacy_samples_require_requalification`：已有旧计算口径样本，但尚无可用的
   v2同口径质量历史；旧历史保留在 `metrics`，不能混入新 `qualityMetrics`。
@@ -1373,7 +1372,7 @@ npm run review:gdelt-web-ngrams-article-shadow-history -- --no-output
   质量门；查看 `qualityMetrics` 和脱敏诊断，区分方向候选少、日期不可用、
   时间不对齐与真实支持不足。不可更换支持率分母、推测发表日期或提前换主源。
 - `ready_for_manual_cutover_review`：只表示可以另开人工 reviewed cutover PR。
-  不得在当前 PR、readiness workflow 或 production JSON 中直接改变 source
+  不得在当前 PR、review 脚本或 production JSON 中直接改变 source
   order。`promotionEligible` 和 `automaticCutoverApproved` 必须继续为 false。
 
 当前运行顺序仍是 GDELT DOC → Tavily → Brave，Web NGrams 只在 shadow
