@@ -2446,25 +2446,17 @@ display coverage polish 不改 production contract;raw provenance / artifact IDs
 
 Macro Overview 是前端只读派生层:render 不得 mutate `data/radar-data.json`、不得伪造 Nasdaq/QQQ 周历史/MA60/标准差/z-score,不影响 scoring/decisionModel/executionLock/positionGuidance;Global Risk Heatmap 为独立 display section(非嵌入 macro overview 卡内)。
 
-### macro-overview-narrative-v1 local narrative planner
+### macro-overview-narrative-v1 local narrative planner（已退役）
 
-`scripts/modules/macroOverviewNarrative.js` 是首页 Macro Risk Overview 的本地叙事计划层。它只在浏览器前端读取已加载的 `radar-data.json`、`world-order-stress.json`、`market-pricing-metrics.json` 与独立 `oil-directional-pressure.json`,生成 render-time evidence pack / narrative plan / Hero concise verdict headline / Hero verdict body;不写任何 `data/*.json` 或 `realtime/*.json`,不调用外部 AI,不影响 scoring / `decisionModel` / `executionLock` / `positionGuidance` / cross-validation / Global Risk Heatmap。
+2026-12-07 退役。首页顶部自 OFR 主读数迁移（`587c4f32`）起由 `scripts/modules/renderOfrPrimary.js` 直接绘制，标题、正文和归因行都是确定性读数，不再经过本地叙事计划层；该计划层（evidence pack / narrative plan / Hero headline / Hero body、`MACRO_OVERVIEW_NARRATIVE_BYTE_BUDGET`、`npm run check:macro-overview-narrative`）自那时起没有任何页面调用，现已从 `scripts/modules/macroOverviewNarrative.js` 删除。历史契约见 Git 历史和 [ADR-0023](ADR/0023-macro-overview-narrative-first-evidence-on-demand.md)。
 
-叙事计划版本固定为 `macro-overview-narrative-v1`,source mode 为 `local_frontend_evidence_pack`。当前 sections 必须至少覆盖:
+`scripts/modules/macroOverviewNarrative.js` 现在只保留仍在使用的只读展示函数：回购利差证据措辞（`classifyRepoEvidence` / `repoEvidenceLabel` / `repoEvidenceNote`）和已记录分数组成的文字（`scoreDecompositionText` / `scoreAttributionText`）。它们不写任何 `data/*.json` 或 `realtime/*.json`,不调用外部 AI,不影响 scoring / `decisionModel` / `executionLock` / `positionGuidance` / cross-validation / Global Risk Heatmap。
 
-- `scorecard`:综合风险分、六模块红黄绿计数、World Order 升档语气。
-- `oil_directional_pressure`:只读引用 ODP finalBias / 物理链 / 全球慢变量确认,用于解释油价方向压力;不得把 ODP 并入 scoring 或第七模块。
-- `market_credit_confirmation`:市场温度、信用利差、VIX 反证。
-- `policy_liquidity`:美联储政策、美元、长端利率、回购/逆回购水位。
-- `conclusion`:触发条件与失效条件。
-
-Hero headline 必须是类似 Bubble Watch 的短 verdict label,当前允许 `高压力区` / `高风险预警` / `中度警戒` / `观察期` / `判读待确认`;不得直接渲染 `dailyBrief.oneLineConclusion`,不得把“今日主线/最大背离/风险链箭头”放入大标题。长链条与背离信息应进入 Hero body 或 footer。[ADR-0073](ADR/0073-main-radar-pressure-display-labels.md)仅替换主雷达最高档名称，原25/40/60边界、风险色、systemic_top内部key和World Order既有展示升档保持；不改Bubble Watch、生产分数、决策或历史。
+观察层主判断标签当前允许 `高压力区` / `高风险预警` / `中度警戒` / `观察期` / `判读待确认`。[ADR-0073](ADR/0073-main-radar-pressure-display-labels.md)仅替换主雷达最高档名称，原25/40/60边界、风险色、systemic_top内部key和World Order既有展示升档保持；不改Bubble Watch、生产分数、决策或历史。
 
 观察层主分档只接受有限number；null/空字符串/非数值为未知背景，真实0保留观察期，不得通过Number(null)伪造低风险证据。
 
-2026-10-17 分数归因展示：Hero `#hero-score-attribution` 只读 `score`、`tailRiskOverlay` 与 `transportShockScoringImpact` 已记录的分数组成，验证关系一致后显示“基础分 + 尾部调整 + 运输贡献 = 综合分”。缺失运输元数据或矛盾归因显示“分数组成待确认”，真实零贡献仍显示 0；不得从模块重算总分。相邻说明明确同期压力非危机概率/见顶预测，以及模块共享部分输入、灯号不等于独立确认。此项不修改分档、阈值、颜色或评分；最高档更名仍走[独立契约流程](SCORE_REMEDIATION_2026_10_17.md#第一步-b最高档名称的独立契约迁移)。
-
-长度预算由 `MACRO_OVERVIEW_NARRATIVE_BYTE_BUDGET` 守门,当前为 900-2200 UTF-8 bytes;超出时使用 compact section 文案。`npm run check:macro-overview-narrative` 复算真实数据下的 narrative plan,要求 concise headline、至少 5 sections、12 evidence highlights、正文显式包含 ODP/油价/布伦特/信用/World Order 证据,并验证该 planner 未被 Daily、scoring、decision、realtime 或 cross-validation 路径引用。
+分数组成文字只读 `score`、`tailRiskOverlay` 与 `transportShockScoringImpact` 已记录的分数组成，验证关系一致后才给出“基础分 + 尾部调整 + 运输贡献 = 综合分”。缺失运输元数据或矛盾归因为“分数组成待确认”，真实零贡献仍为 0；不得从模块重算总分。OFR 迁移之后 `#hero-score-attribution` 显示的是 OFR 原值与观察日，这段文字不再直接出现在页面顶部，`fourLaneReadout.js` 只用它判断已记录的分数组成是否自洽。最高档更名仍走[独立契约流程](SCORE_REMEDIATION_2026_10_17.md#第一步-b最高档名称的独立契约迁移)。
 
 ## v28.0M-5 market pricing temperature design boundary
 

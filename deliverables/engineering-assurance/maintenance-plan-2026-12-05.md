@@ -718,6 +718,39 @@ lint 从 25 降到 1，剩下的 1 个是上一步刻意保留的 `buildFallback
 - 版本号从 `lint-pages-20261207` 升到 `orphan-modules-20261207`。
 - 没处理的：第三块孤儿代码（`macroOverviewNarrative.js` 里的标题和正文生成函数，连同只为它存在的 `check-macro-overview-narrative.mjs` 和 `DATA_CONTRACT.md` 里的对应描述）单独处理；`fourLaneReadout.js` 里是否还有只被已删渲染函数读取的输出字段，没有核查；`assets/styles.css` 里是否有只被已删模块使用的样式，没有系统核查。审阅顺带找到三处同类的静态残留，都是自迁移起就不起作用，不是本步造成的：`index.html` 里的 `threshold-marker-override` 和 `trend-overlay-mode` 两个元素已没有任何模块写入（后者只有一个浏览器用例提到，它断言了什么没有核查）；样式 `.trend-line-overlay.is-fallback` 已没有地方会加上这个类名。
 
+**12-07 执行记录（第三步的后续：退役旧的标题和正文生成函数）**
+
+三块孤儿代码里的最后一块。和前两块不同，它在两份现行文档里有规定，所以代码和文档一起改。
+
+- `scripts/modules/macroOverviewNarrative.js` 从 491 行减到 65 行。删掉本地叙事计划层：7 个导出（`buildMacroOverviewEvidencePack`、`buildMacroOverviewNarrativePlan`、`buildMacroOverviewHeadline`、`buildMacroOverviewVerdictBodyFromPlan`、`buildMacroOverviewVerdictBody` 和两个常量），以及只被它们使用的 20 个内部函数和常量。保留仍在使用的 5 个函数：回购利差证据措辞 3 个、已记录分数组成的文字 2 个，内容没动。
+- 为什么可以删：这些函数自 OFR 主读数迁移（`587c4f32`）起没有任何页面调用。`MACRO_RISK_EDITORIAL_DESIGN.md` 的边界第 2 条原来写「`buildMacroOverviewHeadline` + `buildMacroOverviewVerdictBody` 永远保留为 fallback」。这条的用意是页面顶部不能依赖 AI；迁移之后顶部由 `renderOfrPrimary.js` 直接画确定性读数，用意已由另一种实现满足，而原来的 fallback 实际上早就没有接线。所以这是把文档改成与现状一致，不是放弃这条边界。边界第 2 条已改写为「页面顶部必须始终有不依赖 AI 的确定性读数」并说明实现的变化。同一文档第 8 节有一句「有效 AI 层时 Hero 用 AI 的标题和导语，否则用确定性输出」，迁移后同样不符合实际，一并按现状改写。AI 层无效时页面的实际表现没有变：长篇判读隐藏，确定性依据区自动展开；这条路径从来不经过被删的函数。
+- `docs/DATA_CONTRACT.md` 的「macro-overview-narrative-v1 local narrative planner」一节改成退役说明，写明模块现在还保留什么。原节里仍然有效的两段（观察层主判断标签的允许集合及 ADR-0073、主分档只接受有限数值）保留。原来描述 `#hero-score-attribution` 的一段在迁移后已不符合页面实际，按现状改写：该元素现在显示 OFR 原值与观察日，分数组成文字只被 `fourLaneReadout.js` 用来判断记录是否自洽。改写时去掉了原节里的两条规定，要明说：一条是「标题不得直接输出每日结论、不得把今日主线之类放进大标题」，现在标题是三条固定文字，没有任何模块渲染每日结论，规定和守它的断言一起消失；另一条是「相邻说明要写明同期压力不是危机概率或见顶预测、灯号不等于独立确认」，它描述的是旧的归因行。页面上「不是危机概率或见顶预测」的说明仍在（首页有三处）；「灯号不等于独立确认」这句审阅没有在页面上找到，我也没有再查。
+- 退役检查 `scripts/check-macro-overview-narrative.mjs`（`check:macro-overview-narrative`）。它的全部断言都是关于已删的计划层：版本号、章节数、字节预算、正文必须出现的词、计划层没有被管线引用、`app.js` 的调用形状。从 `package.json`、`check-suite.mjs` 移除，`config/check-manifest.json` 重新生成（522 → 521 项）。上一步记下的两条同类过期断言随之消失。
+- 对照 ADR-0122 第 3 节（含 2026-12-07 修订）。第一版记录漏了这一步，只写了一句「全部断言都是关于已删的计划层」，审阅指出这与 #844 当时的疏漏相同。逐类如下：
+
+  | 断言类别 | 读哪些文件 | 去向 |
+  |---|---|---|
+  | 计划层的行为：版本号、source mode、边界标志、字节预算、章节数、证据条数、正文必须出现的词、不得出现工程用语、标题要短 | 调用 `macroOverviewNarrative.js` 的计划函数，输入 `data/*.json` | 边界已不存在：被检查的行为本身在本 PR 里删除，检查没有对象了 |
+  | 标题允许的标签集合 | 同上 | 现行的标签集合由 `check-observation-reaction-layer.mjs` 和 `score-transition.test.mjs` 的分档用例守着 |
+  | `renderMacroOverview.js` 不得直接输出 `dailyBrief.oneLineConclusion` | `renderMacroOverview.js`（非冻结） | 边界已不存在：现在没有任何模块渲染这个字段，页面顶部标题由 `renderOfrPrimary.js` 写三条固定文字。没有迁入别的检查 |
+  | `app.js` 的调用形状 | `app.js`（非冻结） | 只是在强制保留已无人接收的实参，不迁移 |
+  | 计划层不得被管线引用（`run-daily-pipeline.mjs`、`validate-data.mjs`、`buildCrossValidationMatrix.js` 不得出现计划函数名和版本号） | 三个非冻结文件 | 边界已不存在：函数和版本号都删了；若有人重新导入已删的导出，`check-module-imports` 会报错 |
+  | `radar-data.json` 不得带 `macroOverviewNarrative` / `macroNarrativePlan` 字段 | `data/radar-data.json`（非冻结） | 边界已不存在：已没有任何代码会产生这两个字段。这一条没有别的检查接替，理由只有这一句 |
+
+  第 3 节有三处文字需要明说：
+  - 「行为检查不可退役」。这条检查大部分是行为检查。这里的情况第 3 节没有写到：不是保留行为、撤掉检查，而是行为本身被删除，检查随之没有对象。按「边界已不存在及理由」处理。
+  - 「读非冻结文件的否定断言要迁移或逐条说明」。上表后四行就是逐条说明，没有一条迁移。
+  - 「脚本文件何时删除」。脚本在本 PR 里随下线一起删。原因是它开头导入的函数已不存在，留着也无法运行。
+  - 没有新增哈希锁：这次没有冻结产物，被删的是代码不是存档。
+- 测试：
+  - `tests/unit/score-transition.test.mjs` 删 2 个只测已删正文的用例，另从 3 个用例里各去掉对已删函数的断言（共 4 行）。同一批用例里对仍在使用的 `scoreDecompositionText`、`scoreAttributionText` 和观察层标签的断言全部保留。
+  - `tests/unit/repo-evidence-display.test.mjs` 删 1 个测计划层回购措辞的用例；对 `classifyRepoEvidence` 等现行函数的用例保留。
+- 少掉的保护要说清楚：主雷达标签的分档边界（25/40/60）原来由两处各算一遍，一处在已删的标题函数里，一处在仍在使用的观察层（`renderMacroOverview.js` 的 `scoreRiskBand`）。删掉的断言测的是前者；后者的断言在同一个用例里保留，边界值逐个不变。另有一个小缺口：主分未知时显示「判读待确认」这几个字现在没有测试直接断言（原断言测的是已删的标题函数；现行用例断言的是「背景观察」这个短语）。这不是新丢的现行覆盖，但数据合同里仍列着这个标签。
+- 没有动的：ADR-0023、ADR-0073 和几份带日期的迁移文档仍提到这些函数和这条检查，它们是历史记录，不改。
+- 版本号从 `orphan-modules-20261207` 升到 `narrative-retired-20261207`。
+- 更正上一条记录：那里写被删用例的行为「在现行路径上仍有覆盖」。审阅复核时指出，其中只有「尾部记录缺失、无效、有效为空要分得开」和「传入空数据时隐藏」两项核实过有测试；「重复渲染不叠加」「不改动传入的数据」两项没有找到针对 `renderOfrPrimary.js` 的断言（代码每次先清空再画，但没有测试守着）。以这里为准。
+- 验证：全量检查 46/46。全部单测 2646 个（少 3 个），9 个失败，与未改动的 main 相同，属于这台 Windows 机器的固有失败。浏览器检查以 CI 为准。
+
 #### WP-13 · 文档去标记化与拆分
 
 在 WP-09 解除文档上的字符串断言之后做。把 `DATA_CONTRACT.md`、`DATA_SOURCES.md`、`AGENT_DOMAIN_BOUNDARIES.md` 按领域拆成「现行契约」和「历史记录」，现行部分每个领域 60 KB 以内，AGENTS 的必读表指向拆分后的现行文件。验收：按必读表做一个数据源任务需要加载的文本总量降到 150 KB 以内；文档链接与锚点检查通过。

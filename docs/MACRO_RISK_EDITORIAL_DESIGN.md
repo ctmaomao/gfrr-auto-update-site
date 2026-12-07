@@ -21,7 +21,8 @@
 
 1. `score`、六大模块、`tailRiskOverlay`、`dailyBrief`、`divergenceLayer`、
    `decisionModel` 和所有执行/仓位字段只能由现有 deterministic pipeline 决定。
-2. `buildMacroOverviewHeadline` + `buildMacroOverviewVerdictBody` 永远保留为 fallback。
+2. 页面顶部必须始终有不依赖 AI 的确定性读数。原实现是 `buildMacroOverviewHeadline` + `buildMacroOverviewVerdictBody`
+   作为 fallback；OFR 主读数迁移后改由 `renderOfrPrimary.js` 直接绘制，这两个函数已于 2026-12-07 删除。
 3. DeepSeek 只能读取 allowlisted compact input；provider 不浏览、不抓网页、不读 secrets。
 4. 新闻只作解释 evidence；collector 失败不影响 radar data 或评分有效性。
 5. 用户可见输出不得包含交易、仓位、现金、敞口、执行指令、战争概率、危机概率或
@@ -180,7 +181,7 @@
 
 ## 8. Frontend
 
-- 有效 AI 层时，Hero headline/body 使用 `headlineZh` + `leadZh`；否则使用现有确定性输出。
+- Hero headline/body 始终由 `renderOfrPrimary.js` 写入确定性的 OFR 读数，与 AI 层是否有效无关（OFR 主读数迁移之前是：有效 AI 层时用 `headlineZh` + `leadZh`，否则用确定性输出）。AI 层无效时隐藏长篇判读并展开确定性依据区。
 - Hero 后增加纸媒式长篇，不创建 SaaS card、彩色 pill、圆角或阴影。
 - 展示 provider/model/generatedAt/confidence/quality warnings 和 HTTPS 来源账本。
 - 枚举映射为中文，不暴露内部 `medium` / `warn` / `cross_checked` 等值。

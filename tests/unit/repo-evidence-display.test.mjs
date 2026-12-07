@@ -85,13 +85,6 @@ async function loadRealBindings(source) {
       bindings[name] = module[name];
     }
   }
-  // Same narrative module instance as the render imports; expose its plan builder only
-  // for the narrative unit assertions (it is not a render import).
-  for (const module of modules.values()) {
-    if ('buildMacroOverviewNarrativePlan' in module) {
-      bindings.buildMacroOverviewNarrativePlan = module.buildMacroOverviewNarrativePlan;
-    }
-  }
   return bindings;
 }
 
@@ -173,29 +166,6 @@ test('repo helper keeps 0 valid and gates on date/regime; TGCR is independent', 
   ]) {
     assert.equal(classifyRepoEvidence(bad).status, 'pending');
   }
-});
-
-test('narrative policy text is pending/normal/stress scoped, not whole-market claim', async () => {
-  const { buildMacroOverviewNarrativePlan } = (await buildRenderApi()).bindings;
-  const pendingPlan = buildMacroOverviewNarrativePlan({ radarData: { macroDrivers: { fedLiquidity: fed() } } });
-  const pending = pendingPlan.sections.find((s) => s.key === 'policy_liquidity');
-  assert.match(pending.summaryZh, /不能确认隔夜压力/);
-  assert.doesNotMatch(pending.summaryZh, /不是隔夜市场失序/);
-  assert.doesNotMatch(pending.compactZh, /回购利差正常/);
-
-  const normalPlan = buildMacroOverviewNarrativePlan({
-    radarData: { macroDrivers: { fedLiquidity: fed({ bgcrSofrSpread: 0, repoSpreadRegime: '正常', repoSpreadDateStatus: { bgcrSofr: 'same_day' } }) } },
-  });
-  const normal = normalPlan.sections.find((s) => s.key === 'policy_liquidity');
-  assert.match(normal.summaryZh, /该回购利差处于既有正常档/);
-  assert.doesNotMatch(normal.summaryZh, /不是隔夜市场失序/);
-
-  const stressPlan = buildMacroOverviewNarrativePlan({
-    radarData: { macroDrivers: { fedLiquidity: fed({ bgcrSofrSpread: 0.3, repoSpreadRegime: '压力', repoSpreadDateStatus: { bgcrSofr: 'same_day' } }) } },
-  });
-  const stress = stressPlan.sections.find((s) => s.key === 'policy_liquidity');
-  assert.match(stress.summaryZh, /既有「压力」档/);
-  assert.doesNotMatch(stress.summaryZh, /不是隔夜市场失序/);
 });
 
 test('real deriveNarratives keeps n1-n7 score/isActive and scopes the repo state', async () => {

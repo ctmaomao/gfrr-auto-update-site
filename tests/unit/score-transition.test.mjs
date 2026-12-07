@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { deriveRisk } from '../../scripts/run-daily-pipeline.mjs';
 import { calendarScoreChanges } from '../../scripts/daily/score-change.mjs';
-import { scoreDecompositionText, scoreAttributionText, buildMacroOverviewVerdictBody, buildMacroOverviewHeadline } from '../../scripts/modules/macroOverviewNarrative.js';
+import { scoreDecompositionText, scoreAttributionText } from '../../scripts/modules/macroOverviewNarrative.js';
 import { __testObservationReaction } from '../../scripts/modules/renderMacroOverview.js';
 
 const { snapshots } = JSON.parse(readFileSync(new URL('../fixtures/score-transition/september-2026.json', import.meta.url), 'utf8'));
@@ -65,20 +65,6 @@ function displayData() {
       publicSpotProxy: { value: 109.51, observedAt: '2026-09-09' } } };
 }
 
-test('verdict discloses base versus floor and the actual oil observation date; World Order is separate', () => {
-  const data = displayData();
-  const before = JSON.stringify(data);
-  const body = buildMacroOverviewVerdictBody({ radarData: data, worldOrderStressData: { score: 68 } });
-  assert.match(body, /模型综合分 68/u);
-  assert.match(body, /六模块基础分 53/u);
-  assert.match(body, /尾部风险规则升档 \+15 至 68/u);
-  assert.match(body, /不代表市场已经见顶/u);
-  assert.match(body, /世界秩序压力 68.*不加到综合分/u);
-  assert.match(body, /现货观测日 2026-09-09/u);
-  assert.doesNotMatch(body, /原始风险分/u);
-  assert.equal(JSON.stringify(data), before);
-});
-
 test('display does not reconstruct missing or contradictory score breakdowns', () => {
   assert.equal(scoreDecompositionText({ score: 68 }), '分数组成待确认。');
   for (const mutate of [
@@ -90,8 +76,6 @@ test('display does not reconstruct missing or contradictory score breakdowns', (
     const data = displayData(); mutate(data);
     assert.equal(scoreDecompositionText(data), '分数组成待确认。');
   }
-  const data = displayData(); data.scoreChange7d = null;
-  assert.match(buildMacroOverviewVerdictBody({ radarData: data }), /周变化待确认/u);
 });
 
 test('prominent attribution preserves recorded zero, positive and unknown contributions without mutating inputs', () => {
@@ -130,7 +114,6 @@ test('main pressure label has exact unchanged boundaries and observation tones w
   ]) {
     const data = { score };
     const before = JSON.stringify(data);
-    assert.equal(buildMacroOverviewHeadline({ radarData: data }), label);
     assert.deepEqual(__testObservationReaction(data, 'stress'), {
       tone, label: score < 25 ? '背离' : '印证', phrase: `${score < 25 ? '背离' : '印证'}${label}`,
     });
@@ -138,7 +121,6 @@ test('main pressure label has exact unchanged boundaries and observation tones w
   }
   assert.deepEqual(__testObservationReaction({ score: 71 }, 'benign'), { tone: 'green', label: '背离', phrase: '背离高压力区' });
   for (const score of [null, undefined, '', NaN]) {
-    assert.equal(buildMacroOverviewHeadline({ radarData: { score } }), '判读待确认');
     assert.deepEqual(__testObservationReaction({ score }, 'stress'), { tone: 'neutral', label: '背景', phrase: '背景观察' });
   }
 });
@@ -146,22 +128,8 @@ test('main pressure label has exact unchanged boundaries and observation tones w
 test('World Order keeps its existing display upgrade without altering the raw main score', () => {
   const radarData = { score: 24 }, worldOrderStressData = { score: 65 };
   const before = JSON.stringify({ radarData, worldOrderStressData });
-  assert.equal(buildMacroOverviewHeadline({ radarData, worldOrderStressData }), '高风险预警');
   assert.deepEqual(__testObservationReaction(radarData, 'stress', worldOrderStressData), { tone: 'orange', label: '印证', phrase: '印证高风险预警' });
   assert.equal(JSON.stringify({ radarData, worldOrderStressData }), before);
-});
-
-test('spot date requires matching source and value, valid calendar date and no future observation', () => {
-  for (const mutate of [
-    data => { data.brentPricingLayer.selectedBrent.source = 'yahoo'; },
-    data => { data.brentPricingLayer.selectedBrent.value = 100; },
-    data => { data.brentPricingLayer.publicSpotProxy.value = 100; },
-    data => { data.brentPricingLayer.publicSpotProxy.observedAt = '2026-02-30'; },
-    data => { data.brentPricingLayer.publicSpotProxy.observedAt = '2099-01-01'; }
-  ]) {
-    const data = displayData(); mutate(data);
-    assert.doesNotMatch(buildMacroOverviewVerdictBody({ radarData: data }), /现货观测日/u);
-  }
 });
 
 test('Daily producer calls the calendar helper instead of positional score offsets', () => {
