@@ -215,11 +215,11 @@ B 是把一条油轮航线的运价值写进线上展示，正是现行规则单
 
 **执行记录 · R4**
 
-每个停用项单独成 PR。本批没有为 R4 另推存档标签（执行授权只允许推 R3a 那一个标签）；被删的 workflow 文件用 `git show <删除它的提交>^:<路径>` 取回。
+每个停用项单独成 PR。R4 的存档点沿用标签 `archive/pre-r3a-2026-12-08`：从打这个标签到 R4 开始，`.github/workflows/` 和 R4 涉及的检查接线文件都没有改过（对这些路径 `git diff archive/pre-r3a-2026-12-08 <R4 开始前的 main>` 为空），所以标签里就是它们删除前的样子，用 `git show archive/pre-r3a-2026-12-08:<路径>` 取回。本批的执行授权只允许推这一个标签，所以没有另推以 r4 命名的标签；这与 ADR-0123「每刀一个标签」在名称上有出入，取回能力相同。
 
 - **GDELT Web NGrams 影子就绪**：2026-12-08 停用，删除 `.github/workflows/gdelt-web-ngrams-article-shadow-readiness.yml` 和 `scripts/check-workflows.mjs` 里只守这个文件的那一段。评审脚本、它的行为检查和三个单测保留。
   - 没人读它的输出：它只上传一个产物，没有 workflow、脚本或页面下载；它自己没有状态，只读 `data/oil-news-event-watch.json` 的 Git 历史，随时可以在本地重跑出同样的结果。
-  - 最近 30 天 30 次运行全部成功，内容都是「还在攒样本」（12-07：`collecting_requalified_shadow_history`，质量门未过，不具备切换资格），没有报出需要处理的问题。
+  - 最近 30 天（11-08 到 12-07）29 次定时运行全部成功，内容都是「还在攒样本」（12-07：`collecting_requalified_shadow_history`，质量门未过，不具备切换资格），没有报出需要处理的问题。
   - 14 天后（12-22 起）核对：油价页「油市新闻」一块的日期照常更新。
 
 ### R5 · 清掉只为被检查而存在的工具脚本
