@@ -9,7 +9,7 @@
 - `index.html`：仅 C2 note id/文案、C2 分类 intro 中性方法说明、C2 与附录回购状态初始“待核验”；无 CSS/IA/颜色/字体变更。
 - `tests/unit/repo-evidence-display.test.mjs`（新）：真实 render 模块（本地函数、数值 helper 与 imported display helper 均真实；仅 DOM sink 为 stub；每个 import 必须有真实 binding，否则 throw）在内联固定合成测试样本（非历史观测、非准确率证据；浏览器证据另用真实旧快照；仅真实 render 依赖字段；不读动态 `data/radar-data.json`）上调用 `deriveNarratives`/`renderC2GlobalLiquidity`/`renderDetailData`/`renderMacroDriversPillars`；逐项仅改 repo 字段，normal→stress→pending→normal(0) 恢复→pending 反复渲染验证写值与清旧态；derive 的 n1–n7 score/isActive 与基线逐项一致；TGCR 独立、malformed/0/same_day/mismatch；意外 catch 抛错。非源码 regex 代替渲染。
 - `tests/unit/repo-spread-bp-display.test.mjs`（D0 单测按新资格调整）：合法 fixture 补 `same_day`+`正常`，缺失/非法断言改为待核验；保留全部原 case，继续验证真实数值 helper 的 ±2/+0 与严格排除 null/空串/false/[]/数字字符串。
-- `docs/REPO_EVIDENCE_DISPLAY_2026_10_22.md`（本报告）、`docs/INDEX.md` 一行、`docs/PROJECT_BACKLOG.md` 一条、`package.json` 仅追加新测试、一次 asset bump `repo-evidence-release-1`、`docs/review-evidence/repo-evidence-20261023/` 8 图（before/after × n7/C2 × 1440/390）与 README。
+- `docs/REPO_EVIDENCE_DISPLAY_2026_10_22.md`（本报告）、`docs/INDEX.md` 一行、`docs/PROJECT_BACKLOG.md` 一条、`package.json` 仅追加新测试、一次 asset bump `repo-evidence-release-1`、`docs/review-evidence/repo-evidence-20261023/`（2026-12-08 起该目录已移出主干，原文在标签 `archive/pre-r3a-2026-12-08`） 8 图（before/after × n7/C2 × 1440/390）与 README。
 
 ## 2. 资格与文案
 

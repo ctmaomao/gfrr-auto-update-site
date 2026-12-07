@@ -21,7 +21,7 @@
 
 - 新增 `tests/unit/nfci-display.test.mjs`：真实 producer classifier（VM 只提取 `classifyNfciRegime`，不执行 pipeline）、真实 render helper、实际 source query 动态 import、DOM stub、console.error 抛错、结束恢复 global document。
 - 覆盖 canonical 5 档边界/legacy alias/未知；C3 缺失/undefined/空串/布尔/对象/数组/数字字符串/NaN/true0；重复 render 清旧；pillar/n6 文本；n6 score/isActive 与旧 `asNumber` 公式逐例对账；输入/主分不变；静态卡中性。测试 fixture 为**合成代表性样本**（nfci4wChange 0.037），不是历史观测/真实市场；真实浏览器基线为 +0.032。
-- `node tests/unit/nfci-display.test.mjs` **4/4 pass、0 skip**；`node --check` render/test/app；checker（null-zero 等）与 doc-links/diff 见回执。after 1440/390 已验收（main 68/nav13/n6 32 不变，NFCI -0.496/4w +0.032/温和宽松，status-bar green，serif/ink/warm，scroll 1425/375）；四图+README 已登记 `docs/review-evidence/nfci-display-20261023/`。完整 check/coverage 由 Codex 组织检查，独立审阅由 DeepSeek 完成；本报告不预称 full/CI。
+- `node tests/unit/nfci-display.test.mjs` **4/4 pass、0 skip**；`node --check` render/test/app；checker（null-zero 等）与 doc-links/diff 见回执。after 1440/390 已验收（main 68/nav13/n6 32 不变，NFCI -0.496/4w +0.032/温和宽松，status-bar green，serif/ink/warm，scroll 1425/375）；四图+README 已登记 `docs/review-evidence/nfci-display-20261023/`（2026-12-08 起该目录已移出主干，原文在标签 `archive/pre-r3a-2026-12-08`）。完整 check/coverage 由 Codex 组织检查，独立审阅由 DeepSeek 完成；本报告不预称 full/CI。
 - 本 PR 符合 DESIGN.md 的所有规则；仅现有卡片的展示语义/文案，无新 section/nav/颜色/字体/阈值。
 
 ## 4. 证据与冻结说明
