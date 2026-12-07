@@ -1,6 +1,6 @@
 import { catalog } from './catalog.mjs';
 import { expires, formatPeriod, periodEnd, shiftPeriod, tail } from './periods.mjs';
-import { num, pct } from './rules.mjs';
+import { inventoryPattern, num, pct, technologyEvidenceAt } from './rules.mjs';
 
 export const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
 export const link = (url, title) => '<a href="' + escape(url) + '">' + escape(title) + '</a>';
@@ -148,6 +148,51 @@ function stockWindow(report, end) {
   return values.every(row => row.every(Number.isFinite)) ? { months, values } : null;
 }
 
+const monthLabels = {
+  '主动补库迹象':'偏主动补库', '被动补库，有积压迹象':'偏被动积压',
+  '主动去库迹象':'偏主动去库', '被动去库，销售吸收库存':'偏被动去库', '补库动机待确认':'单月信号不一致',
+};
+function monthPatterns(window) {
+  return [1,2].map(i => {
+    const moves = window.values.map(row => [Math.sign(row[i]-row[i-1])]);
+    return monthLabels[inventoryPattern(...moves).phase];
+  });
+}
+
+export function inventoryTransition(report, layer) {
+  const window = stockWindow(report,layer.lead.period);
+  if (!window || layer.dir !== 'pending') return '';
+  const labels = monthPatterns(window);
+  if (labels.includes('单月信号不一致') || labels[0] === labels[1]) return '';
+  return labels.map((label,i) => Number(window.months[i+1].slice(-2))+' 月'+label).join('，');
+}
+
+export function investmentBreadth(investment) {
+  if (!investment) return '德国两业设备和软件投资缺少同年连续观测';
+  const names = investment.rising.map(id => shortNames[id]);
+  return '德国四项投资中'+names.length+'项连续两年增长'+(names.length && names.length < 4 ? '（'+names.join('、')+'）' : '');
+}
+
+function technologyVerdict(report) {
+  const {adoption,investment,p,recent,prior,accelerating} = technologyEvidenceAt(report);
+  const broad = adoption?.rising.length === 2 && investment?.rising.length === 4 && accelerating;
+  const summary = broad ? '欧美样本已出现较广泛的技术应用和投资扩散。' :
+    adoption?.rising.length === 2 && investment && investment.rising.length < 4 ?
+      'AI 已进入行业扩散阶段。欧盟制造业和建筑业扩大使用，德国企业的设备和软件投入尚未普遍跟上。' :
+      '本期按采用、投资和生产率分别核对扩散进度。';
+  const productivity = recent !== null && prior !== null ? '截至'+formatPeriod(p)+'，近三年年均 '+pct(recent)+'，此前三年 '+pct(prior) :
+    '缺少可比的两个三年窗口';
+  const rows = [
+    ['欧盟企业是否扩大使用？',adoption ? '截至 '+adoption.year+' 年，制造业和建筑业有 '+adoption.rising.length+' 个行业连续两年提高采用率' : '缺少两业同年连续观测'],
+    ['德国两业是否同时增加设备和软件投资？',(investment ? '截至 '+investment.year+' 年，' : '')+investmentBreadth(investment)],
+    ['美国每小时实际产出是否加快？',productivity],
+  ];
+  return '<section class="research-figure" id="technology-verdict"><h3>技术扩散走到哪一步？</h3><p><strong>'+summary+'</strong></p><dl>'+
+    rows.map(([label,value])=>'<dt><strong>'+label+'</strong></dt><dd>'+escape(value)+'。</dd>').join('')+
+    '</dl><p>三个条件同时满足，才支持更广泛的应用和投资扩散。单靠采用率上升，还不足以判定全球已开始新一轮长波上行。美国总生产率还受其他因素影响，采用企业能否持续获利，要另看企业层面的多年经营数据。</p>'+
+    '<p>'+link('#adoption-history','欧盟采用率与美国生产率')+' · '+link('#investment-breadth','德国投资分项')+'</p></section>';
+}
+
 export function inventoryReading(report, end) {
   if (!end) return '需要实际销售、实际库存和名义存销比的共同月份。';
   const window = stockWindow(report, end);
@@ -188,10 +233,12 @@ function monthlyComparison(report, layer) {
     if (!change) return '持平';
     return (change > 0 ? '↑ ' : '↓ ') + (Math.abs(change) < .005 ? '小于 0.01' : num(Math.abs(change))) + '%';
   };
+  const patterns = monthPatterns(window);
   const table = '<table class="monthly-moves"><thead><tr><th scope="col">美国企业</th>' +
     months.slice(1).map(p => '<th scope="col">' + p + '<br>较上月</th>').join('') + '</tr></thead><tbody>' +
     values.map((row, i) => '<tr><th scope="row">' + ['实际库存', '实际销售', '存销比（月）'][i] + '</th><td>' +
-      cell(row, 0, i === 2) + '</td><td>' + cell(row, 1, i === 2) + '</td></tr>').join('') + '</tbody></table>';
+      cell(row, 0, i === 2) + '</td><td>' + cell(row, 1, i === 2) + '</td></tr>').join('') +
+    '<tr><th scope="row">当月更符合</th>'+patterns.map(label=>'<td>'+label+'</td>').join('')+'</tr></tbody></table>';
   const [stock, sales, ratio] = values;
   const reversal = stock[0] > stock[1] && stock[1] > stock[2] && sales[0] < sales[1] && sales[1] > sales[2];
   const next = reversal && ratio[2] <= ratio[1] ? '若下月实际库存和实际销售继续下降，存销比持平或下降，就会连续两个月符合主动去库的条件。' :
@@ -199,6 +246,10 @@ function monthlyComparison(report, layer) {
   return '<figure class="research-figure" id="stock-months"><figcaption>库存变动时，销售跟着往哪走？</figcaption>' +
     table + '<p>实际库存和销售均已扣除价格影响。按当月销售速度，月末存货相当于 ' + num(ratio[2]) + ' 个月的销售额，按名义金额计算。</p>' +
     (reversal ? '<p>' + months[1] + ' 卖得更多、库存减少，符合客户买走现货的情形。' + months[2] + ' 销售回落、库存仍降，企业收紧备货也说得通。</p>' : '') +
+    '<p>单月判断来自实际销售、实际库存和名义存销比的组合。连续两个月出现同一种组合，才确认持续的补库或去库动因。</p>'+
+    (layer.lead.period === '2026-09' && report.asOf.slice(0,10) >= '2026-11-18' ?
+      '<p>美国人口普查局 11 月 17 日发布的 9 月初值显示，按当时价格计算，销售额环比增长 1.8%，库存额增长 0.5%。销售额增长更快，名义存销比因此下降。上表用扣除价格影响的销售和库存判断需求。</p><p>'+
+      link('https://www.census.gov/mtis/historic_releases.html','人口普查局制造与贸易存销月报 · 2026 年 9 月')+'</p>' : '')+
     '<p><strong>下月看什么？</strong> ' + next + '</p></figure>';
 }
 
@@ -330,7 +381,7 @@ export function layerFigures(report, layer) {
   if(layer.id==='housing')return '<div class="research-pair">'+houseBars(report)+chinaHousing(report)+'</div><div class="research-pair">'+turningEvidence(report,layer)+
     trend(report,['worldPrice'],'全球实际住宅价格走势','与上年同季比较，低于零表示实际住宅价格下跌。',{primary:true,limit:48})+'</div>'+regional(report);
   if(layer.id==='inventory')return stockFigures(report,layer);
-  if(layer.id==='long-wave')return '<div class="research-pair">'+adoptionChart(report)+adopterResearch()+'</div><p><strong>怎样判断扩散能否持续？</strong> 看制造和建筑企业是否持续使用 AI、增加设备与软件投入，再看每小时产出能否连续多年改善。</p><div class="research-pair" id="adoption-history">'+trend(report,['technologyAI','manufacturingAI','constructionAI'],'哪些行业已经用上 AI？','比较同一调查中各行业历年的采用率。',{meta:'欧盟 · 年度 · 10 人及以上企业占比（%）'})+
+  if(layer.id==='long-wave')return technologyVerdict(report)+'<div class="research-pair">'+adoptionChart(report)+adopterResearch()+'</div><p><strong>怎样判断扩散能否持续？</strong> 看制造和建筑企业是否持续使用 AI、增加设备与软件投入，再看每小时产出能否连续多年改善。</p><div class="research-pair" id="adoption-history">'+trend(report,['technologyAI','manufacturingAI','constructionAI'],'哪些行业已经用上 AI？','比较同一调查中各行业历年的采用率。',{meta:'欧盟 · 年度 · 10 人及以上企业占比（%）'})+
     trend(report,['productivity'],'每小时产出是否持续提高？','美国非农商业部门的总生产率还会受用工与其他投资影响。',{primary:true,limit:32})+'</div>';
   return '<div id="investment-breadth" class="research-pair">'+usCapacityBenchmark(report.asOf)+germanInvestment(report)+'</div>'+
     '<div class="research-pair">'+turningEvidence(report,layer)+cloud(report)+'</div><div class="research-pair">'+trend(report,['equipment'],'广义设备投资是否扩张？',layer.phase+'。观察连续季度的实际投资。',{primary:true,limit:16})+

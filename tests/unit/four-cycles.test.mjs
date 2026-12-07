@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { catalog } from '../../scripts/four-cycles/catalog.mjs';
-import { assess } from '../../scripts/four-cycles/rules.mjs';
+import { assess, technologyEvidenceAt } from '../../scripts/four-cycles/rules.mjs';
+import { validate } from '../../scripts/four-cycles/build.mjs';
 import { collect, parseChina, cloudSeries } from '../../scripts/four-cycles/sources.mjs';
 import { expires, normalize, periodEnd } from '../../scripts/four-cycles/periods.mjs';
 import { render } from '../../scripts/four-cycles/render.mjs';
@@ -34,6 +35,29 @@ const monthly = (values, dates = ['2026-07', '2026-08', '2026-09']) => ({
 });
 const layer = (rows, name, asOf = day) => assess(rows, asOf).layers.find(l => l.id === name);
 const stocks = (a, b, c) => ({ inventories: monthly(a), sales: monthly(b), ratio: monthly(c) });
+
+test('published phases and scoped card conclusions agree with the original cuts and continuous observations', () => {
+  for (const file of ['2026-12-04T10-30-17-619Z-5aec2a53a90664e9.json','2026-12-04T22-52-15-991Z-3b1ef44fc306851e.json']) {
+    const report = JSON.parse(readFileSync(new URL('../../data/four-cycles/'+file,import.meta.url)));
+    validate(report);
+    const evidence = technologyEvidenceAt(report);
+    assert.deepEqual(evidence.investment.rising,['builderSoftware']);
+    assert.equal(evidence.adoption.rising.length,2);
+    assert.equal(evidence.accelerating,true);
+    const html = render(report,[]);
+    assert.match(html,/AI 应用扩散，行业投资尚未全面跟进/);
+    assert.match(html,/8 月偏被动去库，9 月偏主动去库/);
+    assert.match(html,/当月更符合<\/th><td>偏被动去库<\/td><td>偏主动去库/);
+    assert.match(html,/11 月 17 日发布的 9 月初值/);
+    report.series.builderSoftware.points = report.series.builderSoftware.points.filter(([p])=>p!=='2024');
+    assert.equal(technologyEvidenceAt(report).investment,null);
+    report.series.constructionAI.status = 'missing';
+    assert.equal(technologyEvidenceAt(report).adoption,null);
+  }
+  const ratioRises = stocks([3,2,1],[2,3,2],[1.3,1.2,1.4]);
+  const html = render({series:ratioRises,asOf:day,assessment:assess(ratioRises,day)},[]);
+  assert.doesNotMatch(html,/9 月偏主动去库/);
+});
 
 test('paired editions separate enrollment and refreshed sources from new macro observations', () => {
   const archive = name => JSON.parse(readFileSync(new URL('../../data/four-cycles/'+name,import.meta.url)));
