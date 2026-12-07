@@ -140,12 +140,17 @@ for (const [host, mount] of mounts) for (const width of [320, 390, 1440]) {
     await page.goto(base + 'four-cycles.html');
     const card = page.locator('.phase-row');
     await expect(card).toHaveCount(4);
+    await expect(page.locator('#comparison .phase-curve[role="img"]')).toHaveCount(4);
+    await expect(page.locator('#comparison .phase-bands > span')).toHaveCount(16);
     for (const [index, layer] of issue.assessment.layers.entries()) {
       const label = { up:'向上', down:'向下', flat:'持平', pending:'待确认', mixed:'分化' }[layer.dir];
       await expect(card.nth(index).locator('.phase-dir')).toContainText(label);
       await expect(card.nth(index).locator('.phase-evidence')).toContainText(layer.lead.value);
     }
     expect((await card.last().boundingBox()).y + (await card.last().boundingBox()).height).toBeLessThan(width === 1440 ? 940 : 844);
+    await page.locator('#comparison .phase-key summary').click();
+    await expect(card.last().locator('.phase-evidence')).toBeVisible();
+    expect(await page.locator('#comparison').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
     await expect(page.locator('.cycle-history a').first()).toHaveAttribute('href', 'data/four-cycles/' + pointer.file);
     await card.nth(1).click();
     const housing = page.locator('#house-prices');

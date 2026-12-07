@@ -8,6 +8,7 @@ import { nestingFigure } from './nesting.mjs';
 import { scenarioFigure } from './scenarios.mjs';
 import { watchlist } from './watchlist.mjs';
 import { editionAnchor } from './edition-changes.mjs';
+import { phaseCurve } from './phase-curve.mjs';
 
 const asset = path => path + '?v=' + createHash('sha256').update(readFileSync(new URL('../../' + path, import.meta.url), 'utf8').replaceAll('\r\n', '\n')).digest('hex').slice(0, 10);
 const paras = (...parts) => parts.map(text => '<p>' + escape(text) + '</p>').join('');
@@ -69,6 +70,7 @@ function card(l, report) {
   }
   if (l.id === 'housing' || l.id === 'capacity') support = cardEvidence(report,l) || support;
   return '<a class="cycle-card phase-row" href="#'+l.id+'"><span class="phase-name"><strong>'+l.name+'</strong><small>'+l.span+'</small></span>'+
+    phaseCurve(report,l)+
     '<span class="phase-dir"><b>'+escape(title)+'</b><small>'+scopes[l.id]+' · '+arrow+dirLabel+'</small></span>'+
     '<span class="phase-evidence">'+(support?'<span>'+escape(support)+'</span>':'')+'<small>'+escape(lead.label)+' <b class="cycle-value">'+escape(lead.value)+'</b> · '+formatPeriod(lead.period)+(report.series[lead.id]?.status==='cached'?' · 沿用':'')+'</small></span></a>';
 }
@@ -97,7 +99,9 @@ export function render(report, editions) {
     '<p class="cycle-watch">技术从试用到普及要多年，住房建设和设备投资各有节奏，企业却能随每月销量调整备货。</p>' +
     '<p class="cycle-warning" id="edition-age" hidden>本页为历史判读，已过复核日期 ' + reviewBy + '。各层结论按本期所列观察期阅读。</p>' +
     (warning ? '<p class="cycle-warning">本期有 ' + warning + ' 项沿用、超龄或缺测，详见每层来源记录。</p>' : '') + '</header>\n' +
-    '<section id="comparison" class="phase-map"><h2>四个周期现在各在哪？</h2><div class="cycle-cards">'+layers.map(l=>card(l,report)).join('')+'</div></section>'+
+    '<section id="comparison" class="phase-map"><h2>四个周期现在各在哪？</h2><p class="phase-legend">'+day.slice(0,4)+' 年 '+Number(day.slice(5,7))+' 月　● 本期阶段　○ 局部或单月线索</p>'+
+    '<details class="phase-key"><summary>读图说明与指标</summary><p>曲线示意阶段顺序，点位标出本期证据支持的区域。横向距离不代表持续时间，曲线高低不代表实测数值。每行可点开核对。</p></details>'+
+    '<div class="cycle-cards">'+layers.map(l=>card(l,report)).join('')+'</div></section>'+
     '<nav class="cycle-jumps" aria-label="专题章节">'+[['#nesting','嵌套与共振'],['#scenarios','十年三种情景'],['#next-watch','下一期看什么'],...(current ? [['#edition-changes','比上期变了什么']] : []),['#long-wave','技术扩散'],['#housing','房价涨跌'],['#capacity','行业投资'],['#inventory','库存与销售'],['#conditions','改判条件'],['#method','读图方法'],['#history','往期']].map(([url,title])=>link(url,title)).join('')+'</nav>\n'+
     nestingFigure(report) +
     scenarioFigure(report) + watchlist(report, Boolean(current)) +
