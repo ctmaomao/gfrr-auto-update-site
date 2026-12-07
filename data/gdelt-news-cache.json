@@ -1,7 +1,7 @@
 {
   "schemaVersion": "gdelt-news-cache-p37",
   "module": "gdelt-news-cache",
-  "generatedAt": "2026-12-06T02:28:47.292Z",
+  "generatedAt": "2026-12-07T02:51:04.021Z",
   "sourceKey": "gdelt_news_cache",
   "cacheScope": "odp_oil_news_event_watch",
   "status": "error",
@@ -41,8 +41,8 @@
     "endpointType": "doc",
     "label": "GDELT DOC broad oil-news cache",
     "status": 429,
-    "attempts": 1,
-    "retryCount": 0,
+    "attempts": 2,
+    "retryCount": 1,
     "rateLimited": true,
     "timeout": false,
     "retryAfterSeconds": null,
@@ -50,13 +50,13 @@
     "minIntervalMs": 8000,
     "maxRetries": 1,
     "retryAfterCapSeconds": 15,
-    "elapsedMs": 8162,
+    "elapsedMs": 28270,
     "errorCode": "rate_limited"
   },
   "availability": {
     "contractVersion": "gdelt-doc-availability-v1",
     "historyLimit": 64,
-    "latestAttemptAt": "2026-12-06T02:28:39.129Z",
+    "latestAttemptAt": "2026-12-07T02:50:35.751Z",
     "lastLiveSuccessAt": "2026-11-27T08:59:28.660Z",
     "latestOutcome": "rate_limited",
     "windows": {
@@ -74,15 +74,6 @@
       }
     },
     "history": [
-      {
-        "attemptedAt": "2026-10-01T22:52:18.052Z",
-        "outcome": "rate_limited",
-        "attempts": 1,
-        "retryCount": 0,
-        "status": 429,
-        "errorCode": "rate_limited",
-        "elapsedMs": 9078
-      },
       {
         "attemptedAt": "2026-10-03T05:40:39.857Z",
         "outcome": "success",
@@ -649,11 +640,20 @@
         "status": 429,
         "errorCode": "rate_limited",
         "elapsedMs": 8162
+      },
+      {
+        "attemptedAt": "2026-12-07T02:50:35.751Z",
+        "outcome": "rate_limited",
+        "attempts": 2,
+        "retryCount": 1,
+        "status": 429,
+        "errorCode": "rate_limited",
+        "elapsedMs": 28270
       }
     ]
   },
   "lastFetchFailure": {
-    "at": "2026-12-06T02:28:39.129Z",
+    "at": "2026-12-07T02:50:35.751Z",
     "errorClass": "rate_limited",
     "cooldownHours": 24
   },
@@ -670,7 +670,7 @@
     }
   },
   "articles": [],
-  "error": "GDELT DOC broad oil-news cache HTTP 429 after 1 attempt(s)",
+  "error": "GDELT DOC broad oil-news cache HTTP 429 after 2 attempt(s)",
   "promotionEligible": false,
   "productionDisplayApproved": false,
   "productionImpact": {
