@@ -1,4 +1,4 @@
-import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=brent-cohort-20261205';
+import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=lint-pages-20261207';
 
 const ASSESSMENT_LABELS = {
   strong_confirmation: '强确认',
@@ -705,7 +705,6 @@ function buildLiquidityTighteningNarrative(data) {
   const bgcrSofrBp = bgcrSofrSpread !== null ? bgcrSofrSpread * 100 : null;
   const repo = matrixRepoEvidence(fed);
   const sloosTighteningLargeFirms = finite(credit.sloosTighteningLargeFirms);
-  const sloosTighteningSmallFirms = finite(credit.sloosTighteningSmallFirms);
   const supportingEvidence = [];
   const missingEvidence = [];
   const contradictingEvidence = [];

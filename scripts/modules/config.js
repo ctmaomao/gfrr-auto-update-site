@@ -1,4 +1,4 @@
-﻿import { formatFiniteNumber } from './format.js?v=brent-cohort-20261205';
+﻿import { formatFiniteNumber } from './format.js?v=lint-pages-20261207';
 
 export const dataUrl = './data/radar-data.json';
 export const historyUrl = './data/radar-history.json';

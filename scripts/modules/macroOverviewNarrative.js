@@ -116,10 +116,6 @@ function byteLength(text) {
   return new TextEncoder().encode(String(text || '')).length;
 }
 
-function compactJoin(items, sep = '、') {
-  return items.filter(Boolean).join(sep);
-}
-
 function latestRecord(records) {
   return Array.isArray(records) && records.length > 0 ? records[records.length - 1] : null;
 }
@@ -139,13 +135,6 @@ function moduleTone(score) {
   if (n >= 70) return 'red';
   if (n >= 50) return 'yellow';
   return 'green';
-}
-
-function moduleToneZh(tone) {
-  if (tone === 'red') return '红';
-  if (tone === 'yellow') return '黄';
-  if (tone === 'green') return '绿';
-  return '—';
 }
 
 function moduleBreakdown(modules) {

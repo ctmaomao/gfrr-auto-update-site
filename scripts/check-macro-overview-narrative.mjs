@@ -127,9 +127,10 @@ function main() {
 
   const renderer = readText('scripts/modules/renderMacroOverview.js');
   const app = readText('scripts/app.js');
-  assert(renderer.includes("import { buildMacroOverviewHeadline, buildMacroOverviewVerdictBody } from './macroOverviewNarrative.js"), 'renderMacroOverview must import macro overview headline/body builders');
+  // Since the OFR primary migration (587c4f32) the hero is drawn by renderOfrPrimary.js and
+  // renderMacroOverview no longer calls the headline/body builders or reads oilDirectionalData,
+  // so the two assertions that required that import and that parameter were removed.
   assert(!renderer.includes('h2El.textContent = radarData.dailyBrief.oneLineConclusion'), 'hero headline must not directly render dailyBrief.oneLineConclusion');
-  assert(renderer.includes('oilDirectionalData'), 'renderMacroOverview must accept/pass oilDirectionalData');
   assert(app.includes('renderMacroOverview({ radarData, worldOrderStressData, marketPricingMetricsData, radarHistoryData, oilDirectionalData })'), 'app.js must pass oilDirectionalData into Macro Overview');
 
   assertBoundaryIsolation();

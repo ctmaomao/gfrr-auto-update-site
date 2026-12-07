@@ -3,7 +3,7 @@
 // Order matters and is asserted by the tests: the byte gate runs BEFORE parsing; the array-length
 // gate runs AFTER parsing; and normalisation runs BEFORE distinct-key counting, so a flood of raw
 // values that all collapse to `other` cannot exhaust the key budget.
-import { BLOCKED, DIRECTIVES, DOCS, LIMITS, MECHANISMS, POLICY_TAGS } from './constants.js';
+import { DIRECTIVES, LIMITS } from './constants.js';
 
 /**
  * Streaming byte gate. Reads the body in chunks and stops as soon as the cumulative size exceeds
