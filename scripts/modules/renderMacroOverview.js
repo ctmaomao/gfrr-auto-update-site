@@ -5,21 +5,21 @@
 
 import {
   $,
-} from './config.js?v=static-leftovers-20261207';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=static-leftovers-20261207';
+} from './config.js?v=hidden-blocks-20261207';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=hidden-blocks-20261207';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=static-leftovers-20261207';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=static-leftovers-20261207';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=static-leftovers-20261207';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=static-leftovers-20261207';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=static-leftovers-20261207';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=static-leftovers-20261207';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=static-leftovers-20261207';
+} from './macroOverviewDisplayHelpers.js?v=hidden-blocks-20261207';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=hidden-blocks-20261207';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=hidden-blocks-20261207';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=hidden-blocks-20261207';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=hidden-blocks-20261207';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=hidden-blocks-20261207';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=hidden-blocks-20261207';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 
@@ -2177,40 +2177,6 @@ function findByField(items, fieldName, expectedValue) {
   return items.find((item) => item && item[fieldName] === expectedValue) || null;
 }
 
-function signedInteger(value) {
-  const n = asNumber(value);
-  if (n === null) return null;
-  return `${n > 0 ? '+' : ''}${Math.round(n)}`;
-}
-
-function pathChangeText(entry) {
-  if (!entry) return null;
-  const value = asNumber(entry.value);
-  const delta = asNumber(entry.delta);
-  if (value === null || delta === null) return null;
-  return `${Math.round(value)} (${signedInteger(delta)})`;
-}
-
-function updatePathChangeBar(entry, barId, textId) {
-  const value = asNumber(entry?.value);
-  if (value === null) return;
-  const boundedValue = Math.max(0, Math.min(100, value));
-  const width = boundedValue * 6;
-  const textX = Math.min(760, 112 + width);
-  const barEl = $(barId);
-  if (barEl) barEl.setAttribute('width', width.toFixed(0));
-  const textEl = $(textId);
-  if (textEl) textEl.setAttribute('x', textX.toFixed(0));
-}
-
-function assetRowByName(rows, name) {
-  return findByField(rows, 'asset', name);
-}
-
-function scenarioByName(items, name) {
-  return findByField(items, 'name', name);
-}
-
 function dimensionTone(score) {
   const n = asNumber(score);
   if (n === null) return null;
@@ -2241,10 +2207,7 @@ function renderDetailData({ radarData }) {
 
     const realtime = radarData.dailyRealtimeInput || {};
     const structuralSignals = radarData.independentWarnings?.structuralSignals ?? radarData.decisionModel?.structuralSignals ?? [];
-    const time = radarData.timeDimension || {};
     const chain = radarData.transmissionChain || {};
-    const assetRows = radarData.assetReturnMap?.rows || [];
-    const scenarios = radarData.scenarioTree || [];
 
     setLeafText('detail-health-score', snapshotDisplayHealth(radarData).collectionLabel);
     setLeafText('detail-health-source-mode', realtime.sourceMode === 'live' ? '在线采集' : realtime.sourceMode ? `${sourceModeZh(realtime.sourceMode)}输入` : '未记录');
@@ -2328,30 +2291,6 @@ function renderDetailData({ radarData }) {
     }
     setLeafText('detail-fed-repo-regime', repoEvidenceLabel(fed));
 
-    setLeafText('detail-time-change', Number.isFinite(time.scoreChange30d) ? signedInteger(time.scoreChange30d) : '趋势待累计');
-    if (asNumber(time.avg30d) !== null) setLeafText('detail-time-avg', Math.round(time.avg30d));
-    if (asNumber(time.trough30d) !== null && asNumber(time.peak30d) !== null) {
-      setLeafText('detail-time-range', `[${Math.round(time.trough30d)}, ${Math.round(time.peak30d)}]`);
-    }
-    if (asNumber(time.drawFromPeak) !== null) setLeafText('detail-time-drawdown', signedInteger(time.drawFromPeak));
-    if (asNumber(time.transmissionSpeed) !== null) setLeafText('detail-time-speed', Math.round(time.transmissionSpeed));
-    if (time.transmissionAcceleration) setLeafText('detail-time-accel', time.transmissionAcceleration);
-
-    const pathChanges = time.pathChanges || [];
-    const pathMap = {
-      '油价→通胀': { textId: 'detail-time-path-oil-inflation', barId: 'detail-time-path-oil-inflation-bar' },
-      '通胀→利率': { textId: 'detail-time-path-inflation-rate', barId: 'detail-time-path-inflation-rate-bar' },
-      '利率→股票': { textId: 'detail-time-path-rate-equity', barId: 'detail-time-path-rate-equity-bar' },
-      '美元→信用': { textId: 'detail-time-path-dollar-credit', barId: 'detail-time-path-dollar-credit-bar' },
-      '流动性→估值': { textId: 'detail-time-path-liquidity-valuation', barId: 'detail-time-path-liquidity-valuation-bar' },
-    };
-    for (const [label, ids] of Object.entries(pathMap)) {
-      const entry = findByField(pathChanges, 'label', label);
-      const text = pathChangeText(entry);
-      if (text) setLeafText(ids.textId, text);
-      updatePathChangeBar(entry, ids.barId, ids.textId);
-    }
-
     if (asNumber(chain.stressScore) !== null) setLeafText('detail-chain-stress', Math.round(chain.stressScore));
     if (asNumber(chain.pathConfidence) !== null) setLeafText('detail-chain-confidence', Math.round(chain.pathConfidence));
     if (chain.leadShock) setLeafText('detail-chain-lead-shock', chain.leadShock);
@@ -2377,37 +2316,6 @@ function renderDetailData({ radarData }) {
       }
     }
 
-    const assetIdMap = {
-      '原油': 'oil',
-      '美元/短票': 'dollar',
-      '能源股': 'energy-equity',
-      '黄金': 'gold',
-      '美国国债': 'treasury',
-      '全球股票': 'global-equity',
-      '科技股': 'tech',
-      '比特币': 'bitcoin',
-    };
-    for (const [asset, slug] of Object.entries(assetIdMap)) {
-      const row = assetRowByName(assetRows, asset);
-      if (!row) continue;
-      if (row.bias) setLeafText(`detail-asset-${slug}-bias`, row.bias);
-      if (row.expectedReturn) setLeafText(`detail-asset-${slug}-range`, row.expectedReturn);
-      if (row.maxDrawdown) setLeafText(`detail-asset-${slug}-drawdown`, row.maxDrawdown);
-      if (row.confidence) setLeafText(`detail-asset-${slug}-confidence`, row.confidence);
-    }
-
-    const scenarioMap = {
-      '基准情景': 'detail-scenario-base',
-      '风险情景': 'detail-scenario-risk',
-      '极端情景': 'detail-scenario-extreme',
-      '反转情景': 'detail-scenario-reversal',
-    };
-    for (const [name, id] of Object.entries(scenarioMap)) {
-      const scenario = scenarioByName(scenarios, name);
-      if (scenario && asNumber(scenario.probability) !== null) {
-        setLeafText(id, `${name} ${Math.round(scenario.probability)}%`);
-      }
-    }
   } catch (error) {
     console.error('[renderMacroOverview] renderDetailData failed:', error);
   }

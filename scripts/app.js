@@ -6,11 +6,11 @@ import {
   dataUrl,
   worldOrderStressUrl,
 } from './modules/config.js';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './modules/worldOrderSourceDisplay.js?v=static-leftovers-20261207';
-import { snapshotDisplayHealth } from './modules/snapshotFreshness.js?v=static-leftovers-20261207';
-import { renderOfrPrimary } from './modules/renderOfrPrimary.js?v=static-leftovers-20261207';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './modules/worldOrderSourceDisplay.js?v=hidden-blocks-20261207';
+import { snapshotDisplayHealth } from './modules/snapshotFreshness.js?v=hidden-blocks-20261207';
+import { renderOfrPrimary } from './modules/renderOfrPrimary.js?v=hidden-blocks-20261207';
 
-const APP_VERSION = 'static-leftovers-20261207';
+const APP_VERSION = 'hidden-blocks-20261207';
 const RELEASE_VERSION_FALLBACK = 'v28.0.10';
 const MARKET_PRICING_METRICS_URL = './data/market-pricing-metrics.json';
 const RADAR_HISTORY_URL = './data/radar-history.json';
@@ -239,7 +239,7 @@ async function renderLoadedData({ radarData, worldOrderStressData = null, market
   // Stage 4b-1A: 调用 renderMacroOverview (Hero + threshold + pressure-sources)
   let macroOverviewRendered = false;
   try {
-    const { renderMacroOverview } = await import('./modules/renderMacroOverview.js?v=static-leftovers-20261207');
+    const { renderMacroOverview } = await import('./modules/renderMacroOverview.js?v=hidden-blocks-20261207');
     renderMacroOverview({ radarData, worldOrderStressData, marketPricingMetricsData, radarHistoryData, oilDirectionalData });
     macroOverviewRendered = true;
   } catch (error) {

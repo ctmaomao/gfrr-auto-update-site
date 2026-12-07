@@ -792,6 +792,38 @@ lint 从 1 降到 0。整改开始时是 246。
   - 浏览器用例：重新组装站点后跑受影响的三个文件，47 个全过。第一次跑时没有重新组装，测到的是旧副本，那次结果不算。
   - 没有在浏览器里人工看过合并前的页面；上线后核对。
 
+**12-07 执行记录（首页隐藏的退役内容，第二批，首页清完）**
+
+- 起因：上一批留下首页最后 2 块 `legacy-model-retired hidden inert` 内容，其中一部分仍有渲染代码每次往看不见的元素里写数据。
+- `index.html` 删 65 行、52 个 id：
+  - 旧「时间维度」块（35 行，16 个 `detail-time-*` id）。
+  - 旧「资产与情景」块（30 行，36 个 `detail-asset-*` / `detail-scenario-*` id）。
+  - 删除后首页不再有任何 `legacy-model-retired` 块。`<div>` 开闭数量仍然配平。
+- 一处读者看得见的变化：详细数据区里原来排第 3 的小标题「旧模型宏观传导诊断」，因为前面第 2 块被删，编号改成 2。文字本身没改。
+- `scripts/modules/renderMacroOverview.js` 净减 92 行：`renderDetailData` 里往上面两块写数据的三段循环，以及只为它们服务的 5 个函数（`scenarioByName`、`assetRowByName`、`updatePathChangeBar`、`pathChangeText`、`signedInteger`）和 3 个局部变量。往仍在页面上的元素（传导链等）写数据的代码没有动。不涉及评分、判定和数据字段。
+- `assets/styles.css` 删 49 行规则，另改 1 行：
+  - 删的是五块退役内容用过、现在所有页面、脚本、测试里都不再出现的类：旧标尺一族（含它的窄屏规则）、旧趋势图图例两项、旧折线、旧执行红绿灯一族、旧资产表一族。这同时收掉了上一批审阅提到的「样式表里还留着旧标尺样式」。
+  - 改的 1 行：现行 OFR 图的网格线原来和旧折线合写一条「线宽不随缩放变化」的规则，旧折线删掉后把这个属性并回网格线自己的规则，效果不变。
+  - 核对过两处同名情况：Bubble 页有 `zone-label` / `zone-pct`，但它不引用 `assets/styles.css`，用的是页内样式；现行图的折线类名是 `ofr-trend-line`，有自己的规则，不受影响。
+- 浏览器用例 2 个文件：对旧标尺和 `#detail-time-change` 的断言从「隐藏」改成「不存在」。元素不存在时「隐藏」断言也会通过，改完之后断言说的才是真实情况。
+- `DESIGN.md` 页面结构图里 `.trend-block` 的标注从「8 周趋势」改成「OFR 近期原值」，与页面现状一致。
+- 版本号从 `static-leftovers-20261207` 升到 `hidden-blocks-20261207`；`four-cycles.html` 按样式表新指纹重新生成（1 行）。
+- 对前两条记录的更正：
+  - 上一批写「这三块已经没有任何代码往里写数据」。准确说法是：没有代码往里写数据内容；`renderOfrPrimary.js` 当时还有 2 行在每次渲染时清空旧趋势图，那 2 行已在同一批删除。
+  - 上一批写 `oil-market.html` 有 13 块同类隐藏内容，实际是 12 块。
+  - `buildFallback()` 那条记录里本机的检查结果只是参考，这台 Windows 机器有固有失败；以该 PR 最终提交上的 CI 结果为准。
+- 没有动的：
+  - `oil-market.html` 的 12 块隐藏内容。有两条检查（`check-oil-directional-evidence-timing.mjs`、`check-oil-directional-zh-copy.mjs`）明确要求其中的隐藏包装存在，是另一件事。
+  - 样式表里另外几族无人使用的规则（`ai-warning-block`、`micro-chart`、`path-tag`、`odp-readiness-*`、`oil-conclusion-body` 等，共 15 个类名），和这五块无关，没有顺手删。
+  - 传导诊断区侧栏里写死的「4 句话总结」旧文字。它是可见内容，删或改属于内容决定，不属于清残留。
+  - `docs/DATA_CONTRACT.md` 里 Daily 降级那一行，审阅建议补一句「通常先被生成前的输入检查拦下」，本次没有核实这句话，所以没加。
+- 验证：
+  - 全量检查 46/46 通过。
+  - 全部单测 9 个失败，与未改动的 main 相同，属于这台 Windows 机器的固有失败。
+  - 浏览器用例：重新组装站点后跑受影响的三个文件，47 个全过。
+  - lint 0 错误。
+  - 没有在浏览器里人工看过合并前的页面；上线后核对。
+
 #### WP-13 · 文档去标记化与拆分
 
 在 WP-09 解除文档上的字符串断言之后做。把 `DATA_CONTRACT.md`、`DATA_SOURCES.md`、`AGENT_DOMAIN_BOUNDARIES.md` 按领域拆成「现行契约」和「历史记录」，现行部分每个领域 60 KB 以内，AGENTS 的必读表指向拆分后的现行文件。验收：按必读表做一个数据源任务需要加载的文本总量降到 150 KB 以内；文档链接与锚点检查通过。

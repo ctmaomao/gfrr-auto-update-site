@@ -52,13 +52,13 @@ for (const width of [1440, 390]) {
     await expect(page.locator('#hero-score-value')).toHaveText('—');
     await expect(page.locator('#hero-verdict-headline')).toHaveText('官方读数待更新');
     await expect(page.locator('.threshold-header h4')).toContainText('读数解释');
-    await expect(page.locator('.threshold-bar-wrap')).toBeHidden();
+    await expect(page.locator('.threshold-bar-wrap')).toHaveCount(0);
     await expect(page.locator('#hero-verdict-body')).not.toContainText('系统性顶部');
     await expect(page.locator('#hero-score-attribution')).toHaveText('官方读数待更新');
     await expect(page.locator('#homepage-today-judgment .big-left')).toContainText('原六模块单列为旧模型诊断');
     await expect(page.locator('#hero-verdict-body')).not.toContainText('尾部风险规则升档');
     await expect(page.locator('#hero-weekly-change')).toHaveText('趋势待累计');
-    await expect(page.locator('#detail-time-change')).toBeHidden();
+    await expect(page.locator('#detail-time-change')).toHaveCount(0);
     await expect(page.locator('#threshold-now-line')).toHaveText('十年历史位置待累计');
     await expect(page.locator('#legacy-model-diagnostics-note')).toContainText('不是OFR分解');
     const layout = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
