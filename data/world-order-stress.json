@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-07T04:00:11.376Z",
+  "updatedAt": "2026-12-07T08:50:14.611Z",
   "sourceMode": "computed_with_partial_external_sources",
   "scoringModel": {
     "version": "gdelt-events-conflict-interval-v1",
@@ -11,18 +11,18 @@
   "score": 51,
   "state": "bloc_fragmentation",
   "labelZh": "阵营化与脱钩期",
-  "confidence": 0.55,
+  "confidence": 0.25,
   "freshness": "partial",
   "marketConfirmationInput": {
     "source": "worker-generated-preview",
     "sourceUrl": "https://gfrr-realtime-worker.gfrrriskradar2026.workers.dev/market.worker-preview.json",
     "path": null,
-    "updatedAt": "2026-12-07T03:57:23.443Z",
-    "ageMinutes": 2.79885,
+    "updatedAt": "2026-12-07T08:45:23.368Z",
+    "ageMinutes": 4.854016666666666,
     "healthScore": 100,
     "criticalMissing": 0,
-    "brent": 92.96,
-    "gold": 3768.4099,
+    "brent": 93.085,
+    "gold": 3791.0601,
     "vix": 18.46,
     "dxy": 123.9881,
     "hyOas": 3.48,
@@ -33,7 +33,7 @@
       "brent": {
         "status": "matched_metadata",
         "source": "yahoo:BZ=F+tradingeconomics:brent-crude-oil-average promoted over stale FRED anchor",
-        "reportedTimestamp": "2026-12-07T03:42:16.000Z",
+        "reportedTimestamp": "2026-12-07T05:00:00.000Z",
         "reportedTimestampKind": "unknown",
         "reportedFallbackUsed": null,
         "reason": null,
@@ -42,7 +42,7 @@
       "gold": {
         "status": "matched_metadata",
         "source": "https://api.gold-api.com/price/XAU",
-        "reportedTimestamp": "2026-12-07T03:57:20Z",
+        "reportedTimestamp": "2026-12-07T08:45:20Z",
         "reportedTimestampKind": "unknown",
         "reportedFallbackUsed": null,
         "reason": null,
@@ -5020,7 +5020,7 @@
         "rateLimitedCount": 0,
         "usedCachedSummary": true,
         "cacheReason": "gdelt-cloud-free-only-hold",
-        "attemptedAt": "2026-12-07T03:59:13.898Z",
+        "attemptedAt": "2026-12-07T08:50:13.955Z",
         "countUnit": "country_event_aggregate",
         "articleCountReasonZh": "当前接入没有可验证的去重报道总数；事件数不能替代报道数。",
         "requestDiagnostics": {
@@ -5045,7 +5045,7 @@
     "ofac": {
       "enabled": true,
       "status": "ok",
-      "lastFetchedAt": "2026-12-07T03:59:14.134Z",
+      "lastFetchedAt": "2026-12-07T08:50:14.084Z",
       "summary": {
         "recentActionsCount": 17,
         "listUpdatesCount": 10,
@@ -5094,7 +5094,7 @@
     "acled": {
       "enabled": true,
       "status": "partial",
-      "lastFetchedAt": "2026-12-02T21:50:35.860Z",
+      "lastFetchedAt": "2026-12-07T08:49:49.223Z",
       "summary": {
         "eventsLast4Weeks": 36557,
         "eventsLast12Weeks": 114628,
@@ -5106,12 +5106,12 @@
         "regionsTracked": 6,
         "hotZonesTopCount": 10,
         "sourceFreshness": "aging",
-        "politicalViolenceEventsLatestFullYear": 213571,
-        "politicalViolenceYoyDelta": 0.215124,
-        "civilianTargetingShareLatestFullYear": 0.315605,
+        "politicalViolenceEventsLatestFullYear": 213558,
+        "politicalViolenceYoyDelta": 0.215207,
+        "civilianTargetingShareLatestFullYear": 0.315558,
         "fatalitiesLatestFullYear": 248320,
-        "monthlyLatest12mVsPrior12mDelta": 0.117997,
-        "monthlyAsOfDate": "2026-11-20",
+        "monthlyLatest12mVsPrior12mDelta": 0.11895,
+        "monthlyAsOfDate": "2026-11-27",
         "monthlyLatestFullYear": 2025,
         "monthlySourceFreshness": "fresh",
         "noteZh": "周度覆盖 6 个区域，最新周 2026-11-21，近4周事件相对12周均值变化 -4.3%；月度最新完整年 2025 年政治暴力事件相对前 3 年均值 21.5%。 数据已偏旧或过期，当前仅作有时效限制的历史参考。",
@@ -5120,9 +5120,9 @@
     },
     "gdeltEvents": {
       "enabled": true,
-      "status": "ok",
+      "status": "stale",
       "lastFetchedAt": "2026-12-07T04:00:10.687Z",
-      "confidence": 0.55,
+      "confidence": 0.25,
       "summary": {
         "schemaVersion": "gdelt-events-conflict-source-v1",
         "calibrationId": "gdelt-events-roots18-20-20260820-20261007-interval-v1",
@@ -5339,22 +5339,20 @@
           "MK": 1
         },
         "latestTimestamp": "20261207040000",
-        "usedCachedSummary": false,
-        "cacheReason": null
+        "usedCachedSummary": true,
+        "cacheReason": "events_source_free_refresh"
       },
       "warnings": [
-        "免费来源统计的是新闻编码记录，不等于人工核实的冲突次数；仅进入世界秩序的两个冲突通道。"
+        "免费事件来源未完成最新窗口，沿用注明原日期的历史统计。"
       ],
       "diagnostics": {
-        "requests": 97,
-        "bytes": 3617206,
-        "cachedDays": 6,
-        "downloadedDays": 1,
-        "cacheWrites": 1,
+        "requests": 0,
+        "bytes": 0,
+        "cachedDays": 0,
+        "downloadedDays": 0,
+        "cacheWrites": 0,
         "failures": [],
-        "indexTimestamp": "20261207040000",
-        "indexWaitMs": 45362,
-        "targetEndDay": "20261206"
+        "failureReason": "events_source_free_refresh"
       }
     }
   },
@@ -5386,7 +5384,7 @@
           "summary": "完整七日窗口 20261130 至 20261206，暴力记录 48327 至 48327；隔离未知行 0。不是人工核实的事件数。",
           "value": 49,
           "direction": "up",
-          "confidence": 0.55
+          "confidence": 0.25
         }
       ]
     },
@@ -5416,7 +5414,7 @@
           "summary": "完整七日窗口 20261130 至 20261206，暴力记录 48327 至 48327；隔离未知行 0。不是人工核实的事件数。",
           "value": 49,
           "direction": "up",
-          "confidence": 0.55
+          "confidence": 0.25
         }
       ]
     },
@@ -5458,8 +5456,8 @@
         {
           "labelZh": "黄金处于偏强区间",
           "source": "market:gold",
-          "summary": "基于 Worker 快变量，黄金当前值 3768.41，显示避险或实际利率压力定价。",
-          "value": 3768.4099,
+          "summary": "基于 Worker 快变量，黄金当前值 3791.06，显示避险或实际利率压力定价。",
+          "value": 3791.0601,
           "direction": "up",
           "confidence": 0.75
         },
@@ -5467,7 +5465,7 @@
           "labelZh": "美元与黄金同步偏强",
           "source": "market:dxy-gold",
           "summary": "美元与黄金同步偏强时，可能反映安全资产需求与金融压力并存。",
-          "value": "123.9881/3768.4099",
+          "value": "123.9881/3791.0601",
           "direction": "up",
           "confidence": 0.6
         },
@@ -5475,7 +5473,7 @@
           "labelZh": "股市与黄金同步偏强",
           "source": "market:spx-gold",
           "summary": "股市与黄金同步偏强更像市场分歧确认，说明结构性风险尚未完全进入风险资产定价。",
-          "value": "7405.98/3768.4099",
+          "value": "7405.98/3791.0601",
           "direction": "mixed",
           "confidence": 0.45
         },
@@ -5483,7 +5481,7 @@
           "labelZh": "布伦特来源确认",
           "source": "market:brent-validation",
           "summary": "Worker Brent 来源：yahoo:BZ=F+tradingeconomics:brent-crude-oil-average promoted over stale FRED anchor；promotion=已应用；原因：promoted-stale-fred-anchor-with-fresh-yahoo-and-tradingeconomics-confirmation。",
-          "value": 92.96,
+          "value": 93.085,
           "direction": "up",
           "confidence": 0.65
         }
@@ -5516,7 +5514,7 @@
   },
   "warnings": [
     "该模块用于结构性风险识别，不构成战争预测或投资建议。 免费 Events 已进入和平红利退潮与多战区冲突统计；统计的是全球新闻编码记录，不等于真实冲突次数。新旧分数不可直接比较；其余三个维度仍保留注明时效的历史 Cloud 代理，置信度受限。",
-    "免费来源统计的是新闻编码记录，不等于人工核实的冲突次数；仅进入世界秩序的两个冲突通道。",
+    "免费事件来源未完成最新窗口，沿用注明原日期的历史统计。",
     "该模块用于结构性风险识别，不构成战争预测或投资建议。"
   ]
 }
