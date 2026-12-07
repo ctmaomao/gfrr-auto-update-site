@@ -6,8 +6,8 @@
 <meta name="description" content="油价、运输与卫星证据的独立观察页，逐项保留来源、时点与不确定性。">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Noto+Serif+SC:wght@400;500;600;700;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/styles.css?v=hidden-blocks-20261207">
-<script type="module" src="scripts/modules/oilMarketPage.js?v=hidden-blocks-20261207"></script>
+<link rel="stylesheet" href="assets/styles.css?v=oil-hidden-blocks-20261207">
+<script type="module" src="scripts/modules/oilMarketPage.js?v=oil-hidden-blocks-20261207"></script>
 </head>
 <body class="oil-market-page">
 <nav class="page-bookmarks" aria-label="站内页面切换"><a class="pbm" href="weekly-reports.html">每周周报</a><a class="pbm" href="index.html?view=radar">全球雷达</a><a class="pbm" href="bubble-watch.html">AI泡沫</a><a class="pbm pbm-oil pbm-active" href="oil-market.html" aria-current="page">油市观察</a><a class="pbm pbm-cycles" href="four-cycles.html">四周期嵌套观察</a></nav>
@@ -55,30 +55,6 @@
                   <em>周度统计描述当前供需压力；市场价格另看日期与可比性。</em>
                 </div>
                 <p class="odp-attribution-thesis" id="odp-attribution-thesis">—</p>
-                <div class="legacy-model-retired" hidden inert>
-                <div class="odp-ladder" aria-label="ODP 判断链">
-                  <article class="odp-ladder-card">
-                    <span class="odp-ladder-kicker">1 · CORE PHYSICAL CHAIN</span>
-                    <strong>核心物理链</strong>
-                    <p id="odp-ladder-core">—</p>
-                  </article>
-                  <article class="odp-ladder-card">
-                    <span class="odp-ladder-kicker">2 · MARKET CONFIRMATION</span>
-                    <strong>市场确认</strong>
-                    <p id="odp-ladder-market">—</p>
-                  </article>
-                  <article class="odp-ladder-card">
-                    <span class="odp-ladder-kicker">3 · GLOBAL CONTEXT</span>
-                    <strong>全球慢变量</strong>
-                    <p id="odp-ladder-global">—</p>
-                  </article>
-                  <article class="odp-ladder-card">
-                    <span class="odp-ladder-kicker">4 · EVENT WATCH / DATA QC</span>
-                    <strong>观察层与时点</strong>
-                    <p id="odp-ladder-watch">—</p>
-                  </article>
-                </div>
-                </div>
                 <div class="odp-support-grid">
                   <section class="odp-attribution-panel odp-support-panel">
                     <span class="odp-attribution-kicker">ATTRIBUTION</span>
@@ -123,16 +99,6 @@
                     <strong>主要反证</strong>
                     <ul id="odp-attribution-counter"></ul>
                   </section>
-                  <section class="odp-attribution-panel legacy-model-retired" hidden inert>
-                    <span class="odp-attribution-kicker">CONFIDENCE CAP</span>
-                    <strong>置信封顶</strong>
-                    <ul id="odp-attribution-caps"></ul>
-                  </section>
-                  <section class="odp-attribution-panel legacy-model-retired" hidden inert>
-                    <span class="odp-attribution-kicker">VIEW CHANGE</span>
-                    <strong>改变判断条件</strong>
-                    <ul id="odp-attribution-triggers"></ul>
-                  </section>
                 </div>
               </section>
               <section class="odp-flow-block odp-detail">
@@ -146,49 +112,12 @@
               <strong>证据矩阵</strong>
             </div>
             <p id="odp-evidence-note">—</p>
-            <div class="legacy-model-retired" hidden inert>
-            <div class="odp-evidence-timing-summary" id="odp-evidence-timing-summary" aria-label="ODP 证据时效分层">—</div>
-            <div class="odp-detail-subhead">
-              <span>READINESS</span>
-              <strong>证据成熟度矩阵</strong>
-            </div>
-            <div class="odp-evidence-readiness-matrix" id="odp-evidence-readiness-matrix" aria-label="ODP 证据成熟度矩阵">—</div>
-            </div>
             <div class="odp-evidence-list" id="odp-evidence-list"></div>
             <div class="odp-detail-subhead">
               <span>AUDIT LAYERS</span>
               <strong>月度与新闻背景</strong>
             </div>
             <div class="odp-energy-addendum" id="odp-energy-addendum" aria-label="能源压力补充证据">
-              <div class="odp-energy-group legacy-model-retired" hidden inert>
-                <div class="odp-energy-heading">
-                  <span class="odp-energy-kicker">BRENT BASIS CHECK</span>
-                  <strong>Brent 口径校验</strong>
-                </div>
-                <div class="odp-energy-metrics">
-                  <div><span>状态</span><b class="odp-brent-basis-status" id="odp-brent-basis-status">—</b></div>
-                  <div><span>Daily 主显示</span><b id="odp-brent-basis-daily">—</b></div>
-                  <div><span>Worker 快照</span><b id="odp-brent-basis-worker">—</b></div>
-                  <div><span>期货代理</span><b id="odp-brent-basis-futures">—</b></div>
-                  <div class="wide"><span>差异</span><b id="odp-brent-basis-spread">—</b></div>
-                </div>
-                <p class="odp-energy-note" id="odp-brent-basis-note">—</p>
-              </div>
-              <div class="odp-energy-group legacy-model-retired" hidden inert>
-                <div class="odp-energy-heading">
-                  <span class="odp-energy-kicker">PULSE FACTOR CHECK</span>
-                  <strong>Pulse 三因子校验</strong>
-                </div>
-                <div class="odp-energy-metrics">
-                  <div><span>状态</span><b class="odp-pulse-factor-status" id="odp-pulse-factor-status">—</b></div>
-                  <div><span>EIA 周报</span><b id="odp-pulse-factor-wpsr">—</b></div>
-                  <div><span>库存</span><b id="odp-pulse-factor-inventory">—</b></div>
-                  <div><span>柴油/裂差</span><b id="odp-pulse-factor-crack">—</b></div>
-                  <div><span>炼厂</span><b id="odp-pulse-factor-refinery">—</b></div>
-                  <div class="wide"><span>时点</span><b id="odp-pulse-factor-window">—</b></div>
-                </div>
-                <p class="odp-energy-note" id="odp-pulse-factor-note">—</p>
-              </div>
               <div class="odp-energy-group">
                 <div class="odp-energy-heading">
                   <span class="odp-energy-kicker">GLOBAL STOCK GAP</span>
@@ -203,21 +132,6 @@
                   <div class="wide"><span>真实月期</span><b id="odp-global-forecast-window">—</b></div>
                 </div>
                 <p class="odp-energy-note" id="odp-global-forecast-note">—</p>
-              </div>
-              <div class="odp-energy-group legacy-model-retired" hidden inert>
-                <div class="odp-energy-heading">
-                  <span class="odp-energy-kicker">GLOBAL OVERLAY</span>
-                  <strong>全球确认层</strong>
-                </div>
-                <div class="odp-energy-metrics">
-                  <div><span>状态</span><b class="odp-global-overlay-status" id="odp-global-overlay-status">—</b></div>
-                  <div><span>作用</span><b id="odp-global-overlay-effect">—</b></div>
-                  <div><span>供应缓冲</span><b id="odp-global-overlay-supply">—</b></div>
-                  <div><span>需求</span><b id="odp-global-overlay-demand">—</b></div>
-                  <div><span>运输</span><b id="odp-global-overlay-transport">—</b></div>
-                  <div class="wide"><span>置信修正</span><b id="odp-global-overlay-confidence">—</b></div>
-                </div>
-                <p class="odp-energy-note" id="odp-global-overlay-note">—</p>
               </div>
               <div class="odp-energy-group">
                 <div class="odp-energy-heading">
@@ -239,81 +153,6 @@
                   <div class="wide"><span>标题风险</span><b id="odp-news-event-title-risk">—</b></div>
                 </div>
                 <p class="odp-energy-note" id="odp-news-event-note">—</p>
-              </div>
-              <div class="odp-energy-group legacy-model-retired" hidden inert>
-                <div class="odp-energy-heading">
-                  <span class="odp-energy-kicker">SATELLITE THERMAL WATCH</span>
-                  <strong>卫星热异常观察</strong>
-                </div>
-                <div class="odp-energy-metrics">
-                  <div><span>状态</span><b class="odp-thermal-status" id="odp-thermal-status">—</b></div>
-                  <div><span>候选源</span><b id="odp-thermal-source">—</b></div>
-                  <div><span>请求健康</span><b class="odp-thermal-request-health" id="odp-thermal-request-health">—</b></div>
-                  <div><span>时间窗</span><b id="odp-thermal-window">—</b></div>
-                  <div><span>设施范围</span><b id="odp-thermal-facility">—</b></div>
-                  <div><span>基线质量</span><b class="odp-thermal-baseline-quality" id="odp-thermal-baseline-quality">—</b></div>
-                  <div class="wide"><span>信号用途</span><b id="odp-thermal-signal">—</b></div>
-                </div>
-                <p class="odp-energy-note" id="odp-thermal-note">—</p>
-              </div>
-              <div class="odp-energy-group legacy-model-retired" hidden inert>
-                <div class="odp-energy-heading">
-                  <span class="odp-energy-kicker">CROSS-CONFIRMATION</span>
-                  <strong>交叉确认</strong>
-                </div>
-                <div class="odp-energy-metrics">
-                  <div><span>状态</span><b class="odp-cross-confirmation-status" id="odp-cross-confirmation-status">—</b></div>
-                  <div><span>EIA 周度锚</span><b id="odp-cross-confirmation-eia">—</b></div>
-                  <div><span>市场</span><b id="odp-cross-confirmation-market">—</b></div>
-                  <div><span>新闻</span><b id="odp-cross-confirmation-news">—</b></div>
-                  <div class="wide"><span>卫星/设施</span><b id="odp-cross-confirmation-thermal">—</b></div>
-                  <div class="wide"><span>交叉结论</span><b id="odp-cross-confirmation-summary">—</b></div>
-                </div>
-                <p class="odp-energy-note" id="odp-cross-confirmation-note">—</p>
-              </div>
-              <div class="odp-energy-group legacy-model-retired" hidden inert>
-                <div class="odp-energy-heading">
-                  <span class="odp-energy-kicker">TIMESTAMP QC</span>
-                  <strong>数据时点/QC</strong>
-                </div>
-                <div class="odp-energy-metrics">
-                  <div><span>状态</span><b class="odp-qc-ledger-status" id="odp-qc-ledger-status">—</b></div>
-                  <div><span>EIA 周报</span><b id="odp-qc-ledger-wpsr">—</b></div>
-                  <div><span>ODP 构建</span><b id="odp-qc-ledger-odp">—</b></div>
-                  <div><span>Daily 快照</span><b id="odp-qc-ledger-daily">—</b></div>
-                  <div><span>Worker 市场</span><b id="odp-qc-ledger-worker">—</b></div>
-                  <div class="wide"><span>慢变量</span><b id="odp-qc-ledger-monthly">—</b></div>
-                </div>
-                <p class="odp-energy-note" id="odp-qc-ledger-note">—</p>
-              </div>
-              <div class="odp-energy-group legacy-model-retired" hidden inert>
-                <div class="odp-energy-heading">
-                  <span class="odp-energy-kicker">OPEC BUFFER</span>
-                  <strong>OPEC 闲置产能</strong>
-                </div>
-                <div class="odp-energy-metrics">
-                  <div><span>状态</span><b id="odp-energy-spare-status">—</b></div>
-                  <div><span>闲置产能</span><b id="odp-energy-spare-value">—</b></div>
-                  <div><span>缓冲状态</span><b id="odp-energy-spare-regime">—</b></div>
-                  <div><span>期别</span><b id="odp-energy-spare-period">—</b></div>
-                </div>
-                <p class="odp-energy-note" id="odp-energy-spare-note">—</p>
-              </div>
-              <div class="odp-energy-group legacy-model-retired" hidden inert>
-                <div class="odp-energy-heading">
-                  <span class="odp-energy-kicker">CHOKEPOINT PROXY</span>
-                  <strong>咽喉转运</strong>
-                </div>
-                <div class="odp-energy-metrics">
-                  <div><span>状态</span><b id="odp-energy-transport-status">—</b></div>
-                  <div><span>截至</span><b id="odp-energy-transport-date">—</b></div>
-                  <div><span>覆盖</span><b id="odp-energy-transport-coverage">—</b></div>
-                  <div><span>霍尔木兹</span><b id="odp-energy-transport-hormuz">—</b></div>
-                  <div class="wide"><span>绕行代理</span><b id="odp-energy-transport-rerouting">—</b></div>
-                  <div class="wide"><span>AIS 盲区</span><b id="odp-energy-transport-ais-caveat">—</b></div>
-                </div>
-                <div class="odp-energy-core-list" id="odp-energy-transport-core">—</div>
-                <p class="odp-energy-note" id="odp-energy-transport-note">—</p>
               </div>
               <p class="odp-energy-source-boundary" id="odp-energy-source-boundary">—</p>
             </div>

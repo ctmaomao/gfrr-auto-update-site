@@ -16,8 +16,8 @@
 // P53: claim polarity may be rendered only as aggregate counts from the production
 // artifact; the renderer still must not read article lists or expose headlines.
 // P50/P62/P68 thermal, P54 cross-confirmation and P56 readiness displays are
-// retired by the approved simplification. Their compatibility DOM must stay
-// hidden/inert, their readers must be absent, and unsafe source fields stay banned.
+// retired by the approved simplification. Their DOM must stay absent from the
+// page, their readers must be absent, and unsafe source fields stay banned.
 // P63 reviewed Web NGrams aggregate health remains active; no raw news is allowed.
 
 import { readFileSync } from 'node:fs';
@@ -100,25 +100,6 @@ for (const marker of ['聚合背景样本门已通过', '聚合背景样本门�
 }
 // Replacement for the old mandatory thermal baseline/request-health, joint
 // confirmation and readiness copy: a retired layer cannot receive any claims.
-function retiredDomIds(text) {
-  const ids = new Set();
-  const stack = [];
-  const voidTags = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
-  for (const match of text.matchAll(/<\/?([a-z][a-z0-9-]*)\b[^>]*>/gi)) {
-    const token = match[0]; const tag = match[1].toLowerCase();
-    if (token.startsWith('</')) {
-      const index = stack.findLastIndex((entry) => entry.tag === tag);
-      if (index >= 0) stack.length = index;
-      continue;
-    }
-    const retired = Boolean(stack.at(-1)?.retired || (/\shidden(?:\s|=|>)/.test(token) && /\sinert(?:\s|=|>)/.test(token) && /class="[^"]*\blegacy-model-retired\b/.test(token)));
-    const id = token.match(/\bid="([^"]+)"/)?.[1];
-    if (id && retired) ids.add(id);
-    if (!voidTags.has(tag) && !token.endsWith('/>')) stack.push({ tag, retired });
-  }
-  return ids;
-}
-const retiredIds = retiredDomIds(html);
 for (const id of [
   'odp-thermal-status', 'odp-thermal-source', 'odp-thermal-request-health',
   'odp-thermal-window', 'odp-thermal-facility', 'odp-thermal-baseline-quality',
@@ -131,7 +112,7 @@ for (const id of [
   'odp-energy-transport-hormuz', 'odp-energy-transport-rerouting', 'odp-energy-transport-ais-caveat',
   'odp-energy-transport-core', 'odp-energy-transport-note',
 ]) {
-  if (!retiredIds.has(id)) fail(`retired ODP compatibility element must remain hidden/inert: ${id}`);
+  if (html.includes(`id="${id}"`)) fail(`retired ODP element must not return to the page: ${id}`);
   if (src.includes(`setLeafText('${id}',`) || src.includes(`setLeafText("${id}",`)) {
     fail(`retired ODP leaf must not receive a current conclusion: ${id}`);
   }

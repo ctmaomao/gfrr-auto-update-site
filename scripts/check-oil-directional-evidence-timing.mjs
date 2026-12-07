@@ -15,12 +15,9 @@ const renderer = readFileSync(resolve('scripts/modules/renderOilDirectional.js')
 const css = readFileSync(resolve('assets/styles.css'), 'utf8');
 const data = JSON.parse(readFileSync(resolve('data/oil-directional-pressure.json'), 'utf8'));
 
-// The three summary cards are retired. Keep compatibility IDs, but require
+// The three summary cards are retired and removed from the page. Require
 // observation-date/age/status on the active qualified evidence rows instead.
 const requiredRendererMarkers = [
-  'odp-evidence-timing-summary',
-  'EVIDENCE_TIMING_SUMMARY_ID',
-  'function clearEvidenceTimingSummary',
   'function evidenceFreshnessText',
   'compactDate(e.asOfDate)',
   'Number.isFinite(e.ageDays)',
@@ -31,20 +28,12 @@ const requiredRendererMarkers = [
   '市场价格分别标注观察日，缺失或超龄时不作方向依据',
 ];
 const requiredCssMarkers = [
-  '.odp-evidence-timing-summary',
-  '.odp-evidence-timing-card',
   'var(--paper-line)',
   'var(--font-serif)',
   'var(--font-mono)',
   'var(--font-display)',
 ];
 
-if (!html.includes('id="odp-evidence-timing-summary"')) {
-  fail('oil-market.html must include #odp-evidence-timing-summary before #odp-evidence-list');
-}
-if (html.indexOf('id="odp-evidence-timing-summary"') > html.indexOf('id="odp-evidence-list"')) {
-  fail('#odp-evidence-timing-summary must appear before #odp-evidence-list');
-}
 for (const marker of requiredRendererMarkers) {
   if (!renderer.includes(marker)) fail(`renderOilDirectional.js missing P43 timing marker: ${marker}`);
 }
@@ -53,9 +42,9 @@ for (const marker of requiredCssMarkers) {
 }
 
 // Mandatory display has become mandatory retirement, not an optional/ignored
-// check. DOM, historical artifact tiers, styling and no-second-score guards remain.
-if (!/<div class="legacy-model-retired" hidden inert>\s*<div class="odp-evidence-timing-summary"[^>]*id="odp-evidence-timing-summary"/.test(html)) {
-  fail('retired evidence timing summary must remain inside a hidden/inert compatibility wrapper');
+// check: the summary must be absent from the page and the stylesheet.
+if (html.includes('odp-evidence-timing-summary') || css.includes('odp-evidence-timing')) {
+  fail('retired evidence timing summary must not return to the page or the stylesheet');
 }
 for (const symbol of ['renderEvidenceTimingSummary', 'evidenceTimingCard']) {
   if (new RegExp(`\\b${symbol}\\s*\\(`).test(renderer)) fail(`retired timing implementation/call must not return: ${symbol}`);

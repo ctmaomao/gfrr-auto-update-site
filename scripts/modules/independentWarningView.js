@@ -1,5 +1,5 @@
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=hidden-blocks-20261207';
-import { strictEvidenceDate } from './evidenceAge.js?v=hidden-blocks-20261207';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=oil-hidden-blocks-20261207';
+import { strictEvidenceDate } from './evidenceAge.js?v=oil-hidden-blocks-20261207';
 
 // Qualification of independent published records; no contribution to OFR.
 export function worldOrderWarningView(data, nowMs = Date.now()) {

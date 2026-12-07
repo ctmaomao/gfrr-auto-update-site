@@ -60,3 +60,7 @@ Independent integration review found that the curve producer's aggregate updated
 The existing positive fixtures now contain the actual producer's contract-row evidence; their assertions remain. Seven new tests cover bad endpoints, missing/mismatched rows, spread mismatch, a fresh middle quote, the four-day edge, build-time isolation, and repeated-render clearing of divergence and standalone curve counterevidence. The added endpoint cases fail on the previous helper; all 39 focused tests pass after correction. The superseded in-progress complete check was interrupted and is not counted as a pass. Final full verification, independent review and publication receipts remain separate.
 
 The owner's later serial integration/publication authorization is recorded in PROJECT_BACKLOG.md. It does not replace the repository's human-review gate or authorize paid providers, production generation, history rewriting or changes to #503.
+
+## 2026-12-07 amendment
+
+Decision 6 kept compatible DOM IDs for the retired sections as hidden, inert nodes. The retired nodes were removed from `oil-market.html` under ADR-0122. The checks that required them to stay hidden now require them to be absent, and the renderer no longer names their IDs. Nothing else in this record changes.

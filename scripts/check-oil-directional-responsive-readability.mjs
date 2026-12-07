@@ -101,8 +101,6 @@ for (const marker of [
   '.odp-flow-heading,',
   '.odp-support-grid,',
   '.odp-challenge-panels,',
-  '.odp-ladder,',
-  '.odp-evidence-timing-summary,',
   '.odp-reason-panels { grid-template-columns: minmax(0, 1fr);',
   '.odp-flow-heading { gap: 4px;',
   '.odp-flow-heading strong { font-size: 17px;',
@@ -119,10 +117,8 @@ for (const marker of [
   '.odp-meta dd { min-width: 0; overflow-wrap: anywhere;',
   '.odp-reasons li { grid-template-columns: minmax(0, 1fr);',
   '.odp-reason-label { align-self: start;',
-  '.odp-evidence-timing-summary { gap: 10px;',
   '.odp-energy-metrics { grid-template-columns: minmax(0, 1fr);',
   '.odp-energy-metrics div.wide { grid-column: auto;',
-  '.odp-energy-core-item { grid-template-columns: minmax(0, 1fr);',
 ]) {
   requireIncludes('ODP 600px readability CSS', media600, marker);
 }
@@ -134,7 +130,6 @@ for (const marker of [
   '03 · COUNTERWEIGHT',
   'class="odp-flow-block odp-detail"',
   '04 · DETAIL LEDGER',
-  'id="odp-evidence-timing-summary"',
 ]) {
   requireIncludes('ODP section structure', odpHtml, marker);
 }
