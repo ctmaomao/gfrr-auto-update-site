@@ -707,16 +707,16 @@ lint 从 25 降到 1，剩下的 1 个是上一步刻意保留的 `buildFallback
 上一步记下的三块孤儿代码，这里处理前两块，共删约 960 行。
 
 - 删除 `scripts/modules/renderMacroTrend.js`（521 行）。自 OFR 主读数迁移（`587c4f32`）起没有任何调用，上一步去掉导入后页面已不再加载它。
-- 删除 `scripts/modules/renderFourLaneReadout.js`（118 行）和 `renderMacroOverview.js` 里为它保留的那行导入。页面上的四行读数由 `renderOfrPrimary.js` 画；数据构建函数 `fourLaneReadout.js` 仍在用，没动。
+- 删除 `scripts/modules/renderFourLaneReadout.js`（118 行）和 `renderMacroOverview.js` 里为它保留的那行导入。页面上的四行读数由 `renderOfrPrimary.js` 画；数据构建函数 `fourLaneReadout.js` 仍在用，只改了文件头的一段注释。
 - 跟着改的测试和检查：
   - 删除 `tests/unit/four-lane-render.test.mjs`。里面 4 个用例测的是已删渲染函数的输出文字；第 5 个（页面上有四行读数的容器、隐藏样式存在）仍然有效，移到了 `four-lane-readout.test.mjs`。
   - `tests/unit/four-lane-readout.test.mjs`：删掉 3 个测已删渲染函数的用例；测数据构建函数的 6 个用例保留，改成从 `renderOfrPrimary.js` 的导入行找带版本号的构建模块（原来是从已删的渲染模块里找）。
   - `tests/unit/c2-c3-null-display.test.mjs`：一个用例同时测总览模块和旧趋势图模块各自的数值辅助函数，去掉旧趋势图那一半。
   - `scripts/check-frontend-zh-copy.mjs`：扫描名单里去掉已删的 `renderMacroTrend.js`。
   - `package.json` 的 `check:pipeline-pure-helpers` 去掉已删的测试文件，`config/check-manifest.json` 用工具重新生成（523 → 522 项）。
-- 少掉的测试覆盖要说清楚：被删的 7 个用例断言的是「尾部保底 +15 · 运输 +3」这类文字，这些文字只由已删的渲染函数输出，页面早已不显示。现在画四行读数的 `renderOfrPrimary.js` 由 `tests/unit/ofr-primary-consumers.test.mjs` 和三个浏览器用例覆盖。
+- 少掉的测试覆盖要说清楚：被删的 7 个用例断言的是已删渲染函数的输出文字和行为：一类是「尾部保底 +15 · 运输 +3」这样的文字，只由它输出，页面早已不显示；另一类是它的行为，比如尾部记录缺失、无效、有效为空三种情况要分得开，传入空数据要清空，重复渲染不叠加，不改动传入的数据。后一类行为在现行路径上仍有覆盖：保留的 6 个构建函数用例、`tests/unit/readout-age.test.mjs`，以及下面说的两处。现在画四行读数的 `renderOfrPrimary.js` 由 `tests/unit/ofr-primary-consumers.test.mjs` 和三个浏览器用例覆盖。
 - 版本号从 `lint-pages-20261207` 升到 `orphan-modules-20261207`。
-- 没处理的：第三块孤儿代码（`macroOverviewNarrative.js` 里的标题和正文生成函数，连同只为它存在的 `check-macro-overview-narrative.mjs` 和 `DATA_CONTRACT.md` 里的对应描述）单独处理；`fourLaneReadout.js` 里是否还有只被已删渲染函数读取的输出字段，没有核查；`assets/styles.css` 里是否有只被已删模块使用的样式，没有核查。
+- 没处理的：第三块孤儿代码（`macroOverviewNarrative.js` 里的标题和正文生成函数，连同只为它存在的 `check-macro-overview-narrative.mjs` 和 `DATA_CONTRACT.md` 里的对应描述）单独处理；`fourLaneReadout.js` 里是否还有只被已删渲染函数读取的输出字段，没有核查；`assets/styles.css` 里是否有只被已删模块使用的样式，没有系统核查。审阅顺带找到三处同类的静态残留，都是自迁移起就不起作用，不是本步造成的：`index.html` 里的 `threshold-marker-override` 和 `trend-overlay-mode` 两个元素已没有任何模块写入（后者只有一个浏览器用例提到，它断言了什么没有核查）；样式 `.trend-line-overlay.is-fallback` 已没有地方会加上这个类名。
 
 #### WP-13 · 文档去标记化与拆分
 
