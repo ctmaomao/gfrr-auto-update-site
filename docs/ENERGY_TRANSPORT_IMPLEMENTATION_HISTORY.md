@@ -6,6 +6,8 @@
 
 只在追溯具体阶段时读取下面对应原文；不要把旧样本结果作为当前线上状态。原章节标题、正文、链接、commit/run ID 和数值全部保留。
 
+> 2026-12-08:Transport Shock 研究工具链的一部分已归档([ADR-0125](ADR/0125-reduction-transport-archive-and-monitor-conditions.md))。下文提到的脚本、npm 命令和夹具里,有 59 个脚本、50 个夹具、58 条命令已从主干删除,原文在存档标签 `archive/pre-r3a-2026-12-08`;仍在主干的以 `package.json` 为准。下文对这些工具的边界限制继续有效,以后如果从标签恢复,限制照旧。线上的运输加分路径、它的 owner 授权记录和数据校验没有变。
+
 <a id="odp-records"></a>
 
 #### P3-19: Oil Directional Pressure (ODP) 油价方向压力研判 — 能源专题(PR1–PR5 全 merged · ODP 收官)
