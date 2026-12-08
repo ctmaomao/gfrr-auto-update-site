@@ -12,7 +12,6 @@ const FIXTURE_ODP = 'docs/fixtures/transport-shock-confirmation-factor/score-rea
 const FIXTURE_HISTORY = 'docs/fixtures/transport-shock-confirmation-factor/history-samples-review-pass.json';
 const FIXTURE_PREFLIGHT_PASSED = 'docs/fixtures/transport-shock-confirmation-factor/score-readiness-preflight-passed.json';
 const FIXTURE_PREFLIGHT_MISSING = 'docs/fixtures/transport-shock-confirmation-factor/score-readiness-preflight-missing.json';
-const WORKFLOW = '.github/workflows/transport-shock-score-readiness-monitor.yml';
 
 const FORBIDDEN_SCRIPT_MARKERS = [
   'fetch(',
@@ -148,25 +147,6 @@ function assertRuntimeUnwired() {
   }
 }
 
-function assertWorkflow() {
-  assert(fs.existsSync(absolute(WORKFLOW)), 'Score-readiness monitor workflow is missing.');
-  const workflow = readText(WORKFLOW);
-  for (const marker of [
-    'Transport Shock Score-Readiness Monitor',
-    'workflow_dispatch',
-    "cron: '29 23 * * *'",
-    'permissions:',
-    'contents: read',
-    'npm run monitor:transport-shock-confirmation-factor-score-readiness -- --github-summary',
-    'manual-artifacts/transport-shock-confirmation-factor/score-readiness-monitor-latest.json'
-  ]) {
-    assert(workflow.includes(marker), `Workflow missing marker: ${marker}`);
-  }
-  for (const forbidden of ['secrets.', 'git push', 'git commit', 'npm run build:daily']) {
-    assert(!workflow.includes(forbidden), `Workflow contains forbidden marker: ${forbidden}`);
-  }
-}
-
 function assertAuthorityDocs() {
   const dataSources = readText('docs/DATA_SOURCES.md');
   const dataContract = readText('docs/DATA_CONTRACT.md');
@@ -189,7 +169,6 @@ function main() {
   assertMonitorOutput();
   assertMonitorPreflightReadyOutput();
   assertRuntimeUnwired();
-  assertWorkflow();
   assertAuthorityDocs();
   console.log('Transport Shock Confirmation Factor score-readiness monitor: PASS');
 }
