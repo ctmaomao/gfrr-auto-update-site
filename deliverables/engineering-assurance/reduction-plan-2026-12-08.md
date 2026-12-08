@@ -221,6 +221,11 @@ B 是把一条油轮航线的运价值写进线上展示，正是现行规则单
   - 没人读它的输出：它只上传一个产物，没有 workflow、脚本或页面下载；它自己没有状态，只读 `data/oil-news-event-watch.json` 的 Git 历史，随时可以在本地重跑出同样的结果。
   - 最近 30 天（11-08 到 12-07）29 次定时运行全部成功，内容都是「还在攒样本」（12-07：`collecting_requalified_shadow_history`，质量门未过，不具备切换资格），没有报出需要处理的问题。
   - 14 天后（12-22 起）核对：油价页「油市新闻」一块的日期照常更新。
+- **油价判定历史监控**：2026-12-08 停用，删除 `.github/workflows/oil-directional-verdict-history-monitor.yml`、`scripts/check-workflows.mjs` 里只守这个文件的一段，以及 `scripts/check-oil-directional-verdict-history-monitor.mjs` 里读这个文件的 16 条断言。监控脚本、它的行为检查和手动命令保留。
+  - 没人读它的输出：只上传一个产物，没有 workflow、脚本或页面下载；它没有自己的状态，只读 `data/oil-directional-pressure.json` 的 Git 历史。
+  - 最近 30 天（11-08 到 12-07）29 次定时运行结论全部是成功，但内容每一次都写着需要人工查看：26 次是「最新证据陈旧」，3 次是「最新数据不足」，证据最长 6 到 28 天没更新，最近一段连续 7 期置信度为低。它从不报红，所以这些提示没有人看到。
+  - 它报的情况是真的，但不是只有它知道：`data/oil-directional-pressure.json` 自己就带着 `confidence: low`，油价页读的就是这份文件；EIA 数据陈旧一事记在工作表「来源质量」一行（#787 备用源待自然采用）。停掉它不丢信息，这件事本身仍然没有解决。
+  - 14 天后（12-22 起）核对：油价页「方向压力」一块的日期照常更新。
 
 ### R5 · 清掉只为被检查而存在的工具脚本
 
