@@ -132,6 +132,8 @@
 
 ## transport-manual
 
+> 2026-12-08:Transport Shock 研究工具链的一部分已归档([ADR-0125](ADR/0125-reduction-transport-archive-and-monitor-conditions.md))。下文提到的脚本、npm 命令和夹具里,有 59 个脚本、50 个夹具、58 条命令已从主干删除,原文在存档标签 `archive/pre-r3a-2026-12-08`;仍在主干的以 `package.json` 为准。下文对这些工具的边界限制继续有效,以后如果从标签恢复,限制照旧。线上的运输加分路径、它的 owner 授权记录和数据校验没有变。
+
 <a id="transport-manual-samples"></a>
 
 - Transport Shock Confirmation Factor source-review 只是 P-score-2 review-only;`transport-shock-confirmation-factor-source-review-v1` 只审阅 Free Route-Linked Tanker Transport Pressure Proxy 与 Baltic Weekly Tanker Report public route-signal 两个候选源族,该阶段结论 `source_review_ready_for_manual_sample_scaffold`,下一步只允许 ignored manual sample scaffold;不得 live fetch、不得写 production data、不得从 source-review 直接加前端卡、不得接 workflow/Worker、不得建立 shadow score、不得改变 ODP `finalBias`、Brent promotion、今日总判断打分、Global Risk Heatmap 或 cross-validation。
