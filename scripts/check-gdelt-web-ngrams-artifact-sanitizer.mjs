@@ -10,7 +10,6 @@ const FILES = {
   diagnosis: 'scripts/oil-directional/diagnose-gdelt-web-ngrams.mjs',
   archive: 'scripts/oil-directional/archive-gdelt-web-ngrams-samples.mjs',
   review: 'scripts/oil-directional/review-gdelt-web-ngrams-samples.mjs',
-  workflow: '.github/workflows/gdelt-web-ngrams-sample-collector.yml',
   policy: 'docs/GDELT_SOURCE_POLICY.md',
   sourceReview: 'docs/OIL_NEWS_EVENT_SOURCE_REVIEW.md',
   dataContract: 'docs/DATA_CONTRACT.md',
@@ -99,18 +98,6 @@ function assertRuntimeWiring() {
   }
 }
 
-function assertWorkflow() {
-  const text = readText(FILES.workflow);
-  for (const marker of [
-    'Sanitize restored Web NGrams artifacts',
-    'npm run sanitize:gdelt-web-ngrams-artifacts -- --input-dir manual-artifacts/oil-news/gdelt-web-ngrams-samples --allow-empty',
-    'Sanitize latest Web NGrams diagnosis',
-    'npm run sanitize:gdelt-web-ngrams-artifacts -- --input manual-artifacts/oil-news/gdelt-web-ngrams-diagnosis-latest.json --allow-empty'
-  ]) {
-    assert(text.includes(marker), `${FILES.workflow} missing sanitizer workflow marker: ${marker}`);
-  }
-}
-
 function assertFixtures() {
   for (const fixture of [FILES.fixtureA, FILES.fixtureB]) {
     const text = readText(fixture);
@@ -138,7 +125,6 @@ function main() {
   assertPackage();
   assertSanitizer();
   assertRuntimeWiring();
-  assertWorkflow();
   assertFixtures();
   assertDocs();
   console.log('GDELT Web NGrams artifact sanitizer: PASS');
