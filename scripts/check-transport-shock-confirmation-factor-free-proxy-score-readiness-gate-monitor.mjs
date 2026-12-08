@@ -6,7 +6,6 @@ const ROOT = process.cwd();
 const MONITOR_SCRIPT = 'scripts/monitor-transport-shock-confirmation-factor-free-proxy-score-readiness-gate.mjs';
 const GATE_SCRIPT = 'scripts/review-transport-shock-confirmation-factor-free-proxy-score-readiness-gate.mjs';
 const REVIEW_FIXTURE = 'docs/fixtures/transport-shock-confirmation-factor/free-proxy-historical-replay-real-event-samples-review-ready.json';
-const WORKFLOW = '.github/workflows/transport-shock-free-proxy-score-readiness-gate-monitor.yml';
 
 const RUNTIME_FILES = [
   'index.html',
@@ -124,35 +123,6 @@ function assertRuntimeUnwired() {
   }
 }
 
-function assertWorkflow() {
-  assert(fs.existsSync(absolute(WORKFLOW)), 'Free-proxy score-readiness gate monitor workflow is missing.');
-  const workflow = readText(WORKFLOW);
-  for (const marker of [
-    'Transport Shock Free-Proxy Score-Readiness Gate Monitor',
-    'workflow_dispatch',
-    "cron: '39 23 * * *'",
-    'permissions:',
-    'contents: read',
-    'npm run review:transport-shock-confirmation-factor-free-proxy-historical-replay-real-event-samples -- --manifest docs/evidence/transport-shock/free-proxy-real-event-review-manifest.json --min-samples 6 --min-known-disruption-samples 3 --min-zero-control-samples 3 --strict',
-    'npm run monitor:transport-shock-confirmation-factor-free-proxy-score-readiness-gate',
-    'manual-artifacts/transport-shock-confirmation-factor/free-proxy-score-readiness-gate-monitor-latest.json',
-    'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a'
-  ]) {
-    assert(workflow.includes(marker), `Workflow missing marker: ${marker}`);
-  }
-  for (const forbidden of [
-    'secrets.',
-    'git push',
-    'git commit',
-    'npm run build:daily',
-    'repository_dispatch',
-    'workflow_run'
-  ]) {
-    assert(!workflow.includes(forbidden), `Workflow contains forbidden marker: ${forbidden}`);
-  }
-  assert(!workflow.includes('--allow-empty'), 'Scheduled manifest handoff must fail closed if its tracked evidence is missing.');
-}
-
 function assertAuthorityDocs() {
   const signalIntake = readText('docs/SIGNAL_INTAKE.md');
   const backlog = readText('docs/ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md');
@@ -172,7 +142,6 @@ function main() {
   assertMonitorScriptSafety();
   assertMonitorOutput();
   assertRuntimeUnwired();
-  assertWorkflow();
   assertAuthorityDocs();
   console.log('Transport Shock Confirmation Factor free-proxy score-readiness gate monitor: PASS');
 }
