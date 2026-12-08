@@ -47,7 +47,6 @@ export const DATA_TIER_SKIPPED_SEGMENTS = Object.freeze([
   'check:gdelt-web-ngrams-artifact-sanitizer',
   'check:gdelt-web-ngrams-sample-archive',
   'check:gdelt-web-ngrams-samples-review',
-  'check:gdelt-web-ngrams-sample-collector-workflow',
   'check:modules',
   'check:node-runtime',
   'check:realtime-local-schema',

@@ -193,12 +193,11 @@ responses before any later production writer can be reviewed. P46 keeps
 `scoreApproved=false`; it does not write production JSON, wire a workflow, render
 frontend UI, enhance current Oil News signal, or affect ODP direction/scoring.
 
-P47 adds artifact-only sample collection:
-
-```text
-.github/workflows/gdelt-web-ngrams-sample-collector.yml
-npm run check:gdelt-web-ngrams-sample-collector-workflow
-```
+P47 added artifact-only sample collection through the scheduled workflow
+`.github/workflows/gdelt-web-ngrams-sample-collector.yml` and its check. Both
+were stopped and deleted on 2026-12-08
+([ADR-0123](ADR/0123-second-stage-reduction-owner-decisions.md) item 3); the
+paragraphs below describe what it did while it ran.
 
 Workflow name is `GDELT Web NGrams Sample Collector`. It runs every 3 hours at
 `23 */3 * * *` UTC or by manual dispatch. Each run restores the previous

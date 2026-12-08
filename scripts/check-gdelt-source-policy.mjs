@@ -45,7 +45,6 @@ const REQUIRED_POLICY_PHRASES = [
   'gdelt-web-ngrams-artifact-sanitizer-p48',
   'gdelt-web-ngrams-fallback-source-review-p45',
   'gdelt-web-ngrams-production-display-fallback-contract-p46',
-  'gdelt-web-ngrams-sample-collector.yml',
   'gdelt-web-ngrams-display-fallback-cache-v2',
   'automated display-only',
   'not a current Oil News signal',
@@ -230,13 +229,6 @@ function checkPackageWiring() {
   }
   if (!scripts['check:all'].includes('check:gdelt-web-ngrams-production-display-fallback-contract')) {
     fail('check:all must include check:gdelt-web-ngrams-production-display-fallback-contract');
-  }
-  if (typeof scripts['check:gdelt-web-ngrams-sample-collector-workflow'] !== 'string' ||
-      !scripts['check:gdelt-web-ngrams-sample-collector-workflow'].includes('scripts/check-gdelt-web-ngrams-sample-collector-workflow.mjs')) {
-    fail('package.json missing scripts.check:gdelt-web-ngrams-sample-collector-workflow');
-  }
-  if (!scripts['check:all'].includes('check:gdelt-web-ngrams-sample-collector-workflow')) {
-    fail('check:all must include check:gdelt-web-ngrams-sample-collector-workflow');
   }
 }
 
@@ -444,26 +436,6 @@ function checkSharedWrapperContract() {
     }
     for (const forbidden of ['fetch(', 'node:https', 'node:http', "writeFileSync(resolve('data/", 'writeFileSync(resolve("data/']) {
       if (oilNewsNgramsDisplayContract.includes(forbidden)) fail(`${oilNewsNgramsDisplayContractPath} must remain no-network/no-production-write; found ${forbidden}`);
-    }
-  }
-  const oilNewsNgramsCollectorWorkflowPath = 'scripts/check-gdelt-web-ngrams-sample-collector-workflow.mjs';
-  if (!existsSync(resolve(oilNewsNgramsCollectorWorkflowPath))) {
-    fail(`${oilNewsNgramsCollectorWorkflowPath} missing`);
-  } else {
-    const oilNewsNgramsCollectorWorkflow = readText(oilNewsNgramsCollectorWorkflowPath);
-    for (const phrase of [
-      'GDELT Web NGrams Sample Collector',
-      'gdelt-web-ngrams-sample-collector.yml',
-      'npm run diagnose:gdelt-web-ngrams -- --allow-network --max-probes 96',
-      'npm run sanitize:gdelt-web-ngrams-artifacts -- --input-dir manual-artifacts/oil-news/gdelt-web-ngrams-samples --allow-empty',
-      'npm run sanitize:gdelt-web-ngrams-artifacts -- --input manual-artifacts/oil-news/gdelt-web-ngrams-diagnosis-latest.json --allow-empty',
-      'npm run archive:gdelt-web-ngrams-samples',
-      'npm run review:gdelt-web-ngrams-samples',
-      'contents: read',
-      'actions: read',
-      'artifact-only sample collection and gate review'
-    ]) {
-      if (!oilNewsNgramsCollectorWorkflow.includes(phrase)) fail(`${oilNewsNgramsCollectorWorkflowPath} missing P47 collector workflow phrase: ${phrase}`);
     }
   }
   const oilNewsWorkflowPath = '.github/workflows/refresh-oil-news-event-watch.yml';
