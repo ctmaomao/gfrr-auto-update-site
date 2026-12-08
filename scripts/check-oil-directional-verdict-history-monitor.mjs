@@ -13,7 +13,6 @@ import {
 } from './oil-directional/monitor-oil-directional-verdict-history.mjs';
 
 const MONITOR_PATH = 'scripts/oil-directional/monitor-oil-directional-verdict-history.mjs';
-const WORKFLOW_PATH = '.github/workflows/oil-directional-verdict-history-monitor.yml';
 const DOC_PATH = 'docs/OIL_DIRECTIONAL_VERDICT_HISTORY_MONITOR.md';
 const failures = [];
 
@@ -201,7 +200,6 @@ function assertDryRun() {
 
 function assertStaticBoundaries() {
   const monitor = read(MONITOR_PATH);
-  const workflow = read(WORKFLOW_PATH);
   const packageJson = parseJson('package.json');
   const suite = read('scripts/check-suite.mjs');
   const docs = read(DOC_PATH);
@@ -228,30 +226,6 @@ function assertStaticBoundaries() {
     'npm run build:oil-directional'
   ]) {
     forbidIncludes(monitor, marker, MONITOR_PATH);
-  }
-  for (const marker of [
-    'name: Oil Directional Verdict History Monitor',
-    "cron: '29 1 * * *'",
-    'permissions:',
-    'contents: read',
-    'fetch-depth: 0',
-    'npm run monitor:oil-directional-verdict-history -- --github-summary',
-    'oil-directional-verdict-history-monitor',
-    'retention-days: 30'
-  ]) {
-    requireIncludes(workflow, marker, WORKFLOW_PATH);
-  }
-  for (const marker of [
-    'contents: write',
-    'git push',
-    'git commit',
-    'secrets.',
-    'npm run build:oil-directional',
-    'data/oil-directional-pressure.json',
-    'data/radar-data.json',
-    'realtime/market.json'
-  ]) {
-    forbidIncludes(workflow, marker, WORKFLOW_PATH);
   }
   requireValue(packageJson.scripts['monitor:oil-directional-verdict-history'], 'package monitor script missing');
   requireValue(packageJson.scripts['check:oil-directional-verdict-history-monitor'], 'package check script missing');

@@ -12,8 +12,11 @@ persistent-low-confidence observation without changing the primary status.
 - Input: committed `data/oil-directional-pressure.json` git history only
 - Output:
   `manual-artifacts/oil-directional/oil-directional-verdict-history-monitor-latest.json`
-- Workflow: `Oil Directional Verdict History Monitor`
-- Schedule: daily at `01:29 UTC`, after the normal ODP refresh window
+- Workflow: none. The daily scheduled workflow
+  `Oil Directional Verdict History Monitor` was stopped and deleted on
+  2026-12-08 ([ADR-0123](ADR/0123-second-stage-reduction-owner-decisions.md)
+  item 3). The monitor keeps no state of its own; run the command by hand when
+  a history review is wanted.
 
 The monitor records existing verdict state; it does not replay or alter the
 classifier. It summarizes:
@@ -73,6 +76,7 @@ without weakening those caps merely to remove the observation.
   `positionGuidance`, Brent promotion, ODP `finalBias`, Global Risk Heatmap, or
   cross-validation.
 
-The scheduled workflow has `contents: read` only. It checks out full history,
-writes one ignored artifact, appends GitHub Summary, and uploads the artifact.
-It cannot commit or push.
+The former scheduled workflow had `contents: read` only: it checked out full
+history, wrote one ignored artifact, appended a GitHub Summary and uploaded the
+artifact, and could not commit or push. Any restored schedule must keep those
+limits.

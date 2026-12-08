@@ -1513,10 +1513,11 @@ Run the monitor locally without writing an artifact:
 npm run monitor:oil-directional-verdict-history -- --dry-run --no-output
 ```
 
-The scheduled workflow runs daily at 01:29 UTC with full git history and
-`contents: read` only. It uploads
-`manual-artifacts/oil-directional/oil-directional-verdict-history-monitor-latest.json`
-and appends a GitHub Summary.
+The daily scheduled workflow was stopped and deleted on 2026-12-08
+([ADR-0123](ADR/0123-second-stage-reduction-owner-decisions.md) item 3). The
+monitor reads committed git history only, so a local run gives the same result.
+Without `--no-output` it writes the ignored
+`manual-artifacts/oil-directional/oil-directional-verdict-history-monitor-latest.json`.
 
 - `stable_current_verdict`: continue read-only monitoring.
 - `watch_active_price_physical_divergence`: review the existing price/physical
