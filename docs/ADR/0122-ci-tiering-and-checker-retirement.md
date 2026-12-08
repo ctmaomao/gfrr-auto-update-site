@@ -198,7 +198,7 @@ owner 在 2026-12-06 指示：新闻类调用每天更新一次即可，新闻�
 | F8 把 `news_source_policy_incomplete` 和预算闸门触发归为「预期内的暂停」；WP-06 把「预算用尽、上游按策略降级」列为暂停 | 代码把前者判为失败；后者要逐个核对是否属于已登记的预算暂停。暂停只含代码已判定的预期跳过，改判须按第 4 节单独决定 |
 | WP-08、WP-11 让一张检查清单驱动 `check:all` 的组成 | 段清单的唯一来源是 `check:all`。要换来源须单独成 PR 并修改第 2 节这一句 |
 | WP-09 和 §8 要求删除文件前取得 owner 确认 | 只对两类文件免去这一步：第 3 节退役的检查脚本，和 D4 的四个模块；它们走经审阅的 PR 即可。其他文件的删除照旧需要对应的有效授权（AGENTS 开头的总则），WP-18 的逐个 workflow 确认也照旧。分支、worktree、tag、stash 的删除仍按 D6 和 AGENTS 的 Git 分级授权 |
-| WP-15 让整个 Transport 族退出 `check:all`，并停用三个监控 | D3 只退役阶段检查的可退役断言；监控的启停不在本次范围内（2026-12-08：对五个非 Transport 的监控和影子，这一句由 [ADR-0123](0123-second-stage-reduction-owner-decisions.md) 替代；对三个 Transport 监控仍然有效） |
+| WP-15 让整个 Transport 族退出 `check:all`，并停用三个监控 | D3 只退役阶段检查的可退役断言；监控的启停不在本次范围内（2026-12-08：对五个非 Transport 的监控和影子，这一句由 [ADR-0123](0123-second-stage-reduction-owner-decisions.md) 替代；对三个 Transport 监控和 D3 的范围，见 [ADR-0125](0125-reduction-transport-archive-and-monitor-conditions.md) 的有条件替代） |
 | D7 建议「只对 high / critical 提醒」 | 不降级别，仍是硬门，只改运行位置 |
 | §4 的目标把「预期暂停造成的红叉」降到 0 | 只针对代码已判定的预期跳过；有意保留的失败照旧报红（第 4 节） |
 

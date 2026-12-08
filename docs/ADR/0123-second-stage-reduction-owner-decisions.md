@@ -17,6 +17,8 @@
 
 ## Decision
 
+> 2026-12-08 状态指针：下表第 1 项（暂缓）和第 3 项里卫星基线质量提醒、Census 进口成本影子两个停用项，已由 [ADR-0125](0125-reduction-transport-archive-and-monitor-conditions.md) 替代。其余不变。
+
 | 方案 §6 的项 | 状态 | 范围 |
 |---|---|---|
 | 1 运输冲击研究工具链是否归档 | **暂缓** | owner 选了「每周取数仅展示」。这只回答了做哪一种；做之前需要的那份 ADR（替代 `AGENTS.md`、`docs/DATA_SOURCES.md` 和 09-08 来源复核里对油轮航线运价的三处现行限制）尚未写；现有工具链是否归档 owner 尚未答复。在此之前 R1 范围内的文件不动：文件名含 transport 或 route-freight 的一族、`route-level-tanker-freight` 一组、清单里 `domain: transport` 的检查、三个 Transport 监控 |
