@@ -161,25 +161,57 @@ B 是把一条油轮航线的运价值写进线上展示，正是现行规则单
 
 **执行记录 · R1**
 
-按 ADR-0125 分成一组 PR：先逐个停三个 Transport 监控，再归档工具链。存档点沿用标签 `archive/pre-r3a-2026-12-08`：文件名含 transport 或 route-freight 的一族（不含 `route-level-tanker-freight`）从打标签到 R1 开始没有改过（`git diff archive/pre-r3a-2026-12-08 <R1 开始前的 main> -- <这一族的路径>` 为空）。
+按 ADR-0125，R1 分成一组 PR：先逐个停三个 Transport 监控，再归档工具链。存档点沿用标签 `archive/pre-r3a-2026-12-08`：文件名含 transport 或 route-freight 的一族（不含 `route-level-tanker-freight`，也不含标签之后才新增的 ADR-0125 本身）从打标签到 R1 开始没有改过（对这些路径 `git diff archive/pre-r3a-2026-12-08 <R1 开始前的 main>` 为空）。
 
 **离线前后对照的做法（owner 的硬性验收）**
 
-- 日报和油价方向两个入口（`scripts/run-daily-pipeline.mjs`、`scripts/oil-directional/build-oil-directional-pressure.mjs`）的主流程要联网取几十个来源并写 `data/`，没有离线模式，所以没有整条跑。对照跑的是它们导出的纯函数，输入全部固定、时钟冻结、网络禁用：
-  - 日报：PortWatch 行 → `buildEnergyTransportLayer` → 候选 → `deriveRisk`（内含 `buildTransportShockScoringImpact`）→ `regimeProb` → `evaluateStructuralGating` → `lockEngine`。输入是 `tests/fixtures/main-score-production-baseline.json` 的 8 个情形、4 组合成的 PortWatch 行、已提交的 `data/radar-data.json` 里的运输层。
-  - 油价方向：照主流程的顺序拼出证据、实物判定、价格背离、月度背景和归因，EIA 序列取已提交的 `data/oil-directional-history.json`，日报输入取 4 种（已提交的、运输加分生效的、运输平静的、缺失的）。
-  - 时钟冻结在两个时刻各跑一遍：2026-05-27（EIA 序列在有效期内，判定是真实结论）和 2026-12-08（序列过期，走「数据不足」分支）。
-- 基准（删除前，main `9d354ad9`）：加分生效 4 个情形（+3、+3、+3、+2，31 分升到 34 或 33），不加分 9 个情形（候选缺失、不合格、过期三种原因）。
-- 每个 PR 把删除前后的两份输出逐字节比较，结果写在 PR 描述里。
-- 另一项结构性核对：从这两个入口和 `scripts/validate-data.mjs` 出发的全部 import 依赖共 60 个文件，其中没有一个属于被归档的一族；这些文件里也没有按路径字符串读取这一族文件的地方。
-- 没有覆盖的：联网取数和写文件的部分没有跑。它们不引用被归档的文件，但这一点靠上面的依赖核对，不靠运行。合并后下一次真实的 Daily 和油价方向刷新仍需核对产物字段与上一次相同。
+ADR-0125 的条件：用同一批固定输入，删除前后各跑一遍日报管线和油价方向构建，至少一次运输加分生效、一次不加分，分数、判定、来源、日期逐字段相同。
+
+做法是整条离线运行。把待测提交用 `git archive` 导出到临时目录，在里面运行两个真实入口（`scripts/run-daily-pipeline.mjs`、`scripts/oil-directional/build-oil-directional-pressure.mjs`），中间跑一次 `scripts/validate-data.mjs`。网络用预加载脚本禁用，时钟冻结，产物只写在临时目录里。固定输入：
+
+- 上一次的数据状态：某个固定提交的 `data/*.json`（取数失败时管线自带的回退用它）。
+- 行情输入：本地 `realtime-data` 分支上 2026-12-07 03:31 UTC 那次快照（`3d3d8c53`），用 `git show` 读，不联网。时钟冻在其后的 03:45 UTC。
+- PortWatch：按情形合成的咽喉通行行，由预加载脚本应答。四个情形：霍尔木兹骤降、红海降而好望角升、平静、取数失败。
+- EIA 八项周度序列：已提交的 `data/oil-directional-history.json`，整体向后平移 28 周，使它在冻结时钟下有效。
+- 其余来源一律取不到，走管线自带的回退。
+
+基准（删除前，main `ffb98b5d`）：四个情形两条管线全部跑完，数据校验通过。
+
+| 情形 | 运输加分 | 综合评分 | 运输来源 | 油价方向判定 |
+|---|---|---|---|---|
+| 霍尔木兹骤降 | 生效，+3 | 49 → 52 | live | 成品油紧张，数据充分 |
+| 红海降、好望角升 | 生效，+2 | 49 → 51 | live | 同上 |
+| 平静 | 不加分（候选不合格） | 49 | live | 同上 |
+| 取数失败 | 不加分（来源非 live） | 49 | 回退 | 同上（产物里的运输背景不同） |
+
+每个 PR 对删除前后的 16 个产物文件（4 个情形 × `radar-data.json`、`radar-history.json`、`radar-history-full.json`、`oil-directional-pressure.json`）逐字节比较，结果写在 PR 描述里。
+
+另有两项辅助核对，不替代上面的整条运行：
+
+- 纯函数对照：日报评分链 8 个基线情形、一张直接喂给 `buildTransportShockScoringImpact` 的表（+1、+2、+3 三档和全部九种不加分原因）、油价方向的纯函数拼装。
+- 依赖核对：从两个入口和 `scripts/validate-data.mjs` 出发的全部 import 依赖共 60 个文件，没有一个属于被归档的一族；其中唯一提到这一族文件名的是 `run-daily-pipeline.mjs` 里的一行注释，不是读取。
+
+**这套对照没有覆盖的**
+
+- 联网取数和解析成功的路径没有跑到：整条离线运行的日报产物里，来源状态标记有 109 处是回退值、25 处是 live（霍尔木兹骤降情形；live 的来自行情输入和 PortWatch），被拦下的请求 451 次、约 20 个主机。跑到的是整条构建、评分、来源仲裁、数据校验、写文件和历史追加。
+- 油价方向的价格方向在全部情形下都是「不可用」，价格背离只走到了「无」的分支。
+- 综合评分的基础分在四个情形里都是 49；别的基础分靠纯函数对照覆盖。
+- 合并后下一次真实的 Daily 和油价方向刷新，产物字段是否与上一次相同，要等它们实际运行后核对。
+
+**更正记录**
+
+- #880 合并时用的只是上面的纯函数对照，不是整条运行，与 ADR-0125 的字面条件有出入；#880 的审阅指出了这一点。整条前后对照事后补做了：删除前 `ffb98b5d` 与删除后 `0c30036c` 的 16 个产物文件逐字节相同。
+- 第一次尝试整条运行时，我把时钟冻在 2026-05-22（迁就 main 上那份 5 月的行情占位文件），日报管线在「结构性输入缺失即暂缓发布」的保护上停下，我据此写了「日报管线无法离线运行、R1 停下等 owner 决定」。这个结论是错的：已提交数据的观测日期在 12 月，相对 5 月的时钟落在未来，回退才全部不可用。本节所在 PR 的审阅方指出了原因，并用自洽的输入把管线整条跑完；我照做复现，产物哈希与审阅方的一致。R1 没有停。
+- 对照脚本（`freeze-time.mjs`、`offline-fetch.mjs`、`full.sh`、`harness.mjs`、`run.sh`）没有提交进仓库，全文附在相关 PR 的描述里。
+
 
 **逐个停的监控**
 
 - **Transport 生产刷新监控**：2026-12-08 停用，删除 `.github/workflows/transport-shock-confirmation-factor-production-refresh-monitor.yml` 和 `scripts/check-workflows.mjs` 里只守这个文件的一段。监控脚本和它的检查留到工具链归档的 PR。
   - 没人读它的输出：它只读已提交的 `data/radar-data.json`，只上传一个产物；产物名和路径只出现在它自己的 workflow、监控脚本和 `check-workflows.mjs` 里。
-  - 最近 30 天（11-08 到 12-07）30 次定时运行全部成功。12-07 的内容：来源正常、候选状态 `elevated_watch`、不要求人工处理。它当初是为了盯 6 月那次切换后 Daily 有没有写出 `transportShockCandidate`，这个字段早已稳定写出；字段结构由 `scripts/validate-data.mjs` 在每次 Daily 校验。
-  - 14 天后（12-22 起）核对：首页运输一块和综合评分的日期照常更新。
+  - 最近 30 天（11-08 到 12-07）30 次定时运行全部成功，30 次都报候选存在、状态 `elevated_watch`、不要求人工处理；其中 27 次来源是 live，3 次（11-17、11-24、12-01）是回退值。它当初是为了盯 6 月那次切换后 Daily 有没有写出 `transportShockCandidate`，这个字段早已稳定写出；字段结构由 `scripts/validate-data.mjs` 在每次 Daily 校验。
+  - 14 天后（12-22 起）核对：首页运输一块和综合评分的日期照常更新。由 #880 合并。
+- **Transport 评分就绪监控、免费代理评分就绪门监控**：还没有停，各自在后面的 PR 里停。停用前核对到的情况：两者最近 30 天各 30 次定时运行全部成功；没有下游读者，产物名和路径只出现在它们自己的 workflow、这一族的脚本和夹具，以及 `package.json`、`scripts/check-suite.mjs`、清单和文档的登记里。评分就绪监控 30 次都报「未就绪、仍有硬性阻断」，不要求人工处理。免费代理就绪门监控 30 次都报「门已通过、可另行评审、不写评分」，并且每次都标「需要人工查看」；它从不报红，这个提示没有人看到。
 
 ### R2 · 清掉文本断言，合并语法检查
 
