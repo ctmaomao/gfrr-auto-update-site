@@ -399,41 +399,6 @@ const contracts = [
     ]
   },
   {
-    file: '.github/workflows/transport-shock-confirmation-factor-production-refresh-monitor.yml',
-    required: [
-      'name: Transport Shock Production Refresh Monitor',
-      'workflow_dispatch',
-      "cron: '19 23 * * *'",
-      'permissions:',
-      'contents: read',
-      'concurrency',
-      'transport-shock-production-refresh-monitor',
-      'actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10',
-      'fetch-depth: 0',
-      'actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e',
-      'node-version: 24',
-      'package-manager-cache: false',
-      'npm run monitor:transport-shock-confirmation-factor-production-refresh -- --github-summary',
-      'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a',
-      'transport-shock-production-refresh-monitor',
-      'retention-days: 14'
-    ],
-    forbidden: [
-      'contents: write',
-      'git push',
-      'git commit',
-      'FIRMS_MAP_KEY',
-      'TAVILY_API',
-      'BRAVE_API',
-      'npm run build:data',
-      'npm run build:oil-directional',
-      'scripts/run-daily-pipeline.mjs',
-      'data/radar-data.json',
-      'data/oil-directional-pressure.json',
-      'realtime/market.json'
-    ]
-  },
-  {
     file: '.github/workflows/refresh-oil-news-event-watch.yml',
     required: [
       'name: Refresh Oil News Event Watch',
