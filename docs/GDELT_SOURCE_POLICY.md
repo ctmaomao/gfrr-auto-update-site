@@ -269,8 +269,10 @@ P47, current phase:
 > described below was stopped and deleted
 > ([ADR-0123](ADR/0123-second-stage-reduction-owner-decisions.md) item 3).
 > Nothing else read its samples. The manual diagnose / sanitize / archive /
-> review commands remain; a live diagnosis now runs only when someone starts it
-> by hand with `--allow-network`. The samples it had accumulated lived only in
+> review commands remain; the `diagnose:gdelt-web-ngrams` command now runs only
+> when someone starts it by hand with `--allow-network`. The daily Oil News
+> Event Watch build still does its own Web NGrams fetch and is not affected.
+> The samples the collector had accumulated lived only in
 > workflow artifacts (14-day retention) and are not preserved by any tag.
 
 - Add `GDELT Web NGrams Sample Collector`
