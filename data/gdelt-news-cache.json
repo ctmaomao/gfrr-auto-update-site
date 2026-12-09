@@ -1,12 +1,12 @@
 {
   "schemaVersion": "gdelt-news-cache-p37",
   "module": "gdelt-news-cache",
-  "generatedAt": "2026-12-08T07:16:03.237Z",
+  "generatedAt": "2026-12-09T06:05:11.938Z",
   "sourceKey": "gdelt_news_cache",
   "cacheScope": "odp_oil_news_event_watch",
-  "status": "error",
-  "sourceStatus": "error",
-  "requestMode": "live_broad_query_failed",
+  "status": "ok",
+  "sourceStatus": "live",
+  "requestMode": "live_broad_query",
   "source": "GDELT DOC public search",
   "cachePolicy": {
     "ttlMinutes": 1440,
@@ -40,9 +40,9 @@
     "provider": "gdelt",
     "endpointType": "doc",
     "label": "GDELT DOC broad oil-news cache",
-    "status": null,
-    "attempts": 2,
-    "retryCount": 1,
+    "status": 200,
+    "attempts": 1,
+    "retryCount": 0,
     "rateLimited": false,
     "timeout": false,
     "retryAfterSeconds": null,
@@ -50,39 +50,30 @@
     "minIntervalMs": 8000,
     "maxRetries": 1,
     "retryAfterCapSeconds": 15,
-    "elapsedMs": 28536,
-    "errorCode": "network_error"
+    "elapsedMs": 18078,
+    "errorCode": null
   },
   "availability": {
     "contractVersion": "gdelt-doc-availability-v1",
     "historyLimit": 64,
-    "latestAttemptAt": "2026-12-08T07:15:34.699Z",
-    "lastLiveSuccessAt": "2026-11-27T08:59:28.660Z",
-    "latestOutcome": "network_error",
+    "latestAttemptAt": "2026-12-09T06:04:53.856Z",
+    "lastLiveSuccessAt": "2026-12-09T06:04:53.856Z",
+    "latestOutcome": "success",
     "windows": {
       "days7": {
         "attemptCount": 6,
-        "successCount": 0,
-        "failureCount": 6,
-        "successRatePct": 0
+        "successCount": 1,
+        "failureCount": 5,
+        "successRatePct": 16.7
       },
       "days30": {
         "attemptCount": 26,
-        "successCount": 4,
-        "failureCount": 22,
-        "successRatePct": 15.4
+        "successCount": 5,
+        "failureCount": 21,
+        "successRatePct": 19.2
       }
     },
     "history": [
-      {
-        "attemptedAt": "2026-10-04T06:16:04.567Z",
-        "outcome": "network_error",
-        "attempts": 2,
-        "retryCount": 1,
-        "status": null,
-        "errorCode": "network_error",
-        "elapsedMs": 27567
-      },
       {
         "attemptedAt": "2026-10-04T12:49:00.732Z",
         "outcome": "rate_limited",
@@ -649,28 +640,317 @@
         "status": null,
         "errorCode": "network_error",
         "elapsedMs": 28536
+      },
+      {
+        "attemptedAt": "2026-12-09T06:04:53.856Z",
+        "outcome": "success",
+        "attempts": 1,
+        "retryCount": 0,
+        "status": 200,
+        "errorCode": null,
+        "elapsedMs": 18078
       }
     ]
   },
-  "lastFetchFailure": {
-    "at": "2026-12-08T07:15:34.699Z",
-    "errorClass": "network_error",
-    "cooldownHours": 4
-  },
   "aggregate": {
-    "articleCount": 0,
+    "articleCount": 32,
     "bucketCounts": {
-      "chokepoint": 0,
+      "chokepoint": 2,
       "sanctions": 0,
       "supply_disruption": 0,
       "facility_event": 0,
-      "tanker_shipping": 0,
-      "middle_east_risk": 0,
-      "market_reaction": 0
+      "tanker_shipping": 4,
+      "middle_east_risk": 3,
+      "market_reaction": 8
     }
   },
-  "articles": [],
-  "error": "GDELT DOC broad oil-news cache fetch failed after 2 attempt(s)",
+  "articles": [
+    {
+      "domain": "aogdigital.com",
+      "publishedAt": null,
+      "buckets": [
+        "tanker_shipping"
+      ],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "asiaone.com",
+      "publishedAt": null,
+      "buckets": [
+        "middle_east_risk",
+        "tanker_shipping"
+      ],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "tribune.com.pk",
+      "publishedAt": null,
+      "buckets": [
+        "chokepoint",
+        "market_reaction",
+        "tanker_shipping"
+      ],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "asiaone.com",
+      "publishedAt": null,
+      "buckets": [
+        "chokepoint",
+        "market_reaction",
+        "tanker_shipping"
+      ],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "viva.co.id",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "businesstimes.com.sg",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "bdnews24.com",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "jawapos.com",
+      "publishedAt": null,
+      "buckets": [
+        "market_reaction",
+        "middle_east_risk"
+      ],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "thehindubusinessline.com",
+      "publishedAt": null,
+      "buckets": [
+        "market_reaction"
+      ],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "vetogate.com",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "alwatan.com.sa",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "rttnews.com",
+      "publishedAt": null,
+      "buckets": [
+        "middle_east_risk"
+      ],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "news.cnnb.com.cn",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "gold.cnfol.com",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "finance.eastmoney.com",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "dailypioneer.com",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "baijiahao.baidu.com",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "cfi.net.cn",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "newspim.com",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "gold.cnfol.com",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "futures.cnfol.com",
+      "publishedAt": null,
+      "buckets": [
+        "market_reaction"
+      ],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "merkur.de",
+      "publishedAt": null,
+      "buckets": [
+        "market_reaction"
+      ],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "futures.cnfol.com",
+      "publishedAt": null,
+      "buckets": [
+        "market_reaction"
+      ],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "soester-anzeiger.de",
+      "publishedAt": null,
+      "buckets": [
+        "market_reaction"
+      ],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "baijiahao.baidu.com",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "baijiahao.baidu.com",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "news.cnfol.com",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "alriyadh.com",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "wtxl.com",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "bfm.ru",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "unian.net",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    },
+    {
+      "domain": "cfi.net.cn",
+      "publishedAt": null,
+      "buckets": [],
+      "queryIds": [
+        "gdelt_broad_oil_news"
+      ]
+    }
+  ],
+  "error": null,
   "promotionEligible": false,
   "productionDisplayApproved": false,
   "productionImpact": {
@@ -689,375 +969,5 @@
     "本 cache 只保存 compact domain/publishedAt/bucket/query 摘要和聚合计数,不保存标题原文、URL、snippet、正文或 raw response。",
     "本 cache 不确认通道关闭、断供、油轮流向、炼厂事故、制裁影响或油价方向。"
   ],
-  "boundary": "production read-only GDELT compact news cache for ODP oil-news event watch; display-only/audit-only cache; NOT in values, scoring, decision, execution, position, Brent promotion, ODP finalBias, Global Risk Heatmap, or cross-validation",
-  "lastUsableCache": {
-    "generatedAt": "2026-11-27T08:59:41.093Z",
-    "status": "stale",
-    "sourceStatus": "stale",
-    "requestMode": "stale_cache_after_fetch_error",
-    "source": "GDELT DOC public search",
-    "cachePolicy": {
-      "ttlMinutes": 1440,
-      "staleMaxHours": 72,
-      "errorCooldownHours": 24,
-      "errorCooldownHoursByClass": {
-        "rate_limited": 24,
-        "timeout": 4,
-        "network_error": 4,
-        "server_error": 6,
-        "other": 12
-      },
-      "lowFrequencyCache": true,
-      "broadQueryLocalClassification": true,
-      "liveRetryPolicy": "one_bounded_retry_after_cache_or_classified_error_cooldown",
-      "liveMaxRetries": 1,
-      "retryJitterMaxMs": 1500,
-      "lastUsableCachePreservedOnError": true,
-      "lastUsableCacheAffectsCurrentSignal": false
-    },
-    "query": {
-      "id": "gdelt_broad_oil_news",
-      "label": "GDELT broad oil-news cache query",
-      "query": "(oil OR crude OR Brent OR WTI OR tanker OR refinery) (Hormuz OR \"Red Sea\" OR sanction OR outage OR attack OR disruption OR futures)",
-      "windowDays": 7,
-      "maxRecords": 32,
-      "mode": "ArtList",
-      "sort": "HybridRel"
-    },
-    "aggregate": {
-      "articleCount": 32,
-      "bucketCounts": {
-        "chokepoint": 11,
-        "sanctions": 0,
-        "supply_disruption": 3,
-        "facility_event": 1,
-        "tanker_shipping": 1,
-        "middle_east_risk": 7,
-        "market_reaction": 10
-      }
-    },
-    "articles": [
-      {
-        "domain": "economictimes.indiatimes.com",
-        "publishedAt": null,
-        "buckets": [
-          "market_reaction"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "business-standard.com",
-        "publishedAt": null,
-        "buckets": [
-          "market_reaction",
-          "middle_east_risk"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "marinelink.com",
-        "publishedAt": null,
-        "buckets": [
-          "market_reaction"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "ksevradio.com",
-        "publishedAt": null,
-        "buckets": [
-          "middle_east_risk"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "cfi.net.cn",
-        "publishedAt": null,
-        "buckets": [],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "thehindubusinessline.com",
-        "publishedAt": null,
-        "buckets": [
-          "chokepoint",
-          "market_reaction"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "ettoday.net",
-        "publishedAt": null,
-        "buckets": [],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "jo24.net",
-        "publishedAt": null,
-        "buckets": [],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "businesstimes.com.sg",
-        "publishedAt": null,
-        "buckets": [
-          "chokepoint",
-          "facility_event",
-          "market_reaction"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "shipandbunker.com",
-        "publishedAt": null,
-        "buckets": [
-          "chokepoint",
-          "middle_east_risk"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "beritasatu.com",
-        "publishedAt": null,
-        "buckets": [],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "middle-east-online.com",
-        "publishedAt": null,
-        "buckets": [
-          "chokepoint",
-          "market_reaction",
-          "tanker_shipping"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "beritasatu.com",
-        "publishedAt": null,
-        "buckets": [
-          "middle_east_risk"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "economictimes.indiatimes.com",
-        "publishedAt": null,
-        "buckets": [
-          "market_reaction"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "gold.cnfol.com",
-        "publishedAt": null,
-        "buckets": [],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "n.yam.com",
-        "publishedAt": null,
-        "buckets": [],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "24.ae",
-        "publishedAt": null,
-        "buckets": [],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "freepressjournal.in",
-        "publishedAt": null,
-        "buckets": [],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "rigzone.com",
-        "publishedAt": null,
-        "buckets": [
-          "middle_east_risk"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "news.az",
-        "publishedAt": null,
-        "buckets": [
-          "chokepoint",
-          "market_reaction"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "beritasatu.com",
-        "publishedAt": null,
-        "buckets": [
-          "chokepoint"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "akhbaregy.com",
-        "publishedAt": null,
-        "buckets": [],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "asiaone.com",
-        "publishedAt": null,
-        "buckets": [
-          "chokepoint",
-          "supply_disruption"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "tribune.com.pk",
-        "publishedAt": null,
-        "buckets": [],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "cfi.net.cn",
-        "publishedAt": null,
-        "buckets": [],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "gold.cnfol.com",
-        "publishedAt": null,
-        "buckets": [],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "beritasatu.com",
-        "publishedAt": null,
-        "buckets": [
-          "middle_east_risk"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "business-standard.com",
-        "publishedAt": null,
-        "buckets": [
-          "chokepoint",
-          "market_reaction",
-          "supply_disruption"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "sowetan.co.za",
-        "publishedAt": null,
-        "buckets": [
-          "chokepoint"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "aol.com",
-        "publishedAt": null,
-        "buckets": [
-          "chokepoint",
-          "market_reaction",
-          "supply_disruption"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "wallstreetcn.com",
-        "publishedAt": null,
-        "buckets": [],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      },
-      {
-        "domain": "cnbc.com",
-        "publishedAt": null,
-        "buckets": [
-          "chokepoint",
-          "middle_east_risk"
-        ],
-        "queryIds": [
-          "gdelt_broad_oil_news"
-        ]
-      }
-    ],
-    "usedForCurrentSignal": false,
-    "productionImpact": {
-      "affectsValues": false,
-      "affectsScoring": false,
-      "affectsDecisionModel": false,
-      "affectsExecutionLock": false,
-      "affectsPositionGuidance": false,
-      "affectsBrentPromotion": false,
-      "affectsOdpFinalBias": false,
-      "affectsGlobalRiskHeatmap": false,
-      "affectsCrossValidation": false
-    },
-    "noteZh": "429/错误降级时仅保留最近可用 GDELT compact cache 供审计,不参与本轮 Oil News 聚合增强。"
-  }
+  "boundary": "production read-only GDELT compact news cache for ODP oil-news event watch; display-only/audit-only cache; NOT in values, scoring, decision, execution, position, Brent promotion, ODP finalBias, Global Risk Heatmap, or cross-validation"
 }
