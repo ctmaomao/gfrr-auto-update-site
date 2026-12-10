@@ -3,6 +3,8 @@
 - 日期：2026-12-10（2026-12-08 起草）
 - Status：Proposed（提案）。随所在 PR 经独立 AI 审阅并合并进 main 后即为 Accepted，是否已合并以 main 为准。
 
+> 2026-12-10 状态指针（#889 合并之后）：owner 已确认本 ADR 的读法。本会话问「『留档照做、概率放私下』这个读法对吗？」，owner 回「对，照此做」。下文「记录者的判断，owner 没有明说」写的是合并当时的情况。「等 owner 定的」第 1 项至此已定。owner 的回答针对的是这一问；第 2 至第 4 项没有单独问，也没有单独答，仍待 owner 定，在那之前照本 ADR 现在的写法执行。这句话取自会话，仓库内无从核对。
+
 ## Context
 
 [ADR-0124](0124-forward-research-authorization.md) 授权了前瞻研究。[预登记方案](../../deliverables/engineering-assurance/forward-research-preregistration-2026-12-08.md)的草案于 2026-12-08 合并进 main（#885）。
