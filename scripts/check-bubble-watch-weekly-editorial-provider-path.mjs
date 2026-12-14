@@ -353,7 +353,7 @@ try {
   contractError = error;
 }
 const contractFailure = classifyProviderFailure(contractError);
-assert(contractCalls === 1, 'contract failure path must not retry');
+assert(contractCalls === 2 && contractError?.repair?.completed === true, 'contract failure path must stop after the one bounded rewrite');
 assert(contractFailure?.category === 'provider_output_contract_invalid' && contractFailure.retryAllowedInSameRun === false, 'provider output contract failure classification failed');
 assert(contractError?.responseDiagnostics?.finishReason === 'stop', 'contract diagnostics must retain sanitized finish reason');
 assert(contractError?.responseDiagnostics?.contract?.errorCount >= 1, 'contract diagnostics must retain validation error count');

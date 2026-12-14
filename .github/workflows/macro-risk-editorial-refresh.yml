@@ -19,7 +19,7 @@ on:
         required: true
         default: true
       acknowledge_cost:
-        description: "Acknowledge one paid DeepSeek call"
+        description: "Acknowledge paid DeepSeek cost: one call, plus one rewrite call if the draft is rejected"
         type: boolean
         required: true
         default: false

@@ -1,5 +1,6 @@
 import { LIMITED_SEARCH_DISCLOSURE } from './weekly-editorial-news.mjs';
 import { withDeepSeekBudget } from '../lib/deepseek-budget.mjs';
+import { EDITORIAL_REPAIR_CALLS_PER_RUN, buildRepairUserPrompt } from '../lib/editorial-repair.mjs';
 import {
   DEFAULT_DEEPSEEK_MODEL
 } from '../external-ai/provider-adapters.mjs';
@@ -19,8 +20,9 @@ export const WEEKLY_EDITORIAL_PROVIDER_CONFIG = Object.freeze({
   timeoutMs: 120_000,
   maxTokens: 8_000,
   temperature: 0.2,
-  maxCallsPerRun: 1,
-  retryCount: 0
+  maxCallsPerRun: 1 + EDITORIAL_REPAIR_CALLS_PER_RUN,
+  retryCount: 0,
+  repairCallsPerRun: EDITORIAL_REPAIR_CALLS_PER_RUN
 });
 
 export function buildWeeklyEditorialReplayCandidate(output, input, secret = '') {
@@ -215,101 +217,151 @@ export async function requestWeeklyEditorial({ input, apiKey, fetchImpl = fetch,
   if (!promptCheck.ok) throw new Error(`weekly editorial prompt contract missing: ${promptCheck.missingMarkers.join(', ')}`);
   if (typeof apiKey !== 'string' || !apiKey.trim()) throw new Error('DEEPSEEK_API_KEY is required');
 
-  const controller = new AbortController();
-  let timeout;
-  let response;
-  let responseJson;
-  const payload = {
-    model: config.model,
-    stream: false,
-    temperature: config.temperature,
-    max_tokens: config.maxTokens,
-    thinking: { type: 'disabled' },
-    response_format: { type: 'json_object' },
-    messages: [
-      { role: 'system', content: buildWeeklyEditorialSystemPrompt(input) },
-      { role: 'user', content: buildWeeklyEditorialUserPrompt(input) }
-    ]
-  };
-  try {
-    responseJson = await budget({ key: apiKey, payload, consumer: 'bubble-editorial' }, async ({ url, headers, body }) => {
-      timeout = setTimeout(() => controller.abort(), config.timeoutMs);
-      response = await fetchImpl(url, { method: 'POST', headers, body, redirect: 'error', signal: controller.signal });
-      try {
-        responseJson = await response.json();
-      } catch {
-        const error = new Error('DeepSeek response envelope was not valid JSON');
-        error.category = 'provider_response_envelope_invalid';
-        error.httpStatus = response?.status || null;
-        error.responseDiagnostics = responseDiagnostics(null, response?.status || null);
-        throw error;
-      }
-      if (!response.ok) {
-        const error = new Error(`DeepSeek HTTP ${response.status}`);
-        error.httpStatus = response.status;
-        error.responseDiagnostics = responseDiagnostics(responseJson, response.status);
-        throw error;
-      }
-      return responseJson;
-    });
-  } catch (error) {
-    if (error?.name === 'AbortError') error.category = 'provider_timeout';
-    else if (!error?.category && !response) {
-      error.category = 'provider_transport_error';
-      error.responseDiagnostics = transportDiagnostics(error);
-    }
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-  }
-
-  const content = responseJson?.choices?.[0]?.message?.content;
-  if (typeof content !== 'string' || !content.trim()) {
-    const error = new Error('DeepSeek response did not contain message content');
-    error.category = 'invalid_provider_json';
-    error.responseDiagnostics = responseDiagnostics(responseJson, response?.status || null);
-    throw error;
-  }
-
-  let output;
-  try {
-    output = parseWeeklyEditorialProviderContent(content);
-  } catch {
-    const error = new Error('DeepSeek message content was not valid JSON');
-    error.category = 'invalid_provider_json';
-    error.responseDiagnostics = responseDiagnostics(responseJson, response?.status || null);
-    throw error;
-  }
-
-  const generatedAt = now().toISOString();
-  const { output: normalizedOutput, referenceNormalization } = normalizeWeeklyEditorialProviderOutput(output, input, { generatedAt, model: config.model });
-  const outputValidation = validateWeeklyEditorialOutput(normalizedOutput, input);
-  if (!outputValidation.ok) {
-    const error = new Error('DeepSeek weekly editorial output failed contract validation');
-    error.category = 'provider_output_contract_invalid';
-    // ADR-0103: rejected prose is not retained in ordinary Actions artifacts.
-    error.responseDiagnostics = {
-      ...responseDiagnostics(responseJson, response?.status || null),
-      contract: {
-        errorCount: outputValidation.errors.length,
-        visibleTextLength: outputValidation.visibleTextLength,
-        errors: outputValidation.errors.slice(0, 24).map((item) => String(item).slice(0, 240)),
-        mediaClaims: diagnoseMediaClaims(normalizedOutput, input, { secret: apiKey })
-      }
+  const systemPrompt = buildWeeklyEditorialSystemPrompt(input);
+  const userPrompt = buildWeeklyEditorialUserPrompt(input);
+  // One counted request. Each call claims its own weekly slot inside budget(),
+  // so the rewrite below is never free of the weekly limit. `dispatched` counts
+  // requests the gate admitted and handed to the provider transport.
+  let dispatched = 0;
+  async function send(userContent) {
+    const controller = new AbortController();
+    let timeout;
+    let response;
+    let responseJson;
+    const payload = {
+      model: config.model,
+      stream: false,
+      temperature: config.temperature,
+      max_tokens: config.maxTokens,
+      thinking: { type: 'disabled' },
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userContent }
+      ]
     };
-    throw error;
+    try {
+      responseJson = await budget({ key: apiKey, payload, consumer: 'bubble-editorial' }, async ({ url, headers, body }) => {
+        timeout = setTimeout(() => controller.abort(), config.timeoutMs);
+        dispatched += 1;
+        response = await fetchImpl(url, { method: 'POST', headers, body, redirect: 'error', signal: controller.signal });
+        try {
+          responseJson = await response.json();
+        } catch {
+          const error = new Error('DeepSeek response envelope was not valid JSON');
+          error.category = 'provider_response_envelope_invalid';
+          error.httpStatus = response?.status || null;
+          error.responseDiagnostics = responseDiagnostics(null, response?.status || null);
+          throw error;
+        }
+        if (!response.ok) {
+          const error = new Error(`DeepSeek HTTP ${response.status}`);
+          error.httpStatus = response.status;
+          error.responseDiagnostics = responseDiagnostics(responseJson, response.status);
+          throw error;
+        }
+        return responseJson;
+      });
+    } catch (error) {
+      if (error?.name === 'AbortError') error.category = 'provider_timeout';
+      else if (!error?.category && !response) {
+        error.category = 'provider_transport_error';
+        error.responseDiagnostics = transportDiagnostics(error);
+      }
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+    return { responseJson, status: response?.status || null };
   }
+
+  // The same contract judges the first draft and the rewrite.
+  function judge({ responseJson, status }) {
+    const content = responseJson?.choices?.[0]?.message?.content;
+    if (typeof content !== 'string' || !content.trim()) {
+      const error = new Error('DeepSeek response did not contain message content');
+      error.category = 'invalid_provider_json';
+      error.responseDiagnostics = responseDiagnostics(responseJson, status);
+      throw error;
+    }
+
+    let output;
+    try {
+      output = parseWeeklyEditorialProviderContent(content);
+    } catch {
+      const error = new Error('DeepSeek message content was not valid JSON');
+      error.category = 'invalid_provider_json';
+      error.responseDiagnostics = responseDiagnostics(responseJson, status);
+      throw error;
+    }
+
+    const generatedAt = now().toISOString();
+    const { output: normalizedOutput, referenceNormalization } = normalizeWeeklyEditorialProviderOutput(output, input, { generatedAt, model: config.model });
+    const outputValidation = validateWeeklyEditorialOutput(normalizedOutput, input);
+    if (!outputValidation.ok) {
+      const error = new Error('DeepSeek weekly editorial output failed contract validation');
+      error.category = 'provider_output_contract_invalid';
+      // ADR-0103: rejected prose is not retained in ordinary Actions artifacts.
+      error.responseDiagnostics = {
+        ...responseDiagnostics(responseJson, status),
+        contract: {
+          errorCount: outputValidation.errors.length,
+          visibleTextLength: outputValidation.visibleTextLength,
+          errors: outputValidation.errors.slice(0, 24).map((item) => String(item).slice(0, 240)),
+          mediaClaims: diagnoseMediaClaims(normalizedOutput, input, { secret: apiKey })
+        }
+      };
+      if (responseJson?.choices?.[0]?.finish_reason === 'stop') error.rejected = { content, validation: outputValidation };
+      throw error;
+    }
+    return { output: normalizedOutput, referenceNormalization, responseJson, status };
+  }
+
+  // A draft the contract rejected gets one rewrite with the validator's
+  // findings; judge() applies the unchanged contract to the rewrite. Transport,
+  // budget, truncation and JSON failures are never rewritten.
+  let accepted;
+  let apiCallCount = 1;
+  try {
+    accepted = judge(await send(userPrompt));
+  } catch (error) {
+    const rejected = error?.rejected;
+    if (error && typeof error === 'object') delete error.rejected;
+    if (!rejected || !(config.repairCallsPerRun >= 1)) throw error;
+    let rewrite;
+    try {
+      rewrite = await send(buildRepairUserPrompt(userPrompt, rejected.content, {
+        errors: rejected.validation.errors,
+        notes: rejected.validation.visibleTextLength > 6500
+          ? [`可见正文按上文长度口径共 ${rejected.validation.visibleTextLength} 字，上限 6500：请删减到 5800 字以内，优先压缩最长的段落，不要删除必填栏目。`] : []
+      }));
+    } catch {
+      // The original rejection is reported. `attempted` is true only when the
+      // rewrite request was actually sent: a gate refusal sends nothing.
+      error.repair = { attempted: dispatched === 2, completed: false };
+      throw error;
+    }
+    apiCallCount = 2;
+    try {
+      accepted = judge(rewrite);
+    } catch (repairError) {
+      if (repairError && typeof repairError === 'object') { delete repairError.rejected; repairError.repair = { attempted: true, completed: true }; }
+      throw repairError;
+    }
+  }
+
   return {
-    output: normalizedOutput,
+    output: accepted.output,
     diagnostics: {
       provider: 'deepseek',
       model: config.model,
-      apiCallCount: 1,
-      referenceNormalization,
+      apiCallCount,
+      referenceNormalization: accepted.referenceNormalization,
       retryCount: 0,
+      repairCount: apiCallCount - 1,
       timeoutMs: config.timeoutMs,
       maxTokens: config.maxTokens,
-      response: responseDiagnostics(responseJson, response?.status || null)
+      response: responseDiagnostics(accepted.responseJson, accepted.status)
     }
   };
 }

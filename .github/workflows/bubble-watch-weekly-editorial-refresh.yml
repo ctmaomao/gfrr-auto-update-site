@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       acknowledge_cost:
-        description: "Acknowledge one DeepSeek call"
+        description: "Acknowledge DeepSeek cost: one call, plus one rewrite call if the draft is rejected"
         type: boolean
         required: true
         default: false

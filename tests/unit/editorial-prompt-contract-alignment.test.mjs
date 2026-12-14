@@ -66,7 +66,7 @@ test('mocked request carries revised prompts and still accepts a supported brief
   assert.equal(result.output.leadZh, output.leadZh);
 });
 
-test('revised prompt does not repair, accept or retry unsupported text and malformed optional sections', async () => {
+test('adapter never edits or accepts unsupported text and malformed optional sections; the one bounded rewrite still fails closed', async () => {
   const mutations = [
     output => { output.dataGaps = ['近7天只有1条新闻。']; },
     output => { output.pressureSynthesis.assessmentZh = '未来7天观察压力变化。'; },
@@ -85,8 +85,8 @@ test('revised prompt does not repair, accept or retry unsupported text and malfo
       now: () => new Date(at), fetchImpl: async () => {
         calls += 1;
         return { ok: true, status: 200, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(output) } }] }) };
-      } }), error => error.category === 'provider_output_contract_invalid');
-    assert.equal(calls, 1);
+      } }), error => error.category === 'provider_output_contract_invalid' && error.repair.completed === true && error.rejected === undefined);
+    assert.equal(calls, 2); // first draft plus the one bounded rewrite, never a third
   }
 });
 

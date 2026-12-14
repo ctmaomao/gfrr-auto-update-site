@@ -64,6 +64,11 @@ export function buildEditorialDiagnosticReceipt({ consumer, root = process.cwd()
       blockerCount: Array.isArray(review?.blockers) ? Math.min(review.blockers.length, 1000) : null,
       warningCount: Array.isArray(review?.warnings) ? Math.min(review.warnings.length, 1000) : null
     },
+    // Booleans only: whether the one bounded rewrite request was sent to the
+    // provider, and whether it came back to be judged. A rewrite the weekly gate
+    // refused was never sent, so both stay false.
+    repair: privateClaim ? null : { attempted: inspected.failure.parsed?.requestDiagnostics?.repair?.attempted === true,
+      completed: inspected.failure.parsed?.requestDiagnostics?.repair?.completed === true },
     providerDiagnostics: privateClaim ? null : safeProviderDiagnostics(inspected.failure.parsed?.requestDiagnostics?.response, null)
   };
 }

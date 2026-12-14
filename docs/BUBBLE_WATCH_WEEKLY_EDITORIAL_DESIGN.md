@@ -166,7 +166,7 @@ AI `facts` 的唯一依据。
 - 默认 `max_tokens=8000`、timeout `120000ms`。8,000 是 provider JSON 序列化预算，不是用户
   可见正文字数；它覆盖约 3,000 中文可见正文以及 stable IDs、引用、边界和
   JSON 字段名的额外序列化成本。
-- 每个 workflow 最多一次调用，retry=0。
+- 每个 workflow 一次调用，retry=0；稿件被输出契约拒绝时加一次改稿请求（2026-12-15 起，最多 2 次请求、2 个每周名额，见第 9 节）。
 - 输入在调用前必须通过 sanitizer / contract validation。
 - Prompt 必须声明:
   - 只使用 input；不浏览、不发明数据。
@@ -213,7 +213,7 @@ Workflow 使用现有 `external-ai-production-refresh` environment 的 `DEEPSEEK
 - 两个 collector 全部查询健康但可信新闻为 0：记录 `SKIPPED_NO_CREDIBLE_NEWS`，不创建 input、
   provider output、review 或 projection，不写 production；这不是成功生成周报。
 - Provider unavailable / timeout / invalid JSON: 不写 production；不自动重试。
-- Validator / review fail: 不写 production；artifact 仅供诊断。
+- Validator / review fail: 不写 production；artifact 仅供诊断。输出契约拒绝完整返回的稿件时，同一次运行带着问题清单改稿一次（另占一个每周名额，规则见 OPERATIONS“DeepSeek 每周调用次数”），仍不通过才失败。
 - Stale / as-of mismatch: 前端忽略 AI 层。
 - Rollback: revert 最近一次 `chore: refresh Bubble Watch weekly editorial` data commit，或通过
   reviewed data update 将 `displayEnabled=false` 与 `frontendDisplayApproved=false` 同时关闭。
@@ -257,7 +257,7 @@ Workflow 使用现有 `external-ai-production-refresh` environment 的 `DEEPSEEK
 标题或付费墙提示不得支撑正文；数字和引述须在实际输入摘要中出现，不补写不可见正文。
 少于两条可用新闻时启用简版：时间线 0–8、矛盾 1–6、分类 2–6、至少 5 项指标和 2 条观察条件；可见长度 600–6500，生成目标 600–1800 字。新闻覆盖缺口必须披露，置信度 low/medium 且不超过 70。完整版本保留原数量和 1200–6500 长度门槛。
 生产仅保留来源类别、名称及 contentScope 元数据，不保存摘要；摘要数字/引述检查发生在 provider 输出和 projection 前，生产回读只复核来源元数据、归因与既有输出契约，不声称重新核验未保存的摘要。自动化只能检查归因标记、数字/引述与结构，无法证明自然语言完全蕴含于原文。
-零可用新闻仍不调用 provider；单次调用、费用、引用、unsafe、时效、writer 与评分隔离保护不变。
+零可用新闻仍不调用 provider；单次调用（2026-12-15 起被契约拒绝时加一次改稿）、费用、引用、unsafe、时效、writer 与评分隔离保护不变。
 
 ## 2026-11-08 可靠性窄范围替代（ADR-0089）
 

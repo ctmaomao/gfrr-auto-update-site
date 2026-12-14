@@ -95,7 +95,8 @@ forbidExactCommand(workflow, 'npm run build:bubble-watch', WORKFLOW);
 
 requireMarker(pages, '- Bubble Watch Weekly Editorial Refresh', PAGES);
 for (const marker of [
-  'maxCallsPerRun: 1',
+  'maxCallsPerRun: 1 + EDITORIAL_REPAIR_CALLS_PER_RUN',
+  'repairCallsPerRun: EDITORIAL_REPAIR_CALLS_PER_RUN',
   'retryCount: 0',
   'timeoutMs: 120_000',
   'maxTokens: 8_000',
