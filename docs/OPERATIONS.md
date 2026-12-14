@@ -169,7 +169,9 @@ Brave 项目账本已退役（2026-12-06）：`brave-usage-ledger` 账本的代�
 
 宏观解读和 AI 泡沫周评各 **最多 5 次请求/UTC 周**（周一 00:00 UTC 起）；各自手动与自动请求共用同一组名额。次数上限不是执行频率；既有上游、来源、同输入、质量及发布约束仍适用。不再查费用、余额、费率审批或按旧账本预留金额；Tavily/Brave 免费准入不变。
 
-预检只读；有合格输入时，首次运行在发请求前原子创建 `refs/tags/gfrr-deepseek-count-v1/<consumer>/<UTC周一日期>/<1–5>`。只在创建回执明确匹配时发出一次请求。冲突、结果不明或周界变化时不发送；已创建的名额不会因失败、超时或取消释放，不删除或改写标签，也不自动重试。额度耗尽或自动模式关闭是经过验证的无内容跳过；其他真实故障保留红灯。
+预检只读；有合格输入时，首次运行在发请求前原子创建 `refs/tags/gfrr-deepseek-count-v1/<consumer>/<UTC周一日期>/<1–5>`。只在创建回执明确匹配时发出一次请求。冲突、结果不明或周界变化时不发送；已创建的名额不会因失败、超时或取消释放，不删除或改写标签，也不自动重试。
+
+唯一的例外是一次改稿（owner 2026-12-15 决定）：稿件完整返回却被输出契约拒绝时，同一次运行把原稿和校验器给出的问题清单发回模型，让它只改这些地方，再用同一套契约校验；仍不通过就照旧失败，不写生产。改稿请求与首次请求走同一个次数闸，另占一个本周名额，所以一次运行最多 2 次请求、最多占 2 个名额；名额不够时不改稿，按原来的拒绝结果失败。超时、传输错误、HTTP 错误、输出被截断或不是 JSON 都不改稿。校验规则一条没有放宽；被拒原稿只发回给写它的模型，不进入回执或制品。失败回执的 `repair` 只有两个布尔值：是否发出了改稿请求、改稿是否返回。额度耗尽或自动模式关闭是经过验证的无内容跳过；其他真实故障保留红灯。
 
 默认只接受明确确认的一次手动 dispatch；合并和测试不主动调用 DeepSeek。确认旧任务已结束且当前 UTC 周没有未计入的旧请求后，可在获授权时将仓库变量 `DEEPSEEK_WEEKLY_AUTOMATIC=true` 启用原有自动触发（含已保留的 Bubble 补检）；停用变量不会重置次数或恢复旧路径。月度与旧单次记录保留供审计，不能用于在此额度之外调用。
 
@@ -208,7 +210,7 @@ GitHub Actions cron 使用 UTC，但不保证准时或相对顺序。上游名�
 
 调用前以 create-only Git refs 持久预留 UTC 日预算和 Daily 输入键，路径固定 `refs/tags/macro-editorial-budget/v1/day-YYYY-MM-DD` / `input-<sha256>`。这只是保守尝试凭据，不是发布/成功证明；创建不确定、冲突或部分成功不允许调用，也不清除凭据。任何失败、零可信新闻或取消都不自动退还预算；手动 dispatch 的成本确认不绕过同日/同输入去重。严禁为恢复显示自动删除 tag、修改时间戳或重跑已消费周期。跨日仍相同 Daily 输入不重复调用；真正额外恢复需独立审阅与具体授权。无 `--reserve` 的 admission 是只读预检；已有匹配编辑层会在任何 GitHub 请求前跳过。
 
-`Macro Risk Editorial Refresh` 是 `macroRiskEditorialLayer` 的唯一生产写入路径。流程固定为 weekly allowance preflight → upstream/day/input admission → news discovery → compact input → weekly slot claim + one DeepSeek call → output contract → quality review → projection → guarded write → live layer check + `check:data` → protected-path assertion。只允许提交 `data/radar-data.json`；Pages 与 EdgeOne 在 workflow 成功后检查/发布，EdgeOne 保留无变化跳过与发布配额。任何 admission skip 的 Summary 明确零 discovery/provider/production write；工作流绿色不能单独证明新判读生成。
+`Macro Risk Editorial Refresh` 是 `macroRiskEditorialLayer` 的唯一生产写入路径。流程固定为 weekly allowance preflight → upstream/day/input admission → news discovery → compact input → weekly slot claim + one DeepSeek call（被契约拒绝时加一次改稿，见上文“DeepSeek 每周调用次数”）→ output contract → quality review → projection → guarded write → live layer check + `check:data` → protected-path assertion。只允许提交 `data/radar-data.json`；Pages 与 EdgeOne 在 workflow 成功后检查/发布，EdgeOne 保留无变化跳过与发布配额。任何 admission skip 的 Summary 明确零 discovery/provider/production write；工作流绿色不能单独证明新判读生成。
 
 普通质量 `warn`（例如只有一条可信新闻或正文偏离 4,000–5,600 字目标但仍在 2,000–6,800 兼容区间）允许只读展示并保留 warning。结构错误、零可信新闻、来源引用断裂、危险操作性文案、provider failure、陈旧/时间错配、路径越界或任何非零生产影响均 hard fail。
 
@@ -239,8 +241,8 @@ EdgeOne 现在直接订阅 Bubble AI 与状态 workflow 的成功完成，无需
 `data/bubble-watch.json.summary.weekly_editorial` 的唯一生产写入路径。正常由周一
 `Refresh Bubble Watch` 成功后的 `workflow_run` 触发；在 `main` 手动运行时必须显式设置
 `acknowledge_cost=true`。工作流复用现有 `external-ai-production-refresh` environment、
-Tavily/Brave repository secrets 与 `DEEPSEEK_API_KEY`，每次最多一次 DeepSeek 请求，
-不自动重试。
+Tavily/Brave repository secrets 与 `DEEPSEEK_API_KEY`，每次一次 DeepSeek 请求，
+不自动重试；只有稿件被输出契约拒绝时加一次改稿请求（见上文“DeepSeek 每周调用次数”）。
 
 Provider 请求固定 `max_tokens=8000`，可见正文目标 2,600–3,400 中文字符。这一
 长度以 2026-08-11 读取的参考站近 12 个已提交周度版本为标定：最近 5 期均值

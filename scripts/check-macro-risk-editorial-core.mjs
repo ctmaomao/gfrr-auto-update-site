@@ -189,7 +189,8 @@ const providerSystemPrompt = body.messages.find((message) => message.role === 's
 const providerUserPrompt = body.messages.find((message) => message.role === 'user')?.content || '';
 assert(providerSystemPrompt.includes('1–12 个字符串') && providerUserPrompt.includes('1–12 项字符串数组') && providerUserPrompt.includes('禁止截断引用'), 'provider prompts must disclose the existing per-claim reference bound without citation trimming');
 // Regression for the 2026-09-11 provider contract failure: malformed or oversized
-// claim references must still fail after prompting, with one request and no repair.
+// claim references must still fail after prompting and after the one bounded
+// rewrite request; the adapter itself never edits them.
 for (const refs of [null, [], 'site:score', Array(13).fill('site:score')]) {
   const invalidOutput = structuredClone(output);
   invalidOutput.historicalComparison.sourceRefIds = refs;
@@ -202,7 +203,7 @@ for (const refs of [null, [], 'site:score', Array(13).fill('site:score')]) {
       } }; }
     });
   } catch (error) { failure = error; }
-  assert(calls === 1 && failure?.category === 'provider_output_contract_invalid', 'invalid claim references must fail closed without retry');
+  assert(calls === 2 && failure?.category === 'provider_output_contract_invalid' && failure.repair?.completed === true, 'invalid claim references must fail closed after the one bounded rewrite');
   assert(failure.responseDiagnostics.contract.errors.some(message => message.includes('sourceRefIds must be an array with length 1-12')), 'claim reference limit must remain enforced');
   assert(JSON.stringify(invalidOutput.historicalComparison.sourceRefIds) === JSON.stringify(refs), 'provider adapter must not truncate or repair claim references');
 }

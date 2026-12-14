@@ -273,7 +273,7 @@ test('ordinary indicator codes produce review hints while mixed refs cannot excu
   assert.deepEqual(validateWeeklyEditorialOutput(output, input).errors, []);
 });
 
-test('provider rejects the incident-sized 6581-character response without truncation or a second call', async () => {
+test('provider rejects the incident-sized 6581-character response without truncation, even after the one bounded rewrite', async () => {
   const { input, output } = scenario();
   output.dataGaps.push('证据覆盖限制：');
   output.dataGaps[output.dataGaps.length - 1] += '限'.repeat(6581 - visibleEditorialText(output).length);
@@ -287,9 +287,10 @@ test('provider rejects the incident-sized 6581-character response without trunca
     assert.equal(error.category, 'provider_output_contract_invalid');
     assert.equal(error.responseDiagnostics.contract.visibleTextLength, 6581);
     assert.ok(error.responseDiagnostics.contract.errors.some(message => message.includes('6500')));
+    assert.deepEqual(error.repair, { attempted: true, completed: true });
     return true;
   });
-  assert.equal(calls, 1);
+  assert.equal(calls, 2);
   assert.equal(JSON.stringify(output), snapshot);
 });
 

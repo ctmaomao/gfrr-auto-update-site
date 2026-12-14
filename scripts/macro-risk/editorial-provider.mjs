@@ -1,5 +1,6 @@
 import { safeProviderDiagnostics } from '../lib/editorial-safe-diagnostics.mjs';
 import { withDeepSeekBudget } from '../lib/deepseek-budget.mjs';
+import { EDITORIAL_REPAIR_CALLS_PER_RUN, buildRepairUserPrompt } from '../lib/editorial-repair.mjs';
 import {
   DEFAULT_DEEPSEEK_MODEL
 } from '../external-ai/provider-adapters.mjs';
@@ -19,8 +20,9 @@ export const EDITORIAL_PROVIDER_CONFIG = Object.freeze({
   timeoutMs: 120_000,
   maxTokens: 8_000,
   temperature: 0.2,
-  maxCallsPerRun: 1,
-  retryCount: 0
+  maxCallsPerRun: 1 + EDITORIAL_REPAIR_CALLS_PER_RUN,
+  retryCount: 0,
+  repairCallsPerRun: EDITORIAL_REPAIR_CALLS_PER_RUN
 });
 
 export function buildEditorialSystemPrompt(input = null) {
@@ -243,96 +245,142 @@ export async function requestEditorial({ input, apiKey, fetchImpl = fetch, now =
   const prompt = validateEditorialPrompt(input);
   if (!prompt.ok) throw new Error(`macro risk editorial prompt contract missing: ${prompt.missingMarkers.join(', ')}`);
   if (typeof apiKey !== 'string' || !apiKey.trim()) throw new Error('DEEPSEEK_API_KEY is required');
-  const controller = new AbortController();
-  let timeout;
-  let response;
-  let responseJson;
-  const payload = {
-    model: config.model,
-    stream: false,
-    temperature: config.temperature,
-    max_tokens: config.maxTokens,
-    thinking: { type: 'disabled' },
-    response_format: { type: 'json_object' },
-    messages: [
-      { role: 'system', content: buildEditorialSystemPrompt(input) },
-      { role: 'user', content: buildEditorialUserPrompt(input) }
-    ]
-  };
-  try {
-    responseJson = await budget({ key: apiKey, payload, consumer: 'macro-editorial' }, async ({ url, headers, body }) => {
-      timeout = setTimeout(() => controller.abort(), config.timeoutMs);
-      response = await fetchImpl(url, { method: 'POST', headers, body, redirect: 'error', signal: controller.signal });
-      try {
-        responseJson = await response.json();
-      } catch (cause) {
-        if (cause?.name === 'AbortError' || controller.signal.aborted) { const timeoutError = new Error('DeepSeek response body timed out'); timeoutError.name = 'AbortError'; throw timeoutError; }
-        const error = new Error('DeepSeek response envelope was not valid JSON');
-        error.category = 'provider_response_envelope_invalid';
-        error.httpStatus = response?.status || null;
-        error.responseDiagnostics = responseDiagnostics(null, response?.status || null);
-        throw error;
-      }
-      if (!response.ok) {
-        const error = new Error(`DeepSeek HTTP ${response.status}`);
-        error.httpStatus = response.status;
-        error.responseDiagnostics = responseDiagnostics(responseJson, response.status);
-        throw error;
-      }
-      return responseJson;
-    });
-  } catch (error) {
-    if (error?.name === 'AbortError') error.category = 'provider_timeout';
-    else if (!error?.category && !response) error.category = 'provider_transport_error';
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-  }
-  if (input.schemaVersion === OFR_INPUT_SCHEMA && responseJson?.choices?.[0]?.finish_reason !== 'stop') {
-    const error = new Error('DeepSeek response did not complete normally');
-    error.category = responseJson?.choices?.[0]?.finish_reason === 'length' ? 'provider_output_truncated' : 'provider_completion_invalid';
-    error.responseDiagnostics = responseDiagnostics(responseJson, response?.status || null);
-    throw error;
-  }
-  const content = responseJson?.choices?.[0]?.message?.content;
-  let parsed;
-  try {
-    parsed = parseEditorialProviderContent(content);
-  } catch {
-    const error = new Error('DeepSeek message content was not valid JSON');
-    error.category = 'invalid_provider_json';
-    error.responseDiagnostics = responseDiagnostics(responseJson, response?.status || null);
-    throw error;
-  }
-  const output = normalizeOutput(parsed, input, now().toISOString(), config.model);
-  const validation = validateEditorialOutput(output, input);
-  if (!validation.ok) {
-    const error = new Error('DeepSeek macro risk editorial output failed contract validation');
-    error.category = 'provider_output_contract_invalid';
-    error.responseDiagnostics = {
-      ...responseDiagnostics(responseJson, response?.status || null),
-      contract: {
-        errorCount: validation.errors.length,
-        visibleTextLength: validation.visibleTextLength,
-        visibleTextSectionLengths: validation.visibleTextSectionLengths,
-        errors: validation.errors.slice(0, 24),
-        claims: validation.diagnostics || [],
-        diagnosticsTruncated: (validation.diagnostics?.length || 0) > 24
-      }
+  const systemPrompt = buildEditorialSystemPrompt(input);
+  const userPrompt = buildEditorialUserPrompt(input);
+  // One counted request. Each call claims its own weekly slot inside budget(),
+  // so the rewrite below is never free of the weekly limit.
+  async function send(userContent) {
+    const controller = new AbortController();
+    let timeout;
+    let response;
+    let responseJson;
+    const payload = {
+      model: config.model,
+      stream: false,
+      temperature: config.temperature,
+      max_tokens: config.maxTokens,
+      thinking: { type: 'disabled' },
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userContent }
+      ]
     };
-    error.responseDiagnostics = safeProviderDiagnostics(error.responseDiagnostics, input, apiKey);
-    throw error;
+    try {
+      responseJson = await budget({ key: apiKey, payload, consumer: 'macro-editorial' }, async ({ url, headers, body }) => {
+        timeout = setTimeout(() => controller.abort(), config.timeoutMs);
+        response = await fetchImpl(url, { method: 'POST', headers, body, redirect: 'error', signal: controller.signal });
+        try {
+          responseJson = await response.json();
+        } catch (cause) {
+          if (cause?.name === 'AbortError' || controller.signal.aborted) { const timeoutError = new Error('DeepSeek response body timed out'); timeoutError.name = 'AbortError'; throw timeoutError; }
+          const error = new Error('DeepSeek response envelope was not valid JSON');
+          error.category = 'provider_response_envelope_invalid';
+          error.httpStatus = response?.status || null;
+          error.responseDiagnostics = responseDiagnostics(null, response?.status || null);
+          throw error;
+        }
+        if (!response.ok) {
+          const error = new Error(`DeepSeek HTTP ${response.status}`);
+          error.httpStatus = response.status;
+          error.responseDiagnostics = responseDiagnostics(responseJson, response.status);
+          throw error;
+        }
+        return responseJson;
+      });
+    } catch (error) {
+      if (error?.name === 'AbortError') error.category = 'provider_timeout';
+      else if (!error?.category && !response) error.category = 'provider_transport_error';
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+    return { responseJson, status: response?.status || null };
   }
+
+  // The same contract judges the first draft and the rewrite.
+  function judge({ responseJson, status }) {
+    const finishReason = responseJson?.choices?.[0]?.finish_reason;
+    if (input.schemaVersion === OFR_INPUT_SCHEMA && finishReason !== 'stop') {
+      const error = new Error('DeepSeek response did not complete normally');
+      error.category = finishReason === 'length' ? 'provider_output_truncated' : 'provider_completion_invalid';
+      error.responseDiagnostics = responseDiagnostics(responseJson, status);
+      throw error;
+    }
+    const content = responseJson?.choices?.[0]?.message?.content;
+    let parsed;
+    try {
+      parsed = parseEditorialProviderContent(content);
+    } catch {
+      const error = new Error('DeepSeek message content was not valid JSON');
+      error.category = 'invalid_provider_json';
+      error.responseDiagnostics = responseDiagnostics(responseJson, status);
+      throw error;
+    }
+    const output = normalizeOutput(parsed, input, now().toISOString(), config.model);
+    const validation = validateEditorialOutput(output, input);
+    if (!validation.ok) {
+      const error = new Error('DeepSeek macro risk editorial output failed contract validation');
+      error.category = 'provider_output_contract_invalid';
+      error.responseDiagnostics = {
+        ...responseDiagnostics(responseJson, status),
+        contract: {
+          errorCount: validation.errors.length,
+          visibleTextLength: validation.visibleTextLength,
+          visibleTextSectionLengths: validation.visibleTextSectionLengths,
+          errors: validation.errors.slice(0, 24),
+          claims: validation.diagnostics || [],
+          diagnosticsTruncated: (validation.diagnostics?.length || 0) > 24
+        }
+      };
+      error.responseDiagnostics = safeProviderDiagnostics(error.responseDiagnostics, input, apiKey);
+      if (finishReason === 'stop') error.rejected = { content, validation };
+      throw error;
+    }
+    return { output, responseJson, status };
+  }
+
+  // A draft the contract rejected gets one rewrite with the validator's
+  // findings; judge() applies the unchanged contract to the rewrite. Transport,
+  // budget, truncation and JSON failures are never rewritten.
+  let accepted;
+  let apiCallCount = 1;
+  try {
+    accepted = judge(await send(userPrompt));
+  } catch (error) {
+    const rejected = error?.rejected;
+    if (error && typeof error === 'object') delete error.rejected;
+    if (!rejected || !(config.repairCallsPerRun >= 1)) throw error;
+    let rewrite;
+    try {
+      rewrite = await send(buildRepairUserPrompt(userPrompt, rejected.content, {
+        errors: rejected.validation.errors,
+        fields: (rejected.validation.diagnostics || []).map(row => `${row.fieldPath}：${row.ruleCode}${row.atom?.key ? `（${row.atom.key}）` : ''}`)
+      }));
+    } catch {
+      error.repair = { attempted: true, completed: false };
+      throw error;
+    }
+    apiCallCount = 2;
+    try {
+      accepted = judge(rewrite);
+    } catch (repairError) {
+      if (repairError && typeof repairError === 'object') { delete repairError.rejected; repairError.repair = { attempted: true, completed: true }; }
+      throw repairError;
+    }
+  }
+
   return {
-    output,
+    output: accepted.output,
     diagnostics: {
       provider: 'deepseek',
       model: config.model,
-      apiCallCount: 1,
+      apiCallCount,
       retryCount: 0,
+      repairCount: apiCallCount - 1,
       timeoutMs: config.timeoutMs,
       maxTokens: config.maxTokens,
-      response: responseDiagnostics(responseJson, response?.status || null)
+      response: responseDiagnostics(accepted.responseJson, accepted.status)
     }
   };
 }

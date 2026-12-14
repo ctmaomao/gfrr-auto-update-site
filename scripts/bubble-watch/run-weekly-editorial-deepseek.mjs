@@ -54,7 +54,7 @@ async function main() {
     if (process.env.DEEPSEEK_BUDGET_SELECTION === RECEIPT_GRANT.id) {
       console.log('Bubble Watch DeepSeek weekly editorial PASS');
     } else {
-      console.log(`Bubble Watch DeepSeek weekly editorial PASS (apiCallCount=${result.diagnostics.apiCallCount}, retryCount=0, model=${result.diagnostics.model}, output=${options.output})`);
+      console.log(`Bubble Watch DeepSeek weekly editorial PASS (apiCallCount=${result.diagnostics.apiCallCount}, retryCount=0, repairCount=${result.diagnostics.repairCount}, model=${result.diagnostics.model}, output=${options.output})`);
     }
   } catch (error) {
     const classification = classifyProviderFailure(error);
@@ -71,8 +71,9 @@ async function main() {
         inputDigestShort: shortHash(input, 16),
         timeoutMs: WEEKLY_EDITORIAL_PROVIDER_CONFIG.timeoutMs,
         maxTokens: WEEKLY_EDITORIAL_PROVIDER_CONFIG.maxTokens,
-        apiCallLimit: 1,
+        apiCallLimit: WEEKLY_EDITORIAL_PROVIDER_CONFIG.maxCallsPerRun,
         retryCount: 0,
+        repair: { attempted: error?.repair?.attempted === true, completed: error?.repair?.completed === true },
         response: safeProviderDiagnostics(error.responseDiagnostics, input, String(process.env.DEEPSEEK_API_KEY || '').trim())
       },
       rejectedTextRetained: false,

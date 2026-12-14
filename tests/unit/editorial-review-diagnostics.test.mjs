@@ -74,8 +74,8 @@ test('mocked rejection exposes paths and safe atoms but never arbitrary keys, te
   await assert.rejects(requestEditorial({budget:fixtureDeepSeekBudget,input:x.input,apiKey:secret,now:()=>new Date(x.at),fetchImpl:async()=>{calls++;return {ok:true,status:200,json:async()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify(x.output)}}]})};}}),error=>{
     const d=error.responseDiagnostics;assert.ok(d.contract.claims.some(c=>c.fieldPath==='pressureSynthesis.assessmentZh'&&c.atom.key==='number:999e0'));
     const encoded=JSON.stringify(d);for(const marker of ['PRIVATE','private.example','一元',secret])assert.equal(encoded.includes(marker),false,marker);
-    assert.equal(error.replayCandidate,undefined);return true;
-  });assert.equal(calls,1);
+    assert.equal(error.replayCandidate,undefined);assert.equal(error.rejected,undefined);return true;
+  });assert.equal(calls,2); // first draft plus the one bounded rewrite
 });
 
 test('both ordinary failure writers use the safe projection and Bubble never serializes a replay candidate', () => {
