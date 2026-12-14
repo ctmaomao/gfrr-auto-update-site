@@ -13,7 +13,9 @@ const HINTS = [
   [/^OFR pressure prose must leave numeric/u, 'pressureSynthesis.assessmentZh 不得出现任何数字、百分比或日期，改成纯定性表述。'],
   [/unsupported numeric\/unit\/date|compound financial unit/u, '问题字段里的数字、金额、单位或日期，在该对象所引来源中找不到原样出处：删除它，或改成来源里原样出现的写法，不要换算、取整或换币种。'],
   [/quotation/u, '带引号的直接引述必须与所引来源摘要逐字一致；否则改成不带引号的转述，或删除。'],
-  [/exceeds size limit/u, '可见正文超过上限：压缩最长的段落，不要删除必填栏目。']
+  // Macro's size message. Bubble's length finding carries its measured length
+  // in a note built by its provider instead.
+  [/^OFR output exceeds size limit/u, '可见正文超过上限：压缩最长的段落，不要删除必填栏目。']
 ];
 
 const lines = list => [...new Set((Array.isArray(list) ? list : [])

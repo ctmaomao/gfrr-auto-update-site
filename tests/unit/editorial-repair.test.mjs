@@ -57,6 +57,7 @@ test('a rewrite stopped by transport or by the weekly limit reports the original
     fetchImpl: async () => { if (++calls === 2) throw new Error('synthetic transport failure'); return reply(macroBad(output)); } }), error =>
     error.category === 'provider_output_contract_invalid' && error.repair.attempted === true && error.repair.completed === false && error.rejected === undefined);
   assert.equal(calls, 2);
+  // A refused rewrite was never sent: the receipt must not say it was.
   let provider = 0, admitted = 0;
   const limited = async (context, request) => {
     if (++admitted === 2) throw Object.assign(new Error('deepseek_count_weekly_limit'), { budgetCode: 'deepseek_count_weekly_limit' });
@@ -64,7 +65,7 @@ test('a rewrite stopped by transport or by the weekly limit reports the original
   };
   await assert.rejects(requestEditorial({ budget: limited, input, apiKey: 'fixture-not-secret', now: () => new Date(at),
     fetchImpl: async () => { provider++; return reply(macroBad(output)); } }), error =>
-    error.category === 'provider_output_contract_invalid' && error.budgetCode === undefined && error.repair.completed === false);
+    error.category === 'provider_output_contract_invalid' && error.budgetCode === undefined && error.repair.attempted === false && error.repair.completed === false);
   assert.equal(provider, 1); assert.equal(admitted, 2);
 });
 
@@ -107,4 +108,37 @@ test('the rewrite prompt needs a draft and findings, and bounds what it repeats'
   assert.equal(prompt.match(/OFR semantic boundary: rule_/gu).length, 24);
   assert.ok(prompt.includes('标题的每个分句都按 OFR 压力处理'));
   assert.ok(prompt.endsWith('{"headlineZh":"草稿"}'));
+});
+
+test('Bubble: only a complete rejected draft is rewritten, and a refused or disabled rewrite sends nothing', async () => {
+  const p = pack();
+  const long = structuredClone(p.output); long.leadZh = `${long.leadZh}${'补充说明。'.repeat(1400)}`;
+  const args = { input: p.input, apiKey: 'offline-only', now: () => new Date(p.output.generatedAt) };
+  for (const response of [
+    () => ({ ok: true, status: 200, json: async () => ({ choices: [{ finish_reason: 'length', message: { content: JSON.stringify(long) } }] }) }),
+    () => ({ ok: true, status: 200, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: 'not json' } }] }) }),
+    () => { throw new Error('synthetic transport failure'); }
+  ]) {
+    let calls = 0;
+    await assert.rejects(requestWeeklyEditorial({ ...args, budget: fixtureDeepSeekBudget, fetchImpl: async () => { calls++; return response(); } }), error => error.repair === undefined && error.rejected === undefined);
+    assert.equal(calls, 1);
+  }
+  let provider = 0, admitted = 0;
+  const limited = async (context, request) => {
+    if (++admitted === 2) throw Object.assign(new Error('deepseek_count_weekly_limit'), { budgetCode: 'deepseek_count_weekly_limit' });
+    return fixtureDeepSeekBudget(context, request);
+  };
+  await assert.rejects(requestWeeklyEditorial({ ...args, budget: limited, fetchImpl: async () => { provider++; return reply(long); } }), error =>
+    error.category === 'provider_output_contract_invalid' && error.repair.attempted === false && error.repair.completed === false && error.rejected === undefined);
+  assert.equal(provider, 1); assert.equal(admitted, 2);
+  for (const [request, config, extra] of [
+    [requestWeeklyEditorial, WEEKLY_EDITORIAL_PROVIDER_CONFIG, args],
+    [requestEditorial, EDITORIAL_PROVIDER_CONFIG, (() => { const f = ofrEditorialFixture(); return { input: f.input, apiKey: 'fixture-not-secret', now: () => new Date(f.at), bad: macroBad(f.output) }; })()]
+  ]) {
+    let calls = 0;
+    const { bad = long, ...rest } = extra;
+    await assert.rejects(request({ ...rest, budget: fixtureDeepSeekBudget, config: { ...config, repairCallsPerRun: 0 }, fetchImpl: async () => { calls++; return reply(bad); } }), error =>
+      error.category === 'provider_output_contract_invalid' && error.repair === undefined && error.rejected === undefined);
+    assert.equal(calls, 1);
+  }
 });

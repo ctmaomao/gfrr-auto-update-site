@@ -166,7 +166,7 @@ AI `facts` 的唯一依据。
 - 默认 `max_tokens=8000`、timeout `120000ms`。8,000 是 provider JSON 序列化预算，不是用户
   可见正文字数；它覆盖约 3,000 中文可见正文以及 stable IDs、引用、边界和
   JSON 字段名的额外序列化成本。
-- 每个 workflow 最多一次调用，retry=0。
+- 每个 workflow 一次调用，retry=0；稿件被输出契约拒绝时加一次改稿请求（2026-12-15 起，最多 2 次请求、2 个每周名额，见第 9 节）。
 - 输入在调用前必须通过 sanitizer / contract validation。
 - Prompt 必须声明:
   - 只使用 input；不浏览、不发明数据。

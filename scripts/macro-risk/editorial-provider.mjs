@@ -248,7 +248,9 @@ export async function requestEditorial({ input, apiKey, fetchImpl = fetch, now =
   const systemPrompt = buildEditorialSystemPrompt(input);
   const userPrompt = buildEditorialUserPrompt(input);
   // One counted request. Each call claims its own weekly slot inside budget(),
-  // so the rewrite below is never free of the weekly limit.
+  // so the rewrite below is never free of the weekly limit. `dispatched` counts
+  // requests the gate admitted and handed to the provider transport.
+  let dispatched = 0;
   async function send(userContent) {
     const controller = new AbortController();
     let timeout;
@@ -269,6 +271,7 @@ export async function requestEditorial({ input, apiKey, fetchImpl = fetch, now =
     try {
       responseJson = await budget({ key: apiKey, payload, consumer: 'macro-editorial' }, async ({ url, headers, body }) => {
         timeout = setTimeout(() => controller.abort(), config.timeoutMs);
+        dispatched += 1;
         response = await fetchImpl(url, { method: 'POST', headers, body, redirect: 'error', signal: controller.signal });
         try {
           responseJson = await response.json();
@@ -358,7 +361,9 @@ export async function requestEditorial({ input, apiKey, fetchImpl = fetch, now =
         fields: (rejected.validation.diagnostics || []).map(row => `${row.fieldPath}：${row.ruleCode}${row.atom?.key ? `（${row.atom.key}）` : ''}`)
       }));
     } catch {
-      error.repair = { attempted: true, completed: false };
+      // The original rejection is reported. `attempted` is true only when the
+      // rewrite request was actually sent: a gate refusal sends nothing.
+      error.repair = { attempted: dispatched === 2, completed: false };
       throw error;
     }
     apiCallCount = 2;
