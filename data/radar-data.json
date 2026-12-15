@@ -3563,5 +3563,570 @@
     ],
     "scope": "input_conditions_not_position_instructions"
   },
-  "scenarios": []
+  "scenarios": [],
+  "macroRiskEditorialLayer": {
+    "schemaVersion": "macro-risk-editorial-ofr-production-v2",
+    "pressureSnapshot": {
+      "contractVersion": "ofr-primary-pressure-observation-v1",
+      "modelId": "ofr_fsi_published_index",
+      "asOf": "2026-12-15T16:09:13.738Z",
+      "status": "available",
+      "currentEligible": true,
+      "contributionsPublished": false,
+      "source": {
+        "provider": "Office of Financial Research",
+        "sourceUrl": "https://www.financialresearch.gov/financial-stress-index/",
+        "observedDate": "2026-12-11",
+        "retrievedAt": "2026-12-15T16:09:13.693Z",
+        "snapshotSha256": "c3521af373860d5bf39feab72f0533545d32f0f535b39d740993ff78c901aa92",
+        "firstReleaseHistory": false,
+        "publicationLagNote": "数据约为两个营业日前，实际观察日单列。"
+      },
+      "retrieval": {
+        "attemptedAt": "2026-12-15T16:09:13.738Z",
+        "status": "received",
+        "fallbackUsed": false,
+        "error": null
+      },
+      "index": {
+        "value": -1.262,
+        "observedDate": "2026-12-11",
+        "ageDays": 4,
+        "freshnessMaxCalendarDays": 7
+      },
+      "lastKnown": {
+        "value": -1.262,
+        "observedDate": "2026-12-11"
+      },
+      "weeklyChange": {
+        "value": 0.6020000000000001,
+        "fromDate": "2026-12-04",
+        "toDate": "2026-12-11",
+        "targetDate": "2026-12-04",
+        "meaning": "change_from_dated_observation_approximately_one_week_prior"
+      },
+      "percentile": {
+        "value": 71.46207974980453,
+        "method": "strict_prior_midrank",
+        "years": 10,
+        "minimumRows": 2000,
+        "startDate": "2016-12-11",
+        "endDateExclusive": "2026-12-11",
+        "historyRows": 2558,
+        "firstObservation": "2016-12-12",
+        "lastObservation": "2026-12-10",
+        "maxGapDays": 4,
+        "lower": 1828,
+        "equal": 0,
+        "reasons": [],
+        "meaning": "historical_relative_position_not_crisis_probability"
+      },
+      "history": [
+        {
+          "date": "2026-11-26",
+          "value": -1.126
+        },
+        {
+          "date": "2026-11-27",
+          "value": -1.426
+        },
+        {
+          "date": "2026-11-30",
+          "value": -1.659
+        },
+        {
+          "date": "2026-12-01",
+          "value": -1.747
+        },
+        {
+          "date": "2026-12-02",
+          "value": -1.783
+        },
+        {
+          "date": "2026-12-03",
+          "value": -2.227
+        },
+        {
+          "date": "2026-12-04",
+          "value": -1.864
+        },
+        {
+          "date": "2026-12-07",
+          "value": -1.458
+        },
+        {
+          "date": "2026-12-08",
+          "value": -1.558
+        },
+        {
+          "date": "2026-12-09",
+          "value": -1.728
+        },
+        {
+          "date": "2026-12-10",
+          "value": -1.393
+        },
+        {
+          "date": "2026-12-11",
+          "value": -1.262
+        }
+      ],
+      "boundaries": {
+        "calibratedProbability": false,
+        "crisisStateAssigned": false,
+        "oldThresholdsApplied": false,
+        "tailFloorAdded": false,
+        "worldOrderAdded": false,
+        "decisionMapping": null,
+        "positionMapping": null,
+        "notInvestmentAdvice": true
+      }
+    },
+    "pressureFreshness": {
+      "id": "ofr_fsi",
+      "status": "available",
+      "observedAt": "2026-12-11",
+      "clockKind": "source_observation",
+      "ageHours": 96,
+      "ageExceeded": false,
+      "retrievedAt": "2026-12-15T16:09:13.693Z",
+      "publishedAsOf": "2026-12-15T16:09:13.738Z",
+      "currentEligibleAtCheck": true,
+      "weeklyHistoryStatus": "verified_internal"
+    },
+    "status": "valid",
+    "displayEnabled": true,
+    "generatedAt": "2026-12-15T16:12:26.773Z",
+    "updatedAt": "2026-12-15T16:12:26.773Z",
+    "sourceDataUpdatedAt": "2026-12-15T16:08:39.720Z",
+    "provider": "deepseek",
+    "model": "deepseek-v4-flash",
+    "mode": "external_ai_macro_risk_editorial",
+    "sourceMode": "ofr_observation_and_independent_context_v2",
+    "output": {
+      "headlineZh": "OFR主读数与样本排序分属不同基准；新闻面聚焦欧洲能源依赖、中国出口依赖与美国消费数据",
+      "leadZh": "OFR金融压力指数最新可用快照的实际观察日为2026-12-11，状态为available且当前主判读资格有效。OFR原值低于OFR校准历史均值；OFR在严格过去十年样本中的排序高于中位位置。这两个基准不同，原值正负不能替代样本排序，也不代表任何压力状态、危机概率或风险等级。约一周变化为上升，但本站当前快照未包含OFR类别及地区贡献分解，无法分解当期变化的驱动。新闻面可核实的线索集中在欧洲能源系统对外部依赖的脆弱性、中国经济年末更依赖出口而内需与投资乏力，以及美国通胀与零售销售数据受到关注；这些是背景线索，不是OFR的分解或劳动统计。",
+      "sourceRefIds": [
+        "site:ofr:pressure",
+        "site:ofr:percentile",
+        "site:ofr:weekly-change",
+        "site:ofr:coverage",
+        "news:energy_geopolitics:06bfe7bc7bda98",
+        "news:global_china_europe:82c14ff01f77d3",
+        "news:growth_employment_consumer:f7b560be6c54de"
+      ],
+      "pressureSynthesis": {
+        "assessmentZh": "OFR原值低于OFR校准历史均值；OFR在严格过去十年样本中的排序高于中位位置。两个比较基准不同，不能互相替代，也不能据此推出任何压力状态或等级。原值为负不代表金融条件宽松，也不代表危机概率。约一周变化为上升，但本站当前快照未包含OFR类别及地区贡献分解，无法分解当期变化的驱动。独立结构指标只作旁证，不是OFR的分解或加分项。",
+        "sourceRefIds": [
+          "site:ofr:pressure",
+          "site:ofr:percentile",
+          "site:ofr:weekly-change",
+          "site:ofr:coverage"
+        ]
+      },
+      "weeklyTimeline": [
+        {
+          "date": "2026-12-11",
+          "titleZh": "OFR主读数实际观察日",
+          "detailZh": "OFR金融压力原值的实际观察日为2026-12-11，来源状态available，观察日距输入生成日4天，当前主判读资格有效。约一周变化的端点为2026-12-04至2026-12-11。",
+          "sourceRefIds": [
+            "site:ofr:pressure",
+            "site:ofr:weekly-change"
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "titleZh": "欧洲能源系统脆弱性简报",
+          "detailZh": "欧盟安全研究所简报讨论欧盟如何防止外部行为体利用欧洲能源脆弱性，并指出除增强韧性外还需减少依赖。",
+          "sourceRefIds": [
+            "news:energy_geopolitics:06bfe7bc7bda98"
+          ]
+        },
+        {
+          "date": "2026-12-15",
+          "titleZh": "中国经济年末更依赖出口",
+          "detailZh": "路透报道称，中国经济在年末越来越依赖出口，内需与投资乏力暴露脆弱性，若贸易摩擦升温可能进一步影响增长。",
+          "sourceRefIds": [
+            "news:global_china_europe:82c14ff01f77d3"
+          ]
+        }
+      ],
+      "keyTensions": [
+        {
+          "titleZh": "两个基准方向不一致",
+          "detailZh": "OFR原值低于OFR校准历史均值；OFR在严格过去十年样本中的排序高于中位位置。前者是相对校准均值的正负，后者是严格过去十年样本中的排序，二者不能合并成单一结论，也不能据此判断任何压力状态。",
+          "sourceRefIds": [
+            "site:ofr:pressure",
+            "site:ofr:percentile"
+          ]
+        },
+        {
+          "titleZh": "外部依赖与内需乏力并存",
+          "detailZh": "欧洲能源系统面临外部行为体利用脆弱性的风险，需要减少依赖；中国经济年末更依赖出口，内需与投资乏力。两者都是新闻摘要中的结构性线索，不是OFR的类别或地区贡献。",
+          "sourceRefIds": [
+            "news:energy_geopolitics:06bfe7bc7bda98",
+            "news:global_china_europe:82c14ff01f77d3"
+          ]
+        }
+      ],
+      "contextAnalysis": [
+        {
+          "topic": "independent_context",
+          "labelZh": "独立结构观察",
+          "assessmentZh": "美国投资级债OAS为0.99%，实际观察日2026-12-11，来源状态live；NFCI为-0.422，实际观察日2026-12-04，来源状态live。二者是独立结构观察，不是OFR的分解或加分项。",
+          "sourceRefIds": [
+            "site:macro:credit:igOas",
+            "site:macro:credit:nfci"
+          ]
+        },
+        {
+          "topic": "independent_context",
+          "labelZh": "独立结构观察",
+          "assessmentZh": "有效联邦基金利率为4.14%，实际观察日2026-12-11；SOFR为4.14%，实际观察日2026-12-14。二者是独立结构观察，不是OFR的分解，也不能据此推断OFR变化的原因。",
+          "sourceRefIds": [
+            "site:macro:fedLiquidity:effectiveFedFundsRate",
+            "site:macro:fedLiquidity:sofr"
+          ]
+        },
+        {
+          "topic": "independent_context",
+          "labelZh": "新闻背景线索",
+          "assessmentZh": "美国通胀及其对家庭支出的影响受到关注，新的美国数据可能提供零售图景的更多信息。该报道是主题预览，不是已测得的劳动统计或消费读数。",
+          "sourceRefIds": [
+            "news:growth_employment_consumer:f7b560be6c54de"
+          ]
+        }
+      ],
+      "crossMarketAnalysis": [],
+      "historicalComparison": null,
+      "watchNext": [
+        {
+          "conditionZh": "若OFR原值转为高于OFR校准历史均值",
+          "whyItMattersZh": "这会改变相对校准均值的方向，但仍是与样本排序不同的基准，不能单独推出任何压力状态。",
+          "invalidationZh": "若后续观察日原值仍低于OFR校准历史均值，则该假设方向不成立。",
+          "sourceRefIds": [
+            "site:ofr:pressure"
+          ]
+        },
+        {
+          "conditionZh": "若OFR在严格过去十年样本中的排序回落至中位位置以下",
+          "whyItMattersZh": "样本排序是独立于校准均值正负的历史相对位置，回落会改变这一比较的方向。",
+          "invalidationZh": "若后续观察日排序仍高于中位位置，则该假设方向不成立。",
+          "sourceRefIds": [
+            "site:ofr:percentile"
+          ]
+        },
+        {
+          "conditionZh": "若美国通胀与零售销售数据公布后家庭支出走弱",
+          "whyItMattersZh": "该报道将通胀对家庭支出的影响列为关注点，数据可提供零售图景的更多信息。",
+          "invalidationZh": "若公布数据未显示家庭支出走弱，则该线索不成立。",
+          "sourceRefIds": [
+            "news:growth_employment_consumer:f7b560be6c54de"
+          ]
+        },
+        {
+          "conditionZh": "若贸易摩擦升温进一步影响中国增长",
+          "whyItMattersZh": "路透报道指出中国经济年末更依赖出口，内需与投资乏力，贸易摩擦升温可能加剧脆弱性。",
+          "invalidationZh": "若贸易摩擦未升温或增长未受进一步影响，则该线索不成立。",
+          "sourceRefIds": [
+            "news:global_china_europe:82c14ff01f77d3"
+          ]
+        }
+      ],
+      "dataGaps": [
+        "本站当前快照未包含OFR类别及地区贡献分解，无法分解当期变化的驱动；这不表示OFR官方未公布贡献分解。",
+        "部分新闻结果仅为discovery_only，不得单独支撑事实性判断；新闻覆盖有限，搜索渠道响应不完整。",
+        "OFR数据约为两个营业日前，实际观察日单列；新闻摘要多为主题预览或结构性描述，缺少可核实的同期量化读数。"
+      ],
+      "confidence": {
+        "level": "medium",
+        "score": 62,
+        "reasonZh": "编辑信心，不是风险读数或概率。OFR主读数、样本排序与覆盖范围有站内结构化来源支撑；新闻面仅有少量可信摘要，且多为结构性描述或主题预览，缺少同期量化读数，因此对新闻背景的解释保持有限。"
+      },
+      "auditFlags": [
+        "read_only_editorial",
+        "source_attributed"
+      ],
+      "boundaries": {
+        "displayOnly": true,
+        "commentaryOnly": true,
+        "externalAiGenerated": true,
+        "usesExternalAiApi": true,
+        "notInvestmentAdvice": true,
+        "affectsGfrrScoring": false,
+        "affectsRiskModules": false,
+        "affectsTailRiskOverlay": false,
+        "affectsDecisionModel": false,
+        "affectsExecutionLock": false,
+        "affectsPositionGuidance": false,
+        "affectsWorldOrder": false,
+        "affectsOdp": false,
+        "affectsBubbleWatch": false
+      },
+      "schemaVersion": "macro-risk-editorial-ofr-output-v2",
+      "generatedAt": "2026-12-15T16:12:26.446Z",
+      "sourceDataUpdatedAt": "2026-12-15T16:08:39.720Z",
+      "provider": "deepseek",
+      "model": "deepseek-v4-flash",
+      "mode": "external_ai_macro_risk_editorial",
+      "sourceAttribution": [
+        {
+          "sourceRefId": "site:ofr:pressure",
+          "claimType": "site_structured_data",
+          "noteZh": "Office of Financial Research（站内结构化数据）"
+        },
+        {
+          "sourceRefId": "site:ofr:percentile",
+          "claimType": "site_structured_data",
+          "noteZh": "Office of Financial Research（站内结构化数据）"
+        },
+        {
+          "sourceRefId": "site:ofr:weekly-change",
+          "claimType": "site_structured_data",
+          "noteZh": "Office of Financial Research（站内结构化数据）"
+        },
+        {
+          "sourceRefId": "site:ofr:coverage",
+          "claimType": "site_structured_data",
+          "noteZh": "本站 OFR 快照发布范围（站内结构化数据）"
+        },
+        {
+          "sourceRefId": "news:energy_geopolitics:06bfe7bc7bda98",
+          "claimType": "official_news_context",
+          "noteZh": "iss.europa.eu（近 7 日新闻上下文）"
+        },
+        {
+          "sourceRefId": "news:global_china_europe:82c14ff01f77d3",
+          "claimType": "cross_checked_news_context",
+          "noteZh": "reuters.com（近 7 日新闻上下文）"
+        },
+        {
+          "sourceRefId": "news:growth_employment_consumer:f7b560be6c54de",
+          "claimType": "cross_checked_news_context",
+          "noteZh": "japantoday.com（近 7 日新闻上下文）"
+        },
+        {
+          "sourceRefId": "site:macro:credit:igOas",
+          "claimType": "site_structured_data",
+          "noteZh": "GFRR 站内结构化数据（站内结构化数据）"
+        },
+        {
+          "sourceRefId": "site:macro:credit:nfci",
+          "claimType": "site_structured_data",
+          "noteZh": "GFRR 站内结构化数据（站内结构化数据）"
+        },
+        {
+          "sourceRefId": "site:macro:fedLiquidity:effectiveFedFundsRate",
+          "claimType": "site_structured_data",
+          "noteZh": "GFRR 站内结构化数据（站内结构化数据）"
+        },
+        {
+          "sourceRefId": "site:macro:fedLiquidity:sofr",
+          "claimType": "site_structured_data",
+          "noteZh": "GFRR 站内结构化数据（站内结构化数据）"
+        }
+      ]
+    },
+    "sourceLedger": [
+      {
+        "id": "site:ofr:pressure",
+        "kind": "site_structured",
+        "sourceName": "Office of Financial Research",
+        "sourceClass": "site_structured",
+        "asOfDate": "2026-12-11",
+        "url": "https://www.financialresearch.gov/financial-stress-index/",
+        "factIds": [
+          "fact:ofr:pressure"
+        ]
+      },
+      {
+        "id": "site:ofr:weekly-change",
+        "kind": "site_structured",
+        "sourceName": "Office of Financial Research",
+        "sourceClass": "site_structured",
+        "asOfDate": "2026-12-11",
+        "url": "https://www.financialresearch.gov/financial-stress-index/",
+        "factIds": [
+          "fact:ofr:weekly-change"
+        ]
+      },
+      {
+        "id": "site:ofr:percentile",
+        "kind": "site_structured",
+        "sourceName": "Office of Financial Research",
+        "sourceClass": "site_structured",
+        "asOfDate": "2026-12-11",
+        "url": "https://www.financialresearch.gov/financial-stress-index/",
+        "factIds": [
+          "fact:ofr:percentile"
+        ]
+      },
+      {
+        "id": "site:ofr:coverage",
+        "kind": "site_structured",
+        "sourceName": "本站 OFR 快照发布范围",
+        "sourceClass": "site_structured",
+        "asOfDate": "2026-12-15",
+        "url": "https://www.financialresearch.gov/financial-stress-index/",
+        "factIds": [
+          "fact:ofr:coverage"
+        ]
+      },
+      {
+        "id": "site:macro:credit:igOas",
+        "kind": "site_structured",
+        "sourceName": "GFRR 站内结构化数据",
+        "sourceClass": "site_structured",
+        "asOfDate": "2026-12-11",
+        "factIds": [
+          "fact:macro:credit:igOas"
+        ]
+      },
+      {
+        "id": "site:macro:credit:nfci",
+        "kind": "site_structured",
+        "sourceName": "GFRR 站内结构化数据",
+        "sourceClass": "site_structured",
+        "asOfDate": "2026-12-04",
+        "factIds": [
+          "fact:macro:credit:nfci"
+        ]
+      },
+      {
+        "id": "site:macro:fedLiquidity:effectiveFedFundsRate",
+        "kind": "site_structured",
+        "sourceName": "GFRR 站内结构化数据",
+        "sourceClass": "site_structured",
+        "asOfDate": "2026-12-11",
+        "factIds": [
+          "fact:macro:fedLiquidity:effectiveFedFundsRate"
+        ]
+      },
+      {
+        "id": "site:macro:fedLiquidity:sofr",
+        "kind": "site_structured",
+        "sourceName": "GFRR 站内结构化数据",
+        "sourceClass": "site_structured",
+        "asOfDate": "2026-12-14",
+        "factIds": [
+          "fact:macro:fedLiquidity:sofr"
+        ]
+      },
+      {
+        "id": "news:energy_geopolitics:06bfe7bc7bda98",
+        "kind": "news",
+        "sourceName": "iss.europa.eu",
+        "sourceClass": "official",
+        "title": "I want to break free? Reducing geopolitical pressure on Europe's energy system",
+        "url": "https://iss.europa.eu/publications/briefs/i-want-break-free-reducing-geopolitical-pressure-europes-energy-system",
+        "domain": "iss.europa.eu",
+        "publishedAt": "2026-12-14T16:00:00.000Z",
+        "topic": "energy_geopolitics",
+        "providers": [
+          "tavily"
+        ],
+        "supportingDomains": [
+          "iss.europa.eu"
+        ]
+      },
+      {
+        "id": "news:global_china_europe:82c14ff01f77d3",
+        "kind": "news",
+        "sourceName": "reuters.com",
+        "sourceClass": "cross_checked",
+        "title": "China's economy limps towards year-end as trade risks mount | Reuters",
+        "url": "https://reuters.com/world/chinas-factory-output-slows-november-retail-sales-pick-up-slightly-2026-12-15",
+        "domain": "reuters.com",
+        "publishedAt": "2026-12-15T02:03:58.000Z",
+        "topic": "global_china_europe",
+        "providers": [
+          "brave"
+        ],
+        "supportingDomains": [
+          "newsbreak.com",
+          "reuters.com"
+        ]
+      },
+      {
+        "id": "news:growth_employment_consumer:f7b560be6c54de",
+        "kind": "news",
+        "sourceName": "japantoday.com",
+        "sourceClass": "cross_checked",
+        "title": "U.S. inflation and retail sales in focus this week as holiday shopping season heats up - Japan Today",
+        "url": "https://japantoday.com/category/business/inflation-and-retail-sales-in-focus-this-week-as-the-holiday-shopping-season-heats-up",
+        "domain": "japantoday.com",
+        "publishedAt": "2026-12-13T21:00:00.000Z",
+        "topic": "growth_employment_consumer",
+        "providers": [
+          "brave"
+        ],
+        "supportingDomains": [
+          "apnews.com",
+          "japantoday.com"
+        ]
+      }
+    ],
+    "validation": {
+      "validator": "check:macro-risk-editorial-contract",
+      "status": "pass",
+      "validatedAt": "2026-12-15T16:12:26.773Z",
+      "artifactDigest": "8054917c1c9e89dba7de0a7871b3f05d03b768f0108b7d295878db6f033595fe"
+    },
+    "qualityReview": {
+      "status": "warn",
+      "recommendation": "approved_for_read_only_display",
+      "promotionEligible": false,
+      "reviewedAt": "2026-12-15T16:12:26.601Z",
+      "dimensions": {
+        "structuralContract": "pass",
+        "sourceReferenceIntegrity": "pass",
+        "newsEvidenceQuality": "pass",
+        "scoringBoundaryIntegrity": "pass",
+        "unsafeWording": "pass",
+        "editorialDepth": "warn",
+        "deterministicFallback": "pass"
+      },
+      "warnings": [
+        "本期实际引用来源少于建议数量，保留简版与覆盖限制。"
+      ]
+    },
+    "provenance": {
+      "generatedBy": "github_actions_workflow",
+      "humanApproved": false,
+      "inputDigest": "e1df679c3e41c237eba725b5cbcca2ad6ec4b31df6708317fbd769a268f2518e",
+      "artifactDigest": "8054917c1c9e89dba7de0a7871b3f05d03b768f0108b7d295878db6f033595fe",
+      "sourceCommit": "f1ced8708c273cd61ec59cf63867d00c2fdcb1af",
+      "runId": "49585638280",
+      "newsDiscoveryStatus": "ok",
+      "liveNewsProviderCount": 2
+    },
+    "freshness": {
+      "artifactGeneratedAt": "2026-12-15T16:12:26.446Z",
+      "sourceDataUpdatedAt": "2026-12-15T16:08:39.720Z",
+      "maxAgeHours": 30,
+      "isStale": false
+    },
+    "fallback": {
+      "available": true,
+      "source": "deterministic_macro_overview",
+      "target": "#macro-risk-overview"
+    },
+    "boundaries": {
+      "displayOnly": true,
+      "commentaryOnly": true,
+      "externalAiGenerated": true,
+      "usesExternalAiApi": true,
+      "frontendDisplayApproved": true,
+      "affectsGfrrScoring": false,
+      "affectsRiskModules": false,
+      "affectsTailRiskOverlay": false,
+      "affectsDecisionModel": false,
+      "affectsExecutionLock": false,
+      "affectsPositionGuidance": false,
+      "affectsWorldOrder": false,
+      "affectsOdp": false,
+      "affectsBubbleWatch": false,
+      "notInvestmentAdvice": true
+    }
+  }
 }
