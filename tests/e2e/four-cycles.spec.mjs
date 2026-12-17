@@ -28,6 +28,10 @@ for (const [site, mount, width] of [['pages', prefix, 390], ['edgeone', '', 1440
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.setViewportSize({ width, height: width < 500 ? 844 : 960 });
+    // The layout bounds below are for a current edition. Past its review date the page shows an
+    // extra notice (covered by its own test), so pin the clock to the edition instead of today.
+    const pointer = await (await page.request.get(origin + mount + '/data/four-cycles/current.json')).json();
+    await page.clock.setFixedTime(new Date(pointer.asOf));
     await page.goto(origin + mount + '/');
     await page.getByRole('link', { name: '四周期嵌套观察', exact: true }).click();
     await expect(page).toHaveURL(origin + mount + '/four-cycles.html');
@@ -137,6 +141,8 @@ for (const [host, mount] of mounts) for (const width of [320, 390, 1440]) {
     expect(issue.asOf).toBe(pointer.asOf);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    // Same reason as above: measure the edition as it looked while current.
+    await page.clock.setFixedTime(new Date(issue.asOf));
     await page.goto(base + 'four-cycles.html');
     const card = page.locator('.phase-row');
     await expect(card).toHaveCount(4);

@@ -275,6 +275,27 @@ ADR-0125 的条件：用同一批固定输入，删除前后各跑一遍日报�
 - **验收**：每个 PR 给出断言级的分类表；抽若干处数据契约和行为做反向试验仍然报红。
 - **授权**：断言级退役由 ADR-0122 §3 覆盖。整文件删除超出 §3 的部分见 §6。
 
+**执行记录 · R2**
+
+R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12-17 发起执行的会话转来任务：做 R2 里已授权的部分（语法检查合并和断言级退役），不做整文件删除。这是转述，本记录的作者没有直接看到 owner 的对话。断言级退役的授权依据仍是 ADR-0122 第 3 节；写这段时方案 §6 第 4 项（整文件删除）还没有答复，所以语法检查合并那个 PR 不删除任何检查脚本文件。同一天稍后 owner 答复「授权删除」，记在 [ADR-0128](../../docs/ADR/0128-reduction-delete-authorization.md)；此后 R2 的整文件删除按 ADR-0128 写的范围做，每次删除的清单记在本节。
+
+开工前实测（2026-12-17 的 main）：检查叶子 463、`scripts/check-*.mjs` 168 个、npm 命令 374 条、workflow 42 个。叶子按性质：单测 192、逐文件语法 84、文本标记 55（其中 transport 22）、数据契约 53、行为 41、未分类 20、接线 18。本节开头的数字（83、22、111）是 R1 和 R4 之前测的。
+
+**语法检查合并**（#896）
+
+- 实测发现不需要新增步骤：84 个逐文件语法叶子的目标全部在 `scripts/` 下，而现有的 `check:syntax`（`scripts/check-syntax.mjs`）本来就对 `scripts/` 下全部 `.mjs`、`.js` 文件逐个执行 `node --check`（实测 664 个）。这 84 个在完整检查里一直是重复的；它们存在的实际作用是数据层不跑 `check:syntax`。
+- 做法：
+  - 从 59 条检查命令里删掉 `node --check scripts/<文件> &&` 前缀（86 处，83 个不同文件）。
+  - `check:oil-thermal-baseline-rolling-refresh` 整条命令只有一句语法检查（第 84 个文件），连同它在 `scripts/check-suite.mjs` 里的一行一起删除。
+  - 把 `check:syntax` 从数据层的跳过名单（`DATA_TIER_SKIPPED_SEGMENTS`）里拿掉，数据层和发布层从此也跑它。
+- 覆盖比对：之前逐文件检查 84 个（数据层 81 个），之后 664 个（完整检查、数据层、发布层相同）。之前有而之后没有的：0 个。清单在 PR 描述里。
+- 代价：数据层从 29 段变成 30 段。`check:syntax` 在这台 Windows 上约 13 秒，各段并行，不是串行相加。
+- 连带改动：`scripts/check-market-pricing-freshness.mjs` 里有一条断言要求那条命令的全文与旧写法逐字相同，期望值改为新写法；断言没有删。
+- 没有动的：不在完整检查里的 4 条手动命令（`check:external-ai-production-projection`、`check:external-ai-manual-input`、`check:external-ai-manual-input:compact`、`check:external-ai-manual-scaffold`）里的 `node --check` 前缀原样保留。
+- 反向试验：往一个原先有逐文件语法叶子的文件（`scripts/external-ai/production-provider-path.mjs`）末尾加一行坏语法，`check:syntax` 报红并点名该文件；数据层和发布层的段清单里都有 `check:syntax`。
+- 做完后实测：检查叶子 379、npm 命令 373 条、`scripts/check-*.mjs` 168 个（没有变）。
+- 没有验证的：数据层多跑这一段在 CI 上的实际耗时，要等合并后下一次数据刷新才看得到。
+
 ### R3 · 历史材料移出主干
 
 分两步，因为第二步依赖 R2。

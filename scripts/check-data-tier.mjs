@@ -37,11 +37,12 @@ export const DATA_PATHS = Object.freeze(Object.values(DATA_SETS).flat());
 // default. Add a name only with that evidence; remove a name as soon as the segment reads data.
 // Daily (build-daily-radar-data.yml) does not use this entry: it rewrites realtime/market.json,
 // which check:realtime-local-schema reads, so it keeps the full list.
+// check:syntax is deliberately not listed: it is the only syntax check of scripts/ (the per-file
+// `node --check` prefixes were folded into it), and the data tier runs no lint.
 export const DATA_TIER_SKIPPED_SEGMENTS = Object.freeze([
   'check:tavily-budget',
   'check:free-search-budget',
   'check:editorial-budget-wiring',
-  'check:syntax',
   'check:worker-syntax',
   'check:gdelt-web-ngrams-diagnosis',
   'check:gdelt-web-ngrams-artifact-sanitizer',
