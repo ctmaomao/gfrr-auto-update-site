@@ -164,8 +164,9 @@ for (const path of [
 
 for (const path of ['docs/GDELT_SOURCE_POLICY.md', 'docs/DATA_SOURCES.md', 'docs/OPERATIONS.md']) {
   const text = readText(path);
+  // The cache contract version id is no longer pinned in these documents (ADR-0122 section 3,
+  // 2026-12-07 amendment, point 2); the live cache's contractVersion is still asserted above.
   for (const marker of [
-    'gdelt-web-ngrams-display-fallback-cache-v2',
     'automated display-only',
     'not a current Oil News signal'
   ]) {

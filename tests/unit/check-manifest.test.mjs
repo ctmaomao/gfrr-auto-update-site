@@ -27,6 +27,8 @@ test('names give the domain and the stage word; syntax and test leaves need no s
     { domain: 'acled', phase: 'design', nature: 'syntax', guards: [], hints: null });
   assert.equal(classify({ kind: 'test', target: 'tests/unit/a.test.mjs', args: [], via: ['check:designer'] }).phase, null);
   assert.equal(classify({ kind: 'script', target: 'scripts/does-not-exist.mjs', args: [], via: [] }).nature, 'unclassified');
+  // Tools that check:all runs are labelled by hand, not by how often their own code calls .includes().
+  assert.equal(classify({ kind: 'script', target: 'scripts/review-gdelt-cache-health.mjs', args: [], via: ['check:gdelt-cache-health'] }).nature, 'behaviour');
 });
 
 test('the committed manifest lists exactly the leaves check:all runs, and is written by this tool', () => {

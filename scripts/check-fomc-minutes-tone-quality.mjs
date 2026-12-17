@@ -192,10 +192,12 @@ assert(
 );
 
 for (const [path, markers] of Object.entries({
-  'docs/DATA_CONTRACT.md': ['fomc-minutes-tone-quality-review-v1', '70', '120'],
-  'docs/DATA_SOURCES.md': ['review:fomc-minutes-tone-quality', 'keyword NLP'],
+  // Thresholds, method limits and the display-only statement. The version id, the command name and
+  // the backlog stage title are no longer pinned (ADR-0122 section 3, 2026-12-07 amendment, point 2).
+  'docs/DATA_CONTRACT.md': ['70', '120'],
+  'docs/DATA_SOURCES.md': ['keyword NLP'],
   'docs/OPERATIONS.md': ['FOMC minutes tone quality', '--strict'],
-  'docs/PROJECT_BACKLOG.md': ['FOMC Minutes tone/topic quality review', 'display-only']
+  'docs/PROJECT_BACKLOG.md': ['display-only']
 })) {
   const text = readText(path);
   for (const marker of markers) assert(text.includes(marker), `${path} missing marker: ${marker}`);

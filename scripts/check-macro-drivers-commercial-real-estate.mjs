@@ -24,7 +24,6 @@ const runDailyText = readText('scripts/run-daily-pipeline.mjs');
 const dataContractText = readText('docs/DATA_CONTRACT.md');
 const dataSourcesText = readText('docs/DATA_SOURCES.md');
 const agentsText = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
-const backlogText = readText('docs/PROJECT_BACKLOG.md');
 
 const cre = radarData?.macroDrivers?.commercialRealEstate;
 const sourceStatuses = new Set(['live', 'fallback', 'missing', 'manual_required']);
@@ -153,7 +152,7 @@ for (const marker of requiredRunDailyMarkers) {
 // driver-cre sub-module's detailed evidence deleted).
 // CRE field consumption preserved in renderThematicCards.js c3-commercial-re card
 // (consumes macroDrivers.commercialRealEstate). Data field validation + 13 runDailyMarkers +
-// 19 contractMarkers + 10 sourceMarkers + AGENTS + backlog markers all preserved.
+// 19 contractMarkers + 10 sourceMarkers + AGENTS markers all preserved (the backlog marker was retired later, see below).
 
 const requiredContractMarkers = [
   'macroDrivers.commercialRealEstate',
@@ -204,9 +203,8 @@ if (!agentsText.includes('macroDrivers.commercialRealEstate') || !agentsText.inc
   fail('docs/AGENT_DOMAIN_BOUNDARIES.md missing M-70 commercialRealEstate boundary note');
 }
 
-if (!backlogText.includes('P3-15: CDX HY/IG + 私募信贷 fundraising')) {
-  fail('PROJECT_BACKLOG missing P3-15 CDX/private-credit source-review note');
-}
+// The P3-15 task title in PROJECT_BACKLOG is no longer pinned (ADR-0122 section 3,
+// 2026-12-07 amendment, point 2: a stage name in a living document).
 
 if (errors.length > 0) {
   console.error('Macro drivers commercialRealEstate check FAILED:');

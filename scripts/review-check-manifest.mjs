@@ -36,6 +36,14 @@ const DOMAINS = [
   ['infra', /workflow|node-runtime|syntax|docs|worker|pipeline|data-tier|publish/u]
 ];
 
+// Leaves that are tools run by check:all, not checks that probe other files' text. The text
+// heuristic below mislabels them because their own logic calls .includes() often. Set by hand.
+export const NATURE_OVERRIDES = Object.freeze({
+  'scripts/build-external-ai-manual-input.mjs': 'behaviour', // builds the ignored analyst input from production data
+  'scripts/review-gdelt-cache-health.mjs': 'behaviour', // reviews the three GDELT caches and runs their source code
+  'scripts/review-check-manifest.mjs': 'behaviour' // compares this manifest with check:all
+});
+
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const exists = (file) => fs.existsSync(path.join(ROOT, file));
 const posix = (file) => file.replaceAll('\\', '/').replace(/^\.\//u, '');
@@ -131,7 +139,8 @@ export function classify(leaf) {
   // by that even if it also runs code; the hints keep the rest visible.
   const readsText = guards.some((file) => /\.(?:md|mjs|js|html|yml|css)$/u.test(file));
   const probesText = hints.textProbes >= 5 && readsText;
-  const nature = probesText && guards.some((file) => file.startsWith('.github/workflows/')) ? 'wiring'
+  const nature = NATURE_OVERRIDES[leaf.target] ? NATURE_OVERRIDES[leaf.target]
+    : probesText && guards.some((file) => file.startsWith('.github/workflows/')) ? 'wiring'
     : probesText ? 'text-marker'
     : hints.readsData ? 'data-contract'
     : hints.importsProductionCode || hints.startsProcesses ? 'behaviour'
