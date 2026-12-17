@@ -1,6 +1,8 @@
 name: Pressure Model Research Shadow
 
 env:
+  # Temporary (reduction plan R5): record which repository files Node loads. Remove with the R5 record.
+  NODE_V8_COVERAGE: /tmp/gfrr-loaded-modules
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 on:
@@ -30,7 +32,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - name: Verify research contract
-        run: node --test tests/unit/pressure-model.test.mjs
+        run: NODE_V8_COVERAGE= node --test tests/unit/pressure-model.test.mjs
       - name: Resolve frozen cohort
         id: cohort
         shell: bash
@@ -90,3 +92,7 @@ jobs:
             manual-artifacts/main-score-audit/pressure-model/diagnostics/summary.md
           retention-days: 90
           if-no-files-found: error
+      - name: List loaded modules (temporary, reduction plan R5)
+        env:
+          NODE_V8_COVERAGE: ''
+        run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true

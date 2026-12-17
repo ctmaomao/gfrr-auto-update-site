@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
 
 env:
+  # Temporary (reduction plan R5): record which repository files Node loads. Remove with the R5 record.
+  NODE_V8_COVERAGE: /tmp/gfrr-loaded-modules
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 permissions:
@@ -37,7 +39,7 @@ jobs:
           BUBBLE_WATCH_DISABLE_WIND: '1'
         run: node scripts/build-bubble-watch.mjs --refresh-qualified-only --publish-qualified
       - name: Validate full production contracts before commit
-        run: npm run check:all:parallel
+        run: NODE_V8_COVERAGE= npm run check:all:parallel
       - name: Verify complete October evidence and preserved observations
         run: node scripts/verify-bubble-qualified-refresh.mjs
       - name: Commit the two verified Bubble outputs
@@ -55,3 +57,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run publish-edgeone-release.yml --repo "$GITHUB_REPOSITORY" --ref main
+      - name: List loaded modules (temporary, reduction plan R5)
+        env:
+          NODE_V8_COVERAGE: ''
+        run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true
