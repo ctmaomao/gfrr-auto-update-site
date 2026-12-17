@@ -64,7 +64,6 @@ jobs:
           git commit -m "chore: refresh oil directional pressure"
           git push
       - name: List loaded modules (temporary, reduction plan R5)
-        if: always()
         env:
           NODE_V8_COVERAGE: ''
         run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true

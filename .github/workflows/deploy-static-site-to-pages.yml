@@ -101,7 +101,6 @@ jobs:
           export SOURCE_SHA="$(git rev-parse HEAD)"
           node scripts/review-pages-deployment.mjs
       - name: List loaded modules (temporary, reduction plan R5)
-        if: always()
         env:
           NODE_V8_COVERAGE: ''
         run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true
@@ -247,7 +246,6 @@ jobs:
           echo "retry 2 deploy outcome: ${{ steps.deployment_retry_2.outcome }}"
           echo "retry 3 deploy outcome: ${{ steps.deployment_retry_3.outcome }}"
       - name: List loaded modules (temporary, reduction plan R5)
-        if: always()
         env:
           NODE_V8_COVERAGE: ''
         run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true

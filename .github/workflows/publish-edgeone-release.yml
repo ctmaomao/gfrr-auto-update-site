@@ -95,7 +95,6 @@ jobs:
           export SOURCE_SHA
           node scripts/review-edgeone-noop.mjs
       - name: List loaded modules (temporary, reduction plan R5)
-        if: always()
         env:
           NODE_V8_COVERAGE: ''
         run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true
@@ -280,7 +279,6 @@ jobs:
         if: always()
         run: rm -f "$HOME/.ssh/gfrr_edgeone_release"
       - name: List loaded modules (temporary, reduction plan R5)
-        if: always()
         env:
           NODE_V8_COVERAGE: ''
         run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true

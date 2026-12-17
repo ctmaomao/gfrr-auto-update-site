@@ -131,7 +131,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/verify-acled-refresh.mjs --edgeone
       - name: List loaded modules (temporary, reduction plan R5)
-        if: always()
         env:
           NODE_V8_COVERAGE: ''
         run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true

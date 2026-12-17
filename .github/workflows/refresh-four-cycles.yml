@@ -52,7 +52,6 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: List loaded modules (temporary, reduction plan R5)
-        if: always()
         env:
           NODE_V8_COVERAGE: ''
         run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true
