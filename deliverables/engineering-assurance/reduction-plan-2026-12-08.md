@@ -296,7 +296,7 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
 - 做完后实测：检查叶子 379、npm 命令 373 条、`scripts/check-*.mjs` 168 个（没有变）。
 - 没有验证的：数据层多跑这一段在 CI 上的实际耗时，要等合并后下一次数据刷新才看得到。
 
-**文档里的阶段标识断言退役**（PR_PLACEHOLDER）
+**文档里的阶段标识断言退役**（#899）
 
 - 范围：非 transport 的 10 个检查脚本里，对现行文档（DATA_CONTRACT、DATA_SOURCES、OPERATIONS、PROJECT_BACKLOG、GDELT 政策文档）断言「必须出现某个版本标识、命令名或 backlog 阶段标题」的 44 条，按 ADR-0122 第 3 节 2026-12-07 修订第 2 点退役。没有整文件删除。
 - 留下的：同一批文件里的阈值数字（如 70、120、10 calendar days）、来源限制与披露字样（keyword NLP、manual-only、display-only）、阶段文档自身的标识、全部数据契约和行为断言。
