@@ -321,6 +321,48 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
 - 做完后实测：检查叶子 379、npm 命令 373 条、`scripts/check-*.mjs` 168 个（都没有变，这一批只删断言）。清单里 `check-fomc-minutes-tone-quality` 因为文本探测次数降到阈值以下，标签从文本标记变成数据契约：文本标记叶子 52 → 51，数据契约 53 → 54。
 - 没有验证的：一条试验（把某条检查命令从 package.json 整条删掉后检查组是否报错）在这台 Windows 上因为 npm 启动方式报了无关的错，不算有效试验，没有计入。
 
+**整文件删除纯文本检查**（#901）
+
+- 授权：ADR-0128。删除前在 main 上打了存档标签 `archive/pre-r2-2026-12-17` 并推送。
+- 候选：非 transport、不引用生产代码、不启动别的程序、不读数据文件的检查脚本，共 10 个。逐个按 ADR-0128「多出来的 / 没有变的」分拣，结果只有 1 个可以整文件删：
+
+  | 检查脚本 | 处置 | 理由 |
+  |---|---|---|
+  | `check-bubble-watch-responsive-acceptance` | 删除 | 全是「必须出现某字样」。大部分是页面版式字样和文档措辞，属 ADR-0128 放开的一类。有 4 条不属这一类，是页面里周评展示门槛的源码（`eligibleWeeklyEditorial` 的可注入时钟签名、日期相符、超期、渲染调用），按 ADR-0122 第 3 节由点名的测试接替：前者有单元测试 `tests/unit/bubble-previous-weekly-issue.test.mjs`，后三者有浏览器测试，见下面的反向试验。 |
+  | `check-thematic-card-ia` | 留 | 内容是页面结构字样，本可以删；但 transport 领域的 `check-route-level-tanker-freight-thematic-card-brief` 读它的源码并断言它在检查组里，那个检查属实付运费研究，不在本次授权内。 |
+  | `check-macro-overview-evidence-fold` | 留 | 有一条反向断言（专业证据折叠不得默认展开）；现有浏览器测试只测了回退时展开，没有测默认收起，没有接替者。 |
+  | `check-overheat-confirmation-narrative-density`、`check-risk-asset-mismatch-narrative-density` | 留 | 断言的是交叉验证判读逻辑的源码（证据类型、阈值分支、已移除证据不得回来），没有测试点名这些，不属页面结构字样。 |
+  | `check-frontend-loading-state` | 留 | 实际执行页面里的一个函数（行为），另有防旧数字闪现的反向断言。 |
+  | `check-oil-directional-responsive-readability`、`check-oil-directional-reading-structure` | 留 | 含披露字样（不参与平台评分）和「不得引入第二评分」一类反向断言。 |
+  | `check-brent-public-proxy-source-review` | 留 | 来源权利：断言候选来源均未获批、运行代码未接入。 |
+  | `check-gdelt-web-ngrams-artifact-sanitizer` | 留 | 有夹具不含链接的隐私守卫。 |
+
+- 连带改动：`check:bubble-watch` 命令里去掉这一步；`docs/DATA_CONTRACT.md` 里说「由这个检查和浏览器测试共同锁定」的一句改成只说浏览器测试。
+- 反向试验（把 `bubble-watch.html` 改坏，重建发布目录，跑接替的浏览器测试）：
+  - 删掉 720px 单列规则：`site-smoke` 的手机视口测试报红。
+  - 关掉周评超期判断：`site-smoke` 的「周评过期回退」测试报红。
+  - 删掉「周评日期与数据日期不符不展示」那一行：现有测试**不报红**。原检查只是在源码里找这行字，没有任何测试实测它。本 PR 在 `tests/e2e/bubble-editorial-status.spec.mjs` 已有的一个测试里补了一条断言（日期不符的新鲜周评不得展示）；补完后删掉那一行即报红。
+  - 没有单独试的：27 / Core-23 / Shadow-4 计数、专属数据 503 时的错误态，这两项在 `site-smoke` 里有直接断言，未逐个改坏。
+- 只有间接覆盖的：几条窄屏样式字样（技术审计摘要、长词换行、卡片网格的最小宽度、周评区几个选择器）没有逐条对应的测试，靠浏览器测试里的「390px 无横向溢出」间接守着；趋势标签抽稀由 `tests/e2e/bubble-date-ticks.spec.mjs` 守着。日期门槛的第二个条件（周评正文里的日期也要相符）原检查没有点名，现在也没有测试。
+- 失去的：原检查还断言浏览器测试文件里有那几个测试的名字和计数断言（14 条）。删除后，如果有人删掉这些浏览器测试，不再有东西报红。另外原检查在数据层和发布层也跑，接替它的浏览器测试只在 PR 的检查里跑。
+- 取回核对（2026-12-17）：从存档标签 `archive/pre-r2-2026-12-17` 取回 `scripts/check-bubble-watch-responsive-acceptance.mjs`，Git 对象哈希 `11b42c96b98e069c111971a9ab4e6da8e9f9bc3e`，与删除前一致。ADR-0128 要求抽查几个文件；这一批只删了 1 个文件，所以只核对了这 1 个。
+
+**R2 收尾实测**（在整文件删除那个 PR 的分支上测的）
+
+| 项目 | 开工前 | 现在 |
+|---|---|---|
+| 检查叶子 | 463 | 378 |
+| 其中逐文件语法 | 84 | 0（并入 `check:syntax`，覆盖 664 个文件） |
+| 其中文本标记 | 55（transport 22） | 51（transport 22） |
+| `scripts/check-*.mjs` | 168 | 167 |
+| npm 命令 | 374 | 373 |
+| workflow | 42 | 42 |
+| 退役的断言 | | 81 条（文档阶段标识 44、接线 37），另整文件删 1 个 |
+
+- 与本节开头目标的差距：方案原先估计文本标记类可以成批整文件删除，实际只删了 1 个。原因是这些文件大多混有 ADR-0122 第 1 节和 ADR-0128 明确不放开的内容（来源权利与披露字样、反向守卫、判读逻辑断言、实际执行的行为检查），按「拿不准就留」处理。transport 的 22 个不在授权内。
+- 文本标记叶子从 55 到 51 里，3 个是把构建和评审工具改标，1 个是断言减少后自动改标；真正因为内容变化而减少的只有后者。
+- 没有验证的：数据层多跑 `check:syntax` 在 CI 上的实际耗时。
+
 ### R3 · 历史材料移出主干
 
 分两步，因为第二步依赖 R2。
