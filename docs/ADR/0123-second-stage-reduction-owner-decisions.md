@@ -17,6 +17,8 @@
 
 ## Decision
 
+> 2026-12-17 状态指针：下表第 4 项（未答复）和 Consequences 最后一条里的 R2、R5，已由 [ADR-0128](0128-reduction-delete-authorization.md) 替代：owner 授权删除没人用的工具脚本和纯文本检查文件。
+>
 > 2026-12-08 状态指针：下表第 1 项（暂缓）和第 3 项里卫星基线质量提醒、Census 进口成本影子两个停用项，已由 [ADR-0125](0125-reduction-transport-archive-and-monitor-conditions.md) 替代。其余不变。
 
 | 方案 §6 的项 | 状态 | 范围 |
