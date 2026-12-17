@@ -164,17 +164,8 @@ function checkPackageWiring() {
   }
   const pkg = JSON.parse(readText(PACKAGE_JSON));
   const scripts = pkg.scripts || {};
-  const script = scripts['check:gdelt-source-policy'];
-  if (typeof script !== 'string') {
-    fail('package.json missing scripts.check:gdelt-source-policy');
-  } else {
-    if (!script.includes('scripts/check-gdelt-source-policy.mjs')) {
-      fail('check:gdelt-source-policy must run scripts/check-gdelt-source-policy.mjs');
-    }
-  }
-  if (typeof scripts['check:all'] !== 'string' || !scripts['check:all'].includes('check:gdelt-source-policy')) {
-    fail('check:all must include check:gdelt-source-policy');
-  }
+  // That the GDELT checks exist and are part of check:all is no longer asserted here: config/check-manifest.json is compared with check:all in check:docs (ADR-0122 section 3, 2026-12-07 amendment, point 2).
+  // Tool aliases and the flags of the dry-run and fixture-backed checks are still asserted below.
   if (typeof scripts['diagnose:gdelt-web-ngrams'] !== 'string' ||
       !scripts['diagnose:gdelt-web-ngrams'].includes('scripts/oil-directional/diagnose-gdelt-web-ngrams.mjs')) {
     fail('package.json missing scripts.diagnose:gdelt-web-ngrams');
@@ -187,13 +178,6 @@ function checkPackageWiring() {
       !scripts['sanitize:gdelt-web-ngrams-artifacts'].includes('scripts/oil-directional/sanitize-gdelt-web-ngrams-artifacts.mjs')) {
     fail('package.json missing scripts.sanitize:gdelt-web-ngrams-artifacts');
   }
-  if (typeof scripts['check:gdelt-web-ngrams-artifact-sanitizer'] !== 'string' ||
-      !scripts['check:gdelt-web-ngrams-artifact-sanitizer'].includes('scripts/check-gdelt-web-ngrams-artifact-sanitizer.mjs')) {
-    fail('package.json missing scripts.check:gdelt-web-ngrams-artifact-sanitizer');
-  }
-  if (!scripts['check:all'].includes('check:gdelt-web-ngrams-artifact-sanitizer')) {
-    fail('check:all must include check:gdelt-web-ngrams-artifact-sanitizer');
-  }
   if (typeof scripts['review:gdelt-web-ngrams-samples'] !== 'string' ||
       !scripts['review:gdelt-web-ngrams-samples'].includes('scripts/oil-directional/review-gdelt-web-ngrams-samples.mjs')) {
     fail('package.json missing scripts.review:gdelt-web-ngrams-samples');
@@ -202,9 +186,6 @@ function checkPackageWiring() {
       !scripts['check:gdelt-web-ngrams-samples-review'].includes('docs/fixtures/oil-news/gdelt-web-ngrams-diagnosis-sample-a.json')) {
     fail('package.json missing fixture-backed check:gdelt-web-ngrams-samples-review');
   }
-  if (!scripts['check:all'].includes('check:gdelt-web-ngrams-samples-review')) {
-    fail('check:all must include check:gdelt-web-ngrams-samples-review');
-  }
   if (typeof scripts['archive:gdelt-web-ngrams-samples'] !== 'string' ||
       !scripts['archive:gdelt-web-ngrams-samples'].includes('scripts/oil-directional/archive-gdelt-web-ngrams-samples.mjs')) {
     fail('package.json missing scripts.archive:gdelt-web-ngrams-samples');
@@ -212,16 +193,6 @@ function checkPackageWiring() {
   if (typeof scripts['check:gdelt-web-ngrams-sample-archive'] !== 'string' ||
       !scripts['check:gdelt-web-ngrams-sample-archive'].includes('--dry-run --min-review-samples 2 --no-review-output')) {
     fail('package.json missing dry-run check:gdelt-web-ngrams-sample-archive');
-  }
-  if (!scripts['check:all'].includes('check:gdelt-web-ngrams-sample-archive')) {
-    fail('check:all must include check:gdelt-web-ngrams-sample-archive');
-  }
-  if (typeof scripts['check:gdelt-web-ngrams-production-display-fallback-contract'] !== 'string' ||
-      !scripts['check:gdelt-web-ngrams-production-display-fallback-contract'].includes('scripts/check-gdelt-web-ngrams-production-display-fallback-contract.mjs')) {
-    fail('package.json missing scripts.check:gdelt-web-ngrams-production-display-fallback-contract');
-  }
-  if (!scripts['check:all'].includes('check:gdelt-web-ngrams-production-display-fallback-contract')) {
-    fail('check:all must include check:gdelt-web-ngrams-production-display-fallback-contract');
   }
 }
 

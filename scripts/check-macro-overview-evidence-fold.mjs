@@ -13,8 +13,6 @@ const renderer = read('scripts/modules/renderMacroOverview.js');
 const styles = read('assets/styles.css');
 const design = read('DESIGN.md');
 const adr = read('docs/ADR/0023-macro-overview-narrative-first-evidence-on-demand.md');
-const pkg = read('package.json');
-const suite = read('scripts/check-suite.mjs');
 const e2e = read('tests/e2e/site-smoke.spec.mjs');
 
 const overviewStart = html.indexOf('<section class="editorial-section" id="macro-risk-overview"');
@@ -107,8 +105,7 @@ for (const marker of [
 for (const marker of ['ADR-0023', '#macro-professional-evidence', 'AI 判读不可用时自动展开']) {
   assert(design.includes(marker) || adr.includes(marker), `IA authority marker missing: ${marker}`);
 }
-assert(pkg.includes('"check:macro-overview-evidence-fold"'), 'package.json must expose the evidence-fold contract check');
-assert(suite.includes("'check:macro-overview-evidence-fold'"), 'frontend-live-contracts must include the evidence-fold check');
+// This check's own wiring is no longer asserted here: config/check-manifest.json is compared with check:all in check:docs (ADR-0122 section 3, 2026-12-07 amendment, point 2).
 for (const marker of [
   "page.locator('#macro-professional-evidence')",
   // ADR-0080 / #490: the old editorial has no OFR contract. Replace its former

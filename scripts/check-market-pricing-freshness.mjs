@@ -131,15 +131,7 @@ assert(
   packageJson.scripts['review:market-pricing-freshness'] === 'node scripts/review-market-pricing-freshness.mjs',
   'package review command is missing'
 );
-assert(
-  packageJson.scripts['check:market-pricing-freshness']
-    === 'node scripts/check-market-pricing-freshness.mjs',
-  'package check command is missing'
-);
-assert(
-  readText('scripts/check-suite.mjs').includes("'check:market-pricing-freshness'"),
-  'market-pricing suite must include freshness review'
-);
+// This check's own wiring is no longer asserted here: config/check-manifest.json is compared with check:all in check:docs (ADR-0122 section 3, 2026-12-07 amendment, point 2).
 assert(
   !readText('.github/workflows/refresh-qqq-market-pricing.yml').includes('market-pricing:ndx-ixic-yahoo:commit'),
   'M-91 NDX/IXIC refresh must remain outside GitHub Actions'

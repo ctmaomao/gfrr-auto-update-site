@@ -181,15 +181,7 @@ assert(
     === 'node scripts/review-fomc-minutes-tone-quality.mjs',
   'package review command is missing'
 );
-assert(
-  packageJson.scripts['check:macro-drivers-fomc-minutes-tone-quality']
-    ?.includes('scripts/check-fomc-minutes-tone-quality.mjs'),
-  'package check command is missing'
-);
-assert(
-  readText('scripts/check-suite.mjs').includes("'check:macro-drivers-fomc-minutes-tone-quality'"),
-  'macro-drivers suite must include the FOMC quality check'
-);
+// This check's own wiring is no longer asserted here: config/check-manifest.json is compared with check:all in check:docs (ADR-0122 section 3, 2026-12-07 amendment, point 2).
 
 for (const [path, markers] of Object.entries({
   // Thresholds, method limits and the display-only statement. The version id, the command name and

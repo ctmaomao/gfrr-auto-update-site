@@ -48,10 +48,7 @@ function assertPackage() {
       scripts['check:gdelt-web-ngrams-artifact-sanitizer']?.includes('--fail-on-change'),
     'package.json missing fixture-backed check:gdelt-web-ngrams-artifact-sanitizer'
   );
-  assert(
-    scripts['check:all']?.includes('check:gdelt-web-ngrams-artifact-sanitizer'),
-    'check:all missing check:gdelt-web-ngrams-artifact-sanitizer'
-  );
+  // Membership of check:all is no longer asserted here: config/check-manifest.json is compared with check:all in check:docs (ADR-0122 section 3, 2026-12-07 amendment, point 2).
 }
 
 function assertSanitizer() {
