@@ -2,7 +2,7 @@
   "odpBrentSpotPair": {
     "schema": "odp-fred-brent-spot-pair-v1",
     "source": "fred:DCOILBRENTEU",
-    "receivedAt": "2026-12-17T00:56:48.056Z",
+    "receivedAt": "2026-12-17T02:40:07.561Z",
     "points": [
       {
         "date": "2026-11-17",
@@ -14,8 +14,8 @@
       }
     ]
   },
-  "updatedAt": "2026-12-17T00:56:47.659Z",
-  "asOf": "2026-12-17T00:56:47.659Z",
+  "updatedAt": "2026-12-17T02:40:07.055Z",
+  "asOf": "2026-12-17T02:40:07.055Z",
   "ageMinutes": 0,
   "freshnessLevel": "fresh",
   "unavailable": false,
@@ -26,8 +26,8 @@
   "criticalMissing": 0,
   "fallbackCount": 0,
   "secondarySourceCount": 0,
-  "lastSuccessAt": "2026-12-17T00:56:47.659Z",
-  "freshnessPreparedAt": "2026-12-17T00:56:47.659Z",
+  "lastSuccessAt": "2026-12-17T02:40:07.055Z",
+  "freshnessPreparedAt": "2026-12-17T02:40:07.055Z",
   "freshnessPending": true,
   "notes": [
     "实时数据源刷新成功。"
@@ -37,19 +37,19 @@
     "dxy": 125.1602,
     "hyOas": 3.91,
     "vix": 25.4,
-    "spx": 6893.46,
+    "spx": 6974.08,
     "us10y": 4.84,
     "us2y": 4.67,
     "real10y": 2.77,
     "breakeven10y": 2.09,
-    "gold": 3662.669922
+    "gold": 3677.820068
   },
   "changes": {
     "brent1d": -0.95,
     "dxy1d": -0.043,
     "hyOas1d": 0.06,
     "vix1d": 0.79,
-    "spx1d": -91.12,
+    "spx1d": 80.62,
     "us10y1d": -0.02,
     "us2y1d": -0.05,
     "real10y1d": -0.01,
@@ -78,7 +78,7 @@
       "fallbackUsed": false,
       "error": null,
       "freshnessPrepared": true,
-      "ageSeconds": 176208
+      "ageSeconds": 182408
     },
     "dxy": {
       "ok": true,
@@ -89,7 +89,7 @@
       "fallbackUsed": false,
       "error": null,
       "freshnessPrepared": true,
-      "ageSeconds": 521808
+      "ageSeconds": 528008
     },
     "hyOas": {
       "ok": true,
@@ -100,7 +100,7 @@
       "fallbackUsed": false,
       "error": null,
       "freshnessPrepared": true,
-      "ageSeconds": 176208
+      "ageSeconds": 182408
     },
     "vix": {
       "ok": true,
@@ -111,18 +111,18 @@
       "fallbackUsed": false,
       "error": null,
       "freshnessPrepared": true,
-      "ageSeconds": 176208
+      "ageSeconds": 182408
     },
     "spx": {
       "ok": true,
-      "value": 6893.46,
+      "value": 6974.08,
       "source": "fred:SP500",
-      "timestamp": "2026-12-15",
+      "timestamp": "2026-12-16",
       "timestampKind": "observation_date",
       "fallbackUsed": false,
       "error": null,
       "freshnessPrepared": true,
-      "ageSeconds": 176208
+      "ageSeconds": 96008
     },
     "us10y": {
       "ok": true,
@@ -133,7 +133,7 @@
       "fallbackUsed": false,
       "error": null,
       "freshnessPrepared": true,
-      "ageSeconds": 176208
+      "ageSeconds": 182408
     },
     "us2y": {
       "ok": true,
@@ -144,7 +144,7 @@
       "fallbackUsed": false,
       "error": null,
       "freshnessPrepared": true,
-      "ageSeconds": 176208
+      "ageSeconds": 182408
     },
     "real10y": {
       "ok": true,
@@ -155,7 +155,7 @@
       "fallbackUsed": false,
       "error": null,
       "freshnessPrepared": true,
-      "ageSeconds": 176208
+      "ageSeconds": 182408
     },
     "breakeven10y": {
       "ok": true,
@@ -166,24 +166,24 @@
       "fallbackUsed": false,
       "error": null,
       "freshnessPrepared": true,
-      "ageSeconds": 89808
+      "ageSeconds": 96008
     },
     "gold": {
       "ok": true,
-      "value": 3662.669922,
+      "value": 3677.820068,
       "source": "goldapi:XAU",
-      "timestamp": "2026-12-17T00:56:36Z",
+      "timestamp": "2026-12-17T02:40:06Z",
       "timestampKind": "provider_acquisition",
       "fallbackUsed": false,
       "error": null,
       "freshnessPrepared": true,
-      "ageSeconds": 12
+      "ageSeconds": 2
     }
   },
   "fieldFreshness": {
     "brent": {
       "observedAt": "2026-12-15",
-      "ageMinutes": 2937,
+      "ageMinutes": 3040,
       "freshnessLevel": "unavailable",
       "isStale": true
     }
@@ -192,27 +192,27 @@
     "candidates": [
       {
         "source": "ice",
-        "value": 86.5,
-        "observedAt": "2026-12-16T22:51:00.000Z",
-        "fetchedAt": "2026-12-17T00:56:47.659Z",
+        "value": 87.41,
+        "observedAt": "2026-12-17T02:30:00.000Z",
+        "fetchedAt": "2026-12-17T02:40:07.055Z",
         "delayClass": "delayed-15m",
         "available": true,
         "reason": null,
         "contract": "Feb27",
         "marketId": 6018424,
         "quality": "high",
-        "ageMinutes": 126,
+        "ageMinutes": 10,
         "weakConfirmation": false,
-        "participatesInConsensus": false,
-        "consensusRole": null,
-        "staleForConsensus": true,
-        "excludedFromConsensus": "observedAt-stale(126m)"
+        "participatesInConsensus": true,
+        "consensusRole": "primary",
+        "staleForConsensus": false,
+        "excludedFromConsensus": null
       },
       {
         "source": "barchart",
         "value": null,
         "observedAt": null,
-        "fetchedAt": "2026-12-17T00:56:47.659Z",
+        "fetchedAt": "2026-12-17T02:40:07.055Z",
         "delayClass": "delayed-10m",
         "available": false,
         "reason": "parse-failed:page-structure",
@@ -228,7 +228,7 @@
         "source": "stooq",
         "value": null,
         "observedAt": null,
-        "fetchedAt": "2026-12-17T00:56:47.659Z",
+        "fetchedAt": "2026-12-17T02:40:07.055Z",
         "delayClass": "delayed-eod",
         "available": false,
         "reason": "fetch-failed:http-404",
@@ -244,7 +244,7 @@
         "source": "marketwatch",
         "value": null,
         "observedAt": null,
-        "fetchedAt": "2026-12-17T00:56:47.659Z",
+        "fetchedAt": "2026-12-17T02:40:07.055Z",
         "delayClass": "delayed-10m",
         "available": false,
         "reason": "fetch-failed:http-401",
@@ -258,30 +258,31 @@
       },
       {
         "source": "oilprice",
-        "value": 86.18,
+        "value": 87.28,
         "observedAt": null,
-        "fetchedAt": "2026-12-17T00:56:47.659Z",
+        "fetchedAt": "2026-12-17T02:40:07.055Z",
         "delayClass": "delayed-web",
         "available": true,
         "reason": null,
         "quality": "medium",
         "ageMinutes": null,
-        "weakConfirmation": false,
-        "participatesInConsensus": false,
-        "consensusRole": null,
-        "staleForConsensus": true,
-        "excludedFromConsensus": "observedAt-missing"
+        "weakConfirmation": true,
+        "participatesInConsensus": true,
+        "consensusRole": "weak-confirmation",
+        "staleForConsensus": false,
+        "excludedFromConsensus": null,
+        "weakConfirmationWith": "ice"
       },
       {
         "source": "yahoo",
-        "value": 84.83,
-        "observedAt": "2026-12-17T00:45:10.000Z",
-        "fetchedAt": "2026-12-17T00:56:47.659Z",
+        "value": 85.76,
+        "observedAt": "2026-12-17T02:30:04.000Z",
+        "fetchedAt": "2026-12-17T02:40:07.055Z",
         "delayClass": "delayed-15m",
         "available": true,
         "reason": null,
         "quality": "weak",
-        "ageMinutes": 12,
+        "ageMinutes": 10,
         "weakConfirmation": false,
         "participatesInConsensus": true,
         "consensusRole": "primary",
@@ -292,7 +293,7 @@
         "source": "fred-anchor",
         "value": 83.33,
         "observedAt": "2026-12-15",
-        "fetchedAt": "2026-12-17T00:56:47.659Z",
+        "fetchedAt": "2026-12-17T02:40:07.055Z",
         "delayClass": "daily-anchor",
         "available": true,
         "reason": null,
@@ -306,18 +307,13 @@
       }
     ],
     "consensus": {
-      "recommendedValue": null,
-      "recommendedSource": null,
-      "confidence": "low",
-      "reason": "无足够可用候选源，暂不形成 Brent 推荐值；FRED 仅作低频锚点参考。",
-      "divergencePct": null,
+      "recommendedValue": 87.41,
+      "recommendedSource": "ice",
+      "confidence": "medium",
+      "reason": "ice/oilprice 基本一致；Oilprice 缺少 observedAt，仅作为弱确认源参与，推荐优先采用 ice；FRED 仅作低频锚点参考。",
+      "divergencePct": 0.149,
       "canPromoteToPrimary": false,
       "excludedFromConsensus": [
-        {
-          "source": "ice",
-          "reason": "observedAt-stale(126m)",
-          "ageMinutes": 126
-        },
         {
           "source": "barchart",
           "reason": "unavailable",
@@ -331,11 +327,6 @@
         {
           "source": "marketwatch",
           "reason": "unavailable",
-          "ageMinutes": null
-        },
-        {
-          "source": "oilprice",
-          "reason": "observedAt-missing",
           "ageMinutes": null
         },
         {
@@ -355,11 +346,11 @@
       "anchorSource": "fred:DCOILBRENTEU",
       "anchorValue": 83.33,
       "anchorObservedAt": "2026-12-15",
-      "anchorAgeHours": 48.95,
+      "anchorAgeHours": 50.67,
       "anchorStaleHoursThreshold": 72,
       "anchorDivergencePct": null,
-      "consensusConfidence": "low",
-      "consensusDivergencePct": 0,
+      "consensusConfidence": "medium",
+      "consensusDivergencePct": 0.149,
       "promotionMode": null,
       "selectedPairSources": [],
       "selectedPairDivergencePct": null
