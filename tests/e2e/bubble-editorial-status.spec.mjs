@@ -101,6 +101,6 @@ test('Bubble expiry and current AI take precedence over diagnostic status', asyn
   // A fresh layer whose date does not match the data must not be shown either.
   layer.freshness.artifactGeneratedAt = layer.generatedAt;
   await page.goto('/bubble-watch.html');
-  await expect(page.locator('.weekly-editorial')).toHaveCount(0);
   await expect(page.locator('#editorial-refresh-note')).toContainText('对应上一期数据');
+  await expect(page.locator('.weekly-editorial')).toHaveCount(0);
 });
