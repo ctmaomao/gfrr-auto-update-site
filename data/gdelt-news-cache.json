@@ -1,12 +1,12 @@
 {
   "schemaVersion": "gdelt-news-cache-p37",
   "module": "gdelt-news-cache",
-  "generatedAt": "2026-12-15T15:40:03.066Z",
+  "generatedAt": "2026-12-17T01:54:33.696Z",
   "sourceKey": "gdelt_news_cache",
   "cacheScope": "odp_oil_news_event_watch",
   "status": "error",
   "sourceStatus": "error",
-  "requestMode": "error_cooldown_cache_hit",
+  "requestMode": "rate_limited_last_usable_cache_preserved",
   "source": "GDELT DOC public search",
   "cachePolicy": {
     "ttlMinutes": 1440,
@@ -50,39 +50,30 @@
     "minIntervalMs": 8000,
     "maxRetries": 1,
     "retryAfterCapSeconds": 15,
-    "elapsedMs": 10941,
+    "elapsedMs": 12123,
     "errorCode": "rate_limited"
   },
   "availability": {
     "contractVersion": "gdelt-doc-availability-v1",
     "historyLimit": 64,
-    "latestAttemptAt": "2026-12-15T15:39:52.124Z",
+    "latestAttemptAt": "2026-12-17T01:54:21.572Z",
     "lastLiveSuccessAt": "2026-12-14T09:40:33.478Z",
     "latestOutcome": "rate_limited",
     "windows": {
       "days7": {
-        "attemptCount": 5,
+        "attemptCount": 6,
         "successCount": 1,
-        "failureCount": 4,
-        "successRatePct": 20
+        "failureCount": 5,
+        "successRatePct": 16.7
       },
       "days30": {
-        "attemptCount": 24,
+        "attemptCount": 25,
         "successCount": 5,
-        "failureCount": 19,
-        "successRatePct": 20.8
+        "failureCount": 20,
+        "successRatePct": 20
       }
     },
     "history": [
-      {
-        "attemptedAt": "2026-10-10T06:19:31.996Z",
-        "outcome": "rate_limited",
-        "attempts": 1,
-        "retryCount": 0,
-        "status": 429,
-        "errorCode": "rate_limited",
-        "elapsedMs": 10267
-      },
       {
         "attemptedAt": "2026-10-11T06:21:01.342Z",
         "outcome": "network_error",
@@ -649,11 +640,20 @@
         "status": 429,
         "errorCode": "rate_limited",
         "elapsedMs": 10941
+      },
+      {
+        "attemptedAt": "2026-12-17T01:54:21.572Z",
+        "outcome": "rate_limited",
+        "attempts": 1,
+        "retryCount": 0,
+        "status": 429,
+        "errorCode": "rate_limited",
+        "elapsedMs": 12123
       }
     ]
   },
   "lastFetchFailure": {
-    "at": "2026-12-15T15:39:52.124Z",
+    "at": "2026-12-17T01:54:21.572Z",
     "errorClass": "rate_limited",
     "cooldownHours": 24
   },
