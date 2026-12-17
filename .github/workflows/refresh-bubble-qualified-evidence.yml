@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
 
 env:
+  # Temporary (reduction plan R5): record which repository files Node loads. Remove with the R5 record.
+  NODE_V8_COVERAGE: /tmp/gfrr-loaded-modules
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 permissions:
@@ -55,3 +57,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run publish-edgeone-release.yml --repo "$GITHUB_REPOSITORY" --ref main
+      - name: List loaded modules (temporary, reduction plan R5)
+        if: always()
+        env:
+          NODE_V8_COVERAGE: ''
+        run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true

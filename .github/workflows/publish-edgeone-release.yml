@@ -1,6 +1,8 @@
 name: Publish EdgeOne Release Channel
 
 env:
+  # Temporary (reduction plan R5): record which repository files Node loads. Remove with the R5 record.
+  NODE_V8_COVERAGE: /tmp/gfrr-loaded-modules
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   RELEASE_REPOSITORY: ctmaomao/gfrr-edgeone-release
 
@@ -92,6 +94,11 @@ jobs:
           SOURCE_SHA=$(git rev-parse HEAD)
           export SOURCE_SHA
           node scripts/review-edgeone-noop.mjs
+      - name: List loaded modules (temporary, reduction plan R5)
+        if: always()
+        env:
+          NODE_V8_COVERAGE: ''
+        run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true
 
   publish:
     needs: publication_check
@@ -272,3 +279,8 @@ jobs:
       - name: Remove release deploy key
         if: always()
         run: rm -f "$HOME/.ssh/gfrr_edgeone_release"
+      - name: List loaded modules (temporary, reduction plan R5)
+        if: always()
+        env:
+          NODE_V8_COVERAGE: ''
+        run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true

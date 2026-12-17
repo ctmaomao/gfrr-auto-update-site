@@ -1,6 +1,8 @@
 name: Refresh Bubble Watch
 
 env:
+  # Temporary (reduction plan R5): record which repository files Node loads. Remove with the R5 record.
+  NODE_V8_COVERAGE: /tmp/gfrr-loaded-modules
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 on:
@@ -62,6 +64,11 @@ jobs:
         run: |
           echo '::warning::Epoch candidate update failed; no candidate baseline or production state was updated.'
           echo 'ARR 周一候选更新失败；请查看候选步骤的脱敏诊断。旧产物、生产值和批准基线保持不变。' >> "$GITHUB_STEP_SUMMARY"
+      - name: List loaded modules (temporary, reduction plan R5)
+        if: always()
+        env:
+          NODE_V8_COVERAGE: ''
+        run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true
 
   refresh:
     if: ${{ github.ref == 'refs/heads/main' }}
@@ -112,3 +119,8 @@ jobs:
             git pull --rebase origin "${GITHUB_REF_NAME}"
             git push
           fi
+      - name: List loaded modules (temporary, reduction plan R5)
+        if: always()
+        env:
+          NODE_V8_COVERAGE: ''
+        run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true
