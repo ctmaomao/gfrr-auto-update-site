@@ -73,7 +73,7 @@ jobs:
         run: npm run build:data
 
       - name: Validate output
-        run: npm run check:data
+        run: NODE_V8_COVERAGE= npm run check:data
 
       - name: Summarize daily output
         run: |
@@ -272,7 +272,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            npm run check:all:parallel
+            NODE_V8_COVERAGE= npm run check:all:parallel
             git commit -m "chore: refresh radar data"
             echo "candidate_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
             node scripts/publish-daily-candidate.mjs

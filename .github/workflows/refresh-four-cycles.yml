@@ -35,7 +35,7 @@ jobs:
           package-manager-cache: false
       - run: npm ci --include=dev --ignore-scripts
       - run: npm run build:four-cycles
-      - run: npm run check:all:parallel
+      - run: NODE_V8_COVERAGE= npm run check:all:parallel
       - name: Prepare the reviewed-update input
         run: |
           set -euo pipefail

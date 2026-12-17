@@ -1,8 +1,6 @@
 name: Deploy Static Site to Pages
 
 env:
-  # Temporary (reduction plan R5): record which repository files Node loads. Remove with the R5 record.
-  NODE_V8_COVERAGE: /tmp/gfrr-loaded-modules
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 on:
@@ -100,10 +98,6 @@ jobs:
         run: |
           export SOURCE_SHA="$(git rev-parse HEAD)"
           node scripts/review-pages-deployment.mjs
-      - name: List loaded modules (temporary, reduction plan R5)
-        env:
-          NODE_V8_COVERAGE: ''
-        run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true
 
   deploy:
     needs: publication_check
@@ -245,7 +239,3 @@ jobs:
           echo "retry 1 deploy outcome: ${{ steps.deployment_retry_1.outcome }}"
           echo "retry 2 deploy outcome: ${{ steps.deployment_retry_2.outcome }}"
           echo "retry 3 deploy outcome: ${{ steps.deployment_retry_3.outcome }}"
-      - name: List loaded modules (temporary, reduction plan R5)
-        env:
-          NODE_V8_COVERAGE: ''
-        run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true

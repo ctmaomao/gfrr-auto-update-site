@@ -453,13 +453,15 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
 **第一步：静态闭包初算和运行时追踪**（#902）
 
 - 静态闭包初算（2026-12-17 的 main，只读分析，没有删任何东西）：从全部 workflow 里不是检查或测试的命令、各页面引用的脚本、Worker 目录出发，沿 import 和文件里出现的脚本路径字面量能到达的 `scripts/` 文件 339 个。`scripts/` 下代码文件 664 个，其中检查脚本 168 个。够不着、又不是检查脚本的有 168 个（约 4.3 万行），其中 89 个有自己的 npm 命令。**这是上限，不是删除清单**：还没有并上运行时追踪和手动工具清单，也没有逐个看。
-- 运行时追踪：给 15 个发布链 workflow 临时加了环境变量 `NODE_V8_COVERAGE` 和每个 job 末尾的一步，由 `scripts/lib/list-loaded-modules.mjs` 把这次运行里 Node 实际加载过的仓库文件列在日志里（两行标记之间）。不上传产物、不提交任何东西、不新增 workflow 或定时。
+- 运行时追踪：给 13 个发布链 workflow 临时加了环境变量 `NODE_V8_COVERAGE` 和每个 job 末尾的一步，由 `scripts/lib/list-loaded-modules.mjs` 把这次运行里 Node 实际加载过的仓库文件列在日志里（两行标记之间）。不上传产物、不提交任何东西、不新增 workflow 或定时。
   - 这一步写成永不失败（`|| true`，脚本自身出错也返回成功），不会把一次成功的发布标成失败。没有用 `continue-on-error` 和 `always()`，因为现有的契约检查在几个 workflow 里禁止它们；所以失败的运行不留加载清单。
-  - 现有保护拦下、因此没有加的 4 个：`acled-auto-update.yml`（凭据流程逐字审过，按全文比对）；`refresh-bubble-watch.yml`（生产 job 被测试整段冻结）；`macro-risk-editorial-refresh.yml` 和 `bubble-watch-weekly-editorial-refresh.yml`（步骤清单被测试固定，发布环节靠它判断上游是不是空跑，这两条是付费的 AI 周评链）。这 4 个不改保护、不改 workflow，它们用到的脚本靠静态闭包保留。
+  - 这些 workflow 里跑检查的命令（`npm run check:…`、`node --test …`，共 18 处）前面加了 `NODE_V8_COVERAGE=` 把追踪关掉，否则检查加载的文件会混进清单，把只被检查用到的脚本也算成在用。例外：两个实时行情 workflow 的校验步骤被测试逐字固定，没有改，所以它们的清单里会带上那一个校验命令加载的文件，收集时要扣掉。
+  - 两个实时行情 workflow 最后一步会把工作目录切到发布分支，那里没有这个脚本，所以列清单的步骤放在切换之前。
+  - 现有保护拦下、因此没有加的 6 个：`acled-auto-update.yml`（凭据流程逐字审过，按全文比对）；`refresh-bubble-watch.yml`（生产 job 被测试整段冻结）；`macro-risk-editorial-refresh.yml` 和 `bubble-watch-weekly-editorial-refresh.yml`（步骤清单被测试固定，发布环节靠它判断上游是不是空跑，这两条是付费的 AI 周评链）。`deploy-static-site-to-pages.yml` 和 `publish-edgeone-release.yml`（跑整套检查的命令行被测试逐字固定，关不掉追踪，清单会被检查淹没，不如不加）。这 6 个不改保护、不改 workflow，它们用到的脚本靠静态闭包保留。
   - 另外没有加的：只能手动触发的探测和验收 workflow、提醒类、健康检查类。这些由静态闭包覆盖，它们用到的脚本本来就在保留清单里。
   - 代价：Node 记录覆盖信息有额外开销，实际耗时变化没有预先测过，合并后看头几次运行。
 - 之后的步骤（都还没做）：
-  1. 等各发布链自然运行一轮（最慢的是每周一次的 Bubble Watch、周五的四周期、周六的 QQQ），从日志里收集加载清单，并入保留清单。不手动触发任何会产生付费调用的 workflow。
+  1. 等各发布链自然运行一轮（最慢的是周五的四周期、周六的 QQQ），从日志里收集加载清单，并入保留清单。不手动触发任何会产生付费调用的 workflow。`refresh-bubble-watch-free.yml` 和 `refresh-bubble-qualified-evidence.yml` 只能手动触发，不会自然运行；没有人触发的话它们没有清单，靠静态闭包。
   2. 列点名的手动工具清单，逐个候选过一遍，出删除清单；先打存档标签再分批删除，每批一个 PR。
   3. 删除后各发布链各自然成功一次，手动工具命令逐条能启动，再从存档标签抽查取回。
   4. 追踪用的环境变量、步骤和脚本在收集完成后删掉。

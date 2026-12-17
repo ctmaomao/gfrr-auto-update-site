@@ -54,14 +54,14 @@ jobs:
         run: |
           git add data/oil-thermal-watch.json
           if git diff --cached --quiet; then
-            npm run check:oil-thermal-watch
+            NODE_V8_COVERAGE= npm run check:oil-thermal-watch
             exit
           else
             diff_status=$?
             if [ "$diff_status" -ne 1 ]; then exit "$diff_status"; fi
           fi
           # Data tier (ADR-0122): full check list unless only listed data files changed.
-          npm run check:data-tier
+          NODE_V8_COVERAGE= npm run check:data-tier
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore: refresh oil thermal watch"

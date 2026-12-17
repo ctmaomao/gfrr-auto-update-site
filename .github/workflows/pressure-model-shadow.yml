@@ -32,7 +32,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - name: Verify research contract
-        run: node --test tests/unit/pressure-model.test.mjs
+        run: NODE_V8_COVERAGE= node --test tests/unit/pressure-model.test.mjs
       - name: Resolve frozen cohort
         id: cohort
         shell: bash

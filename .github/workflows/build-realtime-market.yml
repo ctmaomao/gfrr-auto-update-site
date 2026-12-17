@@ -86,10 +86,10 @@ jobs:
           ].join('\n'));
           NODE
 
-      - name: Commit updated realtime file to publish branch
-        run: |
-          bash scripts/realtime/publish-market.sh "chore: refresh realtime market" "No changes to commit."
       - name: List loaded modules (temporary, reduction plan R5)
         env:
           NODE_V8_COVERAGE: ''
         run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true
+      - name: Commit updated realtime file to publish branch
+        run: |
+          bash scripts/realtime/publish-market.sh "chore: refresh realtime market" "No changes to commit."

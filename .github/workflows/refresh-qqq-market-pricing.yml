@@ -50,7 +50,7 @@ jobs:
         run: npm run market-pricing:metrics-calculation:commit
 
       # Data tier (ADR-0122): full check list unless only listed data files changed.
-      - run: npm run check:data-tier
+      - run: NODE_V8_COVERAGE= npm run check:data-tier
 
       - name: Commit
         run: |
