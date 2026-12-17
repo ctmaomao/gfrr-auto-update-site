@@ -37,8 +37,6 @@ const html = read('oil-market.html');
 const radarHtml = read('index.html');
 const css = read('assets/styles.css');
 const app = read('scripts/app.js');
-const packageJson = read('package.json');
-const suite = read('scripts/check-suite.mjs');
 const currentVersion = currentAssetVersion(app);
 
 // Bound the detail contract to its own section, including nested sections.
@@ -134,13 +132,7 @@ for (const forbidden of [
   }
 }
 
-for (const marker of [
-  '"check:oil-directional-reading-structure"',
-  'check-oil-directional-reading-structure.mjs',
-]) {
-  requireIncludes('package.json', packageJson, marker);
-}
-requireIncludes('scripts/check-suite.mjs', suite, 'check:oil-directional-reading-structure');
+// This check's own wiring is no longer asserted here: config/check-manifest.json is compared with check:all in check:docs (ADR-0122 section 3, 2026-12-07 amendment, point 2).
 
 for (const marker of [
   `const APP_VERSION = '${currentVersion}'`,

@@ -10,11 +10,6 @@ const CROSS_VALIDATION_PATH = 'scripts/modules/buildCrossValidationMatrix.js';
 const HISTORY_PATH = 'data/market-pricing-history.json';
 const METRICS_PATH = 'data/market-pricing-metrics.json';
 
-const EXPECTED_PACKAGE_SCRIPTS = {
-  'check:market-pricing-multi-asset': 'node scripts/check-market-pricing-multi-asset.mjs',
-  'check:market-pricing-ndx-ixic-implementation': 'node scripts/check-market-pricing-ndx-ixic-implementation.mjs'
-};
-
 const REMOVED_SOURCE_REVIEW_SCRIPT = 'check:market-pricing-ndx-ixic-source-review-design';
 const REMOVED_SOURCE_REVIEW_FILE = 'scripts/check-market-pricing-ndx-ixic-source-review-design.mjs';
 
@@ -126,9 +121,7 @@ function assertNoMarkersInFiles(files, markers, label) {
 
 function assertPackageScripts() {
   const pkg = readJson(PACKAGE_PATH);
-  for (const [scriptName, expected] of Object.entries(EXPECTED_PACKAGE_SCRIPTS)) {
-    assertEqual(pkg.scripts?.[scriptName], expected, `package.json scripts.${scriptName}`);
-  }
+  // That the two market-pricing checks exist and are in the suite is no longer asserted here: config/check-manifest.json is compared with check:all in check:docs (ADR-0122 section 3, 2026-12-07 amendment, point 2).
   assert(!pkg.scripts?.[REMOVED_SOURCE_REVIEW_SCRIPT], `package.json must remove ${REMOVED_SOURCE_REVIEW_SCRIPT}`);
   assert(!pkg.dependencies || Object.keys(pkg.dependencies).length === 0, 'package.json must not add runtime dependencies');
   // Exact set equality, deliberately not a subset test: every entry below is an individually
@@ -154,8 +147,6 @@ function assertPackageScripts() {
 
 function assertSuiteWiring() {
   const suiteText = readText(CHECK_SUITE_PATH);
-  assert(suiteText.includes('check:market-pricing-multi-asset'), 'check-suite market-pricing suite must include multi-asset checker');
-  assert(suiteText.includes('check:market-pricing-ndx-ixic-implementation'), 'check-suite market-pricing suite must include implementation checker');
   assert(!suiteText.includes(REMOVED_SOURCE_REVIEW_SCRIPT), 'check-suite must remove source-review design checker');
 }
 

@@ -201,7 +201,6 @@ function assertDryRun() {
 function assertStaticBoundaries() {
   const monitor = read(MONITOR_PATH);
   const packageJson = parseJson('package.json');
-  const suite = read('scripts/check-suite.mjs');
   const docs = read(DOC_PATH);
 
   for (const marker of [
@@ -228,9 +227,7 @@ function assertStaticBoundaries() {
     forbidIncludes(monitor, marker, MONITOR_PATH);
   }
   requireValue(packageJson.scripts['monitor:oil-directional-verdict-history'], 'package monitor script missing');
-  requireValue(packageJson.scripts['check:oil-directional-verdict-history-monitor'], 'package check script missing');
-  requireValue(packageJson.scripts['check:all']?.includes('check:oil-directional'), 'check:all missing ODP suite');
-  requireIncludes(suite, 'check:oil-directional-verdict-history-monitor', 'scripts/check-suite.mjs');
+  // This check's own wiring is no longer asserted here: config/check-manifest.json is compared with check:all in check:docs (ADR-0122 section 3, 2026-12-07 amendment, point 2).
   for (const marker of [
     'oil-directional-verdict-history-monitor-p66',
     'git history only',

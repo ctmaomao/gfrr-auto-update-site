@@ -63,8 +63,6 @@ function loadRenderableDataHarness(appText) {
 const html = readText('index.html');
 const css = readText('assets/styles.css');
 const app = readText('scripts/app.js');
-const suite = readText('scripts/check-suite.mjs');
-const pkg = readText('package.json');
 
 assert(html.includes('<body class="gfrr-data-loading">'), 'index.html body must start in gfrr-data-loading state.');
 assert(html.includes('id="hero-score-value">'), 'index.html must keep #hero-score-value for renderer wiring.');
@@ -141,8 +139,7 @@ assert(
   'allRenderableDataPresent must key readiness only on radarData presence.'
 );
 
-assert(pkg.includes('"check:frontend-loading-state"'), 'package.json must expose check:frontend-loading-state.');
-assert(suite.includes("'check:frontend-loading-state'"), 'frontend-live-contracts suite must include check:frontend-loading-state.');
+// This check's own wiring is no longer asserted here: config/check-manifest.json is compared with check:all in check:docs (ADR-0122 section 3, 2026-12-07 amendment, point 2).
 
 if (errors.length > 0) {
   console.error('Frontend loading-state check FAILED:');

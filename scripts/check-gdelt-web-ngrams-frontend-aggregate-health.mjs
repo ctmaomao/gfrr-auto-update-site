@@ -266,7 +266,6 @@ function assertCorePathsRemainUnwired() {
 function assertDocsAndPackage() {
   assert(existsSync(resolve(DOC)), `${DOC} is missing.`);
   const doc = readText(DOC);
-  const packageJson = readJson('package.json');
   for (const marker of [
     'gdelt-web-ngrams-frontend-aggregate-health-p63',
     'frontend_aggregate_source_health_approved',
@@ -287,16 +286,7 @@ function assertDocsAndPackage() {
   ]) {
     assert(doc.includes(marker), `${DOC} missing P67 marker: ${marker}`);
   }
-  assert(
-    packageJson.scripts['check:gdelt-web-ngrams-frontend-aggregate-health'],
-    'package.json missing P63 check script.'
-  );
-  assert(
-    packageJson.scripts['check:all']?.includes('npm run check:oil-directional') &&
-    packageJson.scripts['check:oil-directional']?.includes('node scripts/check-suite.mjs oil-directional') &&
-    readFileSync('scripts/check-suite.mjs', 'utf8').match(/'oil-directional': \[([\s\S]*?)\n  \]/u)?.[1].includes("'check:gdelt-web-ngrams-frontend-aggregate-health'"),
-    'check:all must reach P63 through the oil-directional suite (ADR-0037).'
-  );
+  // This check's own wiring (reached through the oil-directional suite, ADR-0037) is no longer asserted here: config/check-manifest.json is compared with check:all in check:docs (ADR-0122 section 3, 2026-12-07 amendment, point 2).
 }
 
 assertApprovalFixture();

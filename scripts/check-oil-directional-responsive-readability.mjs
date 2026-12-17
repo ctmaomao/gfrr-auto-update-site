@@ -61,8 +61,6 @@ const html = read('oil-market.html');
 const radarHtml = read('index.html');
 const css = read('assets/styles.css');
 const app = read('scripts/app.js');
-const packageJson = read('package.json');
-const suite = read('scripts/check-suite.mjs');
 const renderOilDirectional = read('scripts/modules/renderOilDirectional.js');
 const currentVersion = currentAssetVersion(app);
 
@@ -162,13 +160,7 @@ requireNoSecondScore('ODP HTML', odpHtml);
 requireNoSecondScore('ODP CSS', odpBaseCss + media760 + media600);
 requireNoSecondScore('renderOilDirectional', renderOilDirectional);
 
-for (const marker of [
-  `"check:oil-directional-responsive-readability"`,
-  'check-oil-directional-responsive-readability.mjs',
-]) {
-  requireIncludes('package.json', packageJson, marker);
-}
-requireIncludes('scripts/check-suite.mjs', suite, 'check:oil-directional-responsive-readability');
+// This check's own wiring is no longer asserted here: config/check-manifest.json is compared with check:all in check:docs (ADR-0122 section 3, 2026-12-07 amendment, point 2).
 
 for (const marker of [
   `const APP_VERSION = '${currentVersion}'`,

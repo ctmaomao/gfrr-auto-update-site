@@ -173,7 +173,6 @@ function assertAuthorityDocsAndPackage() {
   const dataContract = readText('docs/DATA_CONTRACT.md');
   const oilNewsReview = readText('docs/OIL_NEWS_EVENT_SOURCE_REVIEW.md');
   const gdeltPolicy = readText('docs/GDELT_SOURCE_POLICY.md');
-  const packageJson = JSON.parse(readText('package.json'));
 
   // The contract version id is no longer pinned in these documents (ADR-0122 section 3,
   // 2026-12-07 amendment, point 2); the fixture's contractVersion is still asserted.
@@ -187,8 +186,7 @@ function assertAuthorityDocsAndPackage() {
     assert(oilNewsReview.includes(marker), `OIL_NEWS_EVENT_SOURCE_REVIEW missing marker: ${marker}`);
     assert(gdeltPolicy.includes(marker), `GDELT_SOURCE_POLICY missing marker: ${marker}`);
   }
-  assert(packageJson.scripts['check:gdelt-web-ngrams-production-display-fallback-contract'], 'package.json missing P46 check script.');
-  assert(packageJson.scripts['check:all']?.includes('check:gdelt-web-ngrams-production-display-fallback-contract'), 'check:all missing P46 check.');
+  // This check's own wiring is no longer asserted here: config/check-manifest.json is compared with check:all in check:docs (ADR-0122 section 3, 2026-12-07 amendment, point 2).
 }
 
 function main() {

@@ -158,8 +158,7 @@ function assertDocsAndPackage() {
     assert(p56Doc.includes(marker), `${DOC} missing marker: ${marker}`);
   }
   assert(packageJson.scripts['write:gdelt-web-ngrams-display-fallback-production-cache'], 'package.json missing P56 write script.');
-  assert(packageJson.scripts['check:gdelt-web-ngrams-display-fallback-production-display-write'], 'package.json missing P56 check script.');
-  assert(packageJson.scripts['check:all']?.includes('check:gdelt-web-ngrams-display-fallback-production-display-write'), 'check:all missing P56 check.');
+  // This check's own wiring is no longer asserted here: config/check-manifest.json is compared with check:all in check:docs (ADR-0122 section 3, 2026-12-07 amendment, point 2).
 }
 
 function main() {
