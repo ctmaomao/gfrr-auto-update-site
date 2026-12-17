@@ -305,9 +305,11 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
 - 做完后实测：检查叶子 379（没有变，这一批不删叶子）、文本标记叶子 55 → 52（3 个是改标）、npm 命令 373 条、`scripts/check-*.mjs` 168 个。
 - 没有做的：这些文件里对源码字符串的「必须出现」断言一条没动，它们不属第 3 节可退役的那一类。
 
-**接线自检断言退役**（#900）
+**接线断言退役**（#900）
 
-- 范围：非 transport 的 13 个检查脚本里，断言「某条检查命令存在于 package.json、指向某个脚本、列在完整检查或某个检查组里」的 37 条。这些内容现在由检查清单比对守着：`check:docs` 里的 `review-check-manifest.mjs --check` 把 `config/check-manifest.json` 和完整检查实际会跑的东西逐个叶子对比，少一个就报红。
+- 范围：非 transport 的 13 个检查脚本里，断言「某条检查命令存在于 package.json、指向某个脚本、列在完整检查或某个检查组里」的 37 条。这些内容现在由检查清单比对守着：`check:docs` 里的 `review-check-manifest.mjs --check` 把 `config/check-manifest.json` 和完整检查实际会跑的东西逐个叶子对比；少一个而清单没有同步更新就报红，同步更新时变化出现在清单文件的 diff 里，靠评审看见。
+- 37 条里 29 条是检查断言自己的接线（ADR-0122 第 3 节 2026-12-07 修订第 2 点）；另外 8 条是一个检查断言别的检查的接线（`check-gdelt-source-policy` 里 6 条，`check-market-pricing-ndx-ixic-implementation` 里关于 multi-asset 检查的 2 条），按第 3 节正文处理：迁到清单比对，由它继续守。
+- 接受的剩余风险：有人把一个检查从完整检查里拿掉，同时重新生成清单，原先那 8 条交叉断言会报红，现在不会。其中 sanitizer、sample-archive、samples-review 三个另有数据层跳过名单守着（名单里的名字不在完整检查里就报错）；P46 契约检查和 multi-asset 检查没有第二道，只在清单 diff 里看得见。
 - 只在清单比对确实覆盖同一件事时才删。逐个试过：把这些检查各自从检查组或完整检查里拿掉（16 个目标），或把命令改指别的脚本，清单比对都报红并点名。
 - 留下的（清单不覆盖，没有动）：
   - 工具命令别名（`review:`、`diagnose:`、`sanitize:`、`archive:`、`write:` 一类）是否存在、指向哪个脚本。
@@ -316,7 +318,7 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
   - workflow 文件内容的断言、依赖白名单。
   - `check-workflows.mjs`、`check-main-score-wind-fallback-contract.mjs`（付费来源）、`check-bubble-watch-weekly-editorial-workflow.mjs` 整个没动。
 - 反向试验：上面 16 个清单比对试验，加上 7 条留下的断言各改坏一次输入（工具别名、两个安全参数、反向断言、线上缓存的契约版本、首页加载状态、workflow 反向断言），全部报红。清单在 PR 描述里。
-- 做完后实测：检查叶子 379、npm 命令 373 条、`scripts/check-*.mjs` 168 个（都没有变，这一批只删断言）。
+- 做完后实测：检查叶子 379、npm 命令 373 条、`scripts/check-*.mjs` 168 个（都没有变，这一批只删断言）。清单里 `check-fomc-minutes-tone-quality` 因为文本探测次数降到阈值以下，标签从文本标记变成数据契约：文本标记叶子 52 → 51，数据契约 53 → 54。
 - 没有验证的：一条试验（把某条检查命令从 package.json 整条删掉后检查组是否报错）在这台 Windows 上因为 npm 启动方式报了无关的错，不算有效试验，没有计入。
 
 ### R3 · 历史材料移出主干
