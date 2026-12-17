@@ -24,7 +24,6 @@ const runDailyText = readText('scripts/run-daily-pipeline.mjs');
 const dataContractText = readText('docs/DATA_CONTRACT.md');
 const dataSourcesText = readText('docs/DATA_SOURCES.md');
 const agentsText = readText('docs/AGENT_DOMAIN_BOUNDARIES.md');
-const backlogText = readText('docs/PROJECT_BACKLOG.md');
 
 const consumerRetail = radarData?.macroDrivers?.consumerRetail;
 const sourceStatuses = new Set(['live', 'fallback', 'missing']);
@@ -155,7 +154,7 @@ for (const marker of requiredRunDailyMarkers) {
 // driver-consumer-retail sub-module's detailed evidence deleted).
 // Consumer retail field consumption preserved in renderThematicCards.js c4-consumer-agg card
 // (consumes macroDrivers.consumerRetail). Data field validation + 10 runDailyMarkers +
-// 11 contractMarkers + 5 sourceMarkers + AGENTS + backlog markers all preserved.
+// 11 contractMarkers + 5 sourceMarkers + AGENTS markers all preserved (the backlog marker was retired later, see below).
 
 const requiredContractMarkers = [
   'macroDrivers.consumerRetail',
@@ -199,10 +198,8 @@ if (!hasConsumerRetailBoundary) {
   fail('docs/AGENT_DOMAIN_BOUNDARIES.md missing M-69 consumerRetail boundary note');
 }
 
-if (!backlogText.includes('P3-14: Redbook + BoA Card 高频消费证据')
-    && !backlogText.includes('P3-14: Redbook + BoA raw card 高频消费证据')) {
-  fail('PROJECT_BACKLOG missing P3-14 Redbook + BoA source-review note');
-}
+// The P3-14 task title in PROJECT_BACKLOG is no longer pinned (ADR-0122 section 3,
+// 2026-12-07 amendment, point 2: a stage name in a living document).
 
 if (errors.length > 0) {
   console.error('Macro drivers consumerRetail check FAILED:');

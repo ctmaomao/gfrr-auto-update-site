@@ -109,10 +109,9 @@ function assertFixtures() {
 function assertDocs() {
   for (const docPath of [FILES.policy, FILES.sourceReview, FILES.dataContract, FILES.dataSources]) {
     const text = readText(docPath);
+    // The version id and the command name are no longer pinned here (ADR-0122 section 3, 2026-12-07 amendment, point 2).
     for (const marker of [
       'P48',
-      'gdelt-web-ngrams-artifact-sanitizer-p48',
-      'sanitize:gdelt-web-ngrams-artifacts',
       'selectedFile.url'
     ]) {
       assert(text.includes(marker), `${docPath} missing marker: ${marker}`);

@@ -146,10 +146,12 @@ assert(
 );
 
 for (const [path, markers] of Object.entries({
-  'docs/DATA_CONTRACT.md': ['market-pricing-freshness-review-v1', '10 calendar days', '7 calendar days'],
-  'docs/DATA_SOURCES.md': ['review:market-pricing-freshness', 'manual-only'],
+  // Windows, the manual-only limit and the display-only statement. The version id, the command name
+  // and the backlog stage title are no longer pinned (ADR-0122 section 3, 2026-12-07 amendment, point 2).
+  'docs/DATA_CONTRACT.md': ['10 calendar days', '7 calendar days'],
+  'docs/DATA_SOURCES.md': ['manual-only'],
   'docs/OPERATIONS.md': ['Market Pricing freshness/alignment review', '--strict'],
-  'docs/PROJECT_BACKLOG.md': ['Market Pricing freshness/alignment review', 'display-only']
+  'docs/PROJECT_BACKLOG.md': ['display-only']
 })) {
   const text = readText(path);
   for (const marker of markers) assert(text.includes(marker), `${path} missing marker: ${marker}`);

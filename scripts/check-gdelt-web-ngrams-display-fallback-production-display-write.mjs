@@ -135,19 +135,26 @@ function assertDocsAndPackage() {
 
   for (const marker of [
     'p56_display_only_fallback_production_display_write',
-    'gdelt-web-ngrams-display-fallback-cache-v1',
     'sourceCaches.gdeltWebNgramsFallback',
     'productionDataWriteApproved=true',
     'frontendDisplayApproved=false',
     'currentSignalEnhancement=false',
-    'eligibleForScoring=false',
-    'write:gdelt-web-ngrams-display-fallback-production-cache',
-    'check:gdelt-web-ngrams-display-fallback-production-display-write'
+    'eligibleForScoring=false'
   ]) {
     assert(dataSources.includes(marker), `DATA_SOURCES missing marker: ${marker}`);
     assert(dataContract.includes(marker), `DATA_CONTRACT missing marker: ${marker}`);
     assert(oilNewsReview.includes(marker), `OIL_NEWS_EVENT_SOURCE_REVIEW missing marker: ${marker}`);
     assert(gdeltPolicy.includes(marker), `GDELT_SOURCE_POLICY missing marker: ${marker}`);
+    assert(p56Doc.includes(marker), `${DOC} missing marker: ${marker}`);
+  }
+  // The cache version id and the two command names are no longer pinned in the four living
+  // authority documents (ADR-0122 section 3, 2026-12-07 amendment, point 2). The stage document
+  // is not hash-locked, so it keeps them.
+  for (const marker of [
+    'gdelt-web-ngrams-display-fallback-cache-v1',
+    'write:gdelt-web-ngrams-display-fallback-production-cache',
+    'check:gdelt-web-ngrams-display-fallback-production-display-write'
+  ]) {
     assert(p56Doc.includes(marker), `${DOC} missing marker: ${marker}`);
   }
   assert(packageJson.scripts['write:gdelt-web-ngrams-display-fallback-production-cache'], 'package.json missing P56 write script.');

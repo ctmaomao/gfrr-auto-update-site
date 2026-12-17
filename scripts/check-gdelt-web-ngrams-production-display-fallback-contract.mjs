@@ -175,8 +175,9 @@ function assertAuthorityDocsAndPackage() {
   const gdeltPolicy = readText('docs/GDELT_SOURCE_POLICY.md');
   const packageJson = JSON.parse(readText('package.json'));
 
+  // The contract version id is no longer pinned in these documents (ADR-0122 section 3,
+  // 2026-12-07 amendment, point 2); the fixture's contractVersion is still asserted.
   for (const marker of [
-    'gdelt-web-ngrams-production-display-fallback-contract-p46',
     'contract_design_only_waiting_for_sufficient_p44_samples_no_production_write',
     'sourceCaches.gdeltWebNgramsFallback',
     'aggregate_source_health_only_no_headlines'

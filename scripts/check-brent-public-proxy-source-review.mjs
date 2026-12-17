@@ -203,7 +203,6 @@ function assertRuntimeRemainsUnwired() {
 function assertAuthorityDocs() {
   const dataSources = readText('docs/DATA_SOURCES.md');
   const signalIntake = readText('docs/SIGNAL_INTAKE.md');
-  const backlog = readText('docs/PROJECT_BACKLOG.md');
   const index = readText('docs/INDEX.md');
 
   const dataSourceMarkers = [
@@ -228,10 +227,8 @@ function assertAuthorityDocs() {
     assert(signalIntake.includes(marker), `SIGNAL_INTAKE missing M-71 marker: ${marker}`);
   }
 
-  assert(
-    backlog.includes('M-71 Brent public proxy source review'),
-    'PROJECT_BACKLOG missing M-71 completion marker.'
-  );
+  // The M-71 completion title in PROJECT_BACKLOG is no longer pinned (ADR-0122 section 3,
+  // 2026-12-07 amendment, point 2: a stage name in a living document).
   assert(
     index.includes('docs/BRENT_PUBLIC_PROXY_SOURCE_REVIEW.md'),
     'INDEX missing Brent public proxy source review doc.'
