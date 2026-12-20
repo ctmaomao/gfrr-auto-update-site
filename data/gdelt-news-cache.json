@@ -6,7 +6,7 @@
   "cacheScope": "odp_oil_news_event_watch",
   "status": "error",
   "sourceStatus": "error",
-  "requestMode": "rate_limited_last_usable_cache_preserved",
+  "requestMode": "error_cooldown_cache_hit",
   "source": "GDELT DOC public search",
   "cachePolicy": {
     "ttlMinutes": 1440,
@@ -61,16 +61,16 @@
     "latestOutcome": "rate_limited",
     "windows": {
       "days7": {
-        "attemptCount": 5,
+        "attemptCount": 4,
         "successCount": 1,
-        "failureCount": 4,
-        "successRatePct": 20
+        "failureCount": 3,
+        "successRatePct": 25
       },
       "days30": {
-        "attemptCount": 24,
+        "attemptCount": 23,
         "successCount": 5,
-        "failureCount": 19,
-        "successRatePct": 20.8
+        "failureCount": 18,
+        "successRatePct": 21.7
       }
     },
     "history": [
