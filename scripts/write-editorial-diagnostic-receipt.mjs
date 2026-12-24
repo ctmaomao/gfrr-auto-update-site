@@ -11,8 +11,11 @@ const OUTCOMES = new Set(['success', 'failure', 'cancelled', 'skipped']);
 const MAX_BYTES = 2 * 1024 * 1024;
 // The runner's own classification of a failed provider step. A failure that
 // never got a judged provider response (timeout, transport, a gate refusal or
-// a gate rejecting the response) has no providerDiagnostics, and this is all
-// that tells it apart. Provider categories are a fixed list. Gate refusals are
+// a gate rejecting the response) leaves providerDiagnostics empty for Macro.
+// Bubble leaves it empty for timeout and a gate rejecting the response, and
+// attaches the same fixed transport marker for a transport error and a gate
+// refusal. Either way this field is what tells the four apart. Provider
+// categories are a fixed list. Gate refusals are
 // named by the gates' own constants (fail() in deepseek-budget.mjs and
 // deepseek-weekly-count.mjs, several dozen of them), so instead of a copied
 // list the shape the runner's classifier already trusts is accepted: lowercase
