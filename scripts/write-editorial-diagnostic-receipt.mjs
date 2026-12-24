@@ -82,8 +82,9 @@ export function buildEditorialDiagnosticReceipt({ consumer, root = process.cwd()
     repair: privateClaim ? null : { attempted: inspected.failure.parsed?.requestDiagnostics?.repair?.attempted === true,
       completed: inspected.failure.parsed?.requestDiagnostics?.repair?.completed === true },
     providerDiagnostics: privateClaim ? null : safeProviderDiagnostics(inspected.failure.parsed?.requestDiagnostics?.response, null),
-    // null when no failure file was read as a JSON object (files.failure.state
-    // says whether one was present); 'other' for anything outside the two forms above.
+    // null when no failure file was read or its content is not an object
+    // (files.failure.state says whether one was present); 'other' for anything
+    // outside the two forms above, which includes a JSON array.
     failureCategory: privateClaim || !inspected.failure.parsed || typeof inspected.failure.parsed !== 'object' ? null
       : safeFailureCategory(inspected.failure.parsed.failureClassification?.category)
   };

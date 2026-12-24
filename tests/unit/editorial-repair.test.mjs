@@ -152,8 +152,8 @@ test('Bubble: only a complete rejected draft is rewritten, and a refused or disa
 });
 
 // Owner decision 2026-12-25. One Macro draft was rewritten and published on
-// 2026-12-15; the next three rewrites were still rejected. The one receipt
-// that survived (2026-12-22) shows two fields left under the umbrella rule.
+// 2026-12-15; the next three runs with slots for a rewrite failed. The one
+// receipt that survived (2026-12-22) shows two fields left under the umbrella rule.
 const COVERAGE_SENTENCE = '本站当前快照未包含OFR类别及地区贡献分解。';
 const BASELINE = 'OFR原值低于OFR校准历史均值。';
 const RANK = 'OFR在严格过去十年样本中的排序高于中位位置。';
@@ -197,7 +197,7 @@ test('every OFR wording sub-rule has its own fix, and each fix passes the unchan
     assert.equal(task.includes('OFR 比较类问题的两种改法'), !code.startsWith('ofr_contribution_'), code);
   }
   // Why the shared remedy must say so: a ready-made sentence without its source is rejected, and four
-  // sub-rules are reported before the validator reaches the source check, so the first rejection never mentions it.
+  // sub-rules are reported before the validator reaches the source check, so a clause that hits one of them is not also reported as missing its source.
   assert.deepEqual(inspect(BASELINE, NEWS_ONLY), ['ofr_comparison_source_required']);
   assert.deepEqual(inspect(RANK, WITH('site:ofr:pressure')), ['ofr_comparison_source_required']);
   for (const code of ['ofr_comparison_basis_required', 'ofr_comparison_basis_ambiguous', 'ofr_rank_comparison_requires_midpoint', 'ofr_negated_comparison_requires_explicit_direction']) {
