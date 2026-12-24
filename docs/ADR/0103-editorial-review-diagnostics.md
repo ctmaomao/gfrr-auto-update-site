@@ -53,3 +53,14 @@ The frontend change affects qualification only, with no layout/colors/fonts/clas
 Revision one's independent review failed and its policy was corrected; its frozen patch remains historical, not approved. Revision two `npm run check:changed` / nested `check:all` passed (exit 0). Final `npm run test:unit:coverage` passed (99.86% lines, 93.24% branches, 97.96% functions). The final affected Macro core suite passed 116 tests; focused privacy/default/grounding/writer/browser checks passed. Changed functional files passed ESLint, app syntax and whitespace checks. Full `npm run lint` still reports 222 errors with exactly identical file/line/message records to archived base.
 
 No production data changed. Only the two existing editorial artifact workflows changed, without new secrets/permissions/provider calls. No live browser screenshots, remote CI or deployment was performed. Independent exact-tree re-review and serial integration remain pending; repository-save and live-publication truth are not inferred from these offline results.
+
+## 2026-12-25 amendment: two more fixed codes in the receipt
+
+Owner decision 2026-12-25 ("按此修", on the proposal to have the receipt record the specific sub-rule and to make the rewrite instructions concrete, without relaxing any check). After the bounded rewrite of 2026-12-15, Macro drafts were still rejected on the same two fields, and the receipts could not say why: all ten OFR wording sub-rules were recorded as `ofr_semantic_boundary`, and a failure with no provider response left nothing at all.
+
+- A claim row whose `ruleCode` is `ofr_semantic_boundary` may carry `subRule`. Its value must be one of the ten codes in `OFR_SEMANTIC_RULE_CODES` (`scripts/macro-risk/editorial-ofr-semantics.mjs`); any other value is dropped.
+- The receipt carries `failureCategory`: the runner's own classification of the failed provider step when it is in a fixed list, `other` otherwise, `null` when no failure file was read or for the private Bubble claim.
+
+The owner's approval named the sub-rule and the rewrite instructions. `failureCategory` was not in that proposal: the implementing session added it in the same change because one of the three receipts still readable that week (2026-12-24) carried no diagnostics at all, and reported the addition to the owner with the change.
+
+Both are validator or runner constants, never model prose, so the rule of this ADR is unchanged: an allowlisted projection, no provider text, no arbitrary keys. Retention stays three days.

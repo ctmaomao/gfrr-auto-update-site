@@ -9,6 +9,14 @@ const PREFIXES = { macro: 'manual-artifacts/macro-risk-editorial', bubble: 'manu
 const FILES = { news: 'news-discovery-latest.json', input: 'editorial-input-latest.json', output: 'deepseek-output-latest.json', failure: 'deepseek-failure-latest.json', projection: 'production-projection-latest.json' };
 const OUTCOMES = new Set(['success', 'failure', 'cancelled', 'skipped']);
 const MAX_BYTES = 2 * 1024 * 1024;
+// The runner's own classification of a failed provider step. Fixed codes only:
+// a failure that never got a provider response (timeout, transport, the
+// weekly gate) has no providerDiagnostics, and this is all that tells it apart.
+const FAILURE_CATEGORIES = new Set(['provider_timeout', 'provider_unavailable', 'provider_transport_error', 'provider_response_envelope_invalid',
+  'provider_completion_invalid', 'provider_output_truncated', 'provider_output_contract_invalid', 'invalid_provider_json', 'provider_unknown_error',
+  'deepseek_count_weekly_limit', 'deepseek_count_automatic_disabled', 'deepseek_count_context_unverified', 'deepseek_count_clock_unknown', 'deepseek_count_store_unverified',
+  'deepseek_budget_uninitialized', 'deepseek_budget_unknown', 'deepseek_budget_provider_unknown', 'deepseek_budget_receipt_pending',
+  'deepseek_budget_status_unavailable', 'deepseek_budget_private_snapshot_unproven']);
 
 function safeDirectory(root, relative) {
   let current = root;
@@ -69,7 +77,10 @@ export function buildEditorialDiagnosticReceipt({ consumer, root = process.cwd()
     // refused was never sent, so both stay false.
     repair: privateClaim ? null : { attempted: inspected.failure.parsed?.requestDiagnostics?.repair?.attempted === true,
       completed: inspected.failure.parsed?.requestDiagnostics?.repair?.completed === true },
-    providerDiagnostics: privateClaim ? null : safeProviderDiagnostics(inspected.failure.parsed?.requestDiagnostics?.response, null)
+    providerDiagnostics: privateClaim ? null : safeProviderDiagnostics(inspected.failure.parsed?.requestDiagnostics?.response, null),
+    // null when no failure file was read; 'other' for anything outside the fixed list.
+    failureCategory: privateClaim || !inspected.failure.parsed ? null
+      : FAILURE_CATEGORIES.has(inspected.failure.parsed.failureClassification?.category) ? inspected.failure.parsed.failureClassification.category : 'other'
   };
 }
 function main() {

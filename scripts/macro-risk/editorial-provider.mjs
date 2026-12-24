@@ -358,7 +358,7 @@ export async function requestEditorial({ input, apiKey, fetchImpl = fetch, now =
     try {
       rewrite = await send(buildRepairUserPrompt(userPrompt, rejected.content, {
         errors: rejected.validation.errors,
-        fields: (rejected.validation.diagnostics || []).map(row => `${row.fieldPath}：${row.ruleCode}${row.atom?.key ? `（${row.atom.key}）` : ''}`)
+        fields: (rejected.validation.diagnostics || []).map(row => `${row.fieldPath}：${row.subRule || row.ruleCode}${row.atom?.key ? `（${row.atom.key}）` : ''}`)
       }));
     } catch {
       // The original rejection is reported. `attempted` is true only when the
