@@ -8,31 +8,37 @@
 // appended to the original user prompt instead of adding conversation turns.
 export const EDITORIAL_REPAIR_CALLS_PER_RUN = 1;
 
-// One concrete fix per OFR wording sub-rule (ADR-0107). The first version sent
-// a single generic hint about direction words, which says nothing useful for
-// the contribution and source sub-rules. Each fix below is something the
-// unchanged validator accepts (unit-tested); "本期合格句" are the ready-made
-// sentences the original user prompt already lists for this run.
+// One fix per OFR wording sub-rule (ADR-0107). The first version sent a single
+// generic hint about direction words, which says nothing useful for the
+// contribution and source sub-rules. "本期合格句" are the ready-made sentences
+// the original user prompt lists for this run. A ready-made comparison passes
+// only when its object also cites the matching OFR source, and four comparison
+// sub-rules are reported before the validator reaches that source check, so the
+// shared remedy below states the source rule itself. Unit tests apply each fix
+// to a sample, with and without the source, against the unchanged validator.
 const OFR_PREFIX = 'OFR semantic boundary: ';
 const TOP = '问题字段以 root. 开头时，所在对象是顶层，来源加在顶层 sourceRefIds';
+const OFR_COMPARISON_REMEDY = `OFR 比较类问题的两种改法，下面各条里的 (a)(b) 指这里。(a) 最稳妥：删掉该分句，或换成不含受检词的中性说法（上升、下降、回落、升温、降温等）；标题和 pressureSynthesis.assessmentZh 的每个分句都按 OFR 压力受检，那里的受检词即使说的是别的市场也要换掉。(b) 要保留比较时：整个分句换成用户消息里的本期合格句，并确认所在对象的 sourceRefIds 含对应来源（均值合格句需 site:ofr:pressure，样本排序合格句需 site:ofr:percentile），缺了就补上；补上后，该对象里带“压力”“原值”“百分位”“历史相对”字样的其它分句也会受检，其中不能留受检词。${TOP}。`;
 export const OFR_SEMANTIC_FIXES = Object.freeze({
-  ofr_comparison_basis_required: '该分句把受检词（低于、高于、低位、高位、偏低、偏高、较低、较高、宽松、紧张等）用在 OFR 或压力上，却没有写明比较基准；“宽松”“紧张”写了基准也不通过。改法：删掉这个分句，或整句换成本期合格句，不要自造比较。',
-  ofr_comparison_basis_ambiguous: '同一分句里同时出现“校准历史均值”和“严格过去十年”。改法：用逗号或分号拆成两个分句，各用一个本期合格句，或只留其中一个。',
-  ofr_multiple_comparisons_require_separate_clauses: '同一分句里有两个或更多受检词。改法：每个分句至多保留一个受检词，其余删掉，或用逗号、分号拆到别的分句。',
-  ofr_rank_comparison_requires_midpoint: '与严格过去十年样本比较时写了“低于、高于或等于”，却没有写“中位位置”。改法：原样使用本期样本排序合格句，或删掉这个比较。',
-  ofr_baseline_direction_mismatch: '与 OFR 校准历史均值的比较方向和本期快照不一致，或本期原值缺失。改法：原样使用本期均值合格句；写假设情形时该分句必须以“若”“如果”或“一旦”开头；否则删掉这个比较。',
-  ofr_percentile_direction_mismatch: '与严格过去十年样本的排序方向和本期快照不一致，或本期排序不可用。改法：原样使用本期样本排序合格句；写假设情形时该分句必须以“若”“如果”或“一旦”开头；否则删掉这个比较。',
-  ofr_comparison_source_required: `比较句本身合格，但所在对象的 sourceRefIds 缺少对应来源。改法二选一：删掉这句比较；或把 site:ofr:pressure（均值比较）或 site:ofr:percentile（样本排序比较）加进所在对象的 sourceRefIds。${TOP}，此时优先删掉比较句。`,
-  ofr_negated_comparison_requires_explicit_direction: '用了“不低于”“并非高于”“未高于”这类否定式比较。改法：换成本期合格句直接写方向，或删掉这个比较。',
+  ofr_comparison_basis_required: '该分句里的受检词（低于、高于、低位、高位、偏低、偏高、较低、较高、宽松、紧张等）被当作对 OFR 或压力的判断，却没有写明比较基准；“宽松”“紧张”写了基准也不通过。按 (a) 或 (b) 改，不要自造比较。',
+  ofr_comparison_basis_ambiguous: '同一分句里同时出现“校准历史均值”和“严格过去十年”。改法：只留一个比较并按 (b) 写；或用逗号、分号拆成两个分句，每个分句都必须是完整的本期合格句，两个来源都要有。',
+  ofr_multiple_comparisons_require_separate_clauses: '同一分句里有两个或更多受检词。改法：每个分句只留一个受检词，多出来的删掉；拆出去的分句如果还带受检词，它自己必须是完整的本期合格句，按 (b) 处理。',
+  ofr_rank_comparison_requires_midpoint: '与严格过去十年样本比较时写了“低于、高于或等于”，却没有写“中位位置”。按 (b) 原样使用本期样本排序合格句，或按 (a) 删掉。',
+  ofr_baseline_direction_mismatch: '与 OFR 校准历史均值的比较方向和本期快照不一致，或本期原值缺失。按 (b) 原样使用本期均值合格句；写假设情形时该分句必须以“若”“如果”或“一旦”开头；否则按 (a) 删掉。',
+  ofr_percentile_direction_mismatch: '与严格过去十年样本的排序方向和本期快照不一致，或本期排序不可用。按 (b) 原样使用本期样本排序合格句；写假设情形时该分句必须以“若”“如果”或“一旦”开头；否则按 (a) 删掉。',
+  ofr_comparison_source_required: '比较句本身合格，但所在对象的 sourceRefIds 缺少对应来源。按 (b) 补上来源；问题字段以 root. 开头时优先按 (a) 删掉这句比较。',
+  ofr_negated_comparison_requires_explicit_direction: '用了“不低于”“并非高于”“未高于”这类否定式比较。按 (b) 换成本期合格句直接写方向，或按 (a) 删掉。',
   ofr_contribution_gap_requires_site_scope: `写贡献分解缺项时主语不是本站当前快照，或同一句里其后又接了以“缺失、不可用、未提供、未公布”等结尾的分句。改法：整句只写“本站当前快照未包含OFR类别及地区贡献分解。”并以句号结束，需要补充时另起一句写“无法分解当期变化的驱动。”；所在对象的 sourceRefIds 还须含 site:ofr:coverage。${TOP}。`,
   ofr_contribution_scope_source_required: `贡献分解缺项这句话写对了，但所在对象的 sourceRefIds 缺少 site:ofr:coverage。改法：这句话不用改，把 site:ofr:coverage 加进所在对象的 sourceRefIds。${TOP}。`
 });
-const OFR_UNLISTED = 'OFR 措辞未通过：删掉问题字段里对 OFR 或压力做高低比较的分句，以及说明贡献分解缺项的分句，或换成本期合格句。';
+const OFR_CONTRIBUTION_CODES = new Set(['ofr_contribution_gap_requires_site_scope', 'ofr_contribution_scope_source_required']);
+const OFR_UNLISTED = 'OFR 措辞未通过，校验器给出的子规则不在改法表里：对 OFR 或压力做高低比较的分句按 (a) 处理；说明贡献分解缺项的分句整句换成“本站当前快照未包含OFR类别及地区贡献分解。”，所在对象的 sourceRefIds 须含 site:ofr:coverage。';
 function ofrHints(errorLines) {
-  return errorLines.filter(line => line.startsWith(OFR_PREFIX)).map(line => {
-    const code = line.slice(OFR_PREFIX.length);
-    return Object.hasOwn(OFR_SEMANTIC_FIXES, code) ? `${code}：${OFR_SEMANTIC_FIXES[code]}` : OFR_UNLISTED;
-  });
+  const codes = errorLines.filter(line => line.startsWith(OFR_PREFIX)).map(line => line.slice(OFR_PREFIX.length));
+  const specific = codes.map(code => Object.hasOwn(OFR_SEMANTIC_FIXES, code) ? `${code}：${OFR_SEMANTIC_FIXES[code]}` : OFR_UNLISTED);
+  // The shared remedy is about comparisons; a draft rejected only for the
+  // contribution sentence or its source does not get it.
+  return codes.some(code => !OFR_CONTRIBUTION_CODES.has(code)) ? [OFR_COMPARISON_REMEDY, ...specific] : specific;
 }
 
 const HINTS = [
