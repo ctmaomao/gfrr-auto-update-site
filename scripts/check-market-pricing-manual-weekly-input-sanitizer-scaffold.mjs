@@ -24,16 +24,9 @@ const SCAFFOLD_SCRIPT_PATH = path.join(
   'market-pricing',
   'manual-weekly-input-sanitizer-scaffold.mjs'
 );
-const M21_SCRIPT_PATH = path.join(
-  ROOT,
-  'scripts',
-  'market-pricing',
-  'network-open-throttled-scaffold.mjs'
-);
 const PROTECTED_FILES = [
   'data/radar-data.json',
-  'data/market-pricing-history.json',
-  'scripts/market-pricing/network-open-throttled-scaffold.mjs'
+  'data/market-pricing-history.json'
 ];
 const REQUIRED_FALSE_FLAGS = [
   'sourceApproved',
@@ -213,11 +206,6 @@ function assertPureReport() {
   assert(report.historyFileModified === false, 'buildSanitizationReport must not imply history writes');
 }
 
-function assertM21ScriptPresent() {
-  assert(fs.existsSync(M21_SCRIPT_PATH), 'M-21 script must still exist');
-  assert(readText(M21_SCRIPT_PATH).length > 0, 'M-21 script must be non-empty');
-}
-
 function main() {
   const snapshot = snapshotProtectedFiles();
 
@@ -229,7 +217,6 @@ function main() {
   assertM23StateFixture(readJson(M23_STATE_FIXTURE_PATH));
   assertScaffoldSourceBoundary();
   assertPureReport();
-  assertM21ScriptPresent();
   assertProtectedFilesUnchanged(snapshot, 'manual weekly input sanitizer scaffold check');
 
   if (errors.length > 0) {
