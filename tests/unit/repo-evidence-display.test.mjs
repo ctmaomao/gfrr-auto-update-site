@@ -338,6 +338,10 @@ test('the legacy crack spread stays unverified in static and runtime radar copy'
   for (const id of ['wow-item-1-text', 'c1-crack-note']) {
     assert.match(html.match(new RegExp('id="' + id + '">([^<]+)'))?.[1] ?? '', /同日可比报价/u);
   }
+  // The section headline is static text, so it must not state a reading of its own.
+  const headline = html.slice(0, html.indexOf('id="wow-item-1-text"')).match(/<h3>([^<]+)/gu).at(-1);
+  assert.match(headline, /本期变化/u);
+  assert.doesNotMatch(headline, /加压|走阔|升档|升高|回落/u);
   api.renderWowSection({ radarData });
   api.renderC1InflationEnergy({ radarData });
   assert.match(elementFor('wow-item-1-text').textContent, /同日可比报价/u);

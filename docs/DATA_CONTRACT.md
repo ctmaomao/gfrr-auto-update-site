@@ -841,7 +841,7 @@ M-49 在 brentPricingLayer 新增柴油裂解价差字段，扩展能源链条�
 - 防御性检查：若计算结果 < -30 或 > 120，视为单位换算异常，crackSpread 设为 null
 - crackSpread4wChange 为近似派生（基于 ULSD 4 周变化 × 42，未考虑 Brent 同步 4 周变化）
 - DHOILNYH 为日度数据（EIA 工作日发布，T+1 滞后）
-- crackSpread 用于 cross-validation `energy_shock` narrative 的条件分类
+- crackSpread 只存档，不作证据：成品油一腿没有观测日期，4 周变化也只含这一腿。油市页和雷达页都显示为待核验，cross-validation 的 `energy_shock` narrative 固定把它列为缺失证据（2026-12-26 起；此前按数值分档支持或反驳）
 
 ### oil-directional-pressure.json — Oil Directional Pressure (ODP) 独立文件 contract
 
