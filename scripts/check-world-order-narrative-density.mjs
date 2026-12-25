@@ -59,45 +59,42 @@ if (!narrative) {
   fail('world_order_pressure_crossing narrative is missing');
 } else {
   const supportingSources = new Set(narrative.supportingEvidence.map((item) => item.source));
-  for (const source of [
-    'world_order_state',
-    'dominant_driver',
-    'market_confirmation_source',
-    'ofac_recent_actions',
-  ]) {
-    if (!supportingSources.has(source)) {
-      fail(`world_order_pressure_crossing missing supporting evidence source: ${source}`);
-    }
-  }
 
-  // The builder treats these dimensions as supporting evidence only at 50 or above.
-  // Below the threshold they must not be used to confirm pressure.
-  for (const [source, dimension] of [
-    ['economic_weaponization', 'economicWeaponization'],
-    ['capital_control_risk', 'capitalControlRisk'],
-    ['bloc_formation', 'blocFormation'],
+  // The builder adds each of these only when the data crosses its threshold, so the check asks for
+  // exactly that, in both directions: present when the threshold is met, absent when it is not.
+  // It must not assume pressure stays high. Until 2026-12-26 four of them were always required and
+  // the total had to be at least 8, which blocked publishing as soon as the readings calmed down.
+  const scoreAtLeast = (value, floor) => Number.isFinite(value) && value >= floor;
+  const dimensionScore = (dimension) => worldOrder?.dimensions?.[dimension]?.score;
+  const dominantDriver = Array.isArray(worldOrder?.dominantDrivers)
+    ? worldOrder.dominantDrivers.find((item) => item && typeof item === 'object' && !Array.isArray(item))
+    : undefined;
+  const confirmationSource = worldOrder?.marketConfirmationInput?.source;
+  const sipri = worldOrder?.externalSources?.sipri;
+  const sipriOk = sipri?.status === 'ok';
+  const sipriSummary = sipri?.summary ?? {};
+  for (const [source, expected, rule] of [
+    ['world_order_score', scoreAtLeast(worldOrder?.score, 50), 'score >= 50'],
+    ['world_order_state', Boolean(worldOrder?.state) && worldOrder.state !== 'normal_globalization', 'state other than normal_globalization'],
+    ['dominant_driver', scoreAtLeast(dominantDriver?.score, 50), 'top driver score >= 50'],
+    ['economic_weaponization', scoreAtLeast(dimensionScore('economicWeaponization'), 50), 'dimension score >= 50'],
+    ['capital_control_risk', scoreAtLeast(dimensionScore('capitalControlRisk'), 50), 'dimension score >= 50'],
+    ['bloc_formation', scoreAtLeast(dimensionScore('blocFormation'), 50), 'dimension score >= 50'],
+    ['multi_theater_conflict', scoreAtLeast(dimensionScore('multiTheaterConflict'), 50), 'dimension score >= 50'],
+    ['world_order_market_confirmation', ['confirmed', 'partial_confirmed'].includes(worldOrder?.dimensions?.marketConfirmation?.state), 'marketConfirmation confirmed/partial_confirmed'],
+    ['world_order_freshness', worldOrder?.freshness === 'fresh', 'freshness fresh'],
+    ['world_order_confidence', scoreAtLeast(worldOrder?.confidence, 0.5), 'confidence >= 0.5'],
+    ['market_confirmation_source', Boolean(confirmationSource) && confirmationSource !== 'no-confirmation', 'a market confirmation input'],
+    ['ofac_recent_actions', scoreAtLeast(worldOrder?.externalSources?.ofac?.summary?.recentActionsCount, 1), 'at least one recent OFAC action'],
+    ['sipri_global_arms_race', sipriOk && sipriSummary.globalMilitarySpendTrend === 'rising' && Number.isFinite(sipriSummary.globalFiveYearGrowthPct), 'SIPRI ok + rising global spend'],
+    ['sipri_major_powers_rising', sipriOk && sipriSummary.majorPowerMilitarySpendTrend === 'rising' && Number.isFinite(sipriSummary.risingMajorPowers) && Number.isFinite(sipriSummary.majorPowersTracked), 'SIPRI ok + rising major powers'],
+    ['sipri_gdp_share_rising', sipriOk && (sipriSummary.militarySpendShareOfGDPTrend === 'rising' || (sipriSummary.globalMilitarySpendTrend === 'rising' && scoreAtLeast(sipriSummary.militarySpendShareOfGdpPct, 2.5))), 'SIPRI ok + rising GDP share'],
   ]) {
-    const score = worldOrder?.dimensions?.[dimension]?.score;
-    const expectsEvidence = Number.isFinite(score) && score >= 50;
-    if (expectsEvidence && !supportingSources.has(source)) {
-      fail(`world_order_pressure_crossing missing supporting evidence source: ${source} (dimension score >= 50)`);
-    } else if (!expectsEvidence && supportingSources.has(source)) {
-      fail(`world_order_pressure_crossing unexpected supporting evidence source: ${source} (dimension score must be finite and >= 50)`);
+    if (expected && !supportingSources.has(source)) {
+      fail(`world_order_pressure_crossing missing supporting evidence source: ${source} (${rule})`);
+    } else if (!expected && supportingSources.has(source)) {
+      fail(`world_order_pressure_crossing unexpected supporting evidence source: ${source} (needs ${rule})`);
     }
-  }
-
-  // Hotfix: world_order_market_confirmation is conditional on marketConfirmation.state.
-  // A weak / unconfirmed market does NOT confirm structural world-order stress, so the
-  // builder (buildCrossValidationMatrix.js) only pushes it to supportingEvidence when the
-  // marketConfirmation dimension is confirmed / partial_confirmed. This mirrors the M-51
-  // gdelt_tone_proxy conditional; requiring it unconditionally fails whenever markets are calm.
-  const marketConfirmationState = worldOrder?.dimensions?.marketConfirmation?.state;
-  if (marketConfirmationState === 'confirmed' || marketConfirmationState === 'partial_confirmed') {
-    if (!supportingSources.has('world_order_market_confirmation')) {
-      fail('world_order_pressure_crossing missing supporting evidence source: world_order_market_confirmation (marketConfirmation confirmed/partial_confirmed)');
-    }
-  } else if (supportingSources.has('world_order_market_confirmation')) {
-    fail("world_order_market_confirmation should NOT be in supportingEvidence when marketConfirmation.state is not confirmed/partial_confirmed");
   }
   const missingSources = new Set(narrative.missingEvidence.map((item) => item.source));
   const gdeltStatus = worldOrder?.externalSources?.gdelt?.status;
@@ -149,14 +146,10 @@ if (!narrative) {
     fail('world_order_pressure_crossing missing source-status evidence: acled');
   }
 
-  // M-61 fix-up: when SIPRI status is 'ok', evidence appears as sipri_* supporting
-  // branches rather than a single 'sipri' missingEvidence item.
-  const sipriStatusCheck = worldOrder?.externalSources?.sipri?.status;
-  if (sipriStatusCheck === 'ok') {
-    const sipriSupportingBranches = [...supportingSources].filter((s) => s.startsWith('sipri_'));
-    if (sipriSupportingBranches.length === 0) {
-      fail('world_order_pressure_crossing missing sipri supporting branches (sipriStatus ok but no sipri_* sources)');
-    }
+  // SIPRI evidence is a pressure reading only when the status is ok (thresholds are checked above).
+  // The builder names these three states as missing evidence.
+  if (sipriOk) {
+    if (missingSources.has('sipri')) fail("'sipri' should NOT be in missingEvidence when status === 'ok'");
   } else if (!missingSources.has('sipri')) {
     fail('world_order_pressure_crossing missing source-status evidence: sipri');
   }
@@ -200,13 +193,13 @@ if (!narrative) {
     fail('current world_order_pressure_crossing should not become contradiction from low-information dimensions');
   }
 
-  if (narrative.supportingEvidence.length < 8) {
-    fail(`world_order_pressure_crossing supporting evidence too thin: ${narrative.supportingEvidence.length}`);
-  }
-
-  const expectedAssessment = expectsTransmissionGapContradiction ? 'contradiction' : 'strong_confirmation';
+  // The assessment must follow from the amount of evidence, however much or little there is.
+  const supportingCount = narrative.supportingEvidence.length;
+  const expectedAssessment = expectsTransmissionGapContradiction
+    ? 'contradiction'
+    : supportingCount >= 2 ? 'strong_confirmation' : supportingCount === 1 ? 'partial_confirmation' : 'insufficient_data';
   if (narrative.assessment !== expectedAssessment) {
-    fail(`world_order_pressure_crossing expected ${expectedAssessment} after M-51 enrichment, got ${narrative.assessment}`);
+    fail(`world_order_pressure_crossing expected ${expectedAssessment} from ${supportingCount} supporting items, got ${narrative.assessment}`);
   }
 }
 

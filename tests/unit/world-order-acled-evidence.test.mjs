@@ -83,7 +83,8 @@ function checkNarrativeDensity(input, evidenceOverride) {
 }
 
 test('the September 11 weekly age transition reaches the narrative checker', () => {
-  const input = structuredClone(world);
+  // A frozen input: cloning the live file made this test fail whenever the readings calmed down.
+  const input = lowerPressureWorldOrder();
   const source = { status: 'ok', confidence: 0.8, summary: { latestWeek: '2026-08-28', monthlyAsOfDate: '2026-08-21' }, evidence: [] };
   assert.equal(applyAcledFreshness(source, Date.parse('2026-09-10T00:49:30Z')).status, 'ok');
   input.externalSources.acled = applyAcledFreshness(source, Date.parse('2026-09-11T00:48:50Z'));
@@ -145,3 +146,49 @@ test('narrative density requires evidence at 50, but rejects forged evidence bel
   assert.equal(forged.status, 1, forged.stdout + forged.stderr);
   assert.match(forged.stderr, /unexpected supporting evidence source: capital_control_risk/u);
 });
+
+test('narrative density accepts calm readings, down to no supporting evidence at all', () => {
+  const calm = lowerPressureWorldOrder();
+  calm.confidence = 0.25;
+  calm.dominantDrivers[0].score = 40;
+  calm.dimensions.multiTheaterConflict.score = 40;
+  calm.dimensions.marketConfirmation = { score: 20, state: 'weak' };
+  calm.externalSources.acled = { status: 'partial' };
+  calm.externalSources.ofac.summary.recentActionsCount = 0;
+  assert.deepEqual(worldOrderNarrative(calm).supportingEvidence.map(e => e.source),
+    ['world_order_state', 'world_order_freshness', 'market_confirmation_source']);
+  const few = checkNarrativeDensity(calm);
+  assert.equal(few.status, 0, few.stdout + few.stderr);
+
+  Object.assign(calm, { state: 'normal_globalization', freshness: 'partial', marketConfirmationInput: { source: 'no-confirmation' } });
+  const narrative = worldOrderNarrative(calm);
+  assert.equal(narrative.supportingEvidence.length, 0);
+  assert.equal(narrative.assessment, 'insufficient_data');
+  const none = checkNarrativeDensity(calm);
+  assert.equal(none.status, 0, none.stdout + none.stderr);
+});
+
+for (const [source, breakThreshold] of [
+  ['world_order_state', input => { input.state = 'normal_globalization'; }],
+  ['dominant_driver', input => { input.dominantDrivers[0].score = 49; }],
+  ['multi_theater_conflict', input => { input.dimensions.multiTheaterConflict.score = 49; }],
+  ['world_order_market_confirmation', input => { input.dimensions.marketConfirmation.state = 'weak'; }],
+  ['world_order_freshness', input => { input.freshness = 'partial'; }],
+  ['world_order_confidence', input => { input.confidence = 0.49; }],
+  ['market_confirmation_source', input => { input.marketConfirmationInput.source = 'no-confirmation'; }],
+  ['ofac_recent_actions', input => { input.externalSources.ofac.summary.recentActionsCount = 0; }],
+]) {
+  test(`narrative density catches ${source} both omitted and forged`, () => {
+    const omitted = checkNarrativeDensity(lowerPressureWorldOrder(), { source, add: false });
+    assert.equal(omitted.status, 1, omitted.stdout + omitted.stderr);
+    assert.match(omitted.stderr, new RegExp(` missing supporting evidence source: ${source} `, 'u'));
+
+    const below = lowerPressureWorldOrder();
+    breakThreshold(below);
+    const honest = checkNarrativeDensity(below);
+    assert.equal(honest.status, 0, honest.stdout + honest.stderr);
+    const forged = checkNarrativeDensity(below, { source, add: true });
+    assert.equal(forged.status, 1, forged.stdout + forged.stderr);
+    assert.match(forged.stderr, new RegExp(` unexpected supporting evidence source: ${source} `, 'u'));
+  });
+}
