@@ -1,4 +1,4 @@
-﻿import { formatFiniteNumber } from './format.js?v=unused-styles-20261208';
+﻿import { formatFiniteNumber } from './format.js?v=crack-display-20261226b';
 
 export const dataUrl = './data/radar-data.json';
 export const historyUrl = './data/radar-history.json';

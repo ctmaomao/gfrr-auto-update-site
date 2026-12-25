@@ -5,21 +5,21 @@
 
 import {
   $,
-} from './config.js?v=unused-styles-20261208';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=unused-styles-20261208';
+} from './config.js?v=crack-display-20261226b';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=crack-display-20261226b';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=unused-styles-20261208';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=unused-styles-20261208';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=unused-styles-20261208';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=unused-styles-20261208';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=unused-styles-20261208';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=unused-styles-20261208';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=unused-styles-20261208';
+} from './macroOverviewDisplayHelpers.js?v=crack-display-20261226b';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=crack-display-20261226b';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=crack-display-20261226b';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=crack-display-20261226b';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=crack-display-20261226b';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=crack-display-20261226b';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=crack-display-20261226b';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 
@@ -312,12 +312,10 @@ function renderRiskEngines({ radarData }) {
 function renderWowSection({ radarData, worldOrderStressData }) {
   try {
     if (!radarData) return;
-    const crackSpread = asNumber(radarData.brentPricingLayer?.crackSpread);
-    const crackSpread4wChange = asNumber(radarData.brentPricingLayer?.crackSpread4wChange);
-    if (crackSpread !== null && crackSpread4wChange !== null) {
-      setLeafText('wow-item-1-text', `布伦特原油(Brent)裂解价差(Crack Spread)走阔到 ${crackSpread.toFixed(2)},4 周变化 ${signedFixed(crackSpread4wChange, 2)}。`);
-      setLeafText('wow-item-1-source', `炼油价差 4 周变化 ${signedFixed(crackSpread4wChange, 2)}`);
-    }
+    // The product leg has no observation date and the 4-week change covers only that leg, so the
+    // legacy spread is not usable evidence (same rule as resolveOdpPriceEvidence on the oil page).
+    setLeafText('wow-item-1-text', '缺少同日可比报价，暂不判断裂解价差变化。');
+    setLeafText('wow-item-1-source', '能源价差 · 待核验');
     const hyOas = asNumber(radarData.macroDrivers?.credit?.hyOas);
     if (hyOas !== null) {
       setLeafText('wow-item-2-text', `高收益债利差(HY OAS)在 ${hyOas.toFixed(2)}% 低位,与波动率指数(VIX)同步走低。信用市场不验证恐慌。`);
@@ -391,7 +389,6 @@ function deriveNarratives({ radarData, worldOrderStressData, marketPricingMetric
   const inflation = asNumber(radarData?.modules?.inflation);
   const liquidity = asNumber(radarData?.modules?.liquidity);
   const brent = currentValue(radarData, 'brent') ?? asNumber(radarData?.brentPricingLayer?.selectedBrent?.value);
-  const crackSpread = asNumber(radarData?.brentPricingLayer?.crackSpread);
   const sentiment = asNumber(radarData?.macroDrivers?.consumer?.umichSentiment);
   const ismPmi = asNumber(radarData?.macroDrivers?.consumer?.ismManufacturingPmi);
   const woScore = asNumber(worldOrderStressData?.score);
@@ -448,9 +445,7 @@ function deriveNarratives({ radarData, worldOrderStressData, marketPricingMetric
       name: '能源冲击',
       score: n1Score,
       isActive: n1Active,
-      description: n1Active
-        ? `布伦特原油(Brent) ${brent !== null ? brent.toFixed(2) : '—'} + 裂解价差(Crack Spread)走阔到 ${crackSpread !== null ? crackSpread.toFixed(2) : '—'},2022 模式重演。下一节是是否传导至消费者物价(CPI)/ 盈亏平衡通胀(breakeven)。`
-        : `布伦特原油(Brent) ${brent !== null ? brent.toFixed(2) : '—'} + 裂解价差(Crack Spread) ${crackSpread !== null ? crackSpread.toFixed(2) : '—'},暂未触发能源传导主线条件。`,
+      description: `布伦特原油(Brent) ${brent !== null ? brent.toFixed(2) : '—'}。裂解价差待核验，不作为能源冲击的证据。`,
     },
     {
       shortName: '滞胀压力',
@@ -1023,14 +1018,6 @@ function cpiYoYTone(headlineYoY, coreYoY) {
   return 'green';
 }
 
-function crackTone(value) {
-  const n = asNumber(value);
-  if (n === null) return null;
-  if (n >= 40) return 'red';
-  if (n >= 25) return 'yellow';
-  return 'green';
-}
-
 function ismToneFromRegime(regime) {
   if (regime === '扩张') return 'green';
   if (regime === '中性偏扩张') return 'yellow';
@@ -1109,17 +1096,7 @@ function renderC1InflationEnergy({ radarData }) {
       setPendingIndicator(`c1-${slug}-status`, `c1-${slug}-badge`);
       for (const leaf of ['number', 'aux', 'note']) setLeafText(`c1-${slug}-${leaf}`, '—');
     }
-    const crack = asNumber(brentLayer.crackSpread);
-    const crackStatus = crackTone(crack);
-    setIndicatorStatus('c1-crack-status', 'c1-crack-badge', crackStatus);
-    if (crack !== null) setLeafText('c1-crack-number', crack.toFixed(2));
-    const crackChange = asNumber(brentLayer.crackSpread4wChange);
-    if (crackChange !== null) {
-      setLeafText('c1-crack-aux', `超低硫柴油(ULSD) × 42 − 布伦特原油(Brent) · 4 周变化 ${signedNumber(crackChange, 2)}`);
-    }
-    if (brentLayer.crackSpreadRegime) {
-      setLeafText('c1-crack-note', `炼油利润扩张说明能源向汽油 / 柴油传导。布伦特原油(Brent) → 消费者物价(CPI)的中间证据。状态: ${brentLayer.crackSpreadRegime}。`);
-    }
+    setLeafText('c1-crack-note', '缺少同日可比报价，暂不判断裂解价差变化。');
 
     const ismRegime = consumer.ismPmiRegime;
     const ismTone = ismToneFromRegime(ismRegime);
