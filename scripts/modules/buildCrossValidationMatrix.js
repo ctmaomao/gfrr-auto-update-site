@@ -1,4 +1,4 @@
-import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=crack-display-20261226';
+import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=crack-display-20261226b';
 
 const ASSESSMENT_LABELS = {
   strong_confirmation: '强确认',
