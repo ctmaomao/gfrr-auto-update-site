@@ -59,6 +59,19 @@ test('published phases and scoped card conclusions agree with the original cuts 
   assert.doesNotMatch(html,/9 月偏主动去库/);
 });
 
+test('the inventory next-month note follows the latest month, not a fixed destocking line', () => {
+  const next = (a,b,c) => {
+    const series = stocks(a,b,c);
+    return render({series,asOf:day,assessment:assess(series,day)},[]).match(/下月看什么？<\/strong> ([^<]*)/)[1];
+  };
+  assert.equal(next([3,2,3],[3,2,3],[1.4,1.3,1.3]),'若下月实际库存和实际销售继续上升，存销比持平或下降，就会连续两个月符合主动补库的条件。');
+  assert.equal(next([1,2,3],[1,2,3],[1.4,1.3,1.3]),'若下月实际库存和实际销售继续上升，存销比持平或下降，主动补库的判断就会延续。');
+  assert.equal(next([3,2,1],[2,3,2],[1.4,1.3,1.3]),'若下月实际库存和实际销售继续下降，存销比持平或下降，就会连续两个月符合主动去库的条件。');
+  assert.equal(next([3,2,3],[2,3,2],[1.3,1.2,1.4]),'若下月实际库存和存销比继续上升，实际销售继续下降，就会连续两个月符合被动积压的条件。');
+  assert.equal(next([2,3,2],[3,2,3],[1.3,1.4,1.3]),'若下月实际库存和存销比继续下降，实际销售继续上升，就会连续两个月符合被动去库的条件。');
+  assert.match(next([3,2,1],[2,3,2],[1.3,1.2,1.4]),/^最近一个月的信号不一致/);
+});
+
 test('paired editions separate enrollment and refreshed sources from new macro observations', () => {
   const archive = name => JSON.parse(readFileSync(new URL('../../data/four-cycles/'+name,import.meta.url)));
   const first = archive('2026-12-04T10-30-17-619Z-5aec2a53a90664e9.json');
