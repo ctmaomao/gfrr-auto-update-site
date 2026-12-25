@@ -475,11 +475,11 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
 
 | 目录 | 文件 | 行数 | 为什么判定没人用 |
 |---|---|---:|---|
-| `scripts/market-pricing/` | `artifact-fetch-scaffold.mjs`、`artifact-sanitizer-scaffold.mjs`、`network-gate-scaffold.mjs`、`source-adapter-dry-run.mjs`、`source-compliance-review-scaffold.mjs`、`source-specific-artifact-fetch-scaffold.mjs` | 1,613 | 行情定价早期阶段（M-10 到 M-18）的脚手架。没有 workflow、页面、检查、测试或留下的脚本引用它们，只有各自的 npm 命令（7 条）和阶段文档里的命令示例。现在的数据由周六的 QQQ 刷新 workflow 写，手工备用路径用的是另外两个脚手架（留下） |
-| `scripts/market-pricing/` | `network-open-throttled-scaffold.mjs` | 697 | M-21 的 Stooq 抓取阶段，从未获批，已被 Yahoo 刷新取代；对应文档标为历史阶段记录。只剩一条 npm 命令，以及留下的清洗脚手架检查里“这个文件必须还在”的两处断言（随文件一起去掉，属于 ADR-0128 放行的必须出现类） |
+| `scripts/market-pricing/` | `artifact-fetch-scaffold.mjs`、`artifact-sanitizer-scaffold.mjs`、`network-gate-scaffold.mjs`、`source-adapter-dry-run.mjs`、`source-compliance-review-scaffold.mjs`、`source-specific-artifact-fetch-scaffold.mjs` | 1,613 | 行情定价早期阶段（M-7 到 M-18）的脚手架。没有 workflow、页面、检查、测试或留下的脚本引用它们，只有各自的 npm 命令（7 条）和阶段文档里的命令示例。现在的数据由周六的 QQQ 刷新 workflow 写，手工备用路径用的是另外两个脚手架（留下） |
+| `scripts/market-pricing/` | `network-open-throttled-scaffold.mjs` | 697 | M-21 的 Stooq 抓取阶段，文档里的来源和实抓开关一直是未批准，已被 Yahoo 刷新取代；对应文档标为历史阶段记录。只剩一条 npm 命令，以及留下的清洗脚手架检查（`check-market-pricing-manual-weekly-input-sanitizer-scaffold.mjs`）里的三处：“这个文件必须还在、不为空”两处断言，和“运行前后不得被改动”的受保护文件名单里的一项。前两处是必须出现类，按断言级退役去掉；第三处是行为保护，文件删掉后这条边界不存在了，所以把这一项从名单里拿掉，名单里另外两个数据文件照留。清单文件里这个检查的守护对象也要同步 |
 | `scripts/world-order/` | `acled-weekly-publish.mjs` | 9 | 只有一行 import 的旧路径兼容壳，全仓没有任何引用；`acled:publish` 命令用的是 `acled-publish.mjs`（留下） |
 
-阶段文档和 `docs/fixtures/market-pricing/` 下的样例文件不是工具脚本，这次不删。
+阶段文档和 `docs/fixtures/market-pricing/` 下的样例文件不是工具脚本，这次不删；阶段文档里留着的命令示例在删除后跑不了，要取回脚本用存档标签。
 
 **拿不准、留下等 owner 决定（36 个）**
 
@@ -504,16 +504,14 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
 | 留下的检查脚本要用它 | 25 | 检查基础设施和手动工具本体，例如 `validate-data.mjs`、清单生成器、升版本号工具、周报构建、World Order 评审、行情定价新鲜度评审、两个手工写入脚手架、油价方向回测（它的检查是对生产分类器的行为闸） |
 | transport 领域 | 21 | owner 12-18 说“先不动”，不在授权内 |
 | 现行权威文档点名的手动工具 | 23 | ACLED 采集与验收、FIRMS 热点评审、油价新闻样本评审、流动性回放、GDELT 事件诊断等 |
-| 它的测试同时测着留下的代码 | 24 | 删它就得拆测试，得不偿失 |
+| 它的测试同时测着留下的代码 | 25 | 删它就得拆测试，得不偿失。含 `scripts/modules/displayStatusThresholds.js`（被留下的单元测试 import） |
 | 被留下的脚本 import | 17 | |
-| 名字出现在留下的文件里 | 1 | `scripts/modules/displayStatusThresholds.js`，只在一份旧的页面样稿里出现 |
 
 - 存档与取回：删除前在当时的 main 上打存档标签并推送；删除后从标签抽查取回、比对哈希，结果记在删除那个 PR 的记录里。
 - 之后的步骤（都还没做）：
   1. 打存档标签，删除上面 8 个脚本和 8 条命令，一个 PR。
   2. 删除后各发布链各自然成功一次（不手动触发任何生成或付费调用），留下的手动工具命令逐条能启动。
-  3. 验收通过后拆掉 #902 加的临时追踪步骤。
-  4. 追踪用的环境变量、步骤和脚本在收集完成后删掉。
+  3. 验收通过后拆掉 #902 加的临时追踪：环境变量、列清单的步骤、关掉追踪的前缀和 `scripts/lib/list-loaded-modules.mjs`。
 
 ### R6 · 命令改由清单驱动（可选）
 
