@@ -340,6 +340,8 @@ Owner明确批准了上节三请求预算。新增 `collect:acled-admin2` 默认
 
 Owner明确批准独立方案：固定2025年1月、political_violence、admin2，不设置country筛选，仅获取该层返回范围。最多3免费HAPI请求（metadata→sample→metadata）、累计8MiB/10,002原始行；sample limit10,000且命中即hold，每请求含正文15秒、开始间隔≥1,100ms，零重试/分页/重定向。8MiB是探索上限，不承诺能取得全层数据；不扩AFG一次、年度一次和四槽试行预算。
 
+> 2026-12-26：`collect:acled-admin2-scope` 和 `collect:acled-forensic` 两个一次性入口已移出主干，原文在标签 `archive/pre-r5b-2026-12-26`。两次批准的请求名额早已用完，不得换 ID 重跑；要离线复核已保存的私有档案，从标签取回脚本。
+
 `npm run collect:acled-admin2-scope`默认dry-run不读档案或请求；`-- --live`先复验既有年度及AFG私有档案hash/schema，任一失败零网络停止。独立acled-admin2-scope-20260916目录原子占用，失败或中断也不重跑/换ID；仅在主checkout执行。联系资料仅请求头使用，不进入Git、argv或日志。快照验证完成时三响应与manifest私有保存，receipt最后写入，上限8MiB加64KiB控制文件，不删除旧资料；本次失败仅保存attempt/receipt。`-- --review`只离线复验，不读联系信息。
 
 严格字段/资源/月份/层级/计数校验，null fatalities不补零；行政码与同名冲突按国家命名空间检查，跨国复用代码不相互合并。报告只列返回国家及有限24参考集的returned/notReturned，不将未返回认定为无事件、不被覆盖或全球缺失。少于limit也不证明行政全集。

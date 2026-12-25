@@ -1509,41 +1509,6 @@ enough: the sample must enter the health-gated packet. P68 does not change
 baseline status, repeated/elevated calculations, request policy, P60 health
 gating, or any ODP/scoring/decision/execution boundary.
 
-### ODP P64/P66 verdict history monitor
-
-Run the monitor locally without writing an artifact:
-
-```bash
-npm run monitor:oil-directional-verdict-history -- --dry-run --no-output
-```
-
-The daily scheduled workflow was stopped and deleted on 2026-12-08
-([ADR-0123](ADR/0123-second-stage-reduction-owner-decisions.md) item 3). The
-monitor reads committed git history only, so a local run gives the same result.
-Without `--no-output` it writes the ignored
-`manual-artifacts/oil-directional/oil-directional-verdict-history-monitor-latest.json`.
-
-- `stable_current_verdict`: continue read-only monitoring.
-- `watch_active_price_physical_divergence`: review the existing price/physical
-  divergence; do not change thresholds merely to remove the warning.
-- `watch_recent_verdict_churn`: inspect recent evidence timestamps, freshness,
-  and transition context before interpreting the latest headline.
-- `watch_latest_evidence_degraded` / `watch_latest_data_insufficient`: wait for
-  or diagnose a complete ODP refresh; do not substitute missing evidence.
-- `no_valid_verdict_history`: confirm `fetch-depth: 0`, repository history, and
-  the committed ODP schema before rerunning.
-
-P66 adds an orthogonal confidence observation. When the latest seven valid
-samples are all `low`, `trend.persistentLowConfidence=true` and
-`manualAction.suggestedNow=true`, while the primary status can remain
-`stable_current_verdict` and `manualAction.requiredNow` remains false. Review
-the existing evidence-quality caps and their source/freshness context; do not
-weaken the classifier or caps merely to clear the observation.
-
-The monitor never fetches sources, triggers refresh, writes production data,
-recalculates the classifier, or creates a new score. Its artifact is evidence
-for operator review only and must not be copied into production data.
-
 ### 主评分历史回测的证据边界（2026-09-10）
 
 ACLED 长期运行时效以 [ADR-0038](ADR/0038-acled-runtime-freshness.md) 为准：原周/月 operator 检查保留严格过期门槛，完整运行套件用显式 runtime-history 模式保留结构合格历史并执行时间推进/贡献归零回归。不得把该模式用于跳过人工导入的新鲜度准入，也不把历史文件保留解释为来源仍新鲜。World Order 的 ACLED partial/警告/置信度衰减随观察日期生效；不进行自动 ACLED 抓取。

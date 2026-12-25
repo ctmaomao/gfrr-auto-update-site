@@ -466,6 +466,9 @@ Interpretation:
 
 ## 13. Adversarial Model Cross-Audit(2026-06-10)
 
+> The study is finished and its conclusions stay in this section. The script was removed from main
+> on 2026-12-26; the file is in tag `archive/pre-r5b-2026-12-26`.
+
 A stricter artifact-only cross-audit script was added:
 
 ```text
