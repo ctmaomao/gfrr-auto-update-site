@@ -77,10 +77,16 @@ Preserved conclusions and qualifications:
 
 ### CSP 采集线（已冻结）
 
-采集线冻结、生产 C 不启用，见 [backlog](PROJECT_BACKLOG.md) 当前条目和 [ADR-0061](ADR/0061-csp-optional-report-uri.md)；归档不是重启或重复试验的许可。冻结期间下面几条仍然有效，原文都在 [`CSP_NATIVE_DIRECT_PREPARATION_2026_10_09.md`](CSP_NATIVE_DIRECT_PREPARATION_2026_10_09.md) 第 42–44 行：
+采集线冻结、生产 C 不启用，见 [backlog](PROJECT_BACKLOG.md) 当前条目和 [ADR-0061](ADR/0061-csp-optional-report-uri.md)；归档不是重启或重复试验的许可。冻结期间下面几条仍然有效。前五条的原文在 [`CSP_NATIVE_DIRECT_PREPARATION_2026_10_09.md`](CSP_NATIVE_DIRECT_PREPARATION_2026_10_09.md) 第 42–44 行，后两条的出处写在条目里：
 
 - 优先自然观察：不缩短保留期、不回填旧日期、不注入过期行、不手动触发 alarm、不删除 SQL 数据。
 - 清理标记、空表或健康状态单独都不构成实际删除的证据；计划时间不能代替读取到的 alarm。
 - 用 Data Studio 查询会消耗平台额度并留下控制面审计，需要新范围的批准，不属于 HTTP 请求账本。
 - 生产 C 继续锁定：原生报告会带上页面地址里的查询串，本地合成字段通过不等于真实访客隐私获批；被拒绝的请求仍消耗与实时行情共享的 Worker 额度。owner 若要求地址和查询串完全不外传，或绝不影响共享额度，这条公开原生采集路线不满足。
 - 独立审阅、真实传输决定、公开流量与额度选择、生产配置的发布和回滚各自仍待完成；不自动改为自定义遥测、另一个账号或付费方案。
+- 用过的一次性批准、标记文件（marker）和输出不得重用，已预占的额度不退回。失败锁不得擅自解除，不能因为进程已退出就移除；恢复须另有可恢复方案和具体批准。新批次须用新的路径、指纹和预算基线。原文：[`CSP_NATIVE_DIRECT_TRIAL_2026_10_09.md`](CSP_NATIVE_DIRECT_TRIAL_2026_10_09.md) 第 13、27 行，[`CSP_PLATFORM_BATCH2_PREPARATION_2026_10_07.md`](CSP_PLATFORM_BATCH2_PREPARATION_2026_10_07.md) 第 32 行。
+- 冻结时额度累计用到 61/500。以后重启须重新限定任务，并重新取得平台、隐私和费用授权；不得升级或新增付费功能。原文：[旧交接历史](https://github.com/ctmaomao/gfrr-auto-update-site/blob/87fa3710a2975d4d96ea0175c1b51d362089ac66/docs/PROJECT_HANDOFF_HISTORY_2026_09_TO_11.md)第 582 行，[`CSP_CONTROLLED_ACCEPTANCE_2026_10_06.md`](CSP_CONTROLLED_ACCEPTANCE_2026_10_06.md) 第 23 行。
+
+### Bubble 周评：一个还没修的缺口
+
+- 数字核对认不出用中文数字写的时长或数量，例如「未来七天」不会被当成数字去核对，「未来7天」会。提示词要求模型不要这样写，但解析器没有改，所以不能说这个缺口已经关上。原文：[`EDITORIAL_PROMPT_RECOVERY_2026_11_10.md`](EDITORIAL_PROMPT_RECOVERY_2026_11_10.md) 第 26 行。

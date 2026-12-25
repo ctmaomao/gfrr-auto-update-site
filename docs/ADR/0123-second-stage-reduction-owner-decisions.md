@@ -56,6 +56,7 @@ ADR-0122 第 1 节的不变量全部照旧：`validate-data.mjs` 和各数据集
 - 第 3 项执行后，停用的监控不再留下运行产物。标签不保存 workflow 产物：GDELT Web NGrams 样本采集攒下的样本在产物保留期（14 天）后消失，以后重启要从空开始攒。
 - 第 3 项每停一个，记下停用日期，14 天后需要有人核对页面各数据块的日期照常更新。这条记在 [PROJECT_BACKLOG](../PROJECT_BACKLOG.md) 的当前队列里。
 - R2、R3b、R5、R6 等到 owner 通知后再做；本 ADR 不为它们提供新的授权。原因不在方案文件里，是发起本批执行的会话转述的：owner 2026-12-08 另外提出可能改为以现有前端效果为目标重建一个新版本，尚未决定。这是转述，不是 owner 原话的引用，只用来说明为什么先不做，不构成任何授权。
+  - 2026-12-25 状态指针：R3b 已由 owner 放行，见精简方案 §6 第四次答复和 [ADR-0125](0125-reduction-transport-archive-and-monitor-conditions.md) 第 4 节的指针。
 
 ## Verification
 
