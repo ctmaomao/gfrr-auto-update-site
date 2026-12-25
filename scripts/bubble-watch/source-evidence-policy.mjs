@@ -78,11 +78,15 @@ export function alignedBreadth(results, universeSize, today, maxAgeDays = 14) {
   const valid = results.filter(row => {
     try { requireObservationDate(row?.date, today, maxAgeDays, 'breadth'); return row?.above === 0 || row?.above === 1; } catch { return false; }
   });
-  const latest = valid.map(row => row.date).sort().at(-1);
-  const rows = valid.filter(row => row.date === latest);
+  // The session is the date most symbols share (the later one on a tie). Taking the newest date of
+  // any symbol let one early bar discard the other 501.
+  const counts = new Map();
+  for (const { date } of valid) counts.set(date, (counts.get(date) ?? 0) + 1);
+  const session = [...counts].sort(([a, m], [b, n]) => n - m || b.localeCompare(a))[0]?.[0];
+  const rows = valid.filter(row => row.date === session);
   if (!rows.length || rows.length < Math.ceil(universeSize * 0.7)) throw new Error(`breadth_aligned_coverage_insufficient: ${rows.length}/${universeSize}`);
   const above = rows.reduce((sum, row) => sum + row.above, 0);
-  return { date: latest, above, counted: rows.length, pct: above / rows.length * 100 };
+  return { date: session, above, counted: rows.length, pct: above / rows.length * 100 };
 }
 
 export function breadthSourceLabel(indicator) {

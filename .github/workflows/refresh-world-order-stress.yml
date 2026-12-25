@@ -130,6 +130,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/verify-acled-refresh.mjs --edgeone
+
+      # A run dispatched with GITHUB_TOKEN (every ACLED follow-up) does not fire the workflow_run
+      # listener of the Pages workflow, so Pages has to be asked explicitly on this path.
+      - name: Dispatch GitHub Pages deployment after verified ACLED refresh
+        if: ${{ !cancelled() && steps.publish_world_order.outcome == 'success' && inputs.acled_config_commit != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/verify-acled-refresh.mjs --pages
+
       - name: List loaded modules (temporary, reduction plan R5)
         env:
           NODE_V8_COVERAGE: ''

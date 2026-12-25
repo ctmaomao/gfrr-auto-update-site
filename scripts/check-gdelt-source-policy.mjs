@@ -165,7 +165,7 @@ function checkPackageWiring() {
   const pkg = JSON.parse(readText(PACKAGE_JSON));
   const scripts = pkg.scripts || {};
   // That the GDELT checks exist and are part of check:all is no longer asserted here: config/check-manifest.json is compared with check:all in check:docs (ADR-0122 section 3, 2026-12-07 amendment, point 2).
-  // Tool aliases and the flags of the dry-run and fixture-backed checks are still asserted below.
+  // The diagnosis alias and the flags of its dry-run check are still asserted below.
   if (typeof scripts['diagnose:gdelt-web-ngrams'] !== 'string' ||
       !scripts['diagnose:gdelt-web-ngrams'].includes('scripts/oil-directional/diagnose-gdelt-web-ngrams.mjs')) {
     fail('package.json missing scripts.diagnose:gdelt-web-ngrams');
@@ -173,26 +173,6 @@ function checkPackageWiring() {
   if (typeof scripts['check:gdelt-web-ngrams-diagnosis'] !== 'string' ||
       !scripts['check:gdelt-web-ngrams-diagnosis'].includes('--dry-run --no-output')) {
     fail('package.json missing dry-run check:gdelt-web-ngrams-diagnosis');
-  }
-  if (typeof scripts['sanitize:gdelt-web-ngrams-artifacts'] !== 'string' ||
-      !scripts['sanitize:gdelt-web-ngrams-artifacts'].includes('scripts/oil-directional/sanitize-gdelt-web-ngrams-artifacts.mjs')) {
-    fail('package.json missing scripts.sanitize:gdelt-web-ngrams-artifacts');
-  }
-  if (typeof scripts['review:gdelt-web-ngrams-samples'] !== 'string' ||
-      !scripts['review:gdelt-web-ngrams-samples'].includes('scripts/oil-directional/review-gdelt-web-ngrams-samples.mjs')) {
-    fail('package.json missing scripts.review:gdelt-web-ngrams-samples');
-  }
-  if (typeof scripts['check:gdelt-web-ngrams-samples-review'] !== 'string' ||
-      !scripts['check:gdelt-web-ngrams-samples-review'].includes('docs/fixtures/oil-news/gdelt-web-ngrams-diagnosis-sample-a.json')) {
-    fail('package.json missing fixture-backed check:gdelt-web-ngrams-samples-review');
-  }
-  if (typeof scripts['archive:gdelt-web-ngrams-samples'] !== 'string' ||
-      !scripts['archive:gdelt-web-ngrams-samples'].includes('scripts/oil-directional/archive-gdelt-web-ngrams-samples.mjs')) {
-    fail('package.json missing scripts.archive:gdelt-web-ngrams-samples');
-  }
-  if (typeof scripts['check:gdelt-web-ngrams-sample-archive'] !== 'string' ||
-      !scripts['check:gdelt-web-ngrams-sample-archive'].includes('--dry-run --min-review-samples 2 --no-review-output')) {
-    fail('package.json missing dry-run check:gdelt-web-ngrams-sample-archive');
   }
 }
 
@@ -307,99 +287,6 @@ function checkSharedWrapperContract() {
     }
     if (oilNewsNgrams.includes('url: fetched.url')) {
       fail(`${oilNewsNgramsPath} must not write selectedFile.url after P48`);
-    }
-  }
-  const oilNewsNgramsSanitizerPath = 'scripts/oil-directional/sanitize-gdelt-web-ngrams-artifacts.mjs';
-  if (!existsSync(resolve(oilNewsNgramsSanitizerPath))) {
-    fail(`${oilNewsNgramsSanitizerPath} missing`);
-  } else {
-    const oilNewsNgramsSanitizer = readText(oilNewsNgramsSanitizerPath);
-    for (const phrase of [
-      'gdelt-web-ngrams-artifact-sanitizer-p48',
-      'selectedFile.url',
-      'manual GDELT Web NGrams artifact sanitizer only',
-      'rewrites ignored manual-artifacts only',
-      'Refusing to rewrite outside manual-artifacts',
-      'productionDisplayApproved: false',
-      'promotionEligible: false'
-    ]) {
-      if (!oilNewsNgramsSanitizer.includes(phrase)) fail(`${oilNewsNgramsSanitizerPath} missing P48 artifact sanitizer phrase: ${phrase}`);
-    }
-    for (const forbidden of ['fetch(', 'node:https', 'node:http', "writeFileSync(resolve('data/", 'writeFileSync(resolve("data/']) {
-      if (oilNewsNgramsSanitizer.includes(forbidden)) fail(`${oilNewsNgramsSanitizerPath} must remain no-network/no-production-write; found ${forbidden}`);
-    }
-  }
-  const oilNewsNgramsReviewPath = 'scripts/oil-directional/review-gdelt-web-ngrams-samples.mjs';
-  if (!existsSync(resolve(oilNewsNgramsReviewPath))) {
-    fail(`${oilNewsNgramsReviewPath} missing`);
-  } else {
-    const oilNewsNgramsReview = readText(oilNewsNgramsReviewPath);
-    for (const phrase of [
-      'gdelt-web-ngrams-samples-review-p43',
-      'manual GDELT Web NGrams sample review only',
-      'readyForProductionDisplayFallback: false',
-      'readyForScoring: false',
-      'promotionEligible: false',
-      'productionDisplayApproved: false'
-    ]) {
-      if (!oilNewsNgramsReview.includes(phrase)) fail(`${oilNewsNgramsReviewPath} missing Web NGrams sample review phrase: ${phrase}`);
-    }
-    for (const forbidden of ['fetch(', 'node:https', 'node:http', "writeFileSync(resolve('data/", 'writeFileSync(resolve("data/']) {
-      if (oilNewsNgramsReview.includes(forbidden)) fail(`${oilNewsNgramsReviewPath} must remain no-network/no-production-write; found ${forbidden}`);
-    }
-  }
-  const oilNewsNgramsArchivePath = 'scripts/oil-directional/archive-gdelt-web-ngrams-samples.mjs';
-  if (!existsSync(resolve(oilNewsNgramsArchivePath))) {
-    fail(`${oilNewsNgramsArchivePath} missing`);
-  } else {
-    const oilNewsNgramsArchive = readText(oilNewsNgramsArchivePath);
-    for (const phrase of [
-      'gdelt-web-ngrams-sample-archive-p44',
-      'manual GDELT Web NGrams sample archive only',
-      'stable_manual_review_ready',
-      'insufficient_samples',
-      'unstable_keep_manual_only',
-      'promotionEligible: false',
-      'productionDisplayApproved: false',
-      'review:gdelt-web-ngrams-samples'
-    ]) {
-      if (!oilNewsNgramsArchive.includes(phrase)) fail(`${oilNewsNgramsArchivePath} missing Web NGrams sample archive phrase: ${phrase}`);
-    }
-    for (const phrase of [
-      'sanitizeGdeltWebNgramsArtifact',
-      'GDELT_WEB_NGRAMS_ARTIFACT_SANITIZER_VERSION',
-      'writeFileSync(targetPaths.samplePath, validation.text'
-    ]) {
-      if (!oilNewsNgramsArchive.includes(phrase)) fail(`${oilNewsNgramsArchivePath} missing P48 sanitizer phrase: ${phrase}`);
-    }
-    if (oilNewsNgramsArchive.includes('copyFileSync')) {
-      fail(`${oilNewsNgramsArchivePath} must write sanitized samples instead of copying raw input after P48`);
-    }
-    for (const forbidden of ['fetch(', 'node:https', 'node:http', "writeFileSync(resolve('data/", 'writeFileSync(resolve("data/']) {
-      if (oilNewsNgramsArchive.includes(forbidden)) fail(`${oilNewsNgramsArchivePath} must remain no-network/no-production-write; found ${forbidden}`);
-    }
-  }
-  const oilNewsNgramsDisplayContractPath = 'scripts/check-gdelt-web-ngrams-production-display-fallback-contract.mjs';
-  if (!existsSync(resolve(oilNewsNgramsDisplayContractPath))) {
-    fail(`${oilNewsNgramsDisplayContractPath} missing`);
-  } else {
-    const oilNewsNgramsDisplayContract = readText(oilNewsNgramsDisplayContractPath);
-    for (const phrase of [
-      'gdelt-web-ngrams-production-display-fallback-contract-p46',
-      'contract_design_only_waiting_for_sufficient_p44_samples_no_production_write',
-      'sourceCaches.gdeltWebNgramsFallback',
-      'aggregate_source_health_only_no_headlines',
-      'productionWriteApproved',
-      'frontendApproved',
-      'workflowApproved',
-      'currentSignalEnhancementApproved',
-      'scoreApproved',
-      'assertRuntimeUnwired'
-    ]) {
-      if (!oilNewsNgramsDisplayContract.includes(phrase)) fail(`${oilNewsNgramsDisplayContractPath} missing P46 production display fallback contract phrase: ${phrase}`);
-    }
-    for (const forbidden of ['fetch(', 'node:https', 'node:http', "writeFileSync(resolve('data/", 'writeFileSync(resolve("data/']) {
-      if (oilNewsNgramsDisplayContract.includes(forbidden)) fail(`${oilNewsNgramsDisplayContractPath} must remain no-network/no-production-write; found ${forbidden}`);
     }
   }
   const oilNewsWorkflowPath = '.github/workflows/refresh-oil-news-event-watch.yml';

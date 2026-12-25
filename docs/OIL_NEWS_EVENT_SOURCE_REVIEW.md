@@ -100,6 +100,10 @@ latest-file discovery: the helper HEAD-probes recent heartbeat-style timestamps
 before downloading, so wider manual searches can use `--discovery-hours` and
 `--max-probes` without downloading every missing candidate.
 
+> 2026-12-26: the P43-P56 Web NGrams stage tools, their checks and the P52 claim-ledger review
+> were removed from main; their commands below no longer run and the files are in tag
+> `archive/pre-r5b-2026-12-26`. The live display cache and the limits stated here are unchanged.
+
 P43 adds a no-network sample review:
 
 ```text
@@ -585,6 +589,8 @@ cross-checking, and whether `NEWS EVENT WATCH` should keep the same source-healt
 and fallback wording.
 
 ## P52 Claim Ledger Review
+
+> Removed on 2026-12-26 (tag `archive/pre-r5b-2026-12-26`); this section is a record.
 
 P52 adds a manual/local no-network claim-ledger helper:
 

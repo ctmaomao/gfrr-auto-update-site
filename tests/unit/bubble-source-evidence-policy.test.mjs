@@ -115,6 +115,19 @@ test('Breadth uses one actual session and enforces aligned coverage', () => {
   assert.throws(() => alignedBreadth(rows.slice(1), 10, today), /coverage_insufficient/);
   assert.throws(() => alignedBreadth(rows.map(row => ({ ...row, date: '2026-08-01' })), 10, today), /coverage_insufficient/);
 });
+test('Breadth is not discarded because a few symbols already have a newer bar', () => {
+  const session = (date, count, above = 0) => Array.from({ length: count }, (_, i) => ({ date, above: i < above ? 1 : 0 }));
+  assert.deepEqual(alignedBreadth([...session('2026-09-11', 501, 200), ...session('2026-09-14', 1, 1)], 502, today),
+    { date: '2026-09-11', counted: 501, above: 200, pct: 200 / 501 * 100 });
+  // A real split between two sessions still fails, whichever side is newer.
+  assert.throws(() => alignedBreadth([...session('2026-09-11', 300), ...session('2026-09-14', 202)], 502, today), /coverage_insufficient: 300\/502/);
+  assert.throws(() => alignedBreadth([...session('2026-09-11', 202), ...session('2026-09-14', 300)], 502, today), /coverage_insufficient: 300\/502/);
+  // Equal halves: the later session is the one reported, and it is still not enough.
+  assert.throws(() => alignedBreadth([...session('2026-09-11', 251), ...session('2026-09-14', 251)], 502, today), /coverage_insufficient: 251\/502/);
+  assert.equal(alignedBreadth([...session('2026-09-11', 1), ...session('2026-09-14', 1)], 1, today).date, '2026-09-14');
+  // Out-of-range dates never vote for the session.
+  assert.throws(() => alignedBreadth(session('2026-09-15', 502), 502, today), /coverage_insufficient: 0\/502/);
+});
 test('Breadth labels the source actually used, including research fallback', () => {
   const indicator = source => ({ provenance: { mode: 'auto', detail: { source } } });
   assert.equal(breadthSourceLabel(indicator('Barchart:$S5FI')), 'Barchart $S5FI 市场广度');
