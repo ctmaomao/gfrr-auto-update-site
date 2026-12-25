@@ -130,9 +130,8 @@ test('Breadth is not discarded because a few symbols already have a newer bar', 
 });
 test('Breadth labels the source actually used, including research fallback', () => {
   const indicator = source => ({ provenance: { mode: 'auto', detail: { source } } });
-  assert.equal(breadthSourceLabel(indicator('Barchart:$S5FI')), 'Barchart $S5FI 市场广度');
   assert.equal(breadthSourceLabel(indicator('Yahoo Chart × Wikipedia constituents fallback')), 'Yahoo 行情与维基百科成份股名单实算');
-  assert.equal(breadthSourceLabel({ source_name: 'Barchart $S5FI', provenance: { mode: 'auto_fallback' } }), '市场广度研究快照');
+  assert.equal(breadthSourceLabel({ source_name: 'any', provenance: { mode: 'auto_fallback' } }), '市场广度研究快照');
   assert.equal(breadthSourceLabel(indicator('unrecognized')), '市场广度来源待核实');
 });
 const dates = ['2026-06-30', '2026-03-31', '2025-12-31', '2025-09-30', '2025-06-30', '2025-03-31'];

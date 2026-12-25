@@ -55,7 +55,7 @@ import { isCoreAiAccountingEnforcementEvent } from './bubble-watch/accounting-ev
 import { requireFreshUnderlyingObservation } from './bubble-watch/observation-freshness.mjs';
 import { extractAnthropicArrB } from './bubble-watch/arr-milestone-parser.mjs';
 import { evaluateInsiderLiveCoverage } from './bubble-watch/insider-source-policy.mjs';
-import { hasNamedCeoFinancialCaution, classifyCeoCautionCounts, requireObservationDate, selectVcObservation, alignedBreadth, breadthSourceLabel, parseRpoTable, pairRpoPeriods, VC_QUARTERLY_PARSER, assertRpoCoverage, RPO_COMPANIES } from './bubble-watch/source-evidence-policy.mjs';
+import { hasNamedCeoFinancialCaution, classifyCeoCautionCounts, selectVcObservation, alignedBreadth, breadthSourceLabel, parseRpoTable, pairRpoPeriods, VC_QUARTERLY_PARSER, assertRpoCoverage, RPO_COMPANIES } from './bubble-watch/source-evidence-policy.mjs';
 import { describeEdgarIdentity, resolveEdgarIdentity } from './bubble-watch/edgar-contact.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -169,7 +169,7 @@ const INDICATOR_DEFS = [
   { id: 'mag4_fcf_yoy', axis: 'trigger', category: 'capital', name_en: 'Big5 Capex / OCF', name_zh: 'Big5 资本开支/经营现金流', threshold_text: '≥75%或2家>100%=红 / 60-75%或1家>100%=黄 / <60%=绿', source_name: 'SEC EDGAR / stockanalysis 季报镜像', mode: 'auto' },
   { id: 'vc_ai_share', axis: 'stage', category: 'capital', name_en: 'AI / Total VC Funding', name_zh: 'AI 占 VC 投资比重', threshold_text: '>50% 红 / 30-50% 黄 / <30% 绿', source_name: 'Crunchbase / PitchBook(季度研究口径)', mode: 'curated' },
   { id: 'nvda_invest_revenue', axis: 'stage', category: 'capital', name_en: 'NVDA Customer Invest / Rev', name_zh: 'NVDA 客户投资/收入比', threshold_text: '>30% 红 / 15-30% 黄 / <15% 绿 (Lucent 99 峰值 24%)', source_name: '公开披露承诺 ÷ EDGAR/stockanalysis LTM 收入', mode: 'auto' },
-  { id: 'breadth_50d', axis: 'trigger', category: 'market_structure', name_en: '% Above 50-Day MA', name_zh: 'S&P 50 日均线上方比例', threshold_text: '<40% 红 / 40-60% 黄 / >60% 绿', source_name: 'Barchart $S5FI / Yahoo Chart × Wikipedia fallback', mode: 'auto' },
+  { id: 'breadth_50d', axis: 'trigger', category: 'market_structure', name_en: '% Above 50-Day MA', name_zh: 'S&P 50 日均线上方比例', threshold_text: '<40% 红 / 40-60% 黄 / >60% 绿', source_name: 'Yahoo Chart × Wikipedia constituents', mode: 'auto' },
   { id: 'spy_vs_rsp_6m', axis: 'trigger', category: 'market_structure', name_en: 'SPY vs RSP 6M Spread', name_zh: '市值加权 vs 等权重', threshold_text: '差值绝对值:>10 个百分点 红 / 5–10 个百分点 黄 / <5 个百分点 绿', source_name: 'Yahoo Chart(SPY/RSP 6 个月)', mode: 'auto' },
   { id: 'insider_sell_buy', axis: 'trigger', category: 'market_structure', name_en: 'AI Insider Sell/Buy Ratio', name_zh: 'AI 龙头内部人卖买比', threshold_text: '>20x=红 / 5-20x=黄 / <5x=绿 (2000 峰值 23x)', source_name: 'SEC EDGAR Form 4', mode: 'auto' },
   { id: 'ai_ipo_pipeline', axis: 'stage', category: 'market_structure', name_en: 'AI IPO/SPAC Pipeline', name_zh: 'AI 发行/待发行管线', threshold_text: '洪流=红 / 升温=黄 / 平静=绿', source_name: '一级市场公开报道(编辑口径)', mode: 'curated' },
@@ -828,19 +828,6 @@ async function fetchSp500Constituents() {
   return [...seen];
 }
 
-async function fetchBarchartS5fiBreadth() {
-  const html = await fetchWithTimeout('https://www.barchart.com/stocks/quotes/$S5FI', { headers: { 'User-Agent': BROWSER_UA, Accept: 'text/html' } });
-  const normalized = html.replace(/&quot;/gu, '"').replace(/&amp;/gu, '&');
-  const valueMatch = normalized.match(/"symbolName":"S&P 500 Stocks Above 50-Day Average"[^{}]{0,900}?"lastPrice":"?([0-9.]+)/u)
-    || normalized.match(/"symbol":"\$S5FI"[^{}]{0,900}?"lastPrice":"?([0-9.]+)/u)
-    || normalized.match(/lastPrice":"?([0-9]{1,2}\.[0-9]+)/u);
-  const pct = Number(valueMatch?.[1]);
-  if (!Number.isFinite(pct) || pct < 0 || pct > 100) throw new Error('Barchart $S5FI 未解析到 0-100 区间 lastPrice');
-  const tradeTime = normalized.match(/"tradeTime":"([^"]+)"/u)?.[1] || null;
-  const sessionDate = normalized.match(/"sessionDateDisplayLong":"([^"]+)"/u)?.[1] || null;
-  return { pct, tradeTime, sessionDate };
-}
-
 // stockanalysis 季度报表镜像(SEC EDGAR 对数据中心 IP 封 403 时的二级源;
 // 服务端渲染表格,~20 个季度,单位 $M,列序 新→旧)
 const SA_FIN_CACHE = new Map();
@@ -1426,31 +1413,6 @@ const autoBuilders = {
     };
   },
   async breadth_50d() {
-    try {
-      const direct = await retry(fetchBarchartS5fiBreadth, 'Barchart $S5FI');
-      const dateText = direct.sessionDate;
-      const parsedDate = typeof dateText === 'string' && /(?:20\d{2}|\d{2}\/\d{2}\/\d{4})/u.test(dateText) ? Date.parse(dateText) : NaN;
-      const observationDate = Number.isFinite(parsedDate) ? new Date(parsedDate).toISOString().slice(0, 10) : null;
-      requireObservationDate(observationDate, isoDate(), 14, 'breadth');
-      const status = direct.pct < 40 ? 'red' : direct.pct <= 60 ? 'yellow' : 'green';
-      return {
-        status,
-        value_display: `≈${direct.pct.toFixed(0)}%`,
-        source_name: 'Barchart $S5FI direct breadth index',
-        as_of: observationDate,
-        note: `Barchart $S5FI 直接广度指数显示 S&P 500 收于 50 日均线上方比例 ${direct.pct.toFixed(1)}%${direct.sessionDate ? `(${direct.sessionDate})` : ''};该源为 S&P 500 50 日均线广度直接指数。阈值:<40% 红 / 40-60% 黄 / >60% 绿`,
-        detail: {
-          source: 'Barchart:$S5FI',
-          observationDate,
-          pct: direct.pct,
-          tradeTime: direct.tradeTime,
-          sessionDate: direct.sessionDate,
-          fallbackCalculator: 'Yahoo Chart × Wikipedia constituents not used'
-        }
-      };
-    } catch (error) {
-      console.warn(`[bubble-watch] Barchart $S5FI 直接广度源失败,回退 Yahoo/Wikipedia 实算: ${error.message}`);
-    }
     const constituents = await retry(fetchSp500Constituents, 'Wikipedia S&P 500 名单');
     const symbols = constituents.map((s) => s.replace(/\./gu, '-'));
     const results = await mapPool(symbols, 5, async (symbol) => {
@@ -1471,7 +1433,7 @@ const autoBuilders = {
       status,
       value_display: `≈${pct.toFixed(0)}%`,
       as_of: date,
-      note: `Barchart $S5FI 直接源暂不可用,回退 Yahoo Chart 全市场实算:S&P 500 成份股 ${counted} 只(Wikipedia 实时名单)中 ${above} 只收于 50 日均线上方,占比 ≈${pct.toFixed(1)}%。阈值:<40% 红 / 40-60% 黄 / >60% 绿`,
+      note: `Yahoo Chart 全市场实算:S&P 500 成份股 ${counted} 只(Wikipedia 实时名单)中 ${above} 只收于 50 日均线上方,占比 ≈${pct.toFixed(1)}%。阈值:<40% 红 / 40-60% 黄 / >60% 绿`,
       detail: { source: 'Yahoo Chart × Wikipedia constituents fallback', observationDate: date, universeSize: symbols.length, above, counted, pct }
     };
   },
@@ -4002,7 +3964,7 @@ const PUBLIC_SOURCE_LABELS = {
   mag4_fcf_yoy: '公开季度现金流',
   vc_ai_share: 'VC 市场季度研究',
   nvda_invest_revenue: '公开投资承诺与收入',
-  breadth_50d: 'Barchart $S5FI 市场广度',
+  breadth_50d: 'S&P 500 成份股市场广度',
   spy_vs_rsp_6m: '市值加权与等权重 ETF',
   insider_sell_buy: '内部人交易披露',
   ai_ipo_pipeline: '发行/待发行管线公开报道与申报',
