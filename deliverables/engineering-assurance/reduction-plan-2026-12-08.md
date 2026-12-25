@@ -422,7 +422,7 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
   - 68 份没有只存在于此的有效限制，直接移出。
   - 7 份有几条别处找不到、或主干上只剩 backlog 一句指向的限制和未修缺口，摘录后移出（见下）。
   - 5 份留下：`AUTONOMY_ACCEPTANCE_PLAN.md`（线上发布快照监控仍在跑，对它的几条限制和后两阶段的 owner 前置条件只写在这里）、`BUBBLE_REVIEWED_PUBLICATION.md`（仍在用的发布准备规程）、`WORLD_ORDER_UNCERTAINTY_MIGRATION.md`（已合并未启用的 V2 的启用条件只写在这里）、`WORLD_ORDER_SCORING_AUDIT_2026_11_13.md`（有一条尚未修的缺口和对修法的限制）、`EXTERNAL_AI_MANUAL_WORKFLOW_DISPATCH_DESIGN.md`（对密钥传递和轮换的要求没有逐条在留下的文档里核到）。
-- 摘录放在 [`docs/LEGACY_DOCUMENT_STATUS.md` 的「仍然有效的授权与限制」一节](../../docs/LEGACY_DOCUMENT_STATUS.md#still-valid-limits)，共 3 组 11 条，每条写明原文在哪份文件第几行：行情定价 3 条（来源突变时不得写数据、缺的周不得插值、温度指标的解读边界）；CSP 采集线 7 条（冻结期间的自然观察限制、不自动改道、生产 C 的隐私与共享额度条件、旧批准和额度不得重用、重启须重新划定授权范围）；Bubble 周评 1 条（数字核对认不出中文数字写的时长，这个缺口还没修）。
+- 摘录放在 [`docs/LEGACY_DOCUMENT_STATUS.md` 的「仍然有效的授权与限制」一节](../../docs/LEGACY_DOCUMENT_STATUS.md#still-valid-limits)，共 3 组 11 条，每条写明原文在哪份文件第几行：行情定价 3 条（来源突变时不得写数据、缺的周不得插值、温度指标的解读边界）；CSP 采集线 7 条（冻结期间的自然观察限制、不自动改道、生产 C 的隐私与共享额度条件、旧批准和额度不得重用、重启须重新划定授权范围）；AI 周评 1 条（Bubble 与宏观共用的数字核对认不出中文数字写的时长，这个缺口还没修）。
 - 没有验证的：
   - 「别处另有记录」是按意思对上的，不是逐字相同；有几条的留存记录是生产代码加测试，不是文字说明（发布快照监控的 12 次请求上限、Bubble 周评输入排除项、OFR 回归保护）。
   - 清单里的引用关系是按文件名匹配的，没有区分链接和文字提及。

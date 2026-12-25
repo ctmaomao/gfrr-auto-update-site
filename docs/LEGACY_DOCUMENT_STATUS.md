@@ -87,6 +87,6 @@ Preserved conclusions and qualifications:
 - 用过的一次性批准、标记文件（marker）和输出不得重用，已预占的额度不退回。失败锁不得擅自解除，不能因为进程已退出就移除；恢复须另有可恢复方案和具体批准。新批次须用新的路径、指纹和预算基线。原文：[`CSP_NATIVE_DIRECT_TRIAL_2026_10_09.md`](CSP_NATIVE_DIRECT_TRIAL_2026_10_09.md) 第 13、27 行，[`CSP_PLATFORM_BATCH2_PREPARATION_2026_10_07.md`](CSP_PLATFORM_BATCH2_PREPARATION_2026_10_07.md) 第 32 行。
 - 冻结时额度累计用到 61/500。以后重启须重新限定任务，并重新取得平台、隐私和费用授权；不得升级或新增付费功能。原文：[旧交接历史](https://github.com/ctmaomao/gfrr-auto-update-site/blob/87fa3710a2975d4d96ea0175c1b51d362089ac66/docs/PROJECT_HANDOFF_HISTORY_2026_09_TO_11.md)第 582 行，[`CSP_CONTROLLED_ACCEPTANCE_2026_10_06.md`](CSP_CONTROLLED_ACCEPTANCE_2026_10_06.md) 第 23 行。
 
-### Bubble 周评：一个还没修的缺口
+### AI 周评（Bubble 与宏观共用的数字核对）：一个还没修的缺口
 
-- 数字核对认不出用中文数字写的时长或数量，例如「未来七天」不会被当成数字去核对，「未来7天」会。提示词要求模型不要这样写，但解析器没有改，所以不能说这个缺口已经关上。原文：[`EDITORIAL_PROMPT_RECOVERY_2026_11_10.md`](EDITORIAL_PROMPT_RECOVERY_2026_11_10.md) 第 26 行。
+- 数字核对认不出用中文数字写的时长或一般计数，例如「未来七天」不会被当成数字去核对，「未来7天」会。提示词要求模型不要这样写，但解析器没有改，所以不能说这个缺口已经关上。原文：[`EDITORIAL_PROMPT_RECOVERY_2026_11_10.md`](EDITORIAL_PROMPT_RECOVERY_2026_11_10.md) 第 26 行。
