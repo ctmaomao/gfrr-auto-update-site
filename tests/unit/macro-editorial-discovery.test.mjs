@@ -9,6 +9,8 @@ import { join } from 'node:path';
 import { collectProvider } from '../../scripts/macro-risk/collect-editorial-news.mjs';
 import { EDITORIAL_TOPICS, validateNewsDiscovery } from '../../scripts/macro-risk/editorial-contract.mjs';
 import { assessEditorialNewsReadiness, buildNewsDiscovery, describeProviderHealth, formatProviderHealth } from '../../scripts/macro-risk/editorial-news.mjs';
+import { buildEditorialInput } from '../../scripts/macro-risk/editorial-input.mjs';
+import { OFR_EDITORIAL_TIME, ofrEditorialFixture } from '../fixtures/macro-editorial-ofr.mjs';
 import { buildTavilyEditorialSearch, normalizeTavilyEditorialResults, officialReleaseDate } from '../../scripts/macro-risk/editorial-search-plan.mjs';
 
 const fedUrl = 'https://www.federalreserve.gov/newsevents/speech/waller20260903a.htm';
@@ -345,4 +347,19 @@ test('budget codes without affirmative pre-dispatch evidence fail closed', () =>
   const discovery = budgetHeldDiscovery();
   for (const run of discovery.sourceStatus.tavily.queryRuns) delete run.providerRequestAttempted;
   assert.equal(assessEditorialNewsReadiness(discovery).expectedSkip, false);
+});
+
+test('stories that will be over seven days old when the pack is built are dropped instead of failing the whole input', () => {
+  // The window opens at 2026-10-25T00:00Z; at 12:00Z on November 1 the input contract refuses anything before 12:00Z that day.
+  const at = OFR_EDITORIAL_TIME, week = 7 * 86_400_000;
+  const story = (n, publishedAt) => row({ title: `Separate policy subject number ${n} ${'abcdefgh'[n].repeat(12)}`,
+    url: `https://federalreserve.gov/newsevents/pressreleases/monetary2026103${n}a.htm`, publishedAt });
+  const ages = { midnight: '2026-10-25T00:00:00Z', justOver: new Date(Date.parse(at) - week - 60_000).toISOString(),
+    aboutToExpire: new Date(Date.parse(at) - week + 1_800_000).toISOString(), kept: new Date(Date.parse(at) - week + 2 * 3_600_000).toISOString() };
+  const discovery = buildNewsDiscovery({ generatedAt: at, windowStart: '2026-10-25', windowEnd: '2026-11-01', sourceStatus: healthy,
+    rawStories: Object.values(ages).map((publishedAt, n) => story(n, publishedAt)) });
+  assert.deepEqual(discovery.stories.map(item => Date.parse(item.publishedAt)), [Date.parse(ages.kept)]);
+  // Built half an hour later, as a slow run would.
+  const generatedAt = new Date(Date.parse(at) + 1_800_000).toISOString();
+  assert.doesNotThrow(() => buildEditorialInput({ radarData: ofrEditorialFixture().radar, discovery, generatedAt }));
 });

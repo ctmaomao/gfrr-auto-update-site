@@ -230,11 +230,14 @@ export function buildNewsDiscovery({ rawStories, sourceStatus, generatedAt, wind
   const start = Date.parse(`${windowStart}T00:00:00Z`);
   const end = Math.min(Date.parse(`${windowEnd}T23:59:59.999Z`), Date.parse(generatedAt));
   if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) throw new Error('invalid news discovery window');
+  // The window opens at midnight, but the input contract refuses the whole pack if any story is more
+  // than 7 x 24 hours old when the pack is built. Drop those here; the hour covers the time in between.
+  const oldest = Math.max(start, Date.parse(generatedAt) - 7 * 86_400_000 + 3_600_000);
   // Apply the window before clustering: an old/undated official result must not
   // confer credibility on a current commentary with a similar title.
   const rows = (Array.isArray(rawStories) ? rawStories : []).map(normalizeProviderStory).filter((row) => {
     const publishedAt = Date.parse(row?.publishedAt || '');
-    return row && Number.isFinite(publishedAt) && publishedAt >= start && publishedAt <= end;
+    return row && Number.isFinite(publishedAt) && publishedAt >= oldest && publishedAt <= end;
   });
   const clusters = [];
   for (const row of rows) {
