@@ -32,13 +32,13 @@
 | 周报自动交付 / P0 | 周报是默认首页。最新一期是 12/01（[#804](https://github.com/ctmaomao/gfrr-auto-update-site/pull/804)）；12/08、12/15、12/22 三期在 main 和远端 `weekly-originals` 分支都没有，原因未核验（定时任务在仓库外） | 查定时任务为什么没有产出；是否补刊由 owner 决定 | 从来没有验收过一次「自然定时自动完成生成、持久交接、身份校验和双站发布」；按[既有接线与回读](../weekly-reports/README.md#原件构建与发布回读)验收 |
 | AI 周评（宏观 + Bubble） / P1 | 现行闸门是每项每 UTC 周最多 5 次请求（见 [OPERATIONS](OPERATIONS.md)）。宏观 12-15 改稿后成稿一次，之后几次都失败。Bubble 自 11-23 起没有成稿。[#894](https://github.com/ctmaomao/gfrr-auto-update-site/pull/894)（被拒后改稿一次）、[#867](https://github.com/ctmaomao/gfrr-auto-update-site/pull/867)（数组上限）、[#904](https://github.com/ctmaomao/gfrr-auto-update-site/pull/904)（改稿指令写具体、回执记子规则）已合并，#904 还没有被运行验证（12-25 本周名额已用完） | 看下一个 UTC 周一（12-28）之后的自动运行。成功时日志 `repairCount` 为 0 或 1；失败时在 3 天内下载回执，看 `claims[].subRule` 和 `failureCategory`。细则见下方[「AI 周评的已知情况」](#editorial-known-facts) | 不重跑付费请求。若改稿后仍连续被拒，是否把标题改成只在提到 OFR 或压力时受检，属于放宽校验，须 owner 另行决定 |
 | 第二阶段精简 / P1 | [精简方案](../deliverables/engineering-assurance/reduction-plan-2026-12-08.md)：R1、R2、R3a、R4、R5 第一批、R3b 都已执行；授权见 [ADR-0123](ADR/0123-second-stage-reduction-owner-decisions.md)、[ADR-0125](ADR/0125-reduction-transport-archive-and-monitor-conditions.md)、[ADR-0128](ADR/0128-reduction-delete-authorization.md) | R5 删除后等各发布链自然成功一次，再拆掉 13 个 workflow 里「列出实际加载文件」的临时步骤 | 待 owner 决定：38 份留下的历史文档、36 个拿不准的脚本、transport 遗留（三份回放研究文档和几个只剩手动入口的监控脚本）、R6。R5 不手动触发任何生成或付费调用 |
-| 压力模型研究 / 未定级 | 冻结批次 `pressure-shadow-29d69c0ecb7b98a0` 停在 12-06：80 天 / 68 条 / 46 个不同输入 / 11 个基准周，没有达到[最终评审标准](PRESSURE_MODEL_FINAL_REVIEW_STANDARD.md)的 84 日 / 40 输入 / 12 周。12-07 起采集换成新批次 `pressure-shadow-7d33183f67246b34`（12-24：17 天 / 12 条），从头计时。推断原因是计入指纹的代码在 12-07 有改动，具体是哪一个提交未核验 | 等 owner 决定：接受从头计时、恢复旧实现，还是结束研究 | 新旧批次不拼接，不声明达标或晋升。12-19、12-20、12-21、12-23 的采集运行失败，原因未逐一查明。OFR 主读数迁移不代表七个候选的研究通过 |
+| 压力模型研究 / 未定级 | 冻结批次 `pressure-shadow-29d69c0ecb7b98a0` 停在 12-06：80 天 / 68 条 / 46 个不同输入 / 11 个基准周，没有达到[最终评审标准](PRESSURE_MODEL_FINAL_REVIEW_STANDARD.md)的 84 日 / 40 输入 / 12 周。12-07 起换成 `pressure-shadow-7d33183f67246b34`（12-24：17 天 / 12 条），从头计时。原因已实测：[#855](https://github.com/ctmaomao/gfrr-auto-update-site/pull/855) 从 `scripts/research-pressure-model.mjs` 删掉一个没用到的导入名 `mean`，不影响计算，但批次号按源码文字算；只把它加回去，批次号就恢复原值 | 等 owner 决定：接受从头计时、恢复旧批次，还是结束研究。旧批次最后一份账本 2027-03-06 到期，过期后就接不上了 | **决定之前，`implementationHash()` 列出的文件一个字都不要改，修采集失败也不行，否则又会换批次。** 新旧批次不拼接，不声明达标或晋升。12-07 之后 6 次采集失败：12-19、12-20、12-21 是 FRED 公开 CSV 多个序列取不到；12-09、12-16、12-23 连续三个周三，推断是 Brent 观测超过 7 天时限，成立的话以后这类周三还会失败（见方案「到期核对记录（2026-12-25）」）。OFR 主读数迁移不代表七个候选的研究通过 |
 | 裂解价差长期缺失 / 未定级 | 12-25 的数据里裂解价差仍是 `missing`（停用油价判定监控时发现，见方案 R4 执行记录） | [#799](https://github.com/ctmaomao/gfrr-auto-update-site/pull/799) 撤下雷达页里没有依据的裂解价差表述，还没合并 | 页面一侧的把关不受监控停用影响 |
 | 四周期定时刷新 / P1 | 五页、五标签和各图都已上线；12-11、12-18 两次定时刷新都成功并留下候选补丁，但都没有进 main，线上仍是 12-04 那一期 | 审阅候选补丁并开 PR | 定时刷新只交付候选补丁，由 PR 审阅。2026—2035 年只作观察窗口，不是预测 |
-| Bubble 全量与来源缺口 / P1 | 周一全量刷新和双站采用正常（监控 11-23、12-07、12-14、12-21 都报已采用）；VC 已自动采纳 Crunchbase 季报 | 继续找合格证据：ARR 加速、Neocloud 当期覆盖、AI 专项 ABS | 新的获取时间不使旧里程碑变新；月度创投旁注不替代季度读数；全量验收不代替独立编辑或信用重放验收 |
-| World Order / P1 | 仍为 `partial`：三个维度用的 GDELT Cloud 缓存停在 9 月 26 日。V2 不确定性迁移（#559/#560/#570）已合并但未启用 | 按[迁移设计](WORLD_ORDER_UNCERTAINTY_MIGRATION.md)推进来源资格、更新日历、美元口径校准、接线和页面验收；V1 的 Daily 基线没有最大时效闸，见[评分审计](WORLD_ORDER_SCORING_AUDIT_2026_11_13.md) | 缺失值不能归零制造低风险；六判据保持 unknown；发布成功、双站一致都不等于来源新鲜 |
+| Bubble 全量与来源缺口 / P1 | 周一全量刷新和双站采用正常（监控 11-23 到 12-21 每周一都报已采用）；VC 已自动采纳 Crunchbase 季报 | 继续找合格证据：ARR 加速、Neocloud 当期覆盖、AI 专项 ABS | 新的获取时间不使旧里程碑变新；月度创投旁注不替代季度读数；全量验收不代替独立编辑或信用重放验收 |
+| World Order / P1 | 仍为 `partial`：三个维度用的 GDELT Cloud 缓存数据停在 9 月 23 日（9-26 是最后一次失败的尝试）。V2 不确定性迁移（#559/#560/#570）已合并但未启用 | 按[迁移设计](WORLD_ORDER_UNCERTAINTY_MIGRATION.md)推进来源资格、更新日历、美元口径校准、接线和页面验收；V1 的 Daily 基线没有最大时效闸，见[评分审计](WORLD_ORDER_SCORING_AUDIT_2026_11_13.md) | 缺失值不能归零制造低风险；六判据保持 unknown；发布成功、双站一致都不等于来源新鲜 |
 | 卫星热观察 / P1 | 展示刷新正常。S-NPP 停源后旧基线比较暂停，双卫星基线还没有接替方案（[ADR-0086](ADR/0086-oil-thermal-source-retirement.md)、ADR-0125） | 按[回溯协议](OIL_THERMAL_RETROSPECTIVE_PROTOCOL.md)验配准、云和热质量、有效分母、独立事件与对照 | 研究结论见下方[「只记在本页的限制和结论」](#backlog-only-limits)。不推断运营，不接预测、方向或评分 |
-| Daily / World Order 定时晚点 / P2 | 12-22 晚约 5 小时、12-25 晚约 4 小时；维护计划 WP-07 已评估，暂不改触发方式 | 出现漏跑时重新评估；12-18 Recover Stale Realtime Market 和 publish-edgeone-release 各有一次失败，原因还没有查 | 判定口径见[维护计划](../deliverables/engineering-assurance/maintenance-plan-2026-12-05.md) WP-07 |
+| Daily / World Order 定时晚点 / P2 | 实际启动比计划晚，12-22 晚约 5 小时、12-25 晚约 4 小时；定时改频（维护计划 WP-07）评估为「假设不成立」 | 执行者判断暂不改触发方式，owner 还没有表态；出现漏跑时重新评估。12-18 Recover Stale Realtime Market 和 publish-edgeone-release 各有一次失败，原因还没有查 | 判定口径见[维护计划](../deliverables/engineering-assurance/maintenance-plan-2026-12-05.md) WP-07 |
 | 代码与流程精简 / P2 | 按 [ADR-0122](ADR/0122-ci-tiering-and-checker-retirement.md) 与维护计划推进；D5（仓库保护设置）暂不执行 | 按工作包逐个推进 | D6 其余清理（本地分支、worktree、stash、未合并分支）须先由 owner 确认清单；保留数据、费用、凭据、权限及防并发覆盖／重复发布保护 |
 | Brent 模型研究 / P2 | 研究候选，不是已验证预测或生产评分。v1 真实拟合因 ALFRED 时点异常停止，v2 仍是未冻结草稿（[来源审计](OIL_DIRECTIONAL_PRESSURE_SOURCE_REVIEW.md)） | 每日油价研究拥有冻结协议与阶段结论；工程只承接明确实施包 | point-in-time、版本/定义断点、基线与样本外检验齐备；阶段结论允许有效、无增量或不可行，不无限追加特征 |
 | 还开着的旧 PR / P2 | [#815](https://github.com/ctmaomao/gfrr-auto-update-site/pull/815)（Brent 日变动不可比）、[#803](https://github.com/ctmaomao/gfrr-auto-update-site/pull/803)（ESLint 依赖安全提示）、[#604](https://github.com/ctmaomao/gfrr-auto-update-site/pull/604)（HOLD）是草稿；[#802](https://github.com/ctmaomao/gfrr-auto-update-site/pull/802) 改的是瘦身前的本工作表，已过时 | 逐个决定继续还是关闭 | 由 owner 或对应任务决定，不在精简方案里顺手处理 |
@@ -52,19 +52,20 @@
 | 路径 | 还缺什么 |
 |---|---|
 | WALCL／WRESBAL 的 H.4.1 备用（#729）、ON RRP 的纽约联储备用（#731） | FRED 首选一直可用，备用没有触发过；查法见 [OPERATIONS](OPERATIONS.md) |
-| 油市 EIA 整批备用（#787） | 12-15 自然采用过一次，双站回读没有找到记录 |
+| 油市 EIA 整批备用（#787） | 12-15 自然采用过一次，双站回读没有找到记录。代码里写定这条备用在 2027-01-06 15:30 UTC 自动停用，到时要重新核对官方发布日历 |
+| Bubble 周评成稿后只跑一次完整检查（#658） | Bubble 自 11-23 起没有成稿，这条路径没有走到 |
+| Brave 新规则（[ADR-0122](ADR/0122-ci-tiering-and-checker-retirement.md) 第 7 节） | 宏观 12-15 那稿已引用 Brave 结果；Bubble 周评和高管新闻没有找到回执 |
 | Daily／World Order 发布竞态重放（#653、#667）、Bubble 信用限次重放（#693） | 只验收过正常推送；重放分支是否触发过未核验 |
 | Census 进口成本单字节探测（#721） | 只有 12-20 一次成功样本 |
 | 纯周报说明提交不触发 Pages（#770） | 还没有出现这样的提交 |
-| FIRMS S-NPP 停源（#503）、独立市场观察（#571） | 自然产物已生效，线上两站没有专门核对 |
 | 11 月合并的缺值、日历和窗口修复（#568、#609、#611、#626、#628、#634、#637–#640、#652、#654、#657 等） | 正常数据已在生产使用；缺值、缺周、错配等异常分支只有离线测试。#609 没有追溯既有手工产物，再用旧产物须重算 |
 
 <a id="editorial-known-facts"></a>
 ### AI 周评的已知情况
 
-- 宏观解读：能读到的失败回执里，12-22 改稿后只剩「数据限制」第一条和「置信度说明」被 OFR 措辞规则拒绝，具体子规则未知（缺 `site:ofr:coverage` 只是本机复现的机制，不能证明当天就是它）。12-16 和 12-23 没有调用模型，失败在输入构建（12-23 是新闻日期缺失、在未来或过期），没有进一步排查。12-24 的回执没有模型侧诊断，分不清是超时、传输错误还是次数闸不认可响应。
+- 宏观解读：能读到的失败回执里，12-22 改稿后只剩「数据限制」第一条和「置信度说明」被 OFR 措辞规则拒绝，具体子规则未知（缺 `site:ofr:coverage` 只是本机复现的机制，不能证明当天就是它）。12-16 和 12-23 没有调用模型，失败在输入构建（12-23 是新闻日期缺失、在未来或过期；12-16 只看到失败步骤，没有看日志细节），没有进一步排查。12-24 的回执没有模型侧诊断，分不清是超时、传输错误还是次数闸不认可响应。
 - 日报每次重建都会删去 `macroRiskEditorialLayer`，这是既有设计：当天没有新成稿，页面就没有这一层。
-- Bubble 周评：12-07 那次是时间线条数超限、正文超过 6,500 字符，12-14 是正文 6,562 字符，12-21 原因未知（回执已过期）。#904 没有针对它的改动；条数合格后可能暴露别的错误。
+- Bubble 周评：12-07 那次是时间线条数超限、两条时间线写了来源里没有的数字、正文超过 6,500 字符，12-14 是正文 6,562 字符，12-21 原因未知（回执已过期）。#904 没有针对它的改动；条数合格后可能暴露别的错误。
 - 11 月隔离的两稿独立事实复核失败，不得恢复发布：Bubble 原稿 `423c9dc7`（run `42935389410`）、Macro 原稿 `d2905d32`（run `42950570179`）。两个一次性名额已永久消耗，各永久预留 CNY 2.161152、合计 CNY 4.322304；旧 monthly 预检失败的 run `42946982770` 不恢复名额。金额闸已由每周次数闸取代，旧账本和预留只作历史，不重置、不释放、不复用。私有账本（#632–#636）只有离线交付，启用条件见 [ADR-0121](ADR/0121-private-budget-offline-store.md)。
 - 新的 Bubble 候选要发布，仍须认证原 run/artifact/ledger、独立事实复核，并过 writer 的时效和 CAS 门槛，见[发布准备契约](BUBBLE_REVIEWED_PUBLICATION.md)。
 
