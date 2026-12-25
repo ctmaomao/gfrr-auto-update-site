@@ -58,6 +58,17 @@ export default [
     rules: correctnessRules,
   },
   {
+    // The pressure model's cohort id covers the text of this file, so an unused import
+    // cannot be dropped without starting a new cohort. #855 did that on 2026-12-07 and cut
+    // the frozen cohort off at day 80. The reason is written here because a comment in the
+    // script itself would change the id as well. Remove this block when the study ends.
+    name: 'gfrr/pressure-model-cohort',
+    files: ['scripts/research-pressure-model.mjs'],
+    rules: {
+      'no-unused-vars': ['error', { ignoreRestSiblings: true, caughtErrors: 'none', varsIgnorePattern: '^mean$' }],
+    },
+  },
+  {
     // Playwright specs run in Node but pass callbacks to `page.evaluate`, whose bodies
     // execute in the page. Both sets of globals are therefore legitimate in these files,
     // so this block deliberately adds browser globals on top of the Node block above.
