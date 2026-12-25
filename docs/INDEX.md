@@ -51,7 +51,7 @@
 - [ACLED HDX/HAPI 候选](ACLED_HDX_MONTHLY_SOURCE_REVIEW.md)是独立来源评审，不是自动链替代或下载许可。[SIPRI](M-61_SIPRI_INTEGRATION.md)仍为年度手工来源契约。
 - ISM 当前来源是 [M-67](M-67_ISM_PMI_SOURCE_REPAIR.md)，不是 M-47 的退役 FRED:NAPM；其它宏观源以 DATA_SOURCES 为首选。
 - [China V2X](CHINA_V2X_SOURCE_REVIEW.md) / [China 宏观](CHINA_MACRO_LIQUIDITY_PROPERTY_SOURCE_REVIEW.md)、[Treasury TGA](TREASURY_FISCAL_DATA_TGA_SOURCE_REVIEW.md) / [流动性校准](FED_LIQUIDITY_RECALIBRATION_BRIEF.md)：各自源评审/研究范围，不自动批准新运行输入。
-- [压力研究最终标准](PRESSURE_MODEL_FINAL_REVIEW_STANDARD.md)保留冻结样本与独立评审门槛；技术审阅主体按 ADR-0092，真实来源/人工标注事实不得改写。
+- [压力研究最终标准](PRESSURE_MODEL_FINAL_REVIEW_STANDARD.md)保留冻结样本与独立评审门槛，首次评审见 [2026-12-25 评审包](PRESSURE_MODEL_REVIEW_2026_12_25.md)（证据不足，继续观察）；技术审阅主体按 ADR-0092，真实来源/人工标注事实不得改写。
 
 ### Energy / ODP / Transport
 
