@@ -605,8 +605,6 @@ if (indicatorById.fed_policy?.provenance?.detail?.classificationReason === 'poli
   check('public-copy', indicatorById.fed_policy.value_display === '年末路径隐含加息',
     'fed_policy 年末路径红灯必须明确显示观察周期');
 }
-check('contract', buildSrc.includes('fetchBarchartS5fiBreadth') && buildSrc.includes('Barchart:$S5FI'),
-  'breadth_50d 必须优先尝试 Barchart $S5FI 直接广度源');
 check('contract', buildSrc.includes('capexResearchConfirmationAnchor') && buildSrc.includes('capex_market_repricing_research_confirmation_v1'),
   'legacy capex_reaction 必须保留研究周报确认路径；r3不据此判灯');
 check('contract', buildSrc.includes('capex_reaction_multi_window_v1') && buildSrc.includes('windowEvidence') && buildSrc.includes('systemicWindowCount'),

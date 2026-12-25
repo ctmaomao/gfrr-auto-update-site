@@ -2592,7 +2592,7 @@ Bubble Watch responsive/data-contract acceptance 由 Playwright 浏览器测试�
 
 2026-08-14 当前 Form 4 authority:上段「SEC submissions / ownership XML 是唯一 live 路径」已由 reviewed Xoomar HTTPS fallback 与本次 `insider-form4-partial-live-coverage-v1` 取代。SEC 仍是权威主路径;SEC 对 runner 返回 403 时可使用 Xoomar 的 48h 内新鲜、schema 合法、open-market P/S 数据。固定 NVDA/PLTR/AVGO 篮子若仅一只瞬态失败,只有另外两只均 live 且合计卖买比 ≥5x 时才允许以 `coverageStatus=partial`、`provenance.mode=auto` 发布「高卖压·覆盖受限」黄灯,并必须记录 `successfulSymbols` / `missingSymbols` / `sourceFailures` / `partialCoveragePolicy`。source-health audit 必须把该状态列为 WARN,不得视作 full coverage PASS;若仅 1/3 可用、2/3 比率 <5x、标的重复/越界或 totals 异常,仍须 fail-closed 回带日期快照并保留硬失败。该容错不改变 Core-23 槽位、阈值、权重或 GFRR 主链边界。
 
-`breadth_50d` 优先读取 Barchart `$S5FI`(S&P 500 Stocks Above 50-Day Average)直接广度指数;该源与上游模板站的 S5FI 口径对齐。Barchart 页面解析失败时才回退到 Wikipedia S&P 500 成份股名单 + Yahoo Chart 单票 50 日均线实算。无论直接源或 fallback,该指标只影响 Bubble Watch display-only 卡片,不进入 GFRR 主评分、decision、execution 或 position。
+`breadth_50d` 用 Wikipedia S&P 500 成份股名单 + Yahoo Chart 单票 50 日均线实算，取多数成份股共有的交易日，覆盖不足 70% 或超过 14 天时回退到研究快照。原来优先尝试的 Barchart `$S5FI` 页面在 2026-10 以来抽查的运行里一次都没有解析成功，2026-12-26 移除。该指标只影响 Bubble Watch display-only 卡片,不进入 GFRR 主评分、decision、execution 或 position。
 
 v2及r1–r3兼容期的 `fed_policy` 审计版本为 `provenance.detail.policyPathEvidenceVersion="fed_policy_path_v2"`:目标区间来自 FRED `DFEDTARL/DFEDTARU`,有效联邦基金利率来自 `DFF`,通胀压力来自 `CPIAUCSL`,政策路径证据来自 Federal Reserve SEP federal funds median 与 Yahoo 年末 ZQ Fed funds futures proxy。SEP 或年末 futures 明显高于当前 target mid 时可发布红灯「年末路径隐含加息」,该标签只描述年末路径,不得写成下一次会议的确定性加息预测;缺失 SEP/futures 时降级回 DFF+CPI 口径,但不得把 CPI 单一压力伪装成明确加息路径。
 
