@@ -59,37 +59,37 @@
 - M-63a ACLED weekly regional sanitizer + importer;`xlsx@0.18.5` devDep;`peaceDividendRetreat` 重加权;旧 API adapter 移除 — (见 PROJECT_BACKLOG 历史摘要 + PR / git history)
 - M-62 QQQ weekly history isoWeek-keyed merge + cross-seam monotonicity check — (无独立 doc;见 PR / git history)
 - M-61 SIPRI 2024 真实数据 + 3 world_order supporting branch — `docs/M-61_SIPRI_INTEGRATION.md`
-- M-60 Pages auto-deploy workflow_run 集中 + check:pages-trigger-coverage — `docs/M-60_PAGES_TRIGGER_COVERAGE.md`
-- M-59 GDELT Cloud v2 Bearer fetcher + daily refresh workflow — `docs/M-59_GDELT_CLOUD_INTEGRATION.md`
-- M-58 Realtime band 补齐 6 子卡 delta/source 字段 — `docs/M-58_REALTIME_BAND_FIELD_COMPLETION.md`
-- M-31 editorial design contract compliance — `docs/EDITORIAL_DESIGN_CONTRACT_COMPLIANCE_M31.md`
-- M-32 DESIGN.md amendment + visual refinement — `docs/EDITORIAL_DESIGN_CONTRACT_AMENDMENT_M32.md`
-- M-33 bias color semantic fix — `docs/BIAS_COLOR_SEMANTIC_FIX_M33.md`
-- M-34 Group A article.card spacing — `docs/SPACING_GOVERNANCE_M34.md`
-- M-35 Group B spacing + footer — `docs/SPACING_GOVERNANCE_M35_AND_FOOTER.md`
-- M-36 code dead weight removal — `docs/CODE_DEAD_WEIGHT_REMOVAL_M36.md`
-- M-37 documentation version drift fix — `docs/DOCUMENTATION_VERSION_DRIFT_FIX_M37.md`
-- M-38 section border consistency — `docs/SECTION_BORDER_CONSISTENCY_M38.md`
+- M-60 Pages auto-deploy workflow_run 集中 + check:pages-trigger-coverage — [`docs/M-60_PAGES_TRIGGER_COVERAGE.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-60_PAGES_TRIGGER_COVERAGE.md)
+- M-59 GDELT Cloud v2 Bearer fetcher + daily refresh workflow — [`docs/M-59_GDELT_CLOUD_INTEGRATION.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-59_GDELT_CLOUD_INTEGRATION.md)
+- M-58 Realtime band 补齐 6 子卡 delta/source 字段 — [`docs/M-58_REALTIME_BAND_FIELD_COMPLETION.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-58_REALTIME_BAND_FIELD_COMPLETION.md)
+- M-31 editorial design contract compliance — [`docs/EDITORIAL_DESIGN_CONTRACT_COMPLIANCE_M31.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/EDITORIAL_DESIGN_CONTRACT_COMPLIANCE_M31.md)
+- M-32 DESIGN.md amendment + visual refinement — [`docs/EDITORIAL_DESIGN_CONTRACT_AMENDMENT_M32.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/EDITORIAL_DESIGN_CONTRACT_AMENDMENT_M32.md)
+- M-33 bias color semantic fix — [`docs/BIAS_COLOR_SEMANTIC_FIX_M33.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/BIAS_COLOR_SEMANTIC_FIX_M33.md)
+- M-34 Group A article.card spacing — [`docs/SPACING_GOVERNANCE_M34.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/SPACING_GOVERNANCE_M34.md)
+- M-35 Group B spacing + footer — [`docs/SPACING_GOVERNANCE_M35_AND_FOOTER.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/SPACING_GOVERNANCE_M35_AND_FOOTER.md)
+- M-36 code dead weight removal — [`docs/CODE_DEAD_WEIGHT_REMOVAL_M36.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/CODE_DEAD_WEIGHT_REMOVAL_M36.md)
+- M-37 documentation version drift fix — [`docs/DOCUMENTATION_VERSION_DRIFT_FIX_M37.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/DOCUMENTATION_VERSION_DRIFT_FIX_M37.md)
+- M-38 section border consistency — [`docs/SECTION_BORDER_CONSISTENCY_M38.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/SECTION_BORDER_CONSISTENCY_M38.md)
 - M-39 Brent promotionAudit completeness — `docs/BRENT_PROMOTION_AUDIT_M39.md`
 - M-40 (skipped — audit scanner false positives)
-- M-41 Fed liquidity DFF + SOFR — `docs/M-41_FED_LIQUIDITY_EXTENDED_DRIVERS.md`
-- M-42 Fed liquidity WRESBAL — `docs/M-42_FED_LIQUIDITY_RESERVE_BALANCES.md`
-- M-43 External AI provenance metadata — `docs/EXTERNAL_AI_PROVENANCE_TRACKING_M43.md`
+- M-41 Fed liquidity DFF + SOFR — [`docs/M-41_FED_LIQUIDITY_EXTENDED_DRIVERS.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-41_FED_LIQUIDITY_EXTENDED_DRIVERS.md)
+- M-42 Fed liquidity WRESBAL — [`docs/M-42_FED_LIQUIDITY_RESERVE_BALANCES.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-42_FED_LIQUIDITY_RESERVE_BALANCES.md)
+- M-43 External AI provenance metadata — [`docs/EXTERNAL_AI_PROVENANCE_TRACKING_M43.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/EXTERNAL_AI_PROVENANCE_TRACKING_M43.md)
 - M-44 Stable Observation Audit deprecation (cleanup only)
-- M-45 frontend field synchronization — `docs/M-45_FRONTEND_FIELD_SYNCHRONIZATION.md`
-- M-46 SLOOS bank loan standards — `docs/M-46_SLOOS_BANK_LOAN_STANDARDS.md`
-- M-47 ISM PMI growth layer — `docs/M-47_ISM_PMI_GROWTH_LAYER.md`
-- M-48 NFCI bank stress index — `docs/M-48_NFCI_BANK_STRESS_INDEX.md`
-- M-49 Diesel crack spread — `docs/M-49_DIESEL_CRACK_SPREAD.md`
-- M-50 Repo market spread — `docs/M-50_REPO_MARKET_SPREAD.md`
-- M-51 World order narrative density — `docs/M-51_WORLD_ORDER_NARRATIVE_ENHANCEMENT.md`
-- M-52 Risk asset mismatch narrative density — `docs/M-52_RISK_ASSET_MISMATCH_NARRATIVE_ENHANCEMENT.md`
-- M-53 Overheat confirmation narrative density (7/7 narrative upgrades done) — `docs/M-53_OVERHEAT_CONFIRMATION_NARRATIVE_ENHANCEMENT.md`
-- M-54 Frontend visual upgrade Phase 1 — `docs/M-54_FRONTEND_VISUAL_UPGRADE_PHASE1.md`
-- M-55a IA restructure Phase 2a — `docs/M-55a_IA_RESTRUCTURE_PHASE2A.md`
-- M-55b IA restructure Phase 2b — `docs/M-55b_IA_RESTRUCTURE_PHASE2B.md`
+- M-45 frontend field synchronization — [`docs/M-45_FRONTEND_FIELD_SYNCHRONIZATION.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-45_FRONTEND_FIELD_SYNCHRONIZATION.md)
+- M-46 SLOOS bank loan standards — [`docs/M-46_SLOOS_BANK_LOAN_STANDARDS.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-46_SLOOS_BANK_LOAN_STANDARDS.md)
+- M-47 ISM PMI growth layer — [`docs/M-47_ISM_PMI_GROWTH_LAYER.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-47_ISM_PMI_GROWTH_LAYER.md)
+- M-48 NFCI bank stress index — [`docs/M-48_NFCI_BANK_STRESS_INDEX.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-48_NFCI_BANK_STRESS_INDEX.md)
+- M-49 Diesel crack spread — [`docs/M-49_DIESEL_CRACK_SPREAD.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-49_DIESEL_CRACK_SPREAD.md)
+- M-50 Repo market spread — [`docs/M-50_REPO_MARKET_SPREAD.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-50_REPO_MARKET_SPREAD.md)
+- M-51 World order narrative density — [`docs/M-51_WORLD_ORDER_NARRATIVE_ENHANCEMENT.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-51_WORLD_ORDER_NARRATIVE_ENHANCEMENT.md)
+- M-52 Risk asset mismatch narrative density — [`docs/M-52_RISK_ASSET_MISMATCH_NARRATIVE_ENHANCEMENT.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-52_RISK_ASSET_MISMATCH_NARRATIVE_ENHANCEMENT.md)
+- M-53 Overheat confirmation narrative density (7/7 narrative upgrades done) — [`docs/M-53_OVERHEAT_CONFIRMATION_NARRATIVE_ENHANCEMENT.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-53_OVERHEAT_CONFIRMATION_NARRATIVE_ENHANCEMENT.md)
+- M-54 Frontend visual upgrade Phase 1 — [`docs/M-54_FRONTEND_VISUAL_UPGRADE_PHASE1.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-54_FRONTEND_VISUAL_UPGRADE_PHASE1.md)
+- M-55a IA restructure Phase 2a — [`docs/M-55a_IA_RESTRUCTURE_PHASE2A.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-55a_IA_RESTRUCTURE_PHASE2A.md)
+- M-55b IA restructure Phase 2b — [`docs/M-55b_IA_RESTRUCTURE_PHASE2B.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-55b_IA_RESTRUCTURE_PHASE2B.md)
 - M-56 validate-data consumer source whitelist (unblock Build #74)
-- M-57 Market temperature judgment + PROJECT_BACKLOG.md — `docs/M-57_MARKET_TEMPERATURE_FIX_AND_PROJECT_BACKLOG.md`
+- M-57 Market temperature judgment + PROJECT_BACKLOG.md — [`docs/M-57_MARKET_TEMPERATURE_FIX_AND_PROJECT_BACKLOG.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/M-57_MARKET_TEMPERATURE_FIX_AND_PROJECT_BACKLOG.md)
 
 ### v28.0L series — External AI staged rollout (设计/审计 only,无生产数据影响)
 

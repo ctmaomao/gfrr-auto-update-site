@@ -259,7 +259,7 @@ Implemented the hidden `external-ai-display-panel` scaffold, guarded by `check:e
 
 ## 14. v28.0L-3S visible display approval design status
 
-Documented [the visible-display approval and data-flag design](EXTERNAL_AI_VISIBLE_DISPLAY_APPROVAL_DESIGN.md). Display remained disabled; no frontend/data/provider/workflow change. The proposed next step was a separately guarded, preferably data-only two-flag enablement, not permission granted by this document.
+Documented [the visible-display approval and data-flag design](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/EXTERNAL_AI_VISIBLE_DISPLAY_APPROVAL_DESIGN.md). Display remained disabled; no frontend/data/provider/workflow change. The proposed next step was a separately guarded, preferably data-only two-flag enablement, not permission granted by this document.
 
 ## 15. v28.0L-3T visible display flag enablement status
 

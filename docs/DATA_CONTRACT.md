@@ -2334,7 +2334,7 @@ Contract:
 
 删除或重命名前必须先确认所有消费方，包括页面渲染、运行时 overlay、校验脚本和历史数据兼容逻辑。
 
-> **External AI staged-rollout 历史阶段账本（style-B 折叠）:** 以下 `v28.0L-3H → v28.0M-3H-1` 各段记录旧 `externalAiInterpretationLayer` 从 provider-call 试验 → production 写入 → visible 展示的历史过程。该层现只保留 data compatibility、无可见消费者或 scheduled refresh；当前可见首页 AI 以 `macroRiskEditorialLayer` 契约为准。完整历史见 git history 与对应 `EXTERNAL_AI_*.md` 设计文档。
+> **External AI staged-rollout 历史阶段账本（style-B 折叠）:** 以下 `v28.0L-3H → v28.0M-3H-1` 各段记录旧 `externalAiInterpretationLayer` 从 provider-call 试验 → production 写入 → visible 展示的历史过程。该层现只保留 data compatibility、无可见消费者或 scheduled refresh；当前可见首页 AI 以 `macroRiskEditorialLayer` 契约为准。完整历史见 git history 与对应 `EXTERNAL_AI_*.md` 设计文档（其中一部分已于 2026-12-25 移到标签 `archive/pre-r3b-2026-12-25`）。
 
 ## v28.0L-3H External AI provider artifact boundary
 

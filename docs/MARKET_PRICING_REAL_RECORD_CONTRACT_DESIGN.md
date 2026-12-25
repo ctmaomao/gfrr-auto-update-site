@@ -245,7 +245,7 @@ v28.0M-13 adds a review-only source selection layer before any source-specific p
 
 Implemented boundary:
 
-- `docs/MARKET_PRICING_SOURCE_SELECTION_REVIEW.md` reviews asset and source candidates without approving live use.
+- [`docs/MARKET_PRICING_SOURCE_SELECTION_REVIEW.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/MARKET_PRICING_SOURCE_SELECTION_REVIEW.md) reviews asset and source candidates without approving live use.
 - `docs/fixtures/market-pricing/source-selection-review-v28.0M-13.json` records the review outcome with all approval flags false.
 - `scripts/check-market-pricing-source-selection-review.mjs` validates the review document, review fixture, existing local-only market-pricing scripts, and protected production data state.
 - No production source is selected.
