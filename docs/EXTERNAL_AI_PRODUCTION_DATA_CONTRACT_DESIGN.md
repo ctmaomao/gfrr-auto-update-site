@@ -413,7 +413,7 @@ v28.0L-3O First Controlled Production Write Design - No Frontend Display
 
 ## 18. v28.0L-3O first controlled write design status
 
-v28.0L-3O adds [`EXTERNAL_AI_FIRST_PRODUCTION_WRITE_DESIGN.md`](EXTERNAL_AI_FIRST_PRODUCTION_WRITE_DESIGN.md) and a read-only production write guard:
+v28.0L-3O adds [`EXTERNAL_AI_FIRST_PRODUCTION_WRITE_DESIGN.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/EXTERNAL_AI_FIRST_PRODUCTION_WRITE_DESIGN.md) and a read-only production write guard:
 
 - `scripts/check-external-ai-production-write-guard.mjs`.
 - `npm run check:external-ai-production-write-guard`.

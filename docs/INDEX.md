@@ -42,7 +42,7 @@
 - 独立市场观察及其与周度评分/文章的时钟隔离见 [BUBBLE_INDEPENDENT_MARKET_OBSERVATIONS](BUBBLE_INDEPENDENT_MARKET_OBSERVATIONS.md)。
 - 免费完整刷新见 [ADR-0095](ADR/0095-bubble-full-free-refresh.md)；输入证据/编辑诊断的后续决策查 [ADR 索引](ADR/README.md)，本页不重复维护并行任务进度。
 - Bubble Core-23 / Shadow-4、资格与 revision 见 [ADR-0069](ADR/0069-bubble-qualified-evidence-and-score-bounds.md)及其明确后续修订；[ARR 来源](ARR_EPOCH_SOURCE_REVIEW.md)不因诊断通过自动晋升。
-- 旧 `EXTERNAL_AI_*` 阶段文档保留原输入/输出设计和审计证据，旧面板/旧生产刷新已退役；先读[统一状态](LEGACY_DOCUMENT_STATUS.md#external-ai)，再按兼容/手工工具需要定位。旧 no-go 不覆盖现行独立编辑链，旧工具也不继承新链授权。
+- 旧 `EXTERNAL_AI_*` 阶段文档（其中一部分已于 2026-12-25 移到标签 `archive/pre-r3b-2026-12-25`）保留原输入/输出设计和审计证据，旧面板/旧生产刷新已退役；先读[统一状态](LEGACY_DOCUMENT_STATUS.md#external-ai)，再按兼容/手工工具需要定位。旧 no-go 不覆盖现行独立编辑链，旧工具也不继承新链授权。
 
 ### 宏观、World Order 与来源
 
@@ -95,7 +95,7 @@
 ### Market Pricing、前端与 Worker
 
 - 现行 [指标计算](MARKET_PRICING_METRICS_CALCULATION.md)、[温度展示](MARKET_PRICING_TEMPERATURE_DISPLAY.md)、[M-91 多资产](MARKET_PRICING_NDX_IXIC_SOURCE_REVIEW_M91.md)与 OPERATIONS；[weekly fallback](MARKET_PRICING_WEEKLY_REFRESH.md)仍为手工备用操作，不是调度入口。
-- 早期 `MARKET_PRICING_*` 阶段设计保留历史；当前字段、60 周不足降级和 display-only 边界见[统一状态](LEGACY_DOCUMENT_STATUS.md#market-pricing)，不由旧 records-empty/仅 scaffold 状态阻断当前功能。
+- 早期 `MARKET_PRICING_*` 阶段设计（其中一部分已于 2026-12-25 移到标签 `archive/pre-r3b-2026-12-25`）保留历史；当前字段、60 周不足降级和 display-only 边界见[统一状态](LEGACY_DOCUMENT_STATUS.md#market-pricing)，不由旧 records-empty/仅 scaffold 状态阻断当前功能。
 - [M94_V0_DATA_CONTRACT.md](M94_V0_DATA_CONTRACT.md)仍是前端字段消费与 mock 基准；后续明确的 DESIGN/ADR 修订在对应范围优先。[七阶段重建计划](m94-v0/M94_V0_FRONTEND_REBUILD_PLAN.md)已完成，非新实施清单。
 - [Worker README](../workers/gfrr-realtime-worker/README.md) / [ADR-0018](ADR/0018-m94-path-c-static-frontend-runtime.md)区分 Worker 预览与静态前端；[架构提案](UNIFIED_DATA_PIPELINE_ARCHITECTURE.md)不是现行运行合约。
 
@@ -108,6 +108,7 @@
 - [V27_BASELINE.md](V27_BASELINE.md)、[SYSTEM_UPGRADE_PLAN.md](SYSTEM_UPGRADE_PLAN.md)、已完成 milestone scope docs、旧 M-92/M-93 设计/源审计：只说明对应阶段。仍有效的具体来源契约以本页现行入口明确引用为准。
 - `docs/evidence/`、`deliverables/engineering-assurance/` 与日期化审计/修复报告：证据、当时结论或限定任务契约，不证明最新线上健康。测试 fixture README / `manual-artifacts/` README 只说明对应样本和工具。
 - `docs/review-evidence/`（历次 PR 的评审截图与说明）已于 2026-12-08 移出主干（[ADR-0123](ADR/0123-second-stage-reduction-owner-decisions.md) 第 2 项）。原文在标签 `archive/pre-r3a-2026-12-08`，用 `git show archive/pre-r3a-2026-12-08:docs/review-evidence/<路径>` 取回，或在 GitHub 上按该标签浏览。它们是当时的证据，不含只存在于此的有效授权或限制。新的评审截图放在 PR 里，不再提交进仓库。
+- 75 份已完成的历史阶段文档（CSP 准备与验收、外部 AI 与行情定价的早期设计、M-31 到 M-60 的部分完成记录、日期化修复报告）已于 2026-12-25 移出主干（[ADR-0123](ADR/0123-second-stage-reduction-owner-decisions.md) 第 2 项，方案 R3b）。逐份清单在 [r3b-doc-list-2026-12-25.md](../deliverables/engineering-assurance/r3b-doc-list-2026-12-25.md)「移出」一节，原文在标签 `archive/pre-r3b-2026-12-25`，用 `git show archive/pre-r3b-2026-12-25:docs/<文件名>` 取回。仍然有效的限制摘录在[这里](LEGACY_DOCUMENT_STATUS.md#still-valid-limits)。
 - 未逐个列出的任务文档按文内明确范围与后续修订解释；不能因有“必须”二字升级为全仓规则。无法确定是否已被替代时核对相关 ADR、代码和最新回执，不自动删证据或放宽门禁。
 
 ## 指令维护入口

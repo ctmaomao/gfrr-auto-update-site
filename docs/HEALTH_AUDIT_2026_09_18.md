@@ -91,7 +91,7 @@ source.slice(source.indexOf('const SUITES'), source.indexOf('const suiteName'))
 
 ## 成立的发现
 
-1. **巨型冻结文件**（高优先级工程债务）：`run-daily-pipeline.mjs` 11,212 行 / 435 函数；`build-bubble-watch.mjs` 5,109 行；`validate-data.mjs` 3,335 行。`AGENTS.md` §3 禁止大规模重写它们，形成「风险最高的文件被最严格冻结」的死锁。既有缓解方向已被验证：`HEALTH_REMEDIATION_2026_09_18.md` 记录的「提取纯函数 + 6,000 次新旧输出等价比对」。建议将该模式制度化为改动时的强制伴随项，而非一次性整改。
+1. **巨型冻结文件**（高优先级工程债务）：`run-daily-pipeline.mjs` 11,212 行 / 435 函数；`build-bubble-watch.mjs` 5,109 行；`validate-data.mjs` 3,335 行。`AGENTS.md` §3 禁止大规模重写它们，形成「风险最高的文件被最严格冻结」的死锁。既有缓解方向已被验证：[`HEALTH_REMEDIATION_2026_09_18.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/HEALTH_REMEDIATION_2026_09_18.md) 记录的「提取纯函数 + 6,000 次新旧输出等价比对」。建议将该模式制度化为改动时的强制伴随项，而非一次性整改。
 2. **外部配额是可用性上限**：Tavily 账户额度已耗尽，恢复不在代码可控范围。现有 #403 密钥池隔离与 ADR-0059 共享账本只能减少浪费。建议在站点上显式呈现「来源降级」状态，避免静默缺失。
 3. **少数未纳入主保护树的专项检查**：17 项，见 [分类提案](CHECK_ALL_COVERAGE_CLASSIFICATION.md)。非缺口，但缺显性记录。
 4. **工程成熟度缺口**：无 `LICENSE`（公开仓库的法律与协作缺口，优先级最高）、无 `SECURITY.md`、无 lint / format 配置（无 eslint / prettier / editorconfig / tsconfig，`@ts-check` 0 文件）、无 CSP。
@@ -103,7 +103,7 @@ source.slice(source.indexOf('const SUITES'), source.indexOf('const suiteName'))
 
 - 三个线上站点仅验证 HTTP 200，未做内容级或数据一致性比对。
 - `check:all` 在 CI（GitHub Actions）环境的通过情况仅依据历史运行记录，未在本轮触发。
-- 浏览器验收（`npm run test:e2e`）本轮未执行；`HEALTH_REMEDIATION_2026_09_18.md` 记录的 34 项浏览器验收为上一轮回执。
+- 浏览器验收（`npm run test:e2e`）本轮未执行；[`HEALTH_REMEDIATION_2026_09_18.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/HEALTH_REMEDIATION_2026_09_18.md) 记录的 34 项浏览器验收为上一轮回执。
 - `review:*`（55）/ `monitor:*`（9）/ `audit:*`（5）共 69 个手动入口未逐项核验；非 `check:*` 脚本总计 171 个，`review|monitor|audit|diagnose|probe|analyze` 类合计 75 个。口径取前者时须注明只含三个前缀。
 - 未跟踪的本地残留目录（`manual-artifacts` 815 MB、`.codex` 257 MB、`.codebase-memory` 112 MB）未做内容级清理判定。
 - 未评估 Worker 运行时、KV 内容、EdgeOne 发布通道的实际线上状态。
@@ -120,5 +120,5 @@ source.slice(source.indexOf('const SUITES'), source.indexOf('const suiteName'))
 ## 关联文档
 
 - [检查器覆盖分类提案](CHECK_ALL_COVERAGE_CLASSIFICATION.md)
-- [2026-09-18 健康整改执行清单](HEALTH_REMEDIATION_2026_09_18.md)
+- [2026-09-18 健康整改执行清单](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/HEALTH_REMEDIATION_2026_09_18.md)
 - [项目 backlog](PROJECT_BACKLOG.md) · [文档索引](INDEX.md)

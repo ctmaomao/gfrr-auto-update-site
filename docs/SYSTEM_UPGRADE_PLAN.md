@@ -82,7 +82,7 @@ v28.0J 已完成规则化 AI 解释层的 contract、live data activation、fron
 
 任何外部 AI 接入都必须另开版本，先完成 API 接入设计文档、输出审计 contract、禁用文案检查、fallback / timeout / error display，并保持不影响 scoring / decision / execution / position。
 
-> **External AI v28.0K/L design-baseline 阶段史(B-consolidated 折叠 · K-0 → L-3G + K-3):** 以下各阶段为 External AI staged-rollout 的设计/审计/baseline 登记。**当前态:External AI 已 live visible read-only**(`provider=deepseek`,见 `docs/DATA_CONTRACT.md`「当前生产契约」+ 本文下方 L-3P→M-3H 段);各段当时反复声明的 "disabled / NO-GO / non-production / not_ready / non-user-visible" 已被取代。rule-based `aiInterpretationLayer` baseline(`contractVersion=v28.0J-0`、`generatedByExternalAi=false`、`usesExternalAiApi=false`)仍独立成立、不被 external 层覆盖。统一边界:external AI 不进 scoring/decisionModel/executionLock/positionGuidance/Action Queue/Trigger Monitor/Invalidation Rules。完整历史见 git history + 对应 `EXTERNAL_AI_*.md`。
+> **External AI v28.0K/L design-baseline 阶段史(B-consolidated 折叠 · K-0 → L-3G + K-3):** 以下各阶段为 External AI staged-rollout 的设计/审计/baseline 登记。**当前态:External AI 已 live visible read-only**(`provider=deepseek`,见 `docs/DATA_CONTRACT.md`「当前生产契约」+ 本文下方 L-3P→M-3H 段);各段当时反复声明的 "disabled / NO-GO / non-production / not_ready / non-user-visible" 已被取代。rule-based `aiInterpretationLayer` baseline(`contractVersion=v28.0J-0`、`generatedByExternalAi=false`、`usesExternalAiApi=false`)仍独立成立、不被 external 层覆盖。统一边界:external AI 不进 scoring/decisionModel/executionLock/positionGuidance/Action Queue/Trigger Monitor/Invalidation Rules。完整历史见 git history + 对应 `EXTERNAL_AI_*.md`（其中一部分已于 2026-12-25 移到标签 `archive/pre-r3b-2026-12-25`）。
 
 - **K-0 / K-1 / K-2 / K-3A** API design baseline:K-0 design-only API/输出审计边界([`EXTERNAL_AI_API_DESIGN.md`](EXTERNAL_AI_API_DESIGN.md));K-1 prompt contract + fixtures([`EXTERNAL_AI_PROMPT_CONTRACT.md`](EXTERNAL_AI_PROMPT_CONTRACT.md),offline-only,非 live data);K-2 offline output validator `check:external-ai-output`(入 check:all);K-3A disabled-by-default `externalAiInterpretationLayer` scaffold(当时 fallback rule-based)。
 - **K-3D** stable observation gate:只读 stable-observation audit gate;**M-44 已 deprecate**(绑 disabled-scaffold 期、不匹配 v28.0L+ live 态)。
@@ -270,7 +270,7 @@ v28.0J 已完成规则化 AI 解释层的 contract、live data activation、fron
 - 修改 docs 必须 `npm run check:docs` 和 `npm run check:all`。
 - 不把 commit/push 混入开发指令。
 
-> **External AI / Market Pricing / Editorial 阶段 roadmap 史(B-consolidated 折叠 · L-3H → M-3H-1):** 以下各阶段为升级路线的设计/实施/审计登记。**当前态以 `docs/DATA_CONTRACT.md`「当前生产契约」+ `docs/OPERATIONS.md` 运维 runbook 为准**(External AI 已 live visible read-only;Market Pricing Temperature 已 has_history / M-27 active);各段当时的 "NO-GO / not_ready / disabled / waiting-for-history" 已被取代。统一边界:不进 scoring/decisionModel/executionLock/positionGuidance/Action Queue/Trigger Monitor/Invalidation Rules;market-pricing 勿手编/伪造,editorial(N-*)为前端版面。完整历史见 git history + 对应 scope docs。
+> **External AI / Market Pricing / Editorial 阶段 roadmap 史(B-consolidated 折叠 · L-3H → M-3H-1):** 以下各阶段为升级路线的设计/实施/审计登记。**当前态以 `docs/DATA_CONTRACT.md`「当前生产契约」+ `docs/OPERATIONS.md` 运维 runbook 为准**(External AI 已 live visible read-only;Market Pricing Temperature 已 has_history / M-27 active);各段当时的 "NO-GO / not_ready / disabled / waiting-for-history" 已被取代。统一边界:不进 scoring/decisionModel/executionLock/positionGuidance/Action Queue/Trigger Monitor/Invalidation Rules;market-pricing 勿手编/伪造,editorial(N-*)为前端版面。完整历史见 git history + 对应 scope docs（其中一部分已于 2026-12-25 移到标签 `archive/pre-r3b-2026-12-25`）。
 
 - **L-3H** Provider-Call Unlock Workflow:`External AI Manual Provider Test` 首条真实 DeepSeek 路径仅经 Environment `external-ai-manual` + step-scoped `DEEPSEEK_API_KEY`,首跑限 `fixture_sample`;artifact-only/non-production。
 - **L-3H-1** provider-call audit + sanitizer fix:run `25592238444`(transport/output 过,quality `needs_prompt_revision`,sanitizer 拦含 marker 的 diagnostic JSON);修 diagnostic JSON 不含字面 secret 名。
@@ -288,12 +288,12 @@ v28.0J 已完成规则化 AI 解释层的 contract、live data activation、fron
 - **L-3M** production contract validator scaffold:`scripts/check-external-ai-production-contract.mjs` + valid fixture + `check:external-ai-production-contract`(入 check:all);当时 NO-GO。
 - **L-3N** production projection dry-run:`project:external-ai-production:dry-run` + `check:external-ai-production-projection`(只写 ignored artifact + 校验);当时 NO-GO。
 
-- **L-3O** first controlled write design + guard:`docs/EXTERNAL_AI_FIRST_PRODUCTION_WRITE_DESIGN.md` + `check:external-ai-production-write-guard`(入 check:all);当时 write NO-GO。
+- **L-3O** first controlled write design + guard:[`docs/EXTERNAL_AI_FIRST_PRODUCTION_WRITE_DESIGN.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/EXTERNAL_AI_FIRST_PRODUCTION_WRITE_DESIGN.md) + `check:external-ai-production-write-guard`(入 check:all);当时 write NO-GO。
 - **L-3P** first controlled production write:从 run `25598887574` 首次 data-only 写入 layer(`scripts/write-external-ai-production-data.mjs` / `write:external-ai-production`;当时 `displayEnabled=false`/`promotionEligible=false`)。
 - **L-3P-1** first write audit-sync:首 write post-merge 稳定(contract / write-guard / check:data / check:all PASS;当时 frontend disabled)。
 - **L-3Q** frontend display design([`EXTERNAL_AI_FRONTEND_DISPLAY_DESIGN.md`](EXTERNAL_AI_FRONTEND_DISPLAY_DESIGN.md)):中文文案;须 `displayEnabled=true`+`frontendDisplayApproved=true` 才显示(当时 NO-GO)。
 - **L-3R** hidden frontend scaffold:`external-ai-display-panel` hidden 容器 + `check:external-ai-frontend-hidden-scaffold`(两 flag false 时隐藏)。
-- **L-3S** visible display approval + data-flag design([`EXTERNAL_AI_VISIBLE_DISPLAY_APPROVAL_DESIGN.md`](EXTERNAL_AI_VISIBLE_DISPLAY_APPROVAL_DESIGN.md)):文档 data-flag 流程(当时两 flag 仍 false)。
+- **L-3S** visible display approval + data-flag design([`EXTERNAL_AI_VISIBLE_DISPLAY_APPROVAL_DESIGN.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/EXTERNAL_AI_VISIBLE_DISPLAY_APPROVAL_DESIGN.md)):文档 data-flag 流程(当时两 flag 仍 false)。
 - **L-3T** visible display flag enablement:**当时置 `displayEnabled=true` + `boundaries.frontendDisplayApproved=true`(= 当时 visible 态)**;不改 AI 文本/前端代码。该旧 panel 已于 2026-08-11 退场。
 - **L-3T-1** visible display audit-sync:可见 flags post-merge 审计 PASS(contract / write-guard / hidden-scaffold / check:data / check:all)。
 
@@ -303,33 +303,33 @@ v28.0J 已完成规则化 AI 解释层的 contract、live data activation、fron
 - **L-4A-1** refresh workflow audit-sync:首个 manual run `25611392014` PASS(commit `c32af65`,只改 `data/radar-data.json`,artifact `…-25611392014` / ID `6898516584` / 3天)。
 - **L-4B** display coverage polish:展示 `modelJudgments` / `scenarioHypotheses` / `sourceAttribution` / `qualityReview` 的 capped 安全摘要(`textContent`;raw provider output/provenance/run ID/artifact ID 隐藏)。
 - **L-4B-1** display coverage audit-sync:coverage post-merge PASS;External AI integration / visible / refresh / coverage 线收官。
-- **L-4C** refresh monitoring / failure notification design([`EXTERNAL_AI_REFRESH_MONITORING_DESIGN.md`](EXTERNAL_AI_REFRESH_MONITORING_DESIGN.md)):定义监控/失败类/阈值/no-go;首推 GitHub native failed-workflow 通知;issue/webhook/Slack/email 自动化未实现;无 provider retry loop / 无额外 schedule。
+- **L-4C** refresh monitoring / failure notification design([`EXTERNAL_AI_REFRESH_MONITORING_DESIGN.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/EXTERNAL_AI_REFRESH_MONITORING_DESIGN.md)):定义监控/失败类/阈值/no-go;首推 GitHub native failed-workflow 通知;issue/webhook/Slack/email 自动化未实现;无 provider retry loop / 无额外 schedule。
 
 - **M-1** homepage IA skeleton:首页转向 `宏观风险判断总览`(只读;judgment/pressure/signal/driver/温度占位/risk-engine/cross-validation);rule-based AI 降为次级证据(保 DOM id);External AI panel 独立 gated;Heatmap 独立。
 - **M-2** homepage judgment content calibration:校准总览文案(score/stage 解读、pressure 优先级、signal 分层、driver 摘要、保守 cross-validation);温度 waiting。
 - **M-3** unified judgment data structure:统一 macro overview 卡片判断对象(status/direction/evidence/missing/counter/noise/confidence/coverage/explanation/conclusion);温度 waiting。
 - **M-24** market pricing first real record write:首个可写 `data/market-pricing-history.json` 的 step(两阶段手动确认;**M-62 升级为 weekly `isoWeek`-keyed merge**;`--commit-to-history` 才真写、8 项 sanity check + atomic write;CI 不跑 :commit;无 MA60/z-score)。**运维命令以 `docs/OPERATIONS.md` M-24 节为准。**
-- **M-5** temperature data source design([`MARKET_PRICING_TEMPERATURE_DATA_SOURCE_DESIGN.md`](MARKET_PRICING_TEMPERATURE_DATA_SOURCE_DESIGN.md)):记录数据可得性(SPX 有、Nasdaq/NDX/QQQ/Russell 当时无)+ 候选源 + no-go 防伪造;温度 waiting。
+- **M-5** temperature data source design([`MARKET_PRICING_TEMPERATURE_DATA_SOURCE_DESIGN.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/MARKET_PRICING_TEMPERATURE_DATA_SOURCE_DESIGN.md)):记录数据可得性(SPX 有、Nasdaq/NDX/QQQ/Russell 当时无)+ 候选源 + no-go 防伪造;温度 waiting。
 - **M-6** history contract scaffold:`data/market-pricing-history.json` scaffold-only(QQQ/NDX/IXIC/SPX 空 records,SPX fallback)+ `check:market-pricing-history`。
 - **M-7** source adapter dry-run design:`market-pricing:source-adapter:dry-run` + checker(本地、不抓网、只写 ignored artifact)。
-- **M-8** artifact-only fetch design([`MARKET_PRICING_ARTIFACT_ONLY_FETCH_DESIGN.md`](MARKET_PRICING_ARTIFACT_ONLY_FETCH_DESIGN.md)):future artifact-only fetch 设计 + checker。
+- **M-8** artifact-only fetch design([`MARKET_PRICING_ARTIFACT_ONLY_FETCH_DESIGN.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/MARKET_PRICING_ARTIFACT_ONLY_FETCH_DESIGN.md)):future artifact-only fetch 设计 + checker。
 
 - **M-9** artifact-only fetch scaffold:`market-pricing:artifact-fetch:scaffold` + checker(`--allow-network` 仅记录并拒绝;只写 ignored artifact)。
 - **M-10** artifact sanitizer design/scaffold:`market-pricing:artifact-sanitizer:scaffold` + valid/invalid fixtures + checker(拒敏感字段/source URL/计算/交易建议/write flags)。
 - **M-11** real-record contract design([`MARKET_PRICING_REAL_RECORD_CONTRACT_DESIGN.md`](MARKET_PRICING_REAL_RECORD_CONTRACT_DESIGN.md)):future artifact/record-level 周记录契约 + checker(fixture `records=[]`)。
 - **M-12** real-record sanitizer scaffold:扩 sanitizer 验 synthetic real-record fixtures + checker(`recordsAcceptedForHistory=0`/`readyForProductionWrite=false`)。
-- **M-13** source selection review([`MARKET_PRICING_SOURCE_SELECTION_REVIEW.md`](MARKET_PRICING_SOURCE_SELECTION_REVIEW.md)):治理-only(QQQ preferred、SPX fallback;全 approval flags=false)。
-- **M-14** proof-of-source design([`MARKET_PRICING_PROOF_OF_SOURCE_DESIGN.md`](MARKET_PRICING_PROOF_OF_SOURCE_DESIGN.md)):source-specific proof 设计(QQQ target,Stooq/public CSV design-only;全 approval flags=false)。
+- **M-13** source selection review([`MARKET_PRICING_SOURCE_SELECTION_REVIEW.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/MARKET_PRICING_SOURCE_SELECTION_REVIEW.md)):治理-only(QQQ preferred、SPX fallback;全 approval flags=false)。
+- **M-14** proof-of-source design([`MARKET_PRICING_PROOF_OF_SOURCE_DESIGN.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/MARKET_PRICING_PROOF_OF_SOURCE_DESIGN.md)):source-specific proof 设计(QQQ target,Stooq/public CSV design-only;全 approval flags=false)。
 
 - **M-15** source-specific artifact fetch scaffold:`market-pricing:source-specific-artifact-fetch:scaffold`(QQQ target meta、Stooq/public CSV label-only;网络禁用、拒 `--allow-network`;全 approval flags=false)+ checker。
 - **M-15A** unified data pipeline architecture sync([`UNIFIED_DATA_PIPELINE_ARCHITECTURE.md`](UNIFIED_DATA_PIPELINE_ARCHITECTURE.md)):定义五层(daily_history/realtime_worker/github_actions_backup_validation/artifact_sanitizer/frontend_display)+ checker;market-pricing-history 归 daily_history、source-specific artifact 归 artifact_sanitizer;禁 standalone/ad hoc 管线。
-- **M-16** network gate design([`MARKET_PRICING_NETWORK_GATE_DESIGN.md`](MARKET_PRICING_NETWORK_GATE_DESIGN.md)):定义未来网络闸门(全 gate flags=false)+ checker。
+- **M-16** network gate design([`MARKET_PRICING_NETWORK_GATE_DESIGN.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/MARKET_PRICING_NETWORK_GATE_DESIGN.md)):定义未来网络闸门(全 gate flags=false)+ checker。
 - **M-17** network gate scaffold:closed gate(`network-gate:scaffold`;`--allow-network` 仍拒;rejection reasons `source_not_approved`/`live_fetch_not_approved`/`network_gate_not_approved`)+ checker。
 - **M-18** source compliance review scaffold:`source-compliance-review:scaffold`(`sourceComplianceReviewed=false`、7 项 checklist false、拒 `--mark-reviewed`、无 URL/secret)+ checker。
-- **M-19** symbol mapping verification design([`MARKET_PRICING_SYMBOL_MAPPING_VERIFICATION_DESIGN.md`](MARKET_PRICING_SYMBOL_MAPPING_VERIFICATION_DESIGN.md)):design-only(`symbolMappingApproved=false`、`noSpxSubstitution=true`)+ checker。
-- **M-20** source format verification design([`MARKET_PRICING_SOURCE_FORMAT_VERIFICATION_DESIGN.md`](MARKET_PRICING_SOURCE_FORMAT_VERIFICATION_DESIGN.md)):design-only(`sourceFormatApproved=false`、`noPriceFabrication`/`noHtmlErrorPageMasquerade=true`)+ checker。
+- **M-19** symbol mapping verification design([`MARKET_PRICING_SYMBOL_MAPPING_VERIFICATION_DESIGN.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/MARKET_PRICING_SYMBOL_MAPPING_VERIFICATION_DESIGN.md)):design-only(`symbolMappingApproved=false`、`noSpxSubstitution=true`)+ checker。
+- **M-20** source format verification design([`MARKET_PRICING_SOURCE_FORMAT_VERIFICATION_DESIGN.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/MARKET_PRICING_SOURCE_FORMAT_VERIFICATION_DESIGN.md)):design-only(`sourceFormatApproved=false`、`noPriceFabrication`/`noHtmlErrorPageMasquerade=true`)+ checker。
 - **M-21** network open (throttled):**首个可跑 fetch() 的 step**(default dry-run、需 `--network=open-throttled`;max 1 fetch/30s/1 retry;URL 取自 manifest;只写 `manual-artifacts/.../network-fetch-attempts/`、`records=[]`)+ checker。
-- **M-22** manual weekly input sanitizer design([`MARKET_PRICING_MANUAL_WEEKLY_INPUT_SANITIZER_DESIGN.md`](MARKET_PRICING_MANUAL_WEEKLY_INPUT_SANITIZER_DESIGN.md) + [`MARKET_PRICING_SOURCE_INCIDENT_LOG.md`](MARKET_PRICING_SOURCE_INCIDENT_LOG.md)):因 2026-05-12 Stooq 端点变更正式弃用 M-21 auto-fetch(脚本留存待重启)、改人工周度下载;design-only + checker。
+- **M-22** manual weekly input sanitizer design([`MARKET_PRICING_MANUAL_WEEKLY_INPUT_SANITIZER_DESIGN.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/MARKET_PRICING_MANUAL_WEEKLY_INPUT_SANITIZER_DESIGN.md) + [`MARKET_PRICING_SOURCE_INCIDENT_LOG.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-2026-12-25/docs/MARKET_PRICING_SOURCE_INCIDENT_LOG.md)):因 2026-05-12 Stooq 端点变更正式弃用 M-21 auto-fetch(脚本留存待重启)、改人工周度下载;design-only + checker。
 - **M-23** manual weekly input sanitizer scaffold:executable(`manual-weekly-input-sanitizer:dry-run`/`:run`;读 `manual-weekly-input/` CSV → `sanitized-output/`;不写 history=M-24)+ checker。
 
 > **Editorial redesign 史(N 系列,display-layer only)** — 全部仅前端展示层(Bubble Watch-inspired 编辑式皮肤),不改 data/scoring/decision/execution/position/workflows/External AI/Market Pricing;温度 waiting-for-history 不变。按文件历史顺序:

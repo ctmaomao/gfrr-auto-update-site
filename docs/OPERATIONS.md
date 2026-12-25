@@ -1232,7 +1232,7 @@ Expected behavior:
 
 Stop and do not retry repeatedly if the provider returns unavailable, times out, validator fails, quality review fails, or sanitizer fails. Inspect the artifact diagnostics and record the run in a follow-up audit PR.
 
-> **External AI provider-call workflow 阶段 operator-note 历史(B-consolidated 折叠 · L-3H-1 → L-3U-1):** 以下各阶段 audit/operator note 折成索引(完整历史见 git history + 对应 `EXTERNAL_AI_*.md`)。统一硬边界:provider artifact 为 non-production/artifact-only、不复制进 `data/`、`promotionEligible=false`、不接 frontend/Daily/Worker/scoring/decision/execution/position、不削弱 validator/quality-review/sanitizer。**当前运维以下方 L-4A production refresh runbook 为准。**
+> **External AI provider-call workflow 阶段 operator-note 历史(B-consolidated 折叠 · L-3H-1 → L-3U-1):** 以下各阶段 audit/operator note 折成索引(完整历史见 git history + 对应 `EXTERNAL_AI_*.md`（其中一部分已于 2026-12-25 移到标签 `archive/pre-r3b-2026-12-25`）)。统一硬边界:provider artifact 为 non-production/artifact-only、不复制进 `data/`、`promotionEligible=false`、不接 frontend/Daily/Worker/scoring/decision/execution/position、不削弱 validator/quality-review/sanitizer。**当前运维以下方 L-4A production refresh runbook 为准。**
 
 - **L-3H-1** provider-call audit handling:run `25592238444` 首个 fixture provider-call,output 过、quality review `needs_prompt_revision`、sanitizer 拦含 marker 的 diagnostic JSON;失败勿立即 rerun。
 - **L-3H-2** fixture prompt rerun rule:no-provider-call prompt/quality 修订;下次 rerun 仅 `fixture_sample`,再失败则停,勿进 live/local/frontend/Daily/production write。
@@ -1269,7 +1269,7 @@ Current operational rules:
 - Use the top-level `Macro Risk Editorial operations` and `Macro Risk Editorial production checks` sections for the visible homepage AI layer.
 - Daily may preserve a contract-valid legacy `externalAiInterpretationLayer` unchanged for data compatibility, or fail-soft to its disabled scaffold when invalid; the frontend must never consume it.
 - Historical external-AI manual provider tools remain artifact-only and opt-in. They may not write `macroRiskEditorialLayer`, production JSON, or frontend output.
-- Legacy incidents/runs `25611392014`, `27049623075`, `27084750986`, and related L-4A/L-4C/M-3H details remain available in git history and the `EXTERNAL_AI_*` phase documents; they are not current runbook actions.
+- Legacy incidents/runs `25611392014`, `27049623075`, `27084750986`, and related L-4A/L-4C/M-3H details remain available in git history and the `EXTERNAL_AI_*` phase documents (some moved to tag `archive/pre-r3b-2026-12-25`); they are not current runbook actions.
 - Never hand-edit either AI field, add automatic retries, copy artifacts into production, or weaken no-scoring/no-decision/no-execution/no-position boundaries.
 
 > **Market Pricing + Editorial 阶段历史（M-4 → N-16）：** [固定原文](https://github.com/ctmaomao/gfrr-auto-update-site/blob/350ae2c9b85ccaa8dc499342786138e50897bd47/docs/OPERATIONS.md#L1361-L1408)保留旧 operator notes；更多阶段见 [Milestone Index](MILESTONE_INDEX.md)。旧 waiting/scaffold、联网路径、前端面板及阈值描述不是当前操作步骤，也不构成授权。

@@ -426,9 +426,16 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
 - 没有验证的：
   - 「别处另有记录」是按意思对上的，不是逐字相同；有几条的留存记录是生产代码加测试，不是文字说明（发布快照监控的 12 次请求上限、Bubble 周评输入排除项、OFR 回归保护）。
   - 清单里的引用关系是按文件名匹配的，没有区分链接和文字提及。
+
+**第二步：删除**（2026-12-25）
+
+- 存档标签 `archive/pre-r3b-2026-12-25` 打在清单 PR（#908）合并后的 main 上，已推送。
+- 只删清单「移出」一节的 75 份（410.3 KiB），`docs/` 受管文件 447 → 372。没有改任何检查、测试、代码、workflow 或数据，也没有文档因为检查而删不掉。
+- 留下的文件里指向这 75 份的提及（8 个文件、53 处）都改成指向标签的链接，包括 `docs/LEGACY_DOCUMENT_STATUS.md` 摘录里的原文出处。
+- 只写简称或通配符的提及也查了一遍（里程碑编号、`CSP_*`、`EXTERNAL_AI_*`、`MARKET_PRICING_*`、「见某某设计」）：`docs/INDEX.md`、`docs/OPERATIONS.md`、`docs/SYSTEM_UPGRADE_PLAN.md`、`docs/DATA_CONTRACT.md` 里 7 处通配符或泛指写法加了「一部分已移到标签」。只提里程碑编号、不指向文档的地方没有改。
 - 之后的步骤（都还没做）：
-  1. 打存档标签，删除 75 个文档；留下的文件里指向它们的提及改指标签（已知在 `docs/MILESTONE_INDEX.md`、`docs/SYSTEM_UPGRADE_PLAN.md`、`docs/HEALTH_AUDIT_2026_09_18.md`、`docs/PROJECT_BACKLOG.md`、三份留下的旧阶段设计和 `docs/LEGACY_DOCUMENT_STATUS.md` 的摘录里）；合并后从标签取回至少 3 个文件比对 SHA-256。
-  2. `docs/PROJECT_BACKLOG.md` 瘦身，单独一个 PR。
+  1. 合并后从标签取回至少 3 个文件，与删除前比对 SHA-256，结果记进下一个 PR。
+  2. `docs/PROJECT_BACKLOG.md` 瘦身，单独一个 PR；只写在 backlog 里的有效限制先摘录。
 
 ### R4 · 停掉确认没人用的监控和影子
 
