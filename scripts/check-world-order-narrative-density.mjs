@@ -62,8 +62,8 @@ if (!narrative) {
 
   // The builder adds each of these only when the data crosses its threshold, so the check asks for
   // exactly that, in both directions: present when the threshold is met, absent when it is not.
-  // It must not assume pressure stays high. Until 2026-12-26 four of them were always required and
-  // the total had to be at least 8, which blocked publishing as soon as the readings calmed down.
+  // It must not assume pressure stays high. Until 2026-12-26 the total also had to be at least 8, a
+  // number that depends on how tense the readings are and says nothing about which item is wrong.
   const scoreAtLeast = (value, floor) => Number.isFinite(value) && value >= floor;
   const dimensionScore = (dimension) => worldOrder?.dimensions?.[dimension]?.score;
   const dominantDriver = Array.isArray(worldOrder?.dominantDrivers)
@@ -85,7 +85,8 @@ if (!narrative) {
     ['world_order_freshness', worldOrder?.freshness === 'fresh', 'freshness fresh'],
     ['world_order_confidence', scoreAtLeast(worldOrder?.confidence, 0.5), 'confidence >= 0.5'],
     ['market_confirmation_source', Boolean(confirmationSource) && confirmationSource !== 'no-confirmation', 'a market confirmation input'],
-    ['ofac_recent_actions', scoreAtLeast(worldOrder?.externalSources?.ofac?.summary?.recentActionsCount, 1), 'at least one recent OFAC action'],
+    // The exception: OFAC's list is never empty, so no actions means the source broke, not a calm day.
+    ['ofac_recent_actions', true, 'the OFAC list always has recent actions; none means the source broke'],
     ['sipri_global_arms_race', sipriOk && sipriSummary.globalMilitarySpendTrend === 'rising' && Number.isFinite(sipriSummary.globalFiveYearGrowthPct), 'SIPRI ok + rising global spend'],
     ['sipri_major_powers_rising', sipriOk && sipriSummary.majorPowerMilitarySpendTrend === 'rising' && Number.isFinite(sipriSummary.risingMajorPowers) && Number.isFinite(sipriSummary.majorPowersTracked), 'SIPRI ok + rising major powers'],
     ['sipri_gdp_share_rising', sipriOk && (sipriSummary.militarySpendShareOfGDPTrend === 'rising' || (sipriSummary.globalMilitarySpendTrend === 'rising' && scoreAtLeast(sipriSummary.militarySpendShareOfGdpPct, 2.5))), 'SIPRI ok + rising GDP share'],

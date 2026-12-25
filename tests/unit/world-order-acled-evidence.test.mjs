@@ -83,7 +83,7 @@ function checkNarrativeDensity(input, evidenceOverride) {
 }
 
 test('the September 11 weekly age transition reaches the narrative checker', () => {
-  // A frozen input: cloning the live file made this test fail whenever the readings calmed down.
+  // A frozen input: this test is about the ACLED age, so the state of the other live sources must not decide it.
   const input = lowerPressureWorldOrder();
   const source = { status: 'ok', confidence: 0.8, summary: { latestWeek: '2026-08-28', monthlyAsOfDate: '2026-08-21' }, evidence: [] };
   assert.equal(applyAcledFreshness(source, Date.parse('2026-09-10T00:49:30Z')).status, 'ok');
@@ -147,28 +147,44 @@ test('narrative density requires evidence at 50, but rejects forged evidence bel
   assert.match(forged.stderr, /unexpected supporting evidence source: capital_control_risk/u);
 });
 
-test('narrative density accepts calm readings, down to no supporting evidence at all', () => {
+test('narrative density accepts calm readings, down to the OFAC list alone', () => {
   const calm = lowerPressureWorldOrder();
   calm.confidence = 0.25;
   calm.dominantDrivers[0].score = 40;
   calm.dimensions.multiTheaterConflict.score = 40;
   calm.dimensions.marketConfirmation = { score: 20, state: 'weak' };
   calm.externalSources.acled = { status: 'partial' };
-  calm.externalSources.ofac.summary.recentActionsCount = 0;
   assert.deepEqual(worldOrderNarrative(calm).supportingEvidence.map(e => e.source),
-    ['world_order_state', 'world_order_freshness', 'market_confirmation_source']);
+    ['world_order_state', 'world_order_freshness', 'market_confirmation_source', 'ofac_recent_actions']);
   const few = checkNarrativeDensity(calm);
   assert.equal(few.status, 0, few.stdout + few.stderr);
 
   Object.assign(calm, { state: 'normal_globalization', freshness: 'partial', marketConfirmationInput: { source: 'no-confirmation' } });
   const narrative = worldOrderNarrative(calm);
-  assert.equal(narrative.supportingEvidence.length, 0);
-  assert.equal(narrative.assessment, 'insufficient_data');
-  const none = checkNarrativeDensity(calm);
-  assert.equal(none.status, 0, none.stdout + none.stderr);
+  assert.deepEqual(narrative.supportingEvidence.map(e => e.source), ['ofac_recent_actions']);
+  assert.equal(narrative.assessment, 'partial_confirmation');
+  const one = checkNarrativeDensity(calm);
+  assert.equal(one.status, 0, one.stdout + one.stderr);
 });
 
-for (const [source, breakThreshold] of [
+test('an empty OFAC list is a broken source, never a calm reading', () => {
+  // On 2026-12-19 a redesigned OFAC page was read as almost no sanctions and published for a week.
+  for (const ofac of [{ status: 'ok', summary: { recentActionsCount: 0 } }, { status: 'error', summary: { recentActionsCount: 0 } }, { status: 'ok', summary: {} }]) {
+    const input = lowerPressureWorldOrder();
+    input.externalSources.ofac = ofac;
+    const result = checkNarrativeDensity(input);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, / missing supporting evidence source: ofac_recent_actions /u);
+  }
+  const omitted = checkNarrativeDensity(lowerPressureWorldOrder(), { source: 'ofac_recent_actions', add: false });
+  assert.equal(omitted.status, 1, omitted.stdout + omitted.stderr);
+});
+
+const withSipri = input => {
+  input.externalSources.sipri = { status: 'ok', summary: { globalMilitarySpendTrend: 'stable', majorPowerMilitarySpendTrend: 'rising', risingMajorPowers: 5, majorPowersTracked: 7 } };
+};
+
+for (const [source, breakThreshold, prepare = () => {}] of [
   ['world_order_state', input => { input.state = 'normal_globalization'; }],
   ['dominant_driver', input => { input.dominantDrivers[0].score = 49; }],
   ['multi_theater_conflict', input => { input.dimensions.multiTheaterConflict.score = 49; }],
@@ -176,14 +192,18 @@ for (const [source, breakThreshold] of [
   ['world_order_freshness', input => { input.freshness = 'partial'; }],
   ['world_order_confidence', input => { input.confidence = 0.49; }],
   ['market_confirmation_source', input => { input.marketConfirmationInput.source = 'no-confirmation'; }],
-  ['ofac_recent_actions', input => { input.externalSources.ofac.summary.recentActionsCount = 0; }],
+  ['world_order_score', input => { input.score = 49; }, input => { input.score = 50; }],
+  ['sipri_major_powers_rising', input => { input.externalSources.sipri.summary.majorPowerMilitarySpendTrend = 'stable'; }, withSipri],
 ]) {
   test(`narrative density catches ${source} both omitted and forged`, () => {
-    const omitted = checkNarrativeDensity(lowerPressureWorldOrder(), { source, add: false });
+    const met = lowerPressureWorldOrder();
+    prepare(met);
+    const omitted = checkNarrativeDensity(met, { source, add: false });
     assert.equal(omitted.status, 1, omitted.stdout + omitted.stderr);
     assert.match(omitted.stderr, new RegExp(` missing supporting evidence source: ${source} `, 'u'));
 
     const below = lowerPressureWorldOrder();
+    prepare(below);
     breakThreshold(below);
     const honest = checkNarrativeDensity(below);
     assert.equal(honest.status, 0, honest.stdout + honest.stderr);
