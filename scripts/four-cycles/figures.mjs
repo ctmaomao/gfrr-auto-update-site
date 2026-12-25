@@ -152,6 +152,19 @@ const monthLabels = {
   '主动补库迹象':'偏主动补库', '被动补库，有积压迹象':'偏被动积压',
   '主动去库迹象':'偏主动去库', '被动去库，销售吸收库存':'偏被动去库', '补库动机待确认':'单月信号不一致',
 };
+// What a repeat of the latest month's pattern would take, in inventoryPattern's own conditions.
+const repeatConditions = {
+  '主动补库迹象':['实际库存和实际销售继续上升，存销比持平或下降','主动补库'],
+  '主动去库迹象':['实际库存和实际销售继续下降，存销比持平或下降','主动去库'],
+  '被动补库，有积压迹象':['实际库存和存销比继续上升，实际销售继续下降','被动积压'],
+  '被动去库，销售吸收库存':['实际库存和存销比继续下降，实际销售继续上升','被动去库'],
+};
+function nextMonth(window) {
+  const latest = monthPattern(window,2);
+  if (!repeatConditions[latest]) return '最近一个月的信号不一致，先看下月实际库存、实际销售和存销比能否对上同一种情形。';
+  const [condition,name] = repeatConditions[latest];
+  return '若下月'+condition+(monthPattern(window,1) === latest ? '，'+name+'的判断就会延续。' : '，就会连续两个月符合'+name+'的条件。');
+}
 function monthPatterns(window) {
   return [1,2].map(i => monthLabels[monthPattern(window,i)]);
 }
@@ -248,8 +261,6 @@ function monthlyComparison(report, layer) {
     '<tr><th scope="row">当月更符合</th>'+patterns.map(label=>'<td>'+label+'</td>').join('')+'</tr></tbody></table>';
   const [stock, sales, ratio] = values;
   const reversal = stock[0] > stock[1] && stock[1] > stock[2] && sales[0] < sales[1] && sales[1] > sales[2];
-  const next = reversal && ratio[2] <= ratio[1] ? '若下月实际库存和实际销售继续下降，存销比持平或下降，就会连续两个月符合主动去库的条件。' :
-    '若库存连续下降，要用同期销售区分企业收紧备货与客户买走现货。';
   return '<figure class="research-figure" id="stock-months"><figcaption>库存变动时，销售跟着往哪走？</figcaption>' +
     table + '<p>实际库存和销售均已扣除价格影响。按当月销售速度，月末存货相当于 ' + num(ratio[2]) + ' 个月的销售额，按名义金额计算。</p>' +
     (reversal ? '<p>' + months[1] + ' 卖得更多、库存减少，符合客户买走现货的情形。' + months[2] + ' 销售回落、库存仍降，企业收紧备货也说得通。</p>' : '') +
@@ -257,7 +268,7 @@ function monthlyComparison(report, layer) {
     (layer.lead.period === '2026-09' && report.asOf.slice(0,10) >= '2026-11-18' ?
       '<p>美国人口普查局 11 月 17 日发布的 9 月初值显示，按当时价格计算，销售额环比增长 1.8%，库存额增长 0.5%。销售额增长更快，名义存销比因此下降。上表用扣除价格影响的销售和库存判断需求。</p><p>'+
       link('https://www.census.gov/mtis/historic_releases.html','人口普查局制造与贸易存销月报 · 2026 年 9 月')+'</p>' : '')+
-    '<p><strong>下月看什么？</strong> ' + next + '</p></figure>';
+    '<p><strong>下月看什么？</strong> ' + nextMonth(window) + '</p></figure>';
 }
 
 function germanInvestment(report) {
