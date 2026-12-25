@@ -203,6 +203,16 @@ P41, current phase:
   production artifacts, ODP `finalBias`, scoring, decision, execution,
   position, Brent promotion, Global Risk Heatmap, or cross-validation.
 
+> 2026-12-26: the stage tools and checks described in P43-P56 below (sample review, sample
+> archive, artifact sanitizer, display-fallback projection, projection review, disabled writer,
+> writer review, write-readiness gate and the manual production writer) were removed from main.
+> The commands no longer run; the files are in tag `archive/pre-r5b-2026-12-26`. The live path is
+> unchanged: the daily Oil News build attaches
+> `gdelt-web-ngrams-display-fallback-cache-v2`, and
+> `check:gdelt-web-ngrams-automated-display-cache`,
+> `check:gdelt-web-ngrams-frontend-aggregate-health` and `check:oil-news-event-watch` validate it.
+> The limits stated in these sections still apply.
+
 P43, current phase:
 
 - Add `review:gdelt-web-ngrams-samples` as a no-network manual sample reviewer
@@ -268,9 +278,9 @@ P47, current phase:
 > 2026-12-08: the scheduled `GDELT Web NGrams Sample Collector` workflow
 > described below was stopped and deleted
 > ([ADR-0123](ADR/0123-second-stage-reduction-owner-decisions.md) item 3).
-> Nothing else read its samples. The manual diagnose / sanitize / archive /
-> review commands remain; the `diagnose:gdelt-web-ngrams` command now runs only
-> when someone starts it by hand with `--allow-network`. The daily Oil News
+> Nothing else read its samples. The sanitize / archive / review commands were
+> removed on 2026-12-26 (see the note above P43); `diagnose:gdelt-web-ngrams`
+> remains and runs only when someone starts it by hand with `--allow-network`. The daily Oil News
 > Event Watch build still does its own Web NGrams fetch and is not affected.
 > The samples the collector had accumulated lived only in
 > workflow artifacts (14-day retention) and are not preserved by any tag.
@@ -601,17 +611,6 @@ P69F discovery cutover readiness gate:
 ```powershell
 npm run check:gdelt-source-policy
 npm run check:gdelt-web-ngrams-diagnosis
-npm run check:gdelt-web-ngrams-artifact-sanitizer
-npm run check:gdelt-web-ngrams-sample-archive
-npm run check:gdelt-web-ngrams-samples-review
-npm run check:gdelt-web-ngrams-production-display-fallback-contract
-npm run check:gdelt-web-ngrams-display-fallback-projection
-npm run check:gdelt-web-ngrams-display-fallback-projection-review
-npm run check:gdelt-web-ngrams-display-fallback-writer-contract-design
-npm run check:gdelt-web-ngrams-display-fallback-disabled-writer-scaffold
-npm run check:gdelt-web-ngrams-display-fallback-disabled-writer-review
-npm run check:gdelt-web-ngrams-display-fallback-production-write-readiness
-npm run check:gdelt-web-ngrams-display-fallback-production-display-write
 npm run check:gdelt-web-ngrams-frontend-aggregate-health
 npm run check:gdelt-web-ngrams-automated-display-cache
 npm run check:gdelt-web-ngrams-pair

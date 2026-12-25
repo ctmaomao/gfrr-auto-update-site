@@ -117,17 +117,10 @@ assertRejected(
 const production = readJson(PRODUCTION);
 assertGdeltWebNgramsDisplayFallbackCache(production.sourceCaches?.gdeltWebNgramsFallback);
 
-const writer = readText('scripts/write-gdelt-web-ngrams-display-fallback-production-cache.mjs');
-for (const marker of [
-  '--diagnosis',
-  'manual-artifacts/oil-news/',
-  'buildGdeltWebNgramsAutomatedDisplayCache',
-  'automated_production_display_only_cache_written'
-]) {
-  assert(
-    writer.includes(marker) || readText('scripts/oil-directional/gdelt-web-ngrams-display-fallback-cache.mjs').includes(marker),
-    `Automated writer path missing marker: ${marker}`
-  );
+// The cache helper only reshapes a diagnosis it is handed; the one download is in the integrated build.
+const CACHE_HELPER = 'scripts/oil-directional/gdelt-web-ngrams-display-fallback-cache.mjs';
+for (const forbidden of ['fetch(', 'process.env', 'node:https', 'node:http', 'axios']) {
+  assert(!readText(CACHE_HELPER).includes(forbidden), `${CACHE_HELPER} must stay free of network and environment reads: ${forbidden}`);
 }
 
 const workflow = readText('.github/workflows/refresh-oil-news-event-watch.yml');
@@ -171,6 +164,27 @@ for (const path of ['docs/GDELT_SOURCE_POLICY.md', 'docs/DATA_SOURCES.md', 'docs
     'not a current Oil News signal'
   ]) {
     assert(text.includes(marker), `${path} missing automated-cache marker: ${marker}`);
+  }
+}
+
+// Use limits that the living authority documents must keep stating. They were asserted by the
+// staged P46-P56 checks, which were removed together with the tools they covered.
+for (const path of [
+  'docs/DATA_SOURCES.md',
+  'docs/DATA_CONTRACT.md',
+  'docs/OIL_NEWS_EVENT_SOURCE_REVIEW.md',
+  'docs/GDELT_SOURCE_POLICY.md'
+]) {
+  const text = readText(path);
+  for (const marker of [
+    'sourceCaches.gdeltWebNgramsFallback',
+    'aggregate_source_health_only_no_headlines',
+    'currentSignalEnhancement=false',
+    'eligibleForScoring=false',
+    'scoreApproved=false',
+    'selectedFile.url'
+  ]) {
+    assert(text.includes(marker), `${path} missing Web NGrams use limit: ${marker}`);
   }
 }
 

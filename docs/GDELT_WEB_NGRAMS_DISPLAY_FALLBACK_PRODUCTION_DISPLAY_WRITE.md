@@ -7,6 +7,9 @@ P56 writes one scoped production display-only cache field:
 The field contract is `gdelt-web-ngrams-display-fallback-cache-v1`, with display
 mode `aggregate_source_health_only_no_headlines`.
 
+> 2026-12-26: the manual writer and its check named below were removed from main (tag
+> `archive/pre-r5b-2026-12-26`). The live cache is attached by the daily Oil News build.
+
 ## Status
 
 - Phase: `p56_display_only_fallback_production_display_write`
