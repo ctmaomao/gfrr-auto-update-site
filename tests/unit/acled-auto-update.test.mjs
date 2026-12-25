@@ -323,6 +323,23 @@ test('followup allowlist and response identity hold, with no retry or arbitrary 
   }
 });
 
+test('Pages followup asks for a normal, unforced deployment; inherited names are not targets', async () => {
+  for (const target of ['toString', '__proto__', 'deploy-static-site-to-pages.yml', undefined]) {
+    assert.equal((await dispatchAcledFollowup({ target, token: env.GH_TOKEN })).requestCount, 0);
+  }
+  const sent = [];
+  const r = await dispatchAcledFollowup({ target: 'pages', token: env.GH_TOKEN, fetchImpl: async (url, options) => {
+    sent.push([url, JSON.parse(options.body)]);
+    return json({ workflow_run_id: 42, run_url: 'https://api.github.com/repos/ctmaomao/gfrr-auto-update-site/actions/runs/42',
+      html_url: 'https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/42' });
+  } });
+  assert.equal(r.status, 'dispatch_accepted'); assert.equal(r.runId, 42);
+  assert.deepEqual(sent, [['https://api.github.com/repos/ctmaomao/gfrr-auto-update-site/actions/workflows/deploy-static-site-to-pages.yml/dispatches',
+    { ref: 'main', inputs: { force_deploy: 'false' } }]]);
+  // The input must exist, or GitHub refuses the dispatch.
+  assert.match(fs.readFileSync('.github/workflows/deploy-static-site-to-pages.yml', 'utf8'), /workflow_dispatch:\r?\n    inputs:\r?\n      force_deploy:/u);
+});
+
 test('refresh receipt requires ancestor and exact pair bytes; projection checks preserve null/zero and metadata', t => {
   const f = fixture(t, true);
   const receipt = { acled_config_commit: f.head, acled_weekly_sha256: sha(fs.readFileSync(path.join(f.root, paths.weekly))),
@@ -358,6 +375,10 @@ test('refresh workflow keeps input hashes out of shell, verifies before/after an
   assert.ok(source.indexOf('--after') < publish);
   assert.ok(source.indexOf('--edgeone') > publish);
   assert.match(source, /name: Dispatch custom-domain synchronization after verified ACLED refresh\n\s+if: \$\{\{ inputs\.acled_config_commit != '' \}\}/u);
+  // Asked separately, because this run cannot fire the Pages listener; an EdgeOne failure must not stop it.
+  assert.match(source, /name: Dispatch GitHub Pages deployment after verified ACLED refresh\n\s+if: \$\{\{ !cancelled\(\) && steps\.publish_world_order\.outcome == 'success' && inputs\.acled_config_commit != '' \}\}/u);
+  assert.ok(source.indexOf('verify-acled-refresh.mjs --pages') > source.indexOf('--edgeone'));
+  assert.match(source, /id: publish_world_order\n/u);
   assert.match(source, /ACLED_CONFIG_COMMIT: \$\{\{ inputs\.acled_config_commit \}\}/u);
   assert.ok(!source.includes('secrets.ACLED_DOWNLOAD')); assert.ok(!source.includes('run: ${{ inputs.'));
 });

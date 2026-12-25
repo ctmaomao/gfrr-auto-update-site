@@ -2132,7 +2132,7 @@ function checkPagesTriggerCoverage() {
   if (fs.existsSync(refreshPath)) {
     const refreshSrc = fs.readFileSync(refreshPath, 'utf8');
     if (refreshSrc.includes('gh workflow run deploy-static-site-to-pages.yml')) {
-      pfail(`${refreshPath} still has explicit "gh workflow run deploy-static-site-to-pages.yml" step from PR #213. Remove it; M-60 uses workflow_run in Pages workflow to auto-trigger instead.`);
+      pfail(`${refreshPath} still has explicit "gh workflow run deploy-static-site-to-pages.yml" step from PR #213. Remove it; M-60 uses workflow_run in Pages workflow to auto-trigger instead. The one allowed explicit dispatch is verify-acled-refresh.mjs --pages, which runs only for ACLED-triggered refreshes: those are dispatched with GITHUB_TOKEN and do not fire workflow_run.`);
     }
     if (/id:\s*commit_step/.test(refreshSrc) && refreshSrc.includes('committed=true')) {
       pfail(`${refreshPath} still has commit_step id and committed output from PR #213. Simplify the Commit step now that the explicit Pages trigger step has been removed.`);
