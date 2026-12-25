@@ -62,3 +62,25 @@ Preserved conclusions and qualifications:
 | `SUMMARY_VIEW_M92_GAP_ANALYSIS_V2.md` (247 lines; 18,272 bytes) | [original](https://github.com/ctmaomao/gfrr-auto-update-site/blob/da85fde3596d5eb7c94bf6d6c1060fa9dafa45b2/docs/SUMMARY_VIEW_M92_GAP_ANALYSIS_V2.md); `e89320818e084c6f1246a3f9434b40b904596c9aa2e71a4d87ea2813606ef674` |
 | `SUMMARY_VIEW_M92A_SOURCE_REVIEW.md` (810 lines; 38,852 bytes) | [original](https://github.com/ctmaomao/gfrr-auto-update-site/blob/da85fde3596d5eb7c94bf6d6c1060fa9dafa45b2/docs/SUMMARY_VIEW_M92A_SOURCE_REVIEW.md); `2f51618016595801f6985624b4983ec45f0f5e51feebdbe728ffc5e68c918db8` |
 | `PLAIN_SUMMARY_M93A_V2_SOURCE_REVIEW.md` (488 lines; 29,875 bytes) | [original](https://github.com/ctmaomao/gfrr-auto-update-site/blob/da85fde3596d5eb7c94bf6d6c1060fa9dafa45b2/docs/PLAIN_SUMMARY_M93A_V2_SOURCE_REVIEW.md); `09a3878c0e5179a0011101bead4d202f8ef47b37442b99fa5452ce4e91a83c17` |
+
+<a id="still-valid-limits"></a>
+
+## 仍然有效的授权与限制（R3b 摘录）
+
+下面几条摘自 2026-12 精简时移出主干的历史文档（[精简方案](../deliverables/engineering-assurance/reduction-plan-2026-12-08.md) R3b）。原文移出后留在存档标签里；移出不等于解除，这里的每一条仍然有效，直到有新的 owner 决定或 ADR 替代它。本节不新增任何授权。
+
+### 行情定价（Market Pricing）
+
+- 来源的政策、合同或格式意外变化时，受影响的清洗或抓取必须安全失败，不得向 `data/` 写入任何数据；随后记录这次事件并重新评估该来源。原文：[`MARKET_PRICING_SOURCE_INCIDENT_LOG.md`](MARKET_PRICING_SOURCE_INCIDENT_LOG.md) 第 42–45 行（原文写的是「更新本日志」；日志移出后，事件记在 backlog 或当次 PR 里）。
+- `data/market-pricing-history.json` 缺的周不得插值补齐，除非之后另有明确批准；也不得编造缺失的观测。原文：[`MARKET_PRICING_TEMPERATURE_DATA_SOURCE_DESIGN.md`](MARKET_PRICING_TEMPERATURE_DATA_SOURCE_DESIGN.md) 第 285–286 行。
+- 温度指标是滞后的定价偏离层，不是买卖系统，不预测顶部或底部：+2σ 不是顶，−2σ 不是底，MA60 不是买点，z 分数不是做空信号，不得用它为长期持有反向 ETF 辩护。原文：同一文件第 19–21、260–266 行。
+
+### CSP 采集线（已冻结）
+
+采集线冻结、生产 C 不启用，见 [backlog](PROJECT_BACKLOG.md) 当前条目和 [ADR-0061](ADR/0061-csp-optional-report-uri.md)；归档不是重启或重复试验的许可。冻结期间下面几条仍然有效，原文都在 [`CSP_NATIVE_DIRECT_PREPARATION_2026_10_09.md`](CSP_NATIVE_DIRECT_PREPARATION_2026_10_09.md) 第 42–44 行：
+
+- 优先自然观察：不缩短保留期、不回填旧日期、不注入过期行、不手动触发 alarm、不删除 SQL 数据。
+- 清理标记、空表或健康状态单独都不构成实际删除的证据；计划时间不能代替读取到的 alarm。
+- 用 Data Studio 查询会消耗平台额度并留下控制面审计，需要新范围的批准，不属于 HTTP 请求账本。
+- 生产 C 继续锁定：原生报告会带上页面地址里的查询串，本地合成字段通过不等于真实访客隐私获批；被拒绝的请求仍消耗与实时行情共享的 Worker 额度。owner 若要求地址和查询串完全不外传，或绝不影响共享额度，这条公开原生采集路线不满足。
+- 独立审阅、真实传输决定、公开流量与额度选择、生产配置的发布和回滚各自仍待完成；不自动改为自定义遥测、另一个账号或付费方案。
