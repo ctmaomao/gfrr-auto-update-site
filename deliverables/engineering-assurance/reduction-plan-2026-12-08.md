@@ -460,11 +460,58 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
   - 现有保护拦下、因此没有加的 6 个：`acled-auto-update.yml`（凭据流程逐字审过，按全文比对）；`refresh-bubble-watch.yml`（生产 job 被测试整段冻结）；`macro-risk-editorial-refresh.yml` 和 `bubble-watch-weekly-editorial-refresh.yml`（步骤清单被测试固定，发布环节靠它判断上游是不是空跑，这两条是付费的 AI 周评链）。`deploy-static-site-to-pages.yml` 和 `publish-edgeone-release.yml`（跑整套检查的命令行被测试逐字固定，关不掉追踪，清单会被检查淹没，不如不加）。这 6 个不改保护、不改 workflow，它们用到的脚本靠静态闭包保留。
   - 另外没有加的：只能手动触发的探测和验收 workflow、提醒类、健康检查类。这些由静态闭包覆盖，它们用到的脚本本来就在保留清单里。
   - 代价：Node 记录覆盖信息有额外开销，实际耗时变化没有预先测过，合并后看头几次运行。
+
+**第二步：保留清单和删除清单**（2026-12-25 的 main，只读分析）
+
+结论：候选上限 155 个脚本里，这次只删 8 个（2,319 行、8 条 npm 命令）；36 个拿不准，留下并列给 owner；其余 111 个有明确的保留理由。
+
+- 运行时追踪收集到的清单：#902 合并后 13 条里有 11 条发布链自然成功运行过（Daily 7 次、实时行情 8 次、实时恢复 8 次、World Order 8 次、油价方向 7 次、油价新闻 7 次、油价热点 8 次、QQQ 1 次、信用利差 6 次、四周期 1 次、压力模型影子 3 次），合计加载过 165 个仓库文件。`refresh-bubble-qualified-evidence.yml` 和 `refresh-bubble-watch-free.yml` 只能手动触发，这段时间没人触发，没有清单，靠静态闭包。
+- **运行记录没有比静态闭包多留下任何文件**：165 个文件全部已经在静态闭包里，和候选集合的交集是空的。
+- 静态闭包重算：初算把带版本号后缀的前端 import（`…js?v=…`）当成了够不着，误把 13 个在用的页面模块算进候选，已修正。修正后 `scripts/` 下代码文件 665 个，静态闭包 353 个，够不着又不是检查脚本的候选 **155 个（38,746 行）**。初算的 168 个作废。
+
+候选 155 个逐个过了一遍，分成三张清单。
+
+**删除清单（8 个脚本，2,319 行，8 条 npm 命令，一批删完）**
+
+| 目录 | 文件 | 行数 | 为什么判定没人用 |
+|---|---|---:|---|
+| `scripts/market-pricing/` | `artifact-fetch-scaffold.mjs`、`artifact-sanitizer-scaffold.mjs`、`network-gate-scaffold.mjs`、`source-adapter-dry-run.mjs`、`source-compliance-review-scaffold.mjs`、`source-specific-artifact-fetch-scaffold.mjs` | 1,613 | 行情定价早期阶段（M-7 到 M-18）的脚手架。没有 workflow、页面、检查、测试或留下的脚本引用它们，只有各自的 npm 命令（7 条）和阶段文档里的命令示例。现在的数据由周六的 QQQ 刷新 workflow 写，手工备用路径用的是另外两个脚手架（留下） |
+| `scripts/market-pricing/` | `network-open-throttled-scaffold.mjs` | 697 | M-21 的 Stooq 抓取阶段，文档里的来源和实抓开关一直是未批准，已被 Yahoo 刷新取代；对应文档标为历史阶段记录。只剩一条 npm 命令，以及留下的清洗脚手架检查（`check-market-pricing-manual-weekly-input-sanitizer-scaffold.mjs`）里的三处：“这个文件必须还在、不为空”两处断言，和“运行前后不得被改动”的受保护文件名单里的一项。前两处是必须出现类，按断言级退役去掉；第三处是行为保护，文件删掉后这条边界不存在了，所以把这一项从名单里拿掉，名单里另外两个数据文件照留。清单文件里这个检查的守护对象也要同步 |
+| `scripts/world-order/` | `acled-weekly-publish.mjs` | 9 | 只有一行 import 的旧路径兼容壳，全仓没有任何引用；`acled:publish` 命令用的是 `acled-publish.mjs`（留下） |
+
+阶段文档和 `docs/fixtures/market-pricing/` 下的样例文件不是工具脚本，这次不删；阶段文档里留着的命令示例在删除后跑不了，要取回脚本用存档标签。
+
+**拿不准、留下等 owner 决定（36 个）**
+
+| 组 | 数量 | 为什么拿不准 |
+|---|---:|---|
+| GDELT Web NGrams 阶段工具（样本归档 / 评审 / 清洗、展示回退 P50–P56 的投影、评审、写入工具） | 8 | 没有 workflow 用，但对应的检查里混着来源限制和生产代码的断言，不是纯粹只测工具；`docs/GDELT_SOURCE_POLICY.md` 在 12-08 写明手动的诊断、清洗、归档、评审命令保留。另外 2 个（文章影子历史评审、P55 写入就绪评审）有明确用途，归到保留清单 |
+| 油价判定历史监控 `monitor-oil-directional-verdict-history.mjs` | 1 | 定时 workflow 12-08 已停，但文档写明命令和检查保留，供手动运行 |
+| 油价新闻主张台账评审 `review-oil-news-claim-ledger.mjs` | 1 | 工具本身没人用，但它的检查带着“九个生产文件里不得出现这两个标记”的反向断言，ADR-0128 没放行反向断言 |
+| 油价热点定向探测 `run-oil-thermal-targeted-probe.mjs` | 1 | 领域边界文档把这条命令写成唯一允许的路径 |
+| 外部 AI 生产路径骨架 `external-ai/production-provider-path.mjs` | 1 | 它的检查是两个手动 workflow 的预检步骤（其中一个带凭据），又被另外两个检查固定 |
+| ReliefWeb 诊断 `world-order/diagnose-reliefweb-source.mjs` | 1 | 数据源登记表把它记作这个来源的现状；断言在留下的 workflow 检查里 |
+| ACLED HDX 刷新探测 `world-order/probe-acled-hdx-refresh.mjs` | 1 | 没人引用、检查只测它自己，技术上可删；但属于方案点名保留的 ACLED 采集与验收一带，两个提醒 workflow 里有同一段逻辑的内联副本，这是那段逻辑唯一的行为测试 |
+| ACLED 二级行政区范围与取证工具（`collect-acled-admin2-scope.mjs`、`collect-acled-forensic.mjs` 和 `world-order/acled-admin2-{forensic,quarantine,scope-collector,scope-review,scope-store}.mjs`） | 7 | 同属 ACLED 采集与验收一带，没法从仓库判断 owner 是否还会手动用 |
+| Brent 模型研究用的库（`oil-directional/brent-*` 6 个、`eia-structural-reference.mjs`、`steo-forecast-pair.mjs`、`wpsr-report-timing-fixtures.mjs`） | 9 | 只有各自的单元测试引用，但 backlog 里 Brent 模型研究仍是进行中的一行 |
+| 热点研究验收与影子台账（`oil-directional/thermal-research-acceptance.mjs`、`thermal-shadow-ledger.mjs`） | 2 | 挨着卫星基线监控，那条线在保留范围内 |
+| 研究与审计类单次工具（`treasury-fiscal-data/liquidity-model-cross-audit.mjs`、`research/forward-transition-backtest.mjs`、`audit-bubble-watch-backtest.mjs`、`review-nvda-primary-evidence.mjs`） | 4 | 是有结论记录的研究或审计的可复现入口，没有别的调用者；删不删取决于 owner 是否还要能重跑 |
+
+**保留清单（候选里其余 111 个，都不删）**
+
+| 理由 | 数量 | 说明 |
+|---|---:|---|
+| 留下的检查脚本要用它 | 25 | 检查基础设施和手动工具本体，例如 `validate-data.mjs`、清单生成器、升版本号工具、周报构建、World Order 评审、行情定价新鲜度评审、两个手工写入脚手架、油价方向回测（它的检查是对生产分类器的行为闸） |
+| transport 领域 | 21 | owner 12-18 说“先不动”，不在授权内 |
+| 现行权威文档点名的手动工具 | 23 | ACLED 采集与验收、FIRMS 热点评审、油价新闻样本评审、流动性回放、GDELT 事件诊断等 |
+| 它的测试同时测着留下的代码 | 25 | 删它就得拆测试，得不偿失。含 `scripts/modules/displayStatusThresholds.js`（被留下的单元测试 import） |
+| 被留下的脚本 import | 17 | |
+
+- 存档与取回：删除前在当时的 main 上打存档标签并推送；删除后从标签抽查取回、比对哈希，结果记在删除那个 PR 的记录里。
 - 之后的步骤（都还没做）：
-  1. 等各发布链自然运行一轮（最慢的是周五的四周期、周六的 QQQ），从日志里收集加载清单，并入保留清单。不手动触发任何会产生付费调用的 workflow。`refresh-bubble-watch-free.yml` 和 `refresh-bubble-qualified-evidence.yml` 只能手动触发，不会自然运行；没有人触发的话它们没有清单，靠静态闭包。
-  2. 列点名的手动工具清单，逐个候选过一遍，出删除清单；先打存档标签再分批删除，每批一个 PR。
-  3. 删除后各发布链各自然成功一次，手动工具命令逐条能启动，再从存档标签抽查取回。
-  4. 追踪用的环境变量、步骤和脚本在收集完成后删掉。
+  1. 打存档标签，删除上面 8 个脚本和 8 条命令，一个 PR。
+  2. 删除后各发布链各自然成功一次（不手动触发任何生成或付费调用），留下的手动工具命令逐条能启动。
+  3. 验收通过后拆掉 #902 加的临时追踪：环境变量、列清单的步骤、关掉追踪的前缀和 `scripts/lib/list-loaded-modules.mjs`。
 
 ### R6 · 命令改由清单驱动（可选）
 
