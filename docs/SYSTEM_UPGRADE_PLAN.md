@@ -270,7 +270,7 @@ v28.0J 已完成规则化 AI 解释层的 contract、live data activation、fron
 - 修改 docs 必须 `npm run check:docs` 和 `npm run check:all`。
 - 不把 commit/push 混入开发指令。
 
-> **External AI / Market Pricing / Editorial 阶段 roadmap 史(B-consolidated 折叠 · L-3H → M-3H-1):** 以下各阶段为升级路线的设计/实施/审计登记。**当前态以 `docs/DATA_CONTRACT.md`「当前生产契约」+ `docs/OPERATIONS.md` 运维 runbook 为准**(External AI 已 live visible read-only;Market Pricing Temperature 已 has_history / M-27 active);各段当时的 "NO-GO / not_ready / disabled / waiting-for-history" 已被取代。统一边界:不进 scoring/decisionModel/executionLock/positionGuidance/Action Queue/Trigger Monitor/Invalidation Rules;market-pricing 勿手编/伪造,editorial(N-*)为前端版面。完整历史见 git history + 对应 scope docs。
+> **External AI / Market Pricing / Editorial 阶段 roadmap 史(B-consolidated 折叠 · L-3H → M-3H-1):** 以下各阶段为升级路线的设计/实施/审计登记。**当前态以 `docs/DATA_CONTRACT.md`「当前生产契约」+ `docs/OPERATIONS.md` 运维 runbook 为准**(External AI 已 live visible read-only;Market Pricing Temperature 已 has_history / M-27 active);各段当时的 "NO-GO / not_ready / disabled / waiting-for-history" 已被取代。统一边界:不进 scoring/decisionModel/executionLock/positionGuidance/Action Queue/Trigger Monitor/Invalidation Rules;market-pricing 勿手编/伪造,editorial(N-*)为前端版面。完整历史见 git history + 对应 scope docs（其中一部分已于 2026-12-25 移到标签 `archive/pre-r3b-2026-12-25`）。
 
 - **L-3H** Provider-Call Unlock Workflow:`External AI Manual Provider Test` 首条真实 DeepSeek 路径仅经 Environment `external-ai-manual` + step-scoped `DEEPSEEK_API_KEY`,首跑限 `fixture_sample`;artifact-only/non-production。
 - **L-3H-1** provider-call audit + sanitizer fix:run `25592238444`(transport/output 过,quality `needs_prompt_revision`,sanitizer 拦含 marker 的 diagnostic JSON);修 diagnostic JSON 不含字面 secret 名。
