@@ -249,7 +249,7 @@ dnav 模式:XLS = `eia.gov/dnav/pet/hist_xls/<ID>w.xls` · HTML = `eia.gov/dnav/
 
 ## 2. 数据源可得性裁决（D 级:期限结构单独标注难度）
 
-**2026-11-27 窄范围替代**：下方通用 HTML 最新行不可信的结论保留；依据 owner 要求完善 GFRR 自动备用取数，仅替代下方及 §9、§12、§13 的 HTML 元数据限制中「已批准 EIA 的 §1.2 八个固定系列、ODP 整批备用」这一部分，维持 owner 2026-06-03 的 A-first 与 XLS 限制。仍先用 API；仅按[官方发布时间表](https://www.eia.gov/petroleum/supply/weekly/schedule.php)中代码明确列出的已发布期次，在 API 未对齐时尝试一次。同一周及发布日期、身份与单位、连续 14 周及五年参照均须匹配；任何重叠值不一致或任一系列失败时保留原 API 路径。 [托管实测](https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/45942745288)取齐 11/20 八项；[历史证据](PROJECT_BACKLOG.md#active-worktable)不当作实时版本一致性证明。2027-01-06 15:30 UTC 到期停用，待重新核对日历；不扩展 XLS、历史回填、Brent 条件或主评分。
+**2026-11-27 窄范围替代**：下方通用 HTML 最新行不可信的结论保留；依据 owner 要求完善 GFRR 自动备用取数，仅替代下方及 §9、§12、§13 的 HTML 元数据限制中「已批准 EIA 的 §1.2 八个固定系列、ODP 整批备用」这一部分，维持 owner 2026-06-03 的 A-first 与 XLS 限制。仍先用 API；仅按[官方发布时间表](https://www.eia.gov/petroleum/supply/weekly/schedule.php)中代码明确列出的已发布期次，在 API 未对齐时尝试一次。同一周及发布日期、身份与单位、连续 14 周及五年参照均须匹配；任何重叠值不一致或任一系列失败时保留原 API 路径。 [托管实测](https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/45942745288)取齐 11/20 八项；[历史证据](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-backlog-2026-12-25/docs/PROJECT_BACKLOG.md#active-worktable)不当作实时版本一致性证明。2027-01-06 15:30 UTC 到期停用，待重新核对日历；不扩展 XLS、历史回填、Brent 条件或主评分。
 
 | 源 | 免费 | 稳定 | 需 key | 频率 | 裁决 |
 |---|---|---|---|---|---|
