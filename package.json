@@ -216,7 +216,7 @@
     "check:macro-drivers-expanded-auto-ingestion": "node scripts/check-macro-drivers-expanded-auto-ingestion.mjs && node --test tests/unit/stockq-freight.test.mjs tests/unit/freight-source-contract.test.mjs tests/unit/baltic-freight.test.mjs tests/unit/bofa-checkpoint.test.mjs tests/unit/china-mlf.test.mjs tests/unit/energy-transport-ingestion.test.mjs",
     "review:fomc-minutes-tone-quality": "node scripts/review-fomc-minutes-tone-quality.mjs",
     "check:macro-drivers-fomc-minutes-tone-quality": "node scripts/check-fomc-minutes-tone-quality.mjs && node scripts/review-fomc-minutes-tone-quality.mjs --no-output",
-    "check:world-order-narrative-density": "node scripts/check-world-order-narrative-density.mjs && node --test tests/unit/world-order-acled-evidence.test.mjs",
+    "check:world-order-narrative-density": "node scripts/check-world-order-narrative-density.mjs && node --test tests/unit/world-order-acled-evidence.test.mjs tests/unit/ofac-recent-actions.test.mjs",
     "check:world-order-display-narrative": "node scripts/check-world-order-display-narrative.mjs",
     "check:risk-asset-mismatch-narrative-density": "node scripts/check-risk-asset-mismatch-narrative-density.mjs",
     "check:overheat-confirmation-narrative-density": "node scripts/check-overheat-confirmation-narrative-density.mjs",
