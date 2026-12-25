@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   assertGdeltWebNgramsDisplayFallbackCache,
-  buildGdeltWebNgramsAutomatedDisplayCache
+  buildGdeltWebNgramsAutomatedDisplayCache,
+  buildGdeltWebNgramsDisplayFallbackCache
 } from './oil-directional/gdelt-web-ngrams-display-fallback-cache.mjs';
 
 const FIXTURE = 'docs/fixtures/oil-news/gdelt-web-ngrams-automated-display-cache-v2.json';
@@ -150,10 +151,22 @@ for (const marker of [
 for (const path of [
   'scripts/oil-directional/build-oil-directional-pressure.mjs',
   'data/oil-directional-pressure.json',
-  'data/radar-data.json'
+  'data/radar-data.json',
+  '.github/workflows/refresh-oil-news-event-watch.yml'
 ]) {
-  assert(!readText(path).includes('gdelt-web-ngrams-display-fallback-cache-v2'), `${path} must not consume automated Web NGrams cache.`);
+  // The prefix covers every contract and stage id of this fallback (cache v1 and v2, P50-P56).
+  for (const marker of ['gdeltWebNgramsFallback', 'gdelt-web-ngrams-display-fallback', 'GDELT Web NGrams fallback cache']) {
+    assert(!readText(path).includes(marker), `${path} must not consume the Web NGrams fallback cache: ${marker}`);
+  }
 }
+
+// The v1 builder is still live: it supplies the reviewed sample gate of every v2 cache, and the build
+// falls back to it when there is neither a live diagnosis nor a saved v2 cache.
+const reviewed = buildGdeltWebNgramsDisplayFallbackCache({ generatedAt: '2026-07-06T00:00:00.000Z' });
+assert(
+  JSON.stringify(reviewed) === JSON.stringify(readJson('docs/fixtures/oil-news/gdelt-web-ngrams-display-fallback-production-display-write-p56.json')),
+  'The reviewed v1 fallback cache must match its approved fixture.'
+);
 
 for (const path of ['docs/GDELT_SOURCE_POLICY.md', 'docs/DATA_SOURCES.md', 'docs/OPERATIONS.md']) {
   const text = readText(path);

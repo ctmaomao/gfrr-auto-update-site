@@ -603,8 +603,8 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
 | 删除 | 脚本 | 检查 | 原来守什么，现在由什么守 |
 |---|---:|---:|---|
 | GDELT Web NGrams 阶段工具（样本评审 / 归档 / 清洗，展示回退的投影、投影评审、停用写入器、写入器评审、写入就绪、手工写入） | 9 | 9 | 这是同一个展示字段从设计到上线的 P43–P56 各阶段，7 月已上线；样本采集 12-08 停用后，归档和评审不再有输入。检查守的多是阶段编号、阶段产物和“还没接线”，边界随上线消失。线上字段的契约（不进评分、不进当前信号、不含标题和链接、样本门槛）由 `gdelt-web-ngrams-display-fallback-cache.mjs` 里的校验守，每日油价新闻构建和三个留下的检查都会跑它 |
-| 油价判定历史监控 | 1 | 1 | 定时任务 12-08 已停（R4）。检查只测监控自己 |
-| 油价新闻主张台账评审 | 1 | 1 | 读它的 transport 工具已在 R1 归档。检查里“九个生产文件不得出现这两个标记”守的是这个工具自己的输出名，工具不在了，没有东西会产生它们 |
+| 油价判定历史监控 | 1 | 1 | 定时任务 12-08 已停（R4）。检查测监控自己，另外断言四个生产文件里不得出现监控的编号；工具不在了，没有东西会产生这个编号 |
+| 油价新闻主张台账评审 | 1 | 1 | 读它的 transport 工具已在 R1 归档。检查里“九个生产文件不得出现这两个标记”守的是这个工具自己的输出名，工具不在了，没有东西会产生它们。线上的主张分轴闸门由 `check-oil-news-event-watch-contract.mjs` 守着，没有变 |
 | ACLED 二级行政区范围与取证 | 7 | — | 两次一次性批准的请求名额已用完，脚本自己也拒绝再跑；结论在 `docs/ACLED_HDX_MONTHLY_SOURCE_REVIEW.md` |
 | 流动性模型交叉审计 | 1 | — | 研究已结束，结论在 `docs/TREASURY_FISCAL_DATA_TGA_SOURCE_REVIEW.md` §13 |
 | Bubble 回测审计 | 1 | — | 没有文档、检查或测试引用 |
@@ -612,11 +612,19 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
 迁走的保护（没有随文件退役）：
 
 - 四份现行文档里的使用限制（`currentSignalEnhancement=false`、`eligibleForScoring=false`、`scoreApproved=false`、只展示聚合健康、不写 `selectedFile.url`）和“缓存模块不得联网、不得读环境变量”，迁入 `check:gdelt-web-ngrams-automated-display-cache`。
-- P55 批准夹具仍被生产代码读取，原来由被删的检查守，改由 `config/frozen-artifacts.json` 锁哈希。
+- 油价方向构建、它的数据文件、`radar-data.json` 和油价新闻 workflow 不得使用这个回退缓存（字段名、各阶段和各版本的编号前缀、英文名称三类标记），迁入同一个检查。
+- 第 1 版缓存的生成函数仍在用（每次生成第 2 版都取它的样本门槛），它的输出与已批准的 P56 样例逐字比对，迁入同一个检查。
+- P46、P55、P56 的阶段文档和样例改由 `config/frozen-artifacts.json` 锁哈希；P55 样例仍被生产代码读取。
 
-没有迁移、随边界消失的：文档里的 `productionWriteApproved=false`、`p56ProductionDataWriteApproved=true` 两类阶段批准字样不再有检查固定（字段本身早已获准写入）。
+没有迁移、逐条说明的（对照 ADR-0122 第 3 节及 2026-12-07 修订逐类核过，独立审阅又核了一遍；第一版漏迁的几处已按审阅意见补上，就是上面第二到第四条）：
+
+- 四份现行文档里的阶段字样不再由检查固定：`productionWriteApproved=false`、`p56ProductionDataWriteApproved=true`、`productionDataWriteApproved=true`、`frontendDisplayApproved=false`、`contract_design_only_waiting…`、`p56_display_only_fallback_production_display_write`、`P48`。写入和展示早已获准上线，这些字样描述的是当时的阶段。
+- `currentSignalEnhancementApproved=false`：同一条边界由迁入的 `currentSignalEnhancement=false` 和缓存自身的校验守着。
+- “每日构建必须挂上回退缓存”：现在由 `check-oil-news-event-watch-contract.mjs` 守，字段缺失就报错，它在构建之后、提交之前运行。
+- 只针对已删工具自身的断言（文件必须存在、不得联网、只写临时目录、命令写法）：随工具消失。
 
 数字：`check:all` 45 段 → 34 段，检查叶子 378 → 363，npm 命令 365 → 338，删掉的代码和测试共 8,312 行。
+命令 `check:acled-admin2-scope` 改名为 `check:acled-collection`：它名下那份测试已删，剩下的 12 份测的是 ACLED 采集和发布。
 
 **留下的 17 个（已定，不再等 owner）**
 
@@ -632,13 +640,14 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
 | NVIDIA 原始证据复核 | 1 | 14 行，读的证据包和它用的库都留着 |
 
 - transport 领域仍按 owner「先不动」，没有碰。
+- `docs/fixtures/` 整体不动，所以 `gdelt-web-ngrams-diagnosis-sample-a.json` 和 `-b.json` 还留着，但已没有代码读它们。
 - 验收：本机完整检查 34/34 通过；反向试验见 PR 说明。删除后各发布链的自然运行沿用第三步的验收安排。
 
 **38 份留下的历史文档：定为保留。** 33 份仍被 ADR 或现行文档引用，按 owner 的条件「保留仍被引用的证据」留下；5 份里有别处找不到的有效限制或仍在用的规程。合计约 382 KiB，继续删要逐条改引用，得不偿失。它们不再列为待定。
 
 ### R6 · 命令改由清单驱动（可选）
 
-**结论（2026-12-26）：不做。** 第四步之后还剩 338 条命令，其中 205 条是 `check:`，190 条只是别的检查的组成部分。改成清单驱动只是把这 190 个名字从 `package.json` 挪到另一份清单，一个检查也不会少；代价是改动 27 条被 workflow 点名的命令、28 条被测试点名的命令和现行文档里 104 处写法，还要推翻 ADR-0122 的一条决定。下面是原来的设想，留作记录。
+**结论（2026-12-26）：不做。** 第四步之后还剩 338 条命令，其中 205 条是 `check:`，190 条只是别的检查的组成部分。改成清单驱动只是把这 190 个名字从 `package.json` 挪到另一份清单，一个检查也不会少；代价是改动 27 条被 workflow 点名的命令、28 条被测试点名的命令和文档里 104 处写法（统计 ADR 和 `deliverables/` 之外的 Markdown 里 `npm run check:…` 指到这些命令的次数，不含 `check:data`、`check:docs`、`check:workflows`），还要推翻 ADR-0122 的一条决定。下面是原来的设想，留作记录。
 
 
 - **做法**：`check:all` 的段和叶子由 `config/check-manifest.json` 驱动，`package.json` 只留人会敲的入口。
