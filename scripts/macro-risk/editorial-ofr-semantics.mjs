@@ -13,6 +13,16 @@ export function ofrPercentileMeaning(value) {
 }
 export const OFR_SITE_COVERAGE_FACT = '本站当前 OFR 快照未包含类别及地区贡献分解；contributionsPublished=false 仅描述本站发布范围，不表示 OFR 官方未公布。OFR 官方提供类别及地区贡献，但本站输入未纳入这些贡献，不能据此分解当期变化的驱动。';
 
+// Every code inspectOfrSemanticField can return. Diagnostics may carry one of
+// these fixed codes next to the field it was found in; they are validator
+// constants, never model prose.
+export const OFR_SEMANTIC_RULE_CODES = Object.freeze([
+  'ofr_comparison_basis_required', 'ofr_comparison_basis_ambiguous', 'ofr_multiple_comparisons_require_separate_clauses',
+  'ofr_rank_comparison_requires_midpoint', 'ofr_baseline_direction_mismatch', 'ofr_percentile_direction_mismatch',
+  'ofr_comparison_source_required', 'ofr_negated_comparison_requires_explicit_direction',
+  'ofr_contribution_gap_requires_site_scope', 'ofr_contribution_scope_source_required'
+]);
+
 const ofrSubject = /OFR|金融压力(?:指数|原值|读数)?|压力(?:原值|指数|读数|区间|水平|整体|低位|高位)/iu;
 const independentSubject = /(?:NFCI|SOFR|OAS|联邦基金利率|政策利率|信用利差|国债收益率|通胀|失业率|油价|股价|美联储|央行)/iu;
 const directionWords = /低于|高于|等于|位于.{0,4}中位|(?:偏|较|相对)?低位|(?:偏|较|相对)?高位|偏低|偏高|较低|较高|上半(?:部|区|段)|下半(?:部|区|段)|宽松|紧张/gu;

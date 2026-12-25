@@ -4,8 +4,15 @@ import { ofrEditorialFixture } from '../fixtures/macro-editorial-ofr.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { prepareRequest } from '../../scripts/lib/deepseek-budget.mjs';
-import { buildRepairUserPrompt, EDITORIAL_REPAIR_CALLS_PER_RUN } from '../../scripts/lib/editorial-repair.mjs';
-import { requestEditorial, buildEditorialUserPrompt, EDITORIAL_PROVIDER_CONFIG } from '../../scripts/macro-risk/editorial-provider.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { buildEditorialDiagnosticReceipt } from '../../scripts/write-editorial-diagnostic-receipt.mjs';
+import { buildRepairUserPrompt, EDITORIAL_REPAIR_CALLS_PER_RUN, OFR_SEMANTIC_FIXES } from '../../scripts/lib/editorial-repair.mjs';
+import { safeProviderDiagnostics } from '../../scripts/lib/editorial-safe-diagnostics.mjs';
+import { inspectOfrSemanticField, OFR_SEMANTIC_RULE_CODES } from '../../scripts/macro-risk/editorial-ofr-semantics.mjs';
+import { validateEditorialOutput } from '../../scripts/macro-risk/editorial-contract.mjs';
+import { requestEditorial, buildEditorialUserPrompt, ofrSafeSentences, EDITORIAL_PROVIDER_CONFIG } from '../../scripts/macro-risk/editorial-provider.mjs';
 import { requestWeeklyEditorial, WEEKLY_EDITORIAL_PROVIDER_CONFIG } from '../../scripts/bubble-watch/weekly-editorial-provider.mjs';
 
 const reply = output => ({ ok: true, status: 200, json: async () => ({ model: 'deepseek-flash', choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(output) } }] }) });
@@ -106,7 +113,8 @@ test('the rewrite prompt needs a draft and findings, and bounds what it repeats'
   assert.throws(() => buildRepairUserPrompt(user, '{}', { errors: [] }));
   const prompt = buildRepairUserPrompt(user, '{"headlineZh":"草稿"}', { errors: Array.from({ length: 60 }, (_, i) => `OFR semantic boundary: rule_${i} ${'x'.repeat(400)}`) });
   assert.equal(prompt.match(/OFR semantic boundary: rule_/gu).length, 24);
-  assert.ok(prompt.includes('标题的每个分句都按 OFR 压力处理'));
+  // Sub-rules the table does not know share one fallback hint, stated once.
+  assert.equal(prompt.match(/OFR 措辞未通过/gu).length, 1);
   assert.ok(prompt.endsWith('{"headlineZh":"草稿"}'));
 });
 
@@ -141,4 +149,174 @@ test('Bubble: only a complete rejected draft is rewritten, and a refused or disa
       error.category === 'provider_output_contract_invalid' && error.repair === undefined && error.rejected === undefined);
     assert.equal(calls, 1);
   }
+});
+
+// Owner decision 2026-12-25. One Macro draft was rewritten and published on
+// 2026-12-15; the next three runs with slots for a rewrite failed. The one
+// receipt that survived (2026-12-22) shows two fields left under the umbrella rule.
+const COVERAGE_SENTENCE = '本站当前快照未包含OFR类别及地区贡献分解。';
+const BASELINE = 'OFR原值低于OFR校准历史均值。';
+const RANK = 'OFR在严格过去十年样本中的排序高于中位位置。';
+const NEWS_ONLY = ['news:central_bank_inflation:644d660c3b0afe'];
+const WITH = (...ids) => [...NEWS_ONLY, ...ids];
+// Snapshot: raw value below the calibrated mean, rank above the sample midpoint.
+// [sub-rule, a field that trips it, its sourceRefIds, [field after the described fix, its sourceRefIds]...]
+// The tripping samples cite news only wherever the sub-rule allows, as a real draft would.
+const SUB_RULE_SAMPLES = [
+  ['ofr_comparison_basis_required', '金融压力处于低位。', NEWS_ONLY, [BASELINE, WITH('site:ofr:pressure')], ['市场情绪回落。', NEWS_ONLY]],
+  ['ofr_comparison_basis_ambiguous', 'OFR低于校准历史均值及严格过去十年样本中位数。', NEWS_ONLY,
+    [`${BASELINE.slice(0, -1)}，${RANK}`, WITH('site:ofr:pressure', 'site:ofr:percentile')], [BASELINE, WITH('site:ofr:pressure')]],
+  ['ofr_multiple_comparisons_require_separate_clauses', 'OFR原值低于OFR校准历史均值的较低水平。', WITH('site:ofr:pressure'), [BASELINE, WITH('site:ofr:pressure')]],
+  ['ofr_rank_comparison_requires_midpoint', 'OFR在严格过去十年样本中高于危机水平。', NEWS_ONLY, [RANK, WITH('site:ofr:percentile')], ['市场波动回落。', NEWS_ONLY]],
+  ['ofr_baseline_direction_mismatch', 'OFR原值高于OFR校准历史均值。', WITH('site:ofr:pressure'), [BASELINE, WITH('site:ofr:pressure')],
+    ['若OFR原值转为高于OFR校准历史均值，需重新核对。', NEWS_ONLY]],
+  ['ofr_percentile_direction_mismatch', 'OFR在严格过去十年样本中的排序低于中位位置。', WITH('site:ofr:percentile'), [RANK, WITH('site:ofr:percentile')]],
+  ['ofr_comparison_source_required', BASELINE, NEWS_ONLY, [BASELINE, WITH('site:ofr:pressure')], ['市场情绪回落。', NEWS_ONLY]],
+  ['ofr_negated_comparison_requires_explicit_direction', 'OFR原值不低于OFR校准历史均值。', NEWS_ONLY, [BASELINE, WITH('site:ofr:pressure')]],
+  ['ofr_contribution_gap_requires_site_scope', '新闻覆盖有限，OFR贡献分解缺失。', WITH('site:ofr:coverage'),
+    [`新闻覆盖有限。${COVERAGE_SENTENCE}无法分解当期变化的驱动。`, WITH('site:ofr:coverage')]],
+  ['ofr_contribution_scope_source_required', COVERAGE_SENTENCE, NEWS_ONLY, [COVERAGE_SENTENCE, WITH('site:ofr:coverage')]]
+];
+
+test('every OFR wording sub-rule has its own fix, and each fix passes the unchanged validator once its source is cited', () => {
+  const snapshot = { index: { value: -1.079 }, percentile: { value: 74.2 } };
+  const inspect = (value, sourceRefIds, defaultPressure = false) => inspectOfrSemanticField(value, { snapshot, sourceRefIds, defaultPressure });
+  assert.deepEqual(Object.keys(OFR_SEMANTIC_FIXES).sort(), [...OFR_SEMANTIC_RULE_CODES].sort());
+  assert.deepEqual(SUB_RULE_SAMPLES.map(row => row[0]).sort(), [...OFR_SEMANTIC_RULE_CODES].sort());
+  // Catches a single-quoted code added to or removed from the validator body; a
+  // code written another way falls back to the generic hint and loses subRule.
+  const source = fs.readFileSync(new URL('../../scripts/macro-risk/editorial-ofr-semantics.mjs', import.meta.url), 'utf8');
+  const body = source.slice(source.indexOf('export function inspectOfrSemanticField'));
+  assert.deepEqual([...new Set([...body.matchAll(/'(ofr_[a-z_]+)'/gu)].map(match => match[1]))].sort(), [...OFR_SEMANTIC_RULE_CODES].sort());
+  for (const [code, bad, badRefs, ...fixes] of SUB_RULE_SAMPLES) {
+    assert.ok(inspect(bad, badRefs).includes(code), `${code} is not raised by its sample`);
+    for (const [fixed, fixedRefs] of fixes) assert.deepEqual(inspect(fixed, fixedRefs), [], `a fix for ${code} is still rejected: ${fixed}`);
+    const task = buildRepairUserPrompt('ORIGINAL', '{"draft":true}', { errors: [`OFR semantic boundary: ${code}`] });
+    assert.ok(task.includes(`${code}：${OFR_SEMANTIC_FIXES[code]}`), code);
+    // Comparison findings get the shared remedy that states the source rule; contribution findings do not get comparison advice.
+    assert.equal(task.includes('OFR 比较类问题的两种改法'), !code.startsWith('ofr_contribution_'), code);
+  }
+  // Why the shared remedy must say so: a ready-made sentence without its source is rejected, and four
+  // sub-rules are reported before the validator reaches the source check, so a clause that hits one of them is not also reported as missing its source.
+  assert.deepEqual(inspect(BASELINE, NEWS_ONLY), ['ofr_comparison_source_required']);
+  assert.deepEqual(inspect(RANK, WITH('site:ofr:pressure')), ['ofr_comparison_source_required']);
+  for (const code of ['ofr_comparison_basis_required', 'ofr_comparison_basis_ambiguous', 'ofr_rank_comparison_requires_midpoint', 'ofr_negated_comparison_requires_explicit_direction']) {
+    const [, bad, badRefs] = SUB_RULE_SAMPLES.find(row => row[0] === code);
+    assert.deepEqual(inspect(bad, badRefs), [code]);
+  }
+  const remedy = buildRepairUserPrompt('ORIGINAL', '{"draft":true}', { errors: ['OFR semantic boundary: ofr_comparison_basis_required'] });
+  for (const part of ['均值合格句需 site:ofr:pressure', '样本排序合格句需 site:ofr:percentile', '缺了就补上', '其中不能留受检词', '标题和 pressureSynthesis.assessmentZh 的每个分句都按 OFR 压力受检', '中性说法']) assert.ok(remedy.includes(part), part);
+  // The side effects the remedy warns about are real.
+  assert.deepEqual(inspect(`${BASELINE}地缘局势紧张加剧市场压力。`, WITH('site:ofr:pressure')), ['ofr_comparison_basis_required']);
+  assert.deepEqual(inspect(`${BASELINE}地缘局势升温加剧市场压力。`, WITH('site:ofr:pressure')), []);
+  assert.deepEqual(inspect('地缘局势紧张推升避险需求', NEWS_ONLY, true), ['ofr_comparison_basis_required']);
+  assert.deepEqual(inspect('地缘局势升温推升避险需求', NEWS_ONLY, true), []);
+  // A split-off clause that keeps a checked word is not a ready-made sentence, so splitting alone does not pass.
+  assert.deepEqual(inspect('OFR原值低于OFR校准历史均值，处于较低水平。', WITH('site:ofr:pressure')), ['ofr_comparison_basis_required']);
+  assert.ok(OFR_SEMANTIC_FIXES.ofr_contribution_gap_requires_site_scope.includes(COVERAGE_SENTENCE));
+  // A code the table does not know still gets a usable instruction, never an empty hint list.
+  assert.ok(buildRepairUserPrompt('ORIGINAL', '{"draft":true}', { errors: ['OFR semantic boundary: ofr_future_rule'] }).includes('OFR 措辞未通过'));
+});
+
+// The shape of the 2026-12-22 receipt, reproduced: the recommended coverage
+// sentence in dataGaps and confidence, top-level sources without
+// site:ofr:coverage. Whether that was the cause that day is not known.
+const coverageGap = output => {
+  const bad = structuredClone(output);
+  bad.sourceRefIds = bad.sourceRefIds.filter(id => id !== 'site:ofr:coverage');
+  bad.dataGaps = [`${COVERAGE_SENTENCE}无法分解当期变化的驱动。`];
+  bad.confidence.reasonZh = `仅为编辑信心，证据覆盖有限。${COVERAGE_SENTENCE}`;
+  return bad;
+};
+const hintsOf = task => task.slice(task.indexOf('改法提示：\n'), task.indexOf('未通过校验的原稿：'));
+
+test('a draft rejected for a missing OFR source is told which sub-rule hit which field, and adding the source passes', async () => {
+  const { input, output, at } = ofrEditorialFixture();
+  const bad = coverageGap(output);
+  const fixed = structuredClone(bad); fixed.sourceRefIds.push('site:ofr:coverage');
+  const bodies = [];
+  const result = await requestEditorial({ budget: fixtureDeepSeekBudget, input, apiKey: 'fixture-not-secret', now: () => new Date(at),
+    fetchImpl: async (_url, request) => { bodies.push(JSON.parse(request.body)); return reply(bodies.length === 1 ? bad : fixed); } });
+  assert.equal(result.diagnostics.repairCount, 1);
+  assert.ok(result.output.sourceRefIds.includes('site:ofr:coverage'));
+  assert.deepEqual(result.output.dataGaps, bad.dataGaps);
+  const task = bodies[1].messages[1].content;
+  for (const part of ['root.dataGaps[0]：ofr_contribution_scope_source_required', 'root.confidence.reasonZh：ofr_contribution_scope_source_required',
+    '把 site:ofr:coverage 加进所在对象的 sourceRefIds', '来源加在顶层 sourceRefIds', '只在校验器信息或改法提示要求时增补或收窄']) assert.ok(task.includes(part), part);
+  // The instruction that blocked this fix is gone, and this draft gets no advice about direction words it does not contain.
+  assert.ok(!task.slice(task.indexOf('改稿任务')).includes('sourceRefIds 保持不变'));
+  assert.ok(hintsOf(task).length > 0 && !hintsOf(task).includes('受检词'));
+  assert.doesNotThrow(() => prepareRequest({ key: 'fixture-not-secret', payload: bodies[1], consumer: 'macro-editorial' }));
+});
+
+test('an unbased comparison in an object that cites only news: the request states the source rule, and following it passes', async () => {
+  const { input, output, at } = ofrEditorialFixture();
+  const safe = ofrSafeSentences(input.pressureSnapshot).baseline;
+  const bad = structuredClone(output);
+  bad.weeklyTimeline[0].sourceRefIds = bad.weeklyTimeline[0].sourceRefIds.filter(id => !id.startsWith('site:ofr:'));
+  const original = bad.weeklyTimeline[0].detailZh;
+  bad.weeklyTimeline[0].detailZh = `${original}金融压力处于低位。`;
+  // Swapping in the ready-made sentence but leaving the sources alone is still rejected, by a rule the first rejection did not mention.
+  const half = structuredClone(bad); half.weeklyTimeline[0].detailZh = `${original}${safe}。`;
+  const fixed = structuredClone(half); fixed.weeklyTimeline[0].sourceRefIds.push('site:ofr:pressure');
+  for (const [draft, expected] of [[half, false], [fixed, true]]) {
+    const bodies = [];
+    const run = requestEditorial({ budget: fixtureDeepSeekBudget, input, apiKey: 'fixture-not-secret', now: () => new Date(at),
+      fetchImpl: async (_url, request) => { bodies.push(JSON.parse(request.body)); return reply(bodies.length === 1 ? bad : draft); } });
+    if (expected) assert.equal((await run).diagnostics.repairCount, 1);
+    else await assert.rejects(run, error => error.responseDiagnostics.contract.claims.some(row => row.subRule === 'ofr_comparison_source_required'));
+    const task = bodies[1].messages[1].content;
+    assert.ok(task.includes('weeklyTimeline[0].detailZh：ofr_comparison_basis_required'));
+    assert.ok(!task.slice(task.indexOf('问题字段：'), task.indexOf('改法提示：\n')).includes('ofr_comparison_source_required'));
+    for (const part of ['均值合格句需 site:ofr:pressure', '缺了就补上']) assert.ok(hintsOf(task).includes(part), part);
+  }
+});
+
+test('the safe receipt keeps the fixed sub-rule code beside its field and nothing a draft could have written', () => {
+  const { input, output } = ofrEditorialFixture();
+  const bad = coverageGap(output);
+  const checked = validateEditorialOutput(bad, input);
+  assert.equal(checked.ok, false);
+  const safe = safeProviderDiagnostics({ contract: { errors: checked.errors, claims: checked.diagnostics } }, input);
+  assert.deepEqual(safe.contract.claims.map(row => [row.fieldPath, row.ruleCode, row.subRule]), [
+    ['root.dataGaps[0]', 'ofr_semantic_boundary', 'ofr_contribution_scope_source_required'],
+    ['root.confidence.reasonZh', 'ofr_semantic_boundary', 'ofr_contribution_scope_source_required']]);
+  // The receipt writer re-projects a stored failure without the input: the code survives, prose does not.
+  assert.deepEqual(safeProviderDiagnostics(safe, null).contract.claims.map(row => row.subRule), safe.contract.claims.map(row => row.subRule));
+  assert.ok(!JSON.stringify(safe).includes(COVERAGE_SENTENCE));
+  const forged = safeProviderDiagnostics({ contract: { claims: [
+    { fieldPath: 'root.dataGaps[0]', ruleCode: 'ofr_semantic_boundary', subRule: 'PRIVATE-PROSE 压力偏低' },
+    { fieldPath: 'root.leadZh', ruleCode: 'unsupported_numeric', subRule: 'ofr_comparison_basis_required' }] } }, null);
+  assert.ok(forged.contract.claims.every(row => !Object.hasOwn(row, 'subRule')));
+  assert.ok(!JSON.stringify(forged).includes('PRIVATE-PROSE'));
+});
+
+// 2026-12-24: a failed call left a receipt with no provider diagnostics and
+// nothing to say whether it was a timeout, a transport error or a gate.
+test('the safe receipt names the failure category, including failures with no provider response', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gfrr-receipt-category-'));
+  try {
+    for (const [consumer, directory] of [['macro', 'manual-artifacts/macro-risk-editorial'], ['bubble', 'manual-artifacts/bubble-watch-weekly-editorial']]) {
+      fs.mkdirSync(path.join(root, directory), { recursive: true });
+      const failure = path.join(root, directory, 'deepseek-failure-latest.json');
+      assert.equal(buildEditorialDiagnosticReceipt({ consumer, root }).failureCategory, null);
+      for (const [category, expected] of [['provider_timeout', 'provider_timeout'], ['provider_transport_error', 'provider_transport_error'],
+        ['provider_output_contract_invalid', 'provider_output_contract_invalid'], ['deepseek_count_weekly_limit', 'deepseek_count_weekly_limit'],
+        // A gate rejecting the provider's response leaves no provider diagnostics either.
+        ['deepseek_budget_model_changed', 'deepseek_budget_model_changed'], ['deepseek_budget_receipt_unknown', 'deepseek_budget_receipt_unknown'],
+        ['provider_made_up', 'other'], ['deepseek_budget_Has_Upper', 'other'], ['deepseek_count_x1', 'other'], ['deepseek_budget_压力偏低', 'other'],
+        [`deepseek_budget_${'a'.repeat(49)}`, 'other'], ['deepseek_budget_', 'other'], ['PRIVATE-PROSE 压力偏低', 'other'],
+        [['provider_timeout'], 'other'], [{ toString: 'provider_timeout' }, 'other'], [undefined, 'other']]) {
+        fs.writeFileSync(failure, JSON.stringify({ failureClassification: { category }, requestDiagnostics: {} }));
+        const receipt = buildEditorialDiagnosticReceipt({ consumer, root });
+        assert.equal(receipt.failureCategory, expected, JSON.stringify(category));
+        assert.equal(receipt.providerDiagnostics, null);
+        assert.ok(!JSON.stringify(receipt).includes('PRIVATE-PROSE') && !JSON.stringify(receipt).includes('压力偏低'));
+      }
+      // Not a JSON object: nothing is classified.
+      for (const raw of ['"provider_timeout"', '7', 'not json']) { fs.writeFileSync(failure, raw); assert.equal(buildEditorialDiagnosticReceipt({ consumer, root }).failureCategory, null, raw); }
+      fs.writeFileSync(failure, '[]'); assert.equal(buildEditorialDiagnosticReceipt({ consumer, root }).failureCategory, 'other');
+    }
+    assert.equal(buildEditorialDiagnosticReceipt({ consumer: 'bubble', root, budgetSelection: 'editorial-bubble-receipt-20261112-v1' }).failureCategory, null);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

@@ -1,8 +1,11 @@
 // ADR-0103: allowlisted diagnostic projection, never provider prose or arbitrary keys.
 import { numericEvidenceAtoms } from '../bubble-watch/weekly-editorial-numeric-grounding.mjs';
+import { OFR_SEMANTIC_RULE_CODES } from '../macro-risk/editorial-ofr-semantics.mjs';
 const count = value => Number.isSafeInteger(value) && value >= 0 && value <= 1e9 ? value : null;
 const pathPattern = /^(?:root\.dataGaps\[\d{1,3}\]|root\.confidence\.reasonZh|root|pressureSynthesis|historicalComparison|weeklyTimeline\[\d{1,3}\]|keyTensions\[\d{1,3}\]|contextAnalysis\[\d{1,3}\]|crossMarketAnalysis\[\d{1,3}\]|watchNext\[\d{1,3}\])(?:\.(?:headlineZh|leadZh|detailZh|titleZh|assessmentZh|labelZh|assetZh|observationZh|implicationZh|periodZh|similaritiesZh|differencesZh|conditionZh|whyItMattersZh|invalidationZh|reasonZh|date))?$/u;
 const codes = new Set(['unsupported_numeric', 'unsupported_compound_unit', 'unsupported_quote', 'unknown_source', 'pressure_numeric_prose', 'ofr_semantic_boundary', 'contract_invalid']);
+// Fixed validator constants only; any other value is dropped, not passed through.
+const subRules = new Set(OFR_SEMANTIC_RULE_CODES);
 const kinds = new Set(['number','percent','percentage-point','year','month','day','quarter','date','month-day','scaled-number','power-W','invalid','invalid-financial','unparsed-financial', ...['USD','EUR','GBP','CNY','HKD','AUD','CAD','NZD','SGD','JPY'].map(x=>`money:${x}`), ...['KiB','MiB','GiB','TiB','KB','MB','GB','TB','kbps','Mbps','Gbps','km','kg','kWh','MWh','GWh'].map(x=>`unit:${x}`)]);
 const fixedRefs = new Set(['site:ofr:pressure','site:ofr:weekly-change','site:ofr:percentile','site:ofr:coverage',
   'site:macro:credit:igOas','site:macro:credit:nfci','site:macro:fedLiquidity:effectiveFedFundsRate','site:macro:fedLiquidity:sofr']);
@@ -27,6 +30,7 @@ export function safeClaimDiagnostics(rows, input, secret = '') {
     claimPath: pathPattern.test(row?.claimPath || '') ? row.claimPath : 'root',
     fieldPath: pathPattern.test(row?.fieldPath || '') ? row.fieldPath : 'root',
     ruleCode: codes.has(row?.ruleCode) ? row.ruleCode : 'contract_invalid',
+    ...(row?.ruleCode === 'ofr_semantic_boundary' && subRules.has(row?.subRule) ? { subRule: row.subRule } : {}),
     atom: safeNumericAtom(row?.atom, secret),
     sourceRefIds: (Array.isArray(row?.sourceRefIds) ? row.sourceRefIds : []).filter(id => known.has(id) && (fixedRefs.has(id) || refPattern.test(id)) && !(secret && id.includes(secret))).slice(0,12)
   }));

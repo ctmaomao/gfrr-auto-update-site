@@ -110,7 +110,7 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
         defaultPressure: claimPath === 'pressureSynthesis' || fieldPath === 'root.headlineZh'
       })) {
         errors.push(`OFR semantic boundary: ${ruleCode}`);
-        diagnostics.push({ claimPath, fieldPath, ruleCode: 'ofr_semantic_boundary', sourceRefIds: refs });
+        diagnostics.push({ claimPath, fieldPath, ruleCode: 'ofr_semantic_boundary', subRule: ruleCode, sourceRefIds: refs });
       }
     }
     // Preserve whole-claim currency/range context; per-field parsing is only
