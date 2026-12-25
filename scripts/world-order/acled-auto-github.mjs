@@ -53,15 +53,23 @@ export function validAcledReceipt(receipt) {
     && oid(receipt.acled_config_commit) && hash(receipt.acled_weekly_sha256) && hash(receipt.acled_monthly_sha256);
 }
 
+const FOLLOWUP_WORKFLOWS = Object.freeze({
+  refresh: 'refresh-world-order-stress.yml',
+  edgeone: 'publish-edgeone-release.yml',
+  pages: 'deploy-static-site-to-pages.yml'
+});
+
 // One explicit dispatch; API 2026-03-10 returns an exact run ID, not "latest run".
 // Failure after sending is unknown. Caller must not retry automatically.
 export async function dispatchAcledFollowup({ target, receipt, token, fetchImpl = fetch } = {}) {
   const report = { status: 'dispatch_hold', requestCount: 0, retryAllowed: false };
-  if (!validToken(token) || !['refresh', 'edgeone'].includes(target)
+  if (!validToken(token) || typeof target !== 'string' || !Object.hasOwn(FOLLOWUP_WORKFLOWS, target)
     || (target === 'refresh' && !validAcledReceipt(receipt))) return report;
-  const workflow = target === 'refresh' ? 'refresh-world-order-stress.yml' : 'publish-edgeone-release.yml';
+  const workflow = FOLLOWUP_WORKFLOWS[target];
+  // Pages: leave its own "already published" review in charge instead of forcing a deployment.
+  const inputs = target === 'refresh' ? { ...receipt } : target === 'pages' ? { force_deploy: 'false' } : null;
   try {
-    const body = JSON.stringify({ ref: 'main', ...(target === 'refresh' ? { inputs: { ...receipt } } : {}) });
+    const body = JSON.stringify({ ref: 'main', ...(inputs ? { inputs } : {}) });
     report.requestCount = 1; report.status = 'dispatch_unknown';
     const value = json(await controlRequest(`${api}/actions/workflows/${workflow}/dispatches`,
       { method: 'POST', headers: headers(token), body }, fetchImpl, 15000));

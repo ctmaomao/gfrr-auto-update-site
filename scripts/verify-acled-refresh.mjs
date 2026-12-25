@@ -6,7 +6,7 @@ const args = process.argv.slice(2);
 const receipt = { acled_config_commit: process.env.ACLED_CONFIG_COMMIT,
   acled_weekly_sha256: process.env.ACLED_WEEKLY_SHA256, acled_monthly_sha256: process.env.ACLED_MONTHLY_SHA256 };
 let report = { status: 'receipt_hold' };
-if (args.length === 1 && ['--before', '--after', '--edgeone'].includes(args[0])
+if (args.length === 1 && ['--before', '--after', '--edgeone', '--pages'].includes(args[0])
   && checkAcledRefreshReceipt({ root: process.cwd(), receipt })) {
   report.status = 'receipt_verified';
   if (args[0] !== '--before') {
@@ -17,9 +17,9 @@ if (args.length === 1 && ['--before', '--after', '--edgeone'].includes(args[0])
       const expected = projectAcledPublishedSource(await fetchAcledSummary());
       report.status = acledSourceMatches(actual, expected) ? 'projection_verified' : 'projection_hold';
     } catch { report.status = 'projection_hold'; }
-    if (args[0] === '--edgeone' && report.status === 'projection_verified') {
+    if (['--edgeone', '--pages'].includes(args[0]) && report.status === 'projection_verified') {
       // This step never acquires ACLED credentials or re-downloads source files.
-      report = await dispatchAcledFollowup({ target: 'edgeone', token: process.env.GH_TOKEN });
+      report = await dispatchAcledFollowup({ target: args[0].slice(2), token: process.env.GH_TOKEN });
     }
   }
 }

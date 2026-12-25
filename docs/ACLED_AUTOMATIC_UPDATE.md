@@ -41,9 +41,11 @@ it is **not** zero network or zero filesystem activity. No ACLED access occurs.
    run by querying the latest job. No dispatch retry after an uncertain response.
 6. World Order verifies ancestor and pair hashes before generating; verifies the
    full local ACLED source projection before committing. After successful push,
-   dispatch EdgeOne with its existing no-change/quota guards. Pages retains its
-   existing successful World Order completion listener. Scheduled World Order
-   without an ACLED receipt keeps its prior behavior.
+   dispatch EdgeOne with its existing no-change/quota guards, then dispatch Pages
+   with `force_deploy=false` so its own "already published" review still decides.
+   Pages also listens for World Order completions, but a run dispatched with
+   `GITHUB_TOKEN`, as this one is, does not fire that listener. Scheduled World
+   Order without an ACLED receipt keeps its prior behavior.
 
 The acquisition job releases its main-writer queue after dispatch; it does not
 wait for another job holding the same queue. Download credentials never enter
@@ -56,7 +58,7 @@ ACLED budget is 26 requests, 15 seconds each, zero retries/redirects, with the
 existing byte/ZIP/row limits. Acquisition uses at most five separate GitHub
 requests (claim 2, publish 2, refresh dispatch 1), <=64 KiB response each and
 <=3 MiB publication request. The refresh job has one separately bounded EdgeOne
-dispatch, no additional ACLED requests. Platform/dependency and existing World
+dispatch and one Pages dispatch, no additional ACLED requests. Platform/dependency and existing World
 Order/Pages/EdgeOne traffic is separate; no new paid AI action is introduced.
 
 API references: [GitHub createRef](https://docs.github.com/en/graphql/reference/git#createref)
