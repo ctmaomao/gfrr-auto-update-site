@@ -7,6 +7,8 @@
 只在追溯具体阶段时读取下面对应原文；不要把旧样本结果作为当前线上状态。原章节标题、正文、链接、commit/run ID 和数值全部保留。
 
 > 2026-12-08:Transport Shock 研究工具链的一部分已归档([ADR-0125](ADR/0125-reduction-transport-archive-and-monitor-conditions.md))。下文提到的脚本、npm 命令和夹具里,有 59 个脚本、50 个夹具、58 条命令已从主干删除,原文在存档标签 `archive/pre-r3a-2026-12-08`;仍在主干的以 `package.json` 为准。下文对这些工具的边界限制继续有效,以后如果从标签恢复,限制照旧。线上的运输加分路径、它的 owner 授权记录和数据校验没有变。
+>
+> 2026-12-26:Transport Shock 研究工具链的其余脚本、检查和命令也已归档,原文在标签 `archive/pre-r5c-2026-12-26`;下文点名的 `review:` / `monitor:` / `archive:` / `check:transport-shock-…` 命令都不再可用。线上那条加分路径没有变:字段由 `scripts/validate-data.mjs` 校验,门槛由评分测试守着,发布结果能否由发布的输入重算出来、有没有别处接线,由 `check:transport-shock-runtime-path` 守着。来源授权、卫星处理和入分授权这几份文档继续有效,内容由 `config/frozen-artifacts.json` 锁定。下文的限制不因工具归档而解除。
 
 <a id="odp-records"></a>
 

@@ -81,6 +81,45 @@
         "docs/GDELT_WEB_NGRAMS_DISPLAY_FALLBACK_PRODUCTION_DISPLAY_WRITE.md": "ee837aefbd5e86cdd1cf3eb4fb2b24c6096017c058f6c26dc8f740a633a0f9a9",
         "docs/fixtures/oil-news/gdelt-web-ngrams-display-fallback-production-display-write-p56.json": "bf7e998cf4fecdf728e19b43c677d6854eee69bd07dced1494291f22dc4ecdf0"
       }
+    },
+    {
+      "id": "transport-shock-source-rights-reviews",
+      "reason": "Source-rights and use-limit reviews for transport and freight data: which sources may only be linked, which need rights first, and that none of them may be fetched, published or scored. They stay in force. Replaces the text and field assertions of the source review, market confirmation source review and free freight alternative checks, removed on 2026-12-26 (tag archive/pre-r5c-2026-12-26).",
+      "files": {
+        "docs/TRANSPORT_SHOCK_CONFIRMATION_FACTOR_SOURCE_REVIEW.md": "34151c339a164713cf1d2bab6da6086b0b0a9cc34e97e8a43ee2d15893c698d6",
+        "docs/fixtures/transport-shock-confirmation-factor-source-review-v1.json": "6080433d42f19026760afdcb373cb64810cafe407ec32bb9f1e06cc1489aea16",
+        "docs/TRANSPORT_SHOCK_CONFIRMATION_FACTOR_MARKET_CONFIRMATION_SOURCE_REVIEW.md": "3c09a6f32993643f78dd73a236b7b82dc8cb43e84ccf7fe7c89eaf5c15cbf638",
+        "docs/fixtures/transport-shock-confirmation-factor-market-confirmation-source-review-v1.json": "32e34a6db817c78d5f1ebcac91e976de93f9be8e71c6686a60bc47df79924e4d",
+        "docs/TRANSPORT_SHOCK_FREE_FREIGHT_ALTERNATIVE_SOURCE_REVIEW.md": "f9344db98c6fca0fcd95cf1216f53aea96ede650fc7864069e7bcf9d3a8488b5",
+        "docs/fixtures/transport-shock-confirmation-factor/free-freight-alternative-source-review-v1.json": "28e4e01cb75eaf7441277f31ccd9ec1304df13be2e81ef2c6a554833cb9150b8"
+      }
+    },
+    {
+      "id": "transport-shock-satellite-handling-policy",
+      "reason": "Policy that a satellite reading cannot clear a transport blocker. It stays in force. Replaces check:transport-shock-satellite-handling-policy, removed on 2026-12-26 (tag archive/pre-r5c-2026-12-26).",
+      "files": {
+        "docs/TRANSPORT_SHOCK_SATELLITE_HANDLING_POLICY.md": "0afbe042c60137f2246e980e2ee76a6b0b352ae74a320b7c9a511794fe48425f",
+        "docs/fixtures/transport-shock-confirmation-factor/satellite-handling-policy-v1.json": "b923c190e480918f0bcf9931a2d0b250bb9390f1487043731b71756d8346d4ab"
+      }
+    },
+    {
+      "id": "transport-shock-runtime-scoring-authorization",
+      "reason": "The owner approval behind the live transport contribution (at most 3 points, default 0) and the two design contracts it refers to. Replaces the authorization, source-to-score contract and free-proxy score design checks, removed on 2026-12-26 (tag archive/pre-r5c-2026-12-26). The live behaviour is checked by check:transport-shock-runtime-path.",
+      "files": {
+        "docs/fixtures/transport-shock-confirmation-factor/runtime-scoring-migration-authorization-v1.json": "e8488eadcfe7208ee4cd5a2cbb11de2ccc207627cd46c164b1ee68afd802296a",
+        "docs/TRANSPORT_SHOCK_CONFIRMATION_FACTOR_SOURCE_TO_SCORE_CONTRACT.md": "c868b4307daabd453fbd5c0eea5f13ddf76587264411fc8e71c08deef56fa51d",
+        "docs/fixtures/transport-shock-confirmation-factor-source-to-score-contract-v1.json": "0354639865f541f08fc37bd3876e27a22e3c48f73fbd81cbc3e2593a76af1be2",
+        "docs/TRANSPORT_SHOCK_CONFIRMATION_FACTOR_FREE_PROXY_SCORE_DESIGN.md": "cc5d845cd47cef50d01a06195abf92ddb27f87ce42be22e103e70b301297bcb4",
+        "docs/fixtures/transport-shock-confirmation-factor-free-proxy-score-design-v1.json": "d4279e21390531caffb4dec8dd48e11ac5e200e5876fa7d8f2e7ef9264a3e1e9"
+      }
+    },
+    {
+      "id": "transport-shock-real-event-evidence",
+      "reason": "Hand-reviewed evidence for six real events, kept as a record. The tool that read it was removed on 2026-12-26 (tag archive/pre-r5c-2026-12-26).",
+      "files": {
+        "docs/evidence/transport-shock/README.md": "adef9a61bcb28faae9e0028b848b844b0b9d3e493f516fc9ba529e5003643889",
+        "docs/evidence/transport-shock/free-proxy-real-event-review-manifest.json": "2a75221fa46a9f2d281bc016c010dba26faefbe3c487fd3b4c498339f6667793"
+      }
     }
   ]
 }

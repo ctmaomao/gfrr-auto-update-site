@@ -1309,15 +1309,9 @@ npm run review:market-pricing-freshness -- --strict
 
 默认只读检查 QQQ / NDX / IXIC 的 history、metrics、coverage 与 source commit timestamp。周线超过 10 天或 NDX/IXIC 落后 QQQ 超过 7 天为 `WARN`；history/metrics 错位、未来日期或 active 资产缺失为 `FAIL`。`WARN` 默认退出 0，`--strict` 用于人工硬复核。NDX/IXIC WARN 后先 dry-run，再经人工批准执行 `market-pricing:ndx-ixic-yahoo:commit` 和 `market-pricing:metrics-calculation:commit`；不得把 M-91 manual-only 路径接入 GitHub Actions 或 Worker。
 
-### Transport Shock P-score-57 path-boundary review
+### Transport Shock 加分路径
 
-当 production refresh、runtime score policy 与 score-readiness 的输出看似冲突时,先运行 `npm run review:transport-shock-path-boundaries -- --dry-run`。`transport-shock-path-boundary-review-v1` 会把两个批准层并列显示:
-
-- `paths.cappedFreeProxyRuntime` 是已批准的低权重运行路径,只允许沿既有 policy 在 `+3` hard cap 内工作。
-- Daily 在提交前运行 `check:all` 时,production-refresh monitor 仍只读 `HEAD:data/radar-data.json`,而 runtime-score-policy monitor 会读工作树内刚生成的 `data/radar-data.json`。`cappedFreeProxyRuntime` 的 contribution 与 eligibility 必须来自同一份 runtime-score-policy 快照；已提交 candidate 仅作为独立 production-refresh 观测,不得与未提交 runtime contribution 混合形成假性 `boundary_drift_detected`。
-- `paths.routeMarketConfirmedReadiness` 是更高置信 route/market-confirmed 路径；`not_connected` / blocked 仍表示必须另开 reviewed change,不是现有 capped path 的回滚指令。
-- 正常组合为 `two_distinct_approval_layers_no_contradiction`。若输出 `boundary_drift_detected`,先修复三个既有 monitor 的合同漂移,不得提高 cap、连接新源或手工改 `data/radar-data.json`。
-- 修改该 review 后运行 `npm run check:transport-shock-path-boundaries`,然后运行 `npm run check:oil-directional` 与 `npm run check:all`。
+线上只有一条:PortWatch 咽喉代理按既定门槛给旧模型分加 0 到 3 分。读数对不上时运行 `npm run check:transport-shock-runtime-path`,它用已发布的输入重算这笔加分并逐字段比对。`not_connected` 表示路线运费和市场确认从未获准接入,不是故障;不得为消除报错而提高上限、连接新来源或手改 `data/radar-data.json`。原来的三个监控和路径边界复核已于 2026-12-26 归档(标签 `archive/pre-r5c-2026-12-26`)。
 
 ### GDELT P40 post-refresh context
 

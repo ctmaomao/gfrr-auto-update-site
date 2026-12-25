@@ -455,10 +455,6 @@ const ENERGY_TRANSPORT_QUERY_RECORD_LIMIT = 1000;
 const ENERGY_TRANSPORT_STALE_DAYS = 21;
 const ENERGY_TRANSPORT_USAGE_TERMS_PINNED = 'imf_data_terms_pinned';
 const ENERGY_TRANSPORT_SHOCK_CANDIDATE_CONTRACT_VERSION = 'transport-shock-candidate-v1';
-// Not read by this file. scripts/transport-shock-refresh-history.mjs looks for this exact string in
-// the pipeline source to tell which commits contain the candidate writer, so it must stay.
-// eslint-disable-next-line no-unused-vars
-const ENERGY_TRANSPORT_SHOCK_CANDIDATE_WRITER_ANCHOR = 'transport-shock-candidate-writer-anchor-v1';
 const ENERGY_TRANSPORT_CORE_KEYS = ['suez', 'babElMandeb', 'malacca', 'hormuz', 'capeGoodHope', 'gibraltar'];
 const ENERGY_TRANSPORT_CHOKEPOINTS = [
   { key: 'suez', portid: 'chokepoint1', portname: 'Suez Canal', core: true },
