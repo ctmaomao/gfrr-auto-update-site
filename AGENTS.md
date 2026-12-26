@@ -37,7 +37,7 @@
 | External AI/DeepSeek | [external-ai](docs/AGENT_DOMAIN_BOUNDARIES.md#external-ai) 及其中规定的设计/输入输出/生产契约 |
 | 宏观源/World Order/ACLED | [sources](docs/AGENT_DOMAIN_BOUNDARIES.md#sources)、[DATA_SOURCES.md](docs/DATA_SOURCES.md) |
 | Energy/ODP/route freight | [energy](docs/AGENT_DOMAIN_BOUNDARIES.md#energy) 及对应 ODP/source-rights 契约 |
-| Transport 手工样本与工具 | [transport-manual](docs/AGENT_DOMAIN_BOUNDARIES.md#transport-manual) 对应点名工具，仍隔离于生产 |
+| Transport 来源确认、样本与已归档工具 | [transport-manual](docs/AGENT_DOMAIN_BOUNDARIES.md#transport-manual)：工具已归档，这里是仍有效的限制 |
 | Transport 已批准 runtime | [transport-runtime](docs/AGENT_DOMAIN_BOUNDARIES.md#transport-runtime)，不把 helper 通过当作 runtime 授权 |
 | JSON 字段/管线架构 | [DATA_CONTRACT.md](docs/DATA_CONTRACT.md)、[UNIFIED_DATA_PIPELINE_ARCHITECTURE.md](docs/UNIFIED_DATA_PIPELINE_ARCHITECTURE.md) |
 
