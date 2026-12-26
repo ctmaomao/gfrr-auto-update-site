@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { buildPayload, resolveMetric } from '../../scripts/run-realtime.mjs';
 import { brentDayMoveTrend, deriveRisk } from '../../scripts/run-daily-pipeline.mjs';
 
@@ -68,6 +69,8 @@ test('Daily scores a withheld move through the existing missing-input path and r
   assert.throws(() => deriveRisk({ values, changes: { brent1d: Infinity } }, {}), /brent1d/u);
 
   for (const rt of [withheld, { values }, {}]) assert.equal(brentDayMoveTrend(rt)(3), null);
+  // build() cannot run offline here, so pin that it never defaults the move to a flat 0 itself.
+  assert.doesNotMatch(fs.readFileSync(new URL('../../scripts/run-daily-pipeline.mjs', import.meta.url), 'utf8'), /brent1d\s*(?:\?\?|\|\|)\s*0/u);
   for (const [move, weight, trend] of [[0, 3, 0], [-0.85, 3, -3], [1.04, 2, 2], [6.17, 3, 9], [-7.37, 2, -9]]) {
     assert.equal(brentDayMoveTrend({ changes: { brent1d: move } })(weight), trend);
   }

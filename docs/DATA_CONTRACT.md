@@ -2678,7 +2678,7 @@ Gold API's documented `updatedAt` is upstream acquisition time, not exchange obs
 
 `changes.brent1d` is the move between two consecutive FRED `DCOILBRENTEU` cash fixings. When `sourceDetails.brent.promotionApplied=true` the published level is a futures quote while the previous payload holds a cash fixing or an hours-old futures quote, so `changes.brent1d=null`, the same as the Worker preview. A failed cash read reuses the last cash move together with its cash value; if that move was withheld it stays `null`, never `0`.
 
-Daily keeps the unchanged legacy model: `scoreInput` treats the missing move as no addition to the energy module. `moduleTrends.geopolitical`, `moduleTrends.energy` and the 油价→通胀 `timeDimension.pathChanges[].delta` are then `null` and the module trends display as 待核验; `0` remains a measured flat move. Published snapshots are not rewritten.
+Daily keeps the unchanged legacy model: `scoreInput` treats the missing move as no addition to the energy module. `moduleTrends.geopolitical` and `moduleTrends.energy` are then `null` and display as 待核验; `0` remains a measured flat move. The 油价→通胀 path delta is `null` too, but the publication step replaces `timeDimension`, so it never reaches `data/radar-data.json`. Published snapshots are not rewritten.
 
 ## CPI 月度比较证据
 
