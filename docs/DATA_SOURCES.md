@@ -933,13 +933,13 @@ documented attribution string and code is a contract violation.
 
 ### DeepSeek — External AI Provider
 
-当前成本准入见 [ADR-0090](ADR/0090-shared-editorial-budget-and-free-search.md) 与 [运维门禁](OPERATIONS.md#shared-editorial-budget-and-free-search-admission)。这是本地实施合同，不表示已初始化账本或恢复线上调用。Macro / Bubble 两篇文章共用 CNY 5/月，完整上下文最坏预留 CNY 2.161152/次，零历史时至多两次/31天；真实token用量不退款。不明请求永久待核；成功负担保留31天加152秒。必须有已审CNY费率、24小时内价格复核和固定genesis，未知history默认全额隔离；经过严格独立审阅的本月全账户账单上界方案不能用余额、显示时区或猜测上报延迟替代。
+当前规则见 [运维说明](OPERATIONS.md#shared-editorial-budget-and-free-search-admission)：宏观解读和 AI 泡沫周评各最多 5 次请求/UTC 周，手动与自动共用名额，请求前先占名额，不自动重试；唯一的例外是一次改稿，另占一个名额。按金额预留的旧设计（[ADR-0090](ADR/0090-shared-editorial-budget-and-free-search.md)、[ADR-0110](ADR/0110-monthly-cny-ten-and-balance.md)）已停用，只作历史记录。
 
 | 字段 | 值 |
 |---|---|
 | **License** | 商业 API;`DEEPSEEK_API_KEY` env |
-| **Quota** | 两篇文章共享 CNY 5/月；CAS先预留CNY 2.161152/次，最坏两次/31天，无自动退款/reset；**fail 后不得反复重试** |
-| **Refresh 频率** | Macro 监听既有合格上游完成（ADR-0032，无独立cron）；Bubble按既有周度workflow；两者先共享预算预检，原排程不保证能生成。manual-external-ai 不在两文章额度内 |
+| **Quota** | 宏观解读、AI 泡沫周评各最多 5 次请求/UTC 周；名额不退；**fail 后不得反复重试** |
+| **Refresh 频率** | Macro 监听既有合格上游完成（ADR-0032，无独立cron）；Bubble按既有周度workflow；两者各自先过每周次数预检，原排程不保证能生成。manual-external-ai 不在这两组名额内 |
 | **失败 fallback** | provider/contract/review/freshness 失败只写脱敏 artifact 或直接 fail-closed；不写入 production，首页继续显示 deterministic macro overview |
 | **影响 scoring?** | **否** — `macroRiskEditorialLayer` 是首页唯一可见外部 AI 编辑层；旧 `externalAiInterpretationLayer` 仅保留数据兼容、无可见消费者。所有层始终不影响 scoring/decision/execution/position |
 | **fetcher** | `scripts/macro-risk/editorial-provider.mjs` / `scripts/bubble-watch/weekly-editorial-provider.mjs` 默认经过 `scripts/lib/deepseek-budget.mjs`，底层model别名配置复用 provider adapter |
