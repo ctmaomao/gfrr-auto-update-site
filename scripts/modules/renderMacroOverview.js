@@ -5,21 +5,21 @@
 
 import {
   $,
-} from './config.js?v=crack-display-20261226b';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=crack-display-20261226b';
+} from './config.js?v=wo-market-confirm-20261226';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=wo-market-confirm-20261226';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=crack-display-20261226b';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=crack-display-20261226b';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=crack-display-20261226b';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=crack-display-20261226b';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=crack-display-20261226b';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=crack-display-20261226b';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=crack-display-20261226b';
+} from './macroOverviewDisplayHelpers.js?v=wo-market-confirm-20261226';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=wo-market-confirm-20261226';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=wo-market-confirm-20261226';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=wo-market-confirm-20261226';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=wo-market-confirm-20261226';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=wo-market-confirm-20261226';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=wo-market-confirm-20261226';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 

@@ -81,7 +81,7 @@ if (!narrative) {
     ['capital_control_risk', scoreAtLeast(dimensionScore('capitalControlRisk'), 50), 'dimension score >= 50'],
     ['bloc_formation', scoreAtLeast(dimensionScore('blocFormation'), 50), 'dimension score >= 50'],
     ['multi_theater_conflict', scoreAtLeast(dimensionScore('multiTheaterConflict'), 50), 'dimension score >= 50'],
-    ['world_order_market_confirmation', ['confirmed', 'partial_confirmed'].includes(worldOrder?.dimensions?.marketConfirmation?.state), 'marketConfirmation confirmed/partial_confirmed'],
+    ['world_order_market_confirmation', ['partial_confirmed', 'high_confirmed'].includes(worldOrder?.dimensions?.marketConfirmation?.state), 'marketConfirmation partial_confirmed/high_confirmed'],
     ['world_order_freshness', worldOrder?.freshness === 'fresh', 'freshness fresh'],
     ['world_order_confidence', scoreAtLeast(worldOrder?.confidence, 0.5), 'confidence >= 0.5'],
     ['market_confirmation_source', Boolean(confirmationSource) && confirmationSource !== 'no-confirmation', 'a market confirmation input'],
