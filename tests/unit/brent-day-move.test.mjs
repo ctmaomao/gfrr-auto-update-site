@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { buildPayload, resolveMetric } from '../../scripts/run-realtime.mjs';
+import { buildFredAnchorCandidate, buildPayload, resolveMetric } from '../../scripts/run-realtime.mjs';
 import { brentDayMoveTrend, deriveRisk } from '../../scripts/run-daily-pipeline.mjs';
 
 const source = 'fred:DCOILBRENTEU';
@@ -55,6 +55,39 @@ test('a failed cash read reuses the cash move with its cash value, and never tur
     const payload = buildPayload([failed], prev);
     assert.equal(payload.values.brent, value);
     assert.equal(payload.changes.brent1d, move);
+  }
+});
+
+test('failed cash reads carry a futures quote as a futures quote: own source and time, never the fresh cash fixing', async () => {
+  const oldCode = promote(90.91, cash);
+  oldCode.changes.brent1d = -7.37; // written before the day move was withheld
+  for (const start of [promote(90.91, cash), oldCode]) {
+    let prev = start;
+    for (let run = 0; run < 2; run += 1) {
+      const failed = await readFred(prev, offline);
+      const anchor = buildFredAnchorCandidate(failed, quotedAt);
+      assert.deepEqual([anchor.value, anchor.observedAt], [98.28, day(5)]);
+
+      // Fresh futures quotes still replace the carried one, against the real fixing and its real age.
+      const fresh = buildPayload([failed], prev, validation(92.4));
+      assert.equal(fresh.values.brent, 92.4);
+      assert.deepEqual([fresh.sourceDetails.brent.anchorSource, fresh.sourceDetails.brent.anchorValue, fresh.sourceDetails.brent.anchorObservedAt],
+        [source, 98.28, day(5)]);
+      assert.equal(fresh.changes.brent1d, null);
+
+      // Without them the level stays, with the futures source and the original quote time.
+      prev = buildPayload([failed], prev, { candidates: [], consensus: {} });
+      const detail = prev.sourceDetails.brent;
+      assert.deepEqual([prev.values.brent, detail.value, detail.ok, detail.source, detail.timestamp, detail.timestampKind],
+        [90.91, 90.91, false, 'ice:public-consensus-promoted', quotedAt, 'reported_candidate_time']);
+      assert.match(prev.sourceStatus.brent, /^fallback:fred:DCOILBRENTEU:/u);
+      assert.equal(prev.changes.brent1d, null);
+      assert.equal(prev.odpBrentSpotPair, undefined);
+    }
+    // A good cash read afterwards leaves no trace of the carried quote.
+    const csv = `observation_date,DCOILBRENTEU\n${day(2)},99.13\n${day(1)},98.28\n`;
+    const detail = buildPayload([await readFred(prev, async () => new Response(csv))], prev, validation(92.4)).sourceDetails.brent;
+    assert.deepEqual([detail.source, detail.value, detail.anchorValue], [source, 98.28, undefined]);
   }
 });
 
