@@ -2674,6 +2674,12 @@ GitHub realtime `sourceDetails.*.timestampKind` distinguishes actual FRED/Stooq 
 
 Gold API's documented `updatedAt` is upstream acquisition time, not exchange observation time ([FAQ](https://gold-api.com/faqs), [provider specification](https://gold-api.com/llms.txt), checked 2026-11-13). Realtime now preserves that full UTC timestamp instead of stamping today; one live quote yields `changes.gold1d=null` rather than two identical invented observations and false zero change. Malformed/nonpositive prices or invalid/future clocks follow the existing fallback path. Full ISO timestamps and daily observation dates both produce finite age metadata. Old provider timestamps stay old; no new freshness cutoff or source is added.
 
+### Realtime Brent day move (2026-12-26)
+
+`changes.brent1d` is the move between two consecutive FRED `DCOILBRENTEU` cash fixings. When `sourceDetails.brent.promotionApplied=true` the published level is a futures quote while the previous payload holds a cash fixing or an hours-old futures quote, so `changes.brent1d=null`, the same as the Worker preview. A failed cash read reuses the last cash move together with its cash value; if that move was withheld it stays `null`, never `0`.
+
+Daily keeps the unchanged legacy model: `scoreInput` treats the missing move as no addition to the energy module. `moduleTrends.geopolitical`, `moduleTrends.energy` and the 油价→通胀 `timeDimension.pathChanges[].delta` are then `null` and the module trends display as 待核验; `0` remains a measured flat move. Published snapshots are not rewritten.
+
 ## CPI 月度比较证据
 
 `macroDrivers.inflationEnergy.cpi` 的同比/环比只采用同一日历月的上年观测和紧邻前月观测，缺月、重复月或无效日期不能用附近日期补位。指数真实零保留；零分母比较为 `null`。这是 display-only CPI 比较，不改变风险评分、来源请求或 WTI 口径。

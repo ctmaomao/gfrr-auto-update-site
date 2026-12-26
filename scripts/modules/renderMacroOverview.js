@@ -5,21 +5,21 @@
 
 import {
   $,
-} from './config.js?v=wo-market-confirm-20261226';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=wo-market-confirm-20261226';
+} from './config.js?v=brent-day-move-20261226';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=brent-day-move-20261226';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=wo-market-confirm-20261226';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=wo-market-confirm-20261226';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=wo-market-confirm-20261226';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=wo-market-confirm-20261226';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=wo-market-confirm-20261226';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=wo-market-confirm-20261226';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=wo-market-confirm-20261226';
+} from './macroOverviewDisplayHelpers.js?v=brent-day-move-20261226';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=brent-day-move-20261226';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=brent-day-move-20261226';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=brent-day-move-20261226';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=brent-day-move-20261226';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=brent-day-move-20261226';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=brent-day-move-20261226';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 
@@ -59,7 +59,7 @@ function renderPressureSources({ radarData }) {
       // 更新 status .status — `${arrow} ${activeText}`
       const statusEl = cardEl.querySelector('.status');
       if (statusEl) {
-        statusEl.textContent = `${trendArrow(trend)} ${cfg.activeText}`;
+        statusEl.textContent = `${Number.isFinite(trend) ? trendArrow(trend) : '趋势待核验 ·'} ${cfg.activeText}`;
       }
     }
   } catch (error) {

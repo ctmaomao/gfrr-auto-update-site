@@ -46,7 +46,7 @@ const context = vm.createContext({ ...bindings, document: documentStub, Date: Fi
   window: {}, setTimeout: () => {}, clearTimeout: () => {},
 });
 vm.runInContext(source.replace(/^import[\s\S]*?from\s+['"][^'"]+['"];?[ \t]*$/gm, '').replace(/^export[ \t]+/gm, ''), context);
-const api = vm.runInContext('({ renderMacroOverview, renderC1InflationEnergy, renderDetailData, renderMarketTemperature, renderC7MarketSentiment, renderC4UsEconomyTemperature, renderRiskEngines, renderTransportShockConfirmation, renderC8Geopolitical, marketObservation, observationDate, asNumber, strictFiniteDisplay, MARKET_MAX_AGE_DAYS, MARKET_MAX_AUXILIARY_LAG_DAYS })', context);
+const api = vm.runInContext('({ renderMacroOverview, renderC1InflationEnergy, renderDetailData, renderMarketTemperature, renderC7MarketSentiment, renderC4UsEconomyTemperature, renderRiskEngines, renderTransportShockConfirmation, renderC8Geopolitical, renderPressureSources, marketObservation, observationDate, asNumber, strictFiniteDisplay, MARKET_MAX_AGE_DAYS, MARKET_MAX_AUXILIARY_LAG_DAYS })', context);
 beforeEach(() => { nodes.clear(); errors.length = 0; });
 const text = id => el(id).textContent;
 const market = (z = 0.5887, date = '2026-10-30') => ({ zScoreRange: { min: -2, max: 3 }, assets: Object.fromEntries(['qqq','ndx','ixic'].map(key => [key, { latestMetricDate: date, records: [{ date, zScore: z, close: 690.49, ma60: 657.19, stdDev60: 56.56 }] }])) });
@@ -234,6 +234,17 @@ test('static no-data HTML has no invented temperature, retail observations or ac
   assert.match(consumerCard, /id="c4-consumer-note"/); assert.match(consumerCard, /各源独立观察/);
   assert.doesNotMatch(html, /直接计入主评分|底层地缘评分\(计入主评分\)/);
   assert.match(html, /Transport Shock 主分归因（旧模型审计）/);
+});
+
+test('pressure cards keep a real flat arrow and mark a withheld trend as pending', () => {
+  const status = new Element();
+  el('pressure-card-energy').querySelector = selector => selector === '.status' ? status : new Element();
+  for (const [trend, expected] of [[0, '→ 能源传导主线'], [-9, '↓ 能源传导主线'], [3, '↑ 能源传导主线'],
+    [null, '趋势待核验 · 能源传导主线'], [undefined, '趋势待核验 · 能源传导主线']]) {
+    api.renderPressureSources({ radarData: { modules: { energy: 51 }, moduleTrends: { energy: trend } } });
+    assert.equal(status.textContent, expected);
+  }
+  assert.deepEqual(errors, []);
 });
 
 test('geo true zero is valid, while invalid score/trend values remain pending', () => {
