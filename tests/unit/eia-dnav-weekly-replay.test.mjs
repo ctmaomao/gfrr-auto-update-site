@@ -1,4 +1,4 @@
-import { selectEiaWeeklyCohort } from '../../scripts/oil-directional/eia-weekly-fallback.mjs';
+import { eiaReleaseAt, selectEiaWeeklyCohort } from '../../scripts/oil-directional/eia-weekly-fallback.mjs';
 import { buildEiaEvidence } from '../../scripts/oil-directional/build-oil-directional-pressure.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -158,13 +158,35 @@ test('runtime uses the pinned whole cohort and preserves model math, not API/DNa
  assert.equal(buildEiaEvidence(cfg,api.WDIUPUS2,afterRelease)[0].sourceStatus,'missing');
 });
 
+test('release calendar matches the official 2027 schedule and leaves no gap', async () => {
+ // Standard weeks in winter and summer time, then every listed holiday week.
+ for (const [week, at] of [
+  ['2026-11-20','2026-11-25T15:30:00.000Z'], ['2026-12-25','2026-12-30T15:30:00.000Z'],
+  ['2027-01-01','2027-01-06T15:30:00.000Z'], ['2027-03-05','2027-03-10T15:30:00.000Z'],
+  ['2027-03-12','2027-03-17T14:30:00.000Z'], ['2027-10-29','2027-11-03T14:30:00.000Z'],
+  ['2027-11-05','2027-11-10T15:30:00.000Z'], ['2027-12-24','2027-12-29T15:30:00.000Z'],
+  ['2027-01-15','2027-01-21T17:00:00.000Z'], ['2027-02-12','2027-02-18T17:00:00.000Z'],
+  ['2027-05-28','2027-06-03T16:00:00.000Z'], ['2027-07-02','2027-07-08T16:00:00.000Z'],
+  ['2027-09-03','2027-09-09T16:00:00.000Z'], ['2027-10-08','2027-10-14T16:00:00.000Z'],
+ ]) assert.equal(eiaReleaseAt(week), at, week);
+ // Each day at 23:45 UTC (the workflow time) asks for the last released week, never a future one.
+ const ids = Object.keys(cohortTitles);
+ for (let now = Date.parse('2026-12-31T23:45:00.000Z'); now < Date.parse('2028-01-05T15:30:00.000Z'); now += 86_400_000) {
+  let asked;
+  await selectEiaWeeklyCohort({}, ids, now, (week, at) => { asked = [week, at]; throw Error('stop'); });
+  assert.equal(asked[1], eiaReleaseAt(asked[0]));
+  assert.ok(Date.parse(asked[1]) <= now);
+  assert.ok(now - Date.parse(asked[0]) < 14 * 86_400_000, new Date(now).toISOString());
+ }
+});
+
 test('runtime omits DNav before known release, after expiry, with current API or on a newer API week', async () => {
  const ids = Object.keys(cohortTitles);
  const current = Object.fromEntries(ids.map(id=>[id,{ok:true,series:[{period:target,value:1}]}]));
  const newer = {...current,WDIUPUS2:{ok:true,series:[{period:'2026-11-27',value:1}]}};
  for (const [api, now] of [
   [{}, afterRelease-2],
-  [{}, Date.parse('2027-01-06T15:30:00.000Z')],
+  [{}, Date.parse('2028-01-05T15:30:00.000Z')],
   [current, afterRelease],
   [newer, afterRelease],
  ]) {
