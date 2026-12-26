@@ -68,6 +68,9 @@ const UNAPPROVED = [
   'brent_price_structure_confirmation',
   'oil_news_market_reaction_confirmation',
   'thermalBlockerBypassApproved',
+  'freeProxyScoreGenerated',
+  // Local research output must never feed a published file or page (DESIGN.md, C1 card).
+  'manual-artifacts',
 ];
 
 function assertNothingElseIsWired() {
@@ -102,8 +105,10 @@ function assertProtectionsAndDisclosures() {
       'transportShockScoringImpact score delta must stay capped at +3',
       'transportShockScoringImpact contributionPct must equal the actual score delta',
     ],
-    // What the page has to say about this contribution.
+    // What the page has to say about this contribution, and that it is actually rendered.
     'scripts/modules/renderMacroOverview.js': [
+      'renderTransportShockScoreAttribution({ radarData });',
+      'renderTransportShockConfirmation({ radarData });',
       '仅作旧模型审计，不计入OFR',
       '不确认封锁、断供、路线级油轮运费或油价方向',
       '本归因不从前端自行计算分数',
@@ -113,8 +118,8 @@ function assertProtectionsAndDisclosures() {
       'PortWatch 底层日期超过7天,只作滞后代理观察',
     ],
     'docs/AGENT_DOMAIN_BOUNDARIES.md': ['owner_thread_approval', 'maxContributionPct=3', 'transport-shock-scoring-impact-v1'],
-    'docs/DATA_SOURCES.md': ['owner_thread_approval', 'maxContributionPct=3', 'marketConfirmation remains `not_connected`', 'policy_review_no_thermal_blocker_bypass'],
-    'docs/DATA_CONTRACT.md': ['transport-shock-scoring-impact-v1', 'maxContributionPct=3', 'defaultContributionPct=0', 'marketConfirmationWriteApproved=false', 'policy_review_no_thermal_blocker_bypass'],
+    'docs/DATA_SOURCES.md': ['owner_thread_approval', 'maxContributionPct=3', 'marketConfirmation remains `not_connected`', 'policy_review_no_thermal_blocker_bypass', 'no live fetch', 'no production data write', 'no score write', 'no ODP `finalBias`'],
+    'docs/DATA_CONTRACT.md': ['transport-shock-scoring-impact-v1', 'maxContributionPct=3', 'defaultContributionPct=0', 'marketConfirmationWriteApproved=false', 'scoreWriteApproved=false', 'eligibleForMainScore=false', 'policy_review_no_thermal_blocker_bypass'],
   };
   for (const [path, markers] of Object.entries(required)) {
     const text = readText(path);
