@@ -3,7 +3,7 @@ export const FED_PATH_POLICY='fed_3_6_calendar_month_yahoo_daily_proxy_v1';
 export const FED_CALENDAR_URL='https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm';
 export const FED_MEETINGS=Object.freeze({
   2026:Object.freeze(['01-28','03-18','04-29','06-17','07-29','09-16','10-28','12-09']),
-  2027:Object.freeze(['01-27','03-17','04-28','06-09','07-28','09-15','10-27','12-08'])
+  2027:Object.freeze(['01-27','03-17','04-28','06-09','07-28','09-15','10-27','11-17'])
 });
 const BANK_HOLIDAYS={2026:['01-01','01-19','02-16','05-25','06-19','07-04','09-07','10-12','11-11','11-26','12-25'],
   2027:['01-01','01-18','02-15','05-31','06-19','07-04','07-05','09-06','10-11','11-11','11-25','12-25']};
