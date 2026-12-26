@@ -6,8 +6,9 @@ env:
 on:
   workflow_dispatch:
   schedule:
-    # Every 3 hours; FIRMS NRT is fast but satellite-pass limited.
-    - cron: '17 */3 * * *'
+    # FIRMS counts a one-day request from 00:00 UTC today, so runs before about 08:00 UTC
+    # replace the last good snapshot with an empty one. Three runs leave room for delays.
+    - cron: '17 10,13,16 * * *'
 
 concurrency:
   group: gfrr-main-writer-main

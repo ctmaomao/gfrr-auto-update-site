@@ -17,7 +17,6 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { computeAgeMinutes, classifyFreshnessLevel, canUseRealtimePayloadValues } from './modules/freshness.js';
 import { formatOnRrpYiUsd } from './modules/format.js';
-import { ALLOWED_EXTERNAL_AI_PRODUCTION_SCHEMA_VERSIONS } from './external-ai/production-contract.mjs';
 import {
   MODULE_LABELS_CN,
   buildDailyBrief,
@@ -81,16 +80,6 @@ const DATA_CONTRACT_VERSION = 'v27.0';
 const TRANSPORT_SHOCK_SCORING_IMPACT_CONTRACT_VERSION = 'transport-shock-scoring-impact-v1';
 const TRANSPORT_SHOCK_RUNTIME_SCORING_MAX_CONTRIBUTION_PCT = 3;
 const TRANSPORT_SHOCK_RUNTIME_SCORING_STALE_AFTER_DAYS = 7;
-const EXTERNAL_AI_SCAFFOLD_CONTRACT_VERSION = 'v28.0K-3A';
-const EXTERNAL_AI_SCAFFOLD_MODE = 'external_ai_disabled_scaffold';
-const EXTERNAL_AI_SCAFFOLD_LAYERS_AVAILABLE = [
-  'dailyBrief',
-  'divergenceLayer',
-  'brentPricingLayer',
-  'macroDrivers.consumer',
-  'aiInterpretationLayer',
-  'decisionModel'
-];
 const MAIN_SCORE_WIND_FALLBACK_ENV = 'GFRR_MAIN_SCORE_WIND_FALLBACK';
 const MAIN_SCORE_WIND_FALLBACK_ENABLED = process.env[MAIN_SCORE_WIND_FALLBACK_ENV] === '1';
 const MAIN_SCORE_WIND_TIMEOUT_MS = Number(process.env.GFRR_MAIN_SCORE_WIND_TIMEOUT_MS) > 0
@@ -483,7 +472,9 @@ function readJson(file, fallback = null) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; }
 }
 
-function finiteNumberOrNull(value) {
+// Number(null) and Number('') are 0; a value the source did not give must stay unknown.
+export function finiteNumberOrNull(value) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || value.trim() === '')) return null;
   const n = Number(value);
   return Number.isFinite(n) ? n : null;
 }
@@ -1655,130 +1646,6 @@ function buildBrentPricingLayer({
       affectsPositionGuidance: false
     }
   };
-}
-
-function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function isCurrentExternalAiFreshness(freshness, nowMs) {
-  if (!isRecord(freshness) || freshness.isStale !== false) return false;
-  const maxAgeHours = Number(freshness.maxAgeHours);
-  if (!Number.isFinite(maxAgeHours) || maxAgeHours <= 0) return false;
-
-  const timestamps = [freshness.artifactGeneratedAt, freshness.sourceDataUpdatedAt]
-    .filter((value) => typeof value === 'string' && value.trim() !== '');
-  if (timestamps.length === 0) return false;
-
-  return timestamps.every((timestamp) => {
-    const parsed = Date.parse(timestamp);
-    if (!Number.isFinite(parsed)) return false;
-    const ageHours = (nowMs - parsed) / (60 * 60 * 1000);
-    return ageHours >= -(5 / 60) && ageHours <= maxAgeHours;
-  });
-}
-
-export function isPreservableExternalAiLayer(layer, nowMs = Date.now()) {
-  const qualityReview = isRecord(layer?.qualityReview) ? layer.qualityReview : null;
-  const boundaries = isRecord(layer?.boundaries) ? layer.boundaries : null;
-  return isRecord(layer)
-    && ALLOWED_EXTERNAL_AI_PRODUCTION_SCHEMA_VERSIONS.has(layer.schemaVersion)
-    && layer.status === 'valid'
-    && typeof layer.displayEnabled === 'boolean'
-    && isRecord(qualityReview)
-    && qualityReview.promotionEligible === false
-    && isCurrentExternalAiFreshness(layer.freshness, nowMs)
-    && isRecord(boundaries)
-    && boundaries.displayOnly === true
-    && boundaries.externalAiGenerated === true
-    && boundaries.usesExternalAiApi === true
-    && boundaries.affectsScoring === false
-    && boundaries.affectsDecisionModel === false
-    && boundaries.affectsExecutionLock === false
-    && boundaries.affectsPositionGuidance === false
-    && boundaries.notInvestmentAdvice === true
-    && boundaries.productionWriteApproved === false
-    && typeof boundaries.frontendDisplayApproved === 'boolean';
-}
-
-export function buildDisabledExternalAiFallbackLayer({ generatedAt = isoNow, reason = 'missing_or_invalid_production_layer' } = {}) {
-  const reasonZh = reason === 'missing_production_layer'
-    ? '未找到可保留的生产外部 AI 层，本轮回退到规则化解释层。'
-    : '既有外部 AI 层不符合当前生产契约，本轮回退到规则化解释层。';
-  return {
-    contractVersion: EXTERNAL_AI_SCAFFOLD_CONTRACT_VERSION,
-    generatedAt,
-    enabled: false,
-    status: 'disabled',
-    displayEnabled: false,
-    provider: 'none',
-    model: null,
-    mode: EXTERNAL_AI_SCAFFOLD_MODE,
-    summaryZh: '外部 AI 解读层本轮不可用，页面使用规则化解释层作为回退。',
-    inputDigest: {
-      inputVersion: `${RELEASE_VERSION}-daily-external-ai-fallback`,
-      siteStructuredDataOnly: true,
-      layersAvailable: EXTERNAL_AI_SCAFFOLD_LAYERS_AVAILABLE,
-      usesPrivateUserData: false,
-      usesSecrets: false,
-      usesExternalMarketData: false,
-      noteZh: 'Daily 普通刷新未调用外部 AI API，也未生成新的外部 AI 文本。'
-    },
-    output: null,
-    audit: {
-      outputValidated: false,
-      validator: 'check-external-ai-output',
-      auditStatus: 'not_applicable',
-      auditFlags: ['daily_external_ai_preservation_fallback'],
-      bannedCopyPassed: null,
-      sourceAttributionPresent: null,
-      boundariesValid: true
-    },
-    fallback: {
-      used: true,
-      fallbackLayer: 'aiInterpretationLayer',
-      reasonZh
-    },
-    confidence: {
-      level: 'low',
-      score: 0,
-      reasonZh: '未展示外部 AI 输出，仅保留规则化解释层。'
-    },
-    dataGaps: ['externalAiInterpretationLayer production layer missing or incompatible'],
-    limitations: ['External AI Production Refresh remains the only approved automatic provider write path.'],
-    boundaries: {
-      displayOnly: true,
-      diagnosticOnly: true,
-      externalAiGenerated: false,
-      usesExternalAiApi: false,
-      affectsScoring: false,
-      affectsDecisionModel: false,
-      affectsExecutionLock: false,
-      affectsPositionGuidance: false,
-      notInvestmentAdvice: true,
-      frontendDisplayApproved: false
-    }
-  };
-}
-
-export function preserveExternalAiInterpretationLayer(next, previous = prevData) {
-  const layer = previous?.externalAiInterpretationLayer;
-  if (isPreservableExternalAiLayer(layer)) {
-    next.externalAiInterpretationLayer = structuredClone(layer);
-    return { preserved: true, fallbackUsed: false, reason: null };
-  }
-
-  const reason = layer === undefined || layer === null
-    ? 'missing_production_layer'
-    : 'invalid_production_layer';
-  next.externalAiInterpretationLayer = buildDisabledExternalAiFallbackLayer({ reason });
-  const warning = `external-ai-fallback:${reason}`;
-  if (isRecord(next.recovery)) {
-    const notes = Array.isArray(next.recovery.notes) ? next.recovery.notes : [];
-    next.recovery.notes = [...notes, warning];
-  }
-  console.warn(`[external-ai-preservation] ${warning}; using aiInterpretationLayer fallback until External AI Production Refresh restores a valid layer.`);
-  return { preserved: false, fallbackUsed: true, reason };
 }
 
 function sleep(ms) {
@@ -11096,7 +10963,6 @@ async function build() {
   };
 
   data.aiInterpretationLayer = buildAiInterpretationLayer(data, isoNow);
-  preserveExternalAiInterpretationLayer(data);
   preserveEditorialPreviousIssue(data, prevData, new Date(isoNow));
 
   const historyFull = appendHistoryFull(prevHistoryFull, risk, lock, macro, macroDrivers, transmissionSnapshot, worldOrderStressHistorySnapshot);

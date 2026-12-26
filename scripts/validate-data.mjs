@@ -357,7 +357,7 @@ function validateDailyBriefEvidence(evidence, fieldName) {
 function validateDailyBrief(dataPayload) {
   const brief = dataPayload.dailyBrief;
   if (brief === undefined) {
-    console.warn('[validate-data] Warning: dailyBrief is missing; run npm run build:data with a valid realtime input to generate the v28.0I-1 display-only contract.');
+    if (dataPayload.advicePolicy === undefined) console.warn('[validate-data] Warning: dailyBrief is missing; run npm run build:data with a valid realtime input to generate the v28.0I-1 display-only contract.');
     return;
   }
   assertPlainObject(brief, 'dailyBrief');
@@ -2692,7 +2692,7 @@ function validateAiInterpretationEvidenceLinks(items, fieldName) {
 function validateAiInterpretationLayer(dataPayload) {
   const layer = dataPayload.aiInterpretationLayer;
   if (layer === undefined) {
-    console.warn('[validate-data] Warning: aiInterpretationLayer is missing; run npm run build:data with a valid realtime input to generate the v28.0J-0 interpretation-only contract.');
+    if (dataPayload.advicePolicy === undefined) console.warn('[validate-data] Warning: aiInterpretationLayer is missing; run npm run build:data with a valid realtime input to generate the v28.0J-0 interpretation-only contract.');
     return;
   }
   assertPlainObject(layer, 'aiInterpretationLayer');
@@ -2753,7 +2753,7 @@ function validateAiInterpretationLayer(dataPayload) {
 function validateExternalAiInterpretationLayer(dataPayload) {
   const layer = dataPayload.externalAiInterpretationLayer;
   if (layer === undefined) {
-    console.warn('[validate-data] Warning: externalAiInterpretationLayer is missing; run npm run build:data with a valid realtime input after v28.0K-3A to generate the disabled scaffold.');
+    if (dataPayload.advicePolicy === undefined) console.warn('[validate-data] Warning: externalAiInterpretationLayer is missing; run npm run build:data with a valid realtime input after v28.0K-3A to generate the disabled scaffold.');
     return;
   }
 
