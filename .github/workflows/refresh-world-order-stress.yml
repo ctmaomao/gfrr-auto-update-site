@@ -1,8 +1,6 @@
 name: Refresh World Order Stress
 
 env:
-  # Temporary (reduction plan R5): record which repository files Node loads. Remove with the R5 record.
-  NODE_V8_COVERAGE: /tmp/gfrr-loaded-modules
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 on:
@@ -76,7 +74,7 @@ jobs:
           # ACLED secrets reserved for M-60 (Research/Partner tier required)
         run: npm run build:world-order
 
-      - run: NODE_V8_COVERAGE= npm run check:world-order
+      - run: npm run check:world-order
 
       - name: Save validated dedicated free Events cache
         # Completed days are reusable even if the full window is held. Source-free
@@ -99,7 +97,7 @@ jobs:
           git add data/world-order-stress.json data/gdelt-world-order-cache.json
           if ! git diff --cached --quiet; then
             # Data tier (ADR-0122): full check list unless only listed data files changed.
-            NODE_V8_COVERAGE= npm run check:data-tier
+            npm run check:data-tier
             git commit -m "chore: refresh world order stress"
             echo "candidate_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
             node scripts/publish-daily-candidate.mjs --world-order
@@ -138,8 +136,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/verify-acled-refresh.mjs --pages
-
-      - name: List loaded modules (temporary, reduction plan R5)
-        env:
-          NODE_V8_COVERAGE: ''
-        run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true

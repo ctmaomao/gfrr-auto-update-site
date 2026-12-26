@@ -1,8 +1,6 @@
 name: Build Daily Radar Data
 
 env:
-  # Temporary (reduction plan R5): record which repository files Node loads. Remove with the R5 record.
-  NODE_V8_COVERAGE: /tmp/gfrr-loaded-modules
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 on:
@@ -73,7 +71,7 @@ jobs:
         run: npm run build:data
 
       - name: Validate output
-        run: NODE_V8_COVERAGE= npm run check:data
+        run: npm run check:data
 
       - name: Summarize daily output
         run: |
@@ -272,7 +270,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit."
           else
-            NODE_V8_COVERAGE= npm run check:all:parallel
+            npm run check:all:parallel
             git commit -m "chore: refresh radar data"
             echo "candidate_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
             node scripts/publish-daily-candidate.mjs
@@ -298,7 +296,3 @@ jobs:
           compression-level: 9
           retention-days: 3
           if-no-files-found: error
-      - name: List loaded modules (temporary, reduction plan R5)
-        env:
-          NODE_V8_COVERAGE: ''
-        run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true

@@ -1,8 +1,6 @@
 name: Refresh Oil Thermal Watch
 
 env:
-  # Temporary (reduction plan R5): record which repository files Node loads. Remove with the R5 record.
-  NODE_V8_COVERAGE: /tmp/gfrr-loaded-modules
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 on:
@@ -54,14 +52,14 @@ jobs:
         run: |
           git add data/oil-thermal-watch.json
           if git diff --cached --quiet; then
-            NODE_V8_COVERAGE= npm run check:oil-thermal-watch
+            npm run check:oil-thermal-watch
             exit
           else
             diff_status=$?
             if [ "$diff_status" -ne 1 ]; then exit "$diff_status"; fi
           fi
           # Data tier (ADR-0122): full check list unless only listed data files changed.
-          NODE_V8_COVERAGE= npm run check:data-tier
+          npm run check:data-tier
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore: refresh oil thermal watch"
@@ -100,7 +98,3 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           include-hidden-files: false
-      - name: List loaded modules (temporary, reduction plan R5)
-        env:
-          NODE_V8_COVERAGE: ''
-        run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true

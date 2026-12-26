@@ -588,7 +588,7 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
 - 反向试验：临时让清洗脚手架在生成报告时往 `data/market-pricing-history.json` 追加一个换行，这个检查报“protected file changed”并以 1 退出；还原后通过。
 - 本机：完整检查 45/45 通过；单元测试 2,662 个里通过 2,650、跳过 3、失败 9，失败的是本机一直有的那 9 个（7 个符号链接、2 个信用利差刷新），和 main 相同。
 - 取回抽查：从存档标签取 `artifact-sanitizer-scaffold.mjs`、`network-open-throttled-scaffold.mjs`、`acled-weekly-publish.mjs`，内容哈希和删除前一致。取回方法：`git show archive/pre-r5-2026-12-25:<路径>`。
-- 之后的步骤（都还没做）：
+- 之后的步骤（自然运行和拆追踪的结果见第六步）：
   1. 删除后各发布链各自然成功一次（不手动触发任何生成或付费调用），留下的手动工具命令逐条能启动。
   2. 验收通过后拆掉 #902 加的临时追踪：环境变量、列清单的步骤、关掉追踪的前缀和 `scripts/lib/list-loaded-modules.mjs`。
 
@@ -680,6 +680,30 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
 数字：检查叶子 364 → 341，npm 命令 338 → 309，`check:all` 段数不变（34）。删掉脚本和测试共 8,248 行，新增 1 个检查 133 行。压力模型批次号不变。
 
 **38 份留下的历史文档：定为保留。** 33 份仍被 ADR 或现行文档引用，按 owner 的条件「保留仍被引用的证据」留下；5 份里有别处找不到的有效限制或仍在用的规程。合计约 382 KiB，继续删要逐条改引用，得不偿失。它们不再列为待定。
+
+**第六步：自然运行验收，拆掉临时追踪**（2026-12-27）
+
+第一批删除（#907，12-25 00:50 UTC 合并）之后，13 条发布链里能定时运行的 11 条都已自然成功过，没有手动触发。下面是查看时每条链最近一次成功的定时运行：
+
+| 发布链 | 运行号 | 是否也在 12-26 两批删除（#918、#927）之后 |
+|---|---|---|
+| 日报 `build-daily-radar-data.yml` | 51884168011 | 是 |
+| World Order `refresh-world-order-stress.yml` | 51885767480 | 是 |
+| 实时行情 `build-realtime-market.yml` | 52007201825 | 是 |
+| 实时恢复 `recover-stale-realtime-market.yml` | 51985437623 | 是 |
+| 油价方向 `refresh-oil-directional-pressure.yml` | 51889998814 | 是 |
+| 油市新闻 `refresh-oil-news-event-watch.yml` | 51878708943 | 是 |
+| 热观察 `refresh-oil-thermal-watch.yml` | 51984146930 | 是 |
+| Bubble 信用利差 `refresh-bubble-credit-spreads.yml` | 51952913346 | 是 |
+| 压力模型影子 `pressure-model-shadow.yml` | 51914173397 | 是 |
+| QQQ `refresh-qqq-market-pricing.yml` | 51963124792 | 是 |
+| 四周期 `refresh-four-cycles.yml` | 51795853720 | 否，这次运行早于这两批 |
+
+- 这 11 次运行的日志里没有「找不到模块」或「找不到 npm 命令」；清单里列出的仓库文件，拆追踪前的 main 上全部都还在。
+- 四周期每周五运行。12-26 两批删除之后它还没有自然运行过；上面那次运行加载的 15 个文件都还在，这是间接证据，不等于运行过。清单不含检查命令加载的文件，那部分由 PR 的完整检查覆盖。
+- `refresh-bubble-watch-free.yml` 和 `refresh-bubble-qualified-evidence.yml` 只能手动触发，删除后没有运行证据，只靠静态闭包。这部分验收仍未完成，下次有人手动触发时补看。
+- 拆掉的东西：13 个 workflow 里各一处环境变量和注释、各一个列清单的步骤，18 处关掉追踪的 `NODE_V8_COVERAGE=` 前缀，以及 `scripts/lib/list-loaded-modules.mjs`。其中 12 个 workflow 与 #902 之前逐字节相同；World Order 只多出 #920 加的 Pages 发布步骤，保留。没有改任何检查或测试。
+- 本机：完整检查 34/34 通过；单元测试 2,635 个里失败 7 个，与没有改动的 main 逐条相同（4 个符号链接、2 个信用利差刷新、1 个调用 Python 的用例）。压力模型批次号不变。
 
 ### R6 · 命令改由清单驱动（可选）
 
