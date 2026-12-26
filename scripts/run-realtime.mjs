@@ -890,16 +890,24 @@ async function fetchBrentStooqCandidate(fetchedAt) {
   }
 }
 
+// The cash fixing behind a Brent result. A carried futures quote is not one: it only knows the fixing it replaced.
+function brentCashFixing(result) {
+  return Number.isFinite(result?.anchorValue)
+    ? { source: result.anchorSource, value: result.anchorValue, timestamp: result.anchorObservedAt }
+    : result;
+}
+
 function buildFredAnchorCandidate(brentResult, fetchedAt) {
   const source = 'fred-anchor';
   const delayClass = 'daily-anchor';
-  if (!Number.isFinite(brentResult?.value)) {
+  const fixing = brentCashFixing(brentResult);
+  if (!Number.isFinite(fixing?.value)) {
     return buildUnavailableCandidate(source, fetchedAt, delayClass, 'missing-fred-value');
   }
   return {
     source,
-    value: brentResult.value,
-    observedAt: typeof brentResult.timestamp === 'string' ? brentResult.timestamp : null,
+    value: fixing.value,
+    observedAt: typeof fixing.timestamp === 'string' ? fixing.timestamp : null,
     fetchedAt,
     delayClass,
     available: true,
@@ -939,7 +947,7 @@ function computeAgeHours(observedAt, reference = now) {
 }
 
 function buildBrentPromotionDecision(results, brentValidation, reference = now) {
-  const brentResult = results.find((item) => item.key === 'brent');
+  const brentResult = brentCashFixing(results.find((item) => item.key === 'brent'));
   const consensus = brentValidation?.consensus || null;
   const anchorValue = Number(brentResult?.value);
   const anchorObservedAt = typeof brentResult?.timestamp === 'string' ? brentResult.timestamp : null;
@@ -1060,19 +1068,23 @@ function normalizeLiveResult(key, descriptor, rows, { critical, fallbackUsed = f
 }
 
 function normalizeFallbackResult(key, descriptor, prev, critical, error) {
+  const detail = prev?.sourceDetails?.[key];
+  const carriesFutures = Number.isFinite(detail?.anchorValue);
   const prevValue = prev?.values?.[key];
-  const prevChange = prev?.changes?.[`${key}1d`];
-  const prevTimestamp = prev?.sourceDetails?.[key]?.timestamp ?? prev?.lastSuccessAt ?? null;
+  const prevChange = carriesFutures ? null : prev?.changes?.[`${key}1d`];
+  const prevTimestamp = detail?.timestamp ?? prev?.lastSuccessAt ?? null;
   return {
     key,
     ok: false,
     value: Number.isFinite(prevValue) ? prevValue : null,
     // A carried Brent quote without its own day move (e.g. a promoted futures quote) stays unknown, not flat.
     change: key === 'gold' ? null : (Number.isFinite(prevChange) ? prevChange : key === 'brent' ? null : 0),
-    source: descriptor.source,
+    // The carried value keeps the source it was read from; sourceStatusLabel names the read that failed.
+    source: detail?.source ?? descriptor.source,
+    ...(carriesFutures ? { anchorSource: detail.anchorSource, anchorValue: detail.anchorValue, anchorObservedAt: detail.anchorObservedAt } : {}),
     timestamp: prevTimestamp,
-    timestampKind: prev?.sourceDetails?.[key]?.timestamp
-      ? (prev.sourceDetails[key].timestampKind || 'unknown')
+    timestampKind: detail?.timestamp
+      ? (detail.timestampKind || 'unknown')
       : (prevTimestamp ? 'snapshot_acquisition' : 'unknown'),
     fallbackUsed: true,
     error: stringifyError(error),
@@ -1119,7 +1131,10 @@ function buildSourceDetails(results) {
       fallbackUsed: result.fallbackUsed,
       error: result.error,
       freshnessPrepared: result.freshnessPrepared,
-      ageSeconds: result.ageSeconds
+      ageSeconds: result.ageSeconds,
+      ...(Number.isFinite(result.anchorValue)
+        ? { anchorSource: result.anchorSource, anchorValue: result.anchorValue, anchorObservedAt: result.anchorObservedAt }
+        : {})
     }
   ]));
 }
@@ -1331,4 +1346,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
 }
 
 // Pure adapters are exported for offline tests; importing never runs main().
-export { parseObservedAtUtc, computeAgeMinutes, classifyFreshnessLevel, isFreshEnoughForConsensus, prepareBrentCandidatesForConsensus, buildBrentConsensus, buildBrentPromotionDecision, buildPayload, resolveMetric };
+export { buildFredAnchorCandidate, parseObservedAtUtc, computeAgeMinutes, classifyFreshnessLevel, isFreshEnoughForConsensus, prepareBrentCandidatesForConsensus, buildBrentConsensus, buildBrentPromotionDecision, buildPayload, resolveMetric };
