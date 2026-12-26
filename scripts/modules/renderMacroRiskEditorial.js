@@ -1,4 +1,4 @@
-import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=wo-market-confirm-20261226';
+import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=brent-day-move-20261226';
 
 const MAX_AGE_HOURS = 30;
 

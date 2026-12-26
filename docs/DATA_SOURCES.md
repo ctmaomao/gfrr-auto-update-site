@@ -248,7 +248,7 @@ Market Pricing 新鲜度复核使用 `npm run review:market-pricing-freshness`�
 | **Quota** | 无明确限制 |
 | **Refresh 频率** | run-realtime Brent consensus 候选(每次 realtime 运行) |
 | **失败 fallback** | Brent consensus 多源交叉(ice / barchart / stooq / marketwatch / oilprice / yahoo + FRED anchor) |
-| **影响 scoring?** | 作为 run-realtime Brent consensus 候选之一参与交叉(多源、非单一决定)。当 FRED DCOILBRENTEU anchor 超过 72 小时时，GitHub `realtime-data` fallback producer 可在 high-confidence consensus 或 guarded two-source medium consensus 下受控晋升 `values.brent`。**worker `/q/d/l/` Brent 诊断 sourceProbe 已于 F6(2026-06-02)删除** |
+| **影响 scoring?** | 作为 run-realtime Brent consensus 候选之一参与交叉(多源、非单一决定)。当 FRED DCOILBRENTEU anchor 超过 72 小时时，GitHub `realtime-data` fallback producer 可在 high-confidence consensus 或 guarded two-source medium consensus 下受控晋升 `values.brent`。晋升的是期货报价，与上一份现货值不可比，因此同时把 `changes.brent1d` 置为 `null`（见 [DATA_CONTRACT](DATA_CONTRACT.md#realtime-brent-day-move-2026-12-26)），旧模型按缺失处理。**worker `/q/d/l/` Brent 诊断 sourceProbe 已于 F6(2026-06-02)删除** |
 | **fetcher** | `scripts/run-realtime.mjs` (`fetchBrentStooqCandidate`,quote `https://stooq.com/q/l/?s=cb.f`);worker `/q/d/l/` 诊断探针已移除 |
 
 ---

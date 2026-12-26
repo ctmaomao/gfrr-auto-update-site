@@ -10588,6 +10588,12 @@ function buildVersionSemantics() {
   };
 }
 
+// A withheld Brent day move is unknown: report no direction instead of a flat one.
+export function brentDayMoveTrend(rt) {
+  const change = rt?.changes?.brent1d;
+  return (weight) => Number.isFinite(change) ? clamp(change * weight, -9, 9) : null;
+}
+
 async function build() {
   if (!canUseRealtimePayloadValues(realtime)) throw new Error('main_score_input_publication_hold:realtime_unavailable');
 
@@ -10603,6 +10609,7 @@ async function build() {
   const hyOasScoreInput = parseMainScoreNumber(scoringRealtime.values?.hyOas);
 
   const risk = deriveRisk(scoringRealtime, macroDrivers);
+  const brentTrend = brentDayMoveTrend(scoringRealtime);
   const previousTransmissionSource = resolvePreviousTransmissionSource(prevData, prevHistoryFull, prevHistory);
   const transmissionDeltaResult = applyTransmissionDeltas(prevData.transmissionChain || {}, previousTransmissionSource);
   const transmissionSnapshot = buildTransmissionSnapshot(transmissionDeltaResult.chain);
@@ -10741,8 +10748,8 @@ async function build() {
     tailRiskOverlay: risk.tailRiskOverlay,
     transportShockScoringImpact: risk.transportShockScoringImpact,
     moduleTrends: {
-      geopolitical: clamp((scoringRealtime.changes?.brent1d ?? 0) * 2, -9, 9),
-      energy: clamp((scoringRealtime.changes?.brent1d ?? 0) * 3, -9, 9),
+      geopolitical: brentTrend(2),
+      energy: brentTrend(3),
       inflation: clamp((scoringRealtime.changes?.breakeven10y1d ?? 0) * 20, -9, 9),
       liquidity: clamp(((scoringRealtime.changes?.dxy1d ?? 0) * 8) + ((scoringRealtime.changes?.hyOas1d ?? 0) * 10), -9, 9),
       debt: clamp(((scoringRealtime.changes?.us10y1d ?? 0) + (scoringRealtime.changes?.real10y1d ?? 0)) * 20, -9, 9),
@@ -10826,7 +10833,7 @@ async function build() {
       transmissionAcceleration: !Number.isFinite(scoreChange7d) ? '趋势待累计' : scoreChange7d > R.trendThresholds.acceleratingThreshold ? '加快' : scoreChange7d < R.trendThresholds.deceleratingThreshold ? '放缓' : '平稳',
       dominantPath: risk.modules.energy >= risk.modules.liquidity ? '油价 → 通胀 → 利率 → 股票' : '美元 → 信用 → 流动性 → 股票',
       pathChanges: [
-        { label: '油价→通胀', value: clamp(avg([risk.oilRisk, risk.inflationRisk])), delta: clamp((scoringRealtime.changes?.brent1d ?? 0) * 3, -9, 9) },
+        { label: '油价→通胀', value: clamp(avg([risk.oilRisk, risk.inflationRisk])), delta: brentTrend(3) },
         { label: '通胀→利率', value: clamp(avg([risk.inflationRisk, risk.rateRisk])), delta: clamp((scoringRealtime.changes?.breakeven10y1d ?? 0) * 18, -9, 9) },
         { label: '利率→股票', value: clamp(avg([risk.rateRisk, risk.spxRisk])), delta: clamp(((scoringRealtime.changes?.us10y1d ?? 0) * 16) - ((scoringRealtime.changes?.spx1d ?? 0) / 20), -9, 9) },
         { label: '美元→信用', value: clamp(avg([risk.dollarRisk, risk.hyRisk])), delta: clamp(((scoringRealtime.changes?.dxy1d ?? 0) * 8) + ((scoringRealtime.changes?.hyOas1d ?? 0) * 8), -9, 9) },

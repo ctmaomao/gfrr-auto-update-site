@@ -41,7 +41,7 @@
 | Daily / World Order 定时晚点 / P2 | Daily 启动比计划晚：定时改频后 14 天中位数 10.3 小时、最长 17.6 小时，近几天约 4–5 小时；定时改频（维护计划 WP-07）评估为「假设不成立」 | 执行者判断暂不改触发方式，owner 还没有表态；出现漏跑时重新评估。12-18 Recover Stale Realtime Market 和 publish-edgeone-release 各有一次失败，查明是 GitHub 自己连不上或返回 503，不用修 | 判定口径见[维护计划](../deliverables/engineering-assurance/maintenance-plan-2026-12-05.md) WP-07 |
 | 代码与流程精简 / P2 | 按 [ADR-0122](ADR/0122-ci-tiering-and-checker-retirement.md) 与维护计划推进；D5（仓库保护设置）暂不执行；WP-10（收拢检查器公共函数）评估后不单做：剩下的重复每处只有几行 | 按工作包逐个推进 | D6 其余清理（本地分支、worktree、stash、未合并分支）须先由 owner 确认清单；保留数据、费用、凭据、权限及防并发覆盖／重复发布保护 |
 | Brent 模型研究 / P2 | 研究候选，不是已验证预测或生产评分。v1 真实拟合因 ALFRED 时点异常停止，v2 仍是未冻结草稿（[来源审计](OIL_DIRECTIONAL_PRESSURE_SOURCE_REVIEW.md)） | 每日油价研究拥有冻结协议与阶段结论；工程只承接明确实施包 | point-in-time、版本/定义断点、基线与样本外检验齐备；阶段结论允许有效、无增量或不可行，不无限追加特征 |
-| 还开着的旧 PR / P2 | 三个已经没用，可以关闭：[#799](https://github.com/ctmaomao/gfrr-auto-update-site/pull/799)（有用的部分已由 [#923](https://github.com/ctmaomao/gfrr-auto-update-site/pull/923) 上线）、[#803](https://github.com/ctmaomao/gfrr-auto-update-site/pull/803)（main 里已是修好的版本）、[#802](https://github.com/ctmaomao/gfrr-auto-update-site/pull/802)（改的是瘦身前的本工作表）。[#815](https://github.com/ctmaomao/gfrr-auto-update-site/pull/815)（布伦特日变动把期货减现货当成一天涨跌）的问题还在，但和 main 冲突，要重做，而且会改变旧模型的一个输入；[#604](https://github.com/ctmaomao/gfrr-auto-update-site/pull/604) 是 HOLD | 关闭前三个；#815 单独评估后重做 | 由 owner 或对应任务决定 |
+| 还开着的旧 PR / P2 | 只剩 [#604](https://github.com/ctmaomao/gfrr-auto-update-site/pull/604)，是 HOLD。owner 12-26 同意后关闭、分支保留的四个：[#799](https://github.com/ctmaomao/gfrr-auto-update-site/pull/799)（有用的部分已由 [#923](https://github.com/ctmaomao/gfrr-auto-update-site/pull/923) 上线）、[#803](https://github.com/ctmaomao/gfrr-auto-update-site/pull/803)（main 里已是修好的版本）、[#802](https://github.com/ctmaomao/gfrr-auto-update-site/pull/802)（改的是瘦身前的本工作表）、[#815](https://github.com/ctmaomao/gfrr-auto-update-site/pull/815)（由 [#929](https://github.com/ctmaomao/gfrr-auto-update-site/pull/929) 重做：期货价顶替布伦特现货时不再发布单日涨跌。6 月以来 31 份受影响的日报，和当时发布的分数比，旧模型总分都不变；按现行算法重放则有 2 份低 3 分。以后只会不变或变低） | #815 后来追加的来源标注问题没有纳入 #929，要单独处理：现货读取失败、而上一份发布的恰好是期货价时，沿用的值会被标成现货来源 FRED，也会被当成新鲜的现货（6 月以来 2511 份快照里只有 07-24 出现过这种先后顺序） | 由 owner 或对应任务决定 |
 | 独立审计 / P2 | 周审覆盖全项目盲点及优先级，不复制日检 | 检查本表遗漏和验收证据，必要时调整同一队列 | 报告新增风险、已关闭项、真实阻塞；无新证据不重启已完成修复 |
 
 <a id="pending-natural-acceptance"></a>
@@ -59,6 +59,7 @@
 | Census 进口成本单字节探测（#721） | 只有 12-20 一次成功样本 |
 | 纯周报说明提交不触发 Pages（#770） | 还没有出现这样的提交 |
 | ACLED 更新带动的 World Order 刷新之后主动发布 Pages（#920） | 下一次 ACLED 更新在 12-28；此前这条路径不会触发 Pages：10-26 以来 16 次里有 7 次落后约 4.5 到 21 小时，其余靠别的发布顺带更新，约一小时内。ACLED 登录偶尔返回 403（10-21 以来 29 次里 3 次），下一次登录都恢复；另有 11-11 一次登录正常、停在内容核对 |
+| 期货价顶替布伦特现货时不发布单日涨跌（[#929](https://github.com/ctmaomao/gfrr-auto-update-site/pull/929)） | 等现货超过 72 小时没更新、同时期货报价又能互相印证（只满足前一条不会顶替）：那时 `realtime-data` 的 `changes.brent1d`、日报 `moduleTrends` 的能源和地缘两项都应为空值，雷达页显示「待核验」 |
 | 11 月合并的缺值、日历和窗口修复（#568、#609、#611、#626、#628、#634、#637–#640、#652、#654、#657 等） | 正常数据已在生产使用；缺值、缺周、错配等异常分支只有离线测试。#609 没有追溯既有手工产物，再用旧产物须重算 |
 
 <a id="editorial-known-facts"></a>

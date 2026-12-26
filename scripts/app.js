@@ -6,11 +6,11 @@ import {
   dataUrl,
   worldOrderStressUrl,
 } from './modules/config.js';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './modules/worldOrderSourceDisplay.js?v=wo-market-confirm-20261226';
-import { snapshotDisplayHealth } from './modules/snapshotFreshness.js?v=wo-market-confirm-20261226';
-import { renderOfrPrimary } from './modules/renderOfrPrimary.js?v=wo-market-confirm-20261226';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './modules/worldOrderSourceDisplay.js?v=brent-day-move-20261226';
+import { snapshotDisplayHealth } from './modules/snapshotFreshness.js?v=brent-day-move-20261226';
+import { renderOfrPrimary } from './modules/renderOfrPrimary.js?v=brent-day-move-20261226';
 
-const APP_VERSION = 'wo-market-confirm-20261226';
+const APP_VERSION = 'brent-day-move-20261226';
 const RELEASE_VERSION_FALLBACK = 'v28.0.10';
 const MARKET_PRICING_METRICS_URL = './data/market-pricing-metrics.json';
 const RADAR_HISTORY_URL = './data/radar-history.json';
@@ -239,7 +239,7 @@ async function renderLoadedData({ radarData, worldOrderStressData = null, market
   // Stage 4b-1A: 调用 renderMacroOverview (Hero + threshold + pressure-sources)
   let macroOverviewRendered = false;
   try {
-    const { renderMacroOverview } = await import('./modules/renderMacroOverview.js?v=wo-market-confirm-20261226');
+    const { renderMacroOverview } = await import('./modules/renderMacroOverview.js?v=brent-day-move-20261226');
     renderMacroOverview({ radarData, worldOrderStressData, marketPricingMetricsData, radarHistoryData, oilDirectionalData });
     macroOverviewRendered = true;
   } catch (error) {
