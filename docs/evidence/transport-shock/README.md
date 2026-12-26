@@ -1,5 +1,8 @@
 # Transport free-proxy reviewed evidence handoff
 
+> 2026-12-26: the tools and commands described below were archived (tag `archive/pre-r5c-2026-12-26`). The manifest
+> stays as a record; its content is locked in `config/frozen-artifacts.json`.
+
 This is reviewed audit metadata, not production data, a synthetic fixture, or a
 model backtest. The owner authorized this narrow handoff on 2026-09-05 after
 local and scheduled reviews disagreed solely because ignored archives do not

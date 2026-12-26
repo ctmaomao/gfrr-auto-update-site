@@ -14,10 +14,7 @@ test('delegation accepts arbitrary labels and root prose, but requires a real de
 const cases = [
   ['macro-drivers-employment', 'FRED CES0500000003 平均时薪'],
   ['route-level-tanker-freight-source-rights-approval-gate', 'route-level tanker freight source-rights approval gate'],
-  ['transport-shock-confirmation-factor-source-review', 'Transport Shock Confirmation Factor source-review'],
-  ['transport-shock-confirmation-factor-frontend-card', 'Transport Shock Confirmation Factor frontend card 只是 P-score-7'],
-  ['transport-shock-confirmation-factor-production-refresh', 'transport-shock-confirmation-factor-production-refresh-v1'],
-  ['transport-shock-confirmation-factor-runtime-score-policy', 'transport-shock-confirmation-factor-runtime-score-policy-review-v1']
+  ['transport-shock-runtime-path', 'owner_thread_approval']
 ];
 for (const [name, marker] of cases) {
   for (const mode of ['marker', 'missing']) {

@@ -3,7 +3,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { isReviewedAcledAuthWorkflow } from './acled-auth-workflow-policy.mjs';
 
-import { DAILY_REFRESH_SCHEDULE_UTC } from './transport-shock-refresh-history.mjs';
 import { replaceJsonBatchSafely } from './run-daily-pipeline.mjs';
 import { EDITORIAL_TOPICS as BUBBLE_EDITORIAL_TOPICS } from './bubble-watch/weekly-editorial-contract.mjs';
 import { EDITORIAL_TOPICS as MACRO_EDITORIAL_TOPICS } from './macro-risk/editorial-contract.mjs';
@@ -1924,17 +1923,14 @@ if (fs.existsSync(workerContract.routerFile)) {
 function checkRefreshScheduleConsistency() {
   const dailyWorkflow = '.github/workflows/build-daily-radar-data.yml';
   const dailyBuilder = 'scripts/run-daily-pipeline.mjs';
-  const transportCheck = 'scripts/check-transport-shock-confirmation-factor-production-refresh.mjs';
-  const transportMonitor = 'scripts/monitor-transport-shock-confirmation-factor-production-refresh.mjs';
-  const transportHelper = 'scripts/transport-shock-refresh-history.mjs';
   const bubbleWorkflow = '.github/workflows/refresh-bubble-watch.yml';
   const gdeltReview = 'scripts/review-gdelt-cache-health.mjs';
 
-  const dailyCron = `cron: '${DAILY_REFRESH_SCHEDULE_UTC.minute} ${DAILY_REFRESH_SCHEDULE_UTC.hour} * * *'`;
+  const dailyCron = "cron: '30 22 * * *'";
   if (fs.existsSync(dailyWorkflow)) {
     const dailySrc = fs.readFileSync(dailyWorkflow, 'utf8');
     if (!dailySrc.includes(dailyCron)) {
-      addRuntimeFailure(dailyWorkflow, `Daily cron must match Transport Shock schedule constants: ${dailyCron}`);
+      addRuntimeFailure(dailyWorkflow, `Daily must be scheduled at 22:30 UTC: ${dailyCron}`);
     }
   }
   const dailyBuilderSource = fs.readFileSync(dailyBuilder, 'utf8');
@@ -1981,15 +1977,6 @@ function checkRefreshScheduleConsistency() {
   } finally {
     fs.rmSync(rollbackDir, { recursive: true, force: true });
   }
-
-  for (const file of [transportCheck, transportMonitor]) {
-    const source = fs.readFileSync(file, 'utf8');
-    requireSourceMarker(file, source, "from './transport-shock-refresh-history.mjs'");
-  }
-
-  const helperSource = fs.readFileSync(transportHelper, 'utf8');
-  requireSourceMarker(transportHelper, helperSource, 'hour: 22');
-  requireSourceMarker(transportHelper, helperSource, 'minute: 30');
 
   if (fs.existsSync(bubbleWorkflow)) {
     const bubbleSource = fs.readFileSync(bubbleWorkflow, 'utf8');

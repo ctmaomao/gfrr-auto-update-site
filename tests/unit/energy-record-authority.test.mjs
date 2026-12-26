@@ -2,15 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 
-// Representative real consumers cover direct includes/helper, keyed documents,
-// per-file marker lists, shared constants and multi-authority loops.
+// The checks that still read the history record all belong to the route-level freight group and
+// share this shape.
 const cases = [
-  ['route-level-tanker-freight-source-rights-approval-gate', 'Route-level tanker freight source-rights approval gate'],
-  ['transport-shock-confirmation-factor-source-review', 'Transport Shock Confirmation Factor source-review'],
-  ['transport-shock-confirmation-factor-frontend-card', 'Transport Shock Confirmation Factor frontend card(2026-06-28,P-score-7 frontend display-only)'],
-  ['transport-shock-confirmation-factor-production-refresh', 'P-score-8'],
-  ['transport-shock-confirmation-factor-runtime-score-policy', 'transport-shock-confirmation-factor-runtime-score-policy-review-v1'],
-  ['transport-shock-path-boundaries', 'transport-shock-path-boundary-review-v1']
+  ['route-level-tanker-freight-source-rights-approval-gate', 'Route-level tanker freight source-rights approval gate']
 ];
 for (const [name, marker] of cases) {
   for (const mode of ['concise', 'marker', 'missing']) {
