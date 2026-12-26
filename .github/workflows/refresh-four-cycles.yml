@@ -1,8 +1,6 @@
 name: Refresh Four Economic Cycles
 
 env:
-  # Temporary (reduction plan R5): record which repository files Node loads. Remove with the R5 record.
-  NODE_V8_COVERAGE: /tmp/gfrr-loaded-modules
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 on:
@@ -35,7 +33,7 @@ jobs:
           package-manager-cache: false
       - run: npm ci --include=dev --ignore-scripts
       - run: npm run build:four-cycles
-      - run: NODE_V8_COVERAGE= npm run check:all:parallel
+      - run: npm run check:all:parallel
       - name: Prepare the reviewed-update input
         run: |
           set -euo pipefail
@@ -51,7 +49,3 @@ jobs:
           path: ${{ runner.temp }}/cycle-edition/
           if-no-files-found: error
           retention-days: 90
-      - name: List loaded modules (temporary, reduction plan R5)
-        env:
-          NODE_V8_COVERAGE: ''
-        run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true

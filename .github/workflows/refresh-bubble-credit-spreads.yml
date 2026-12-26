@@ -7,8 +7,6 @@ on:
     - cron: '20 6 * * 2-6'
 
 env:
-  # Temporary (reduction plan R5): record which repository files Node loads. Remove with the R5 record.
-  NODE_V8_COVERAGE: /tmp/gfrr-loaded-modules
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 permissions:
@@ -43,7 +41,7 @@ jobs:
         run: node scripts/refresh-bubble-market-observations.mjs --write
       # Data tier (ADR-0122): full check list unless only listed data files changed.
       - name: Validate production contracts before commit
-        run: NODE_V8_COVERAGE= npm run check:data-tier
+        run: npm run check:data-tier
       - name: Commit and publish only the verified Bubble display payload
         run: |
           git config user.name "github-actions[bot]"
@@ -59,7 +57,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run publish-edgeone-release.yml --repo "$GITHUB_REPOSITORY" --ref main
-      - name: List loaded modules (temporary, reduction plan R5)
-        env:
-          NODE_V8_COVERAGE: ''
-        run: node scripts/lib/list-loaded-modules.mjs /tmp/gfrr-loaded-modules || true
