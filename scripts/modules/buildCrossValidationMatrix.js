@@ -1,4 +1,4 @@
-import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=crack-display-20261226b';
+import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=wo-market-confirm-20261226';
 
 const ASSESSMENT_LABELS = {
   strong_confirmation: '强确认',
@@ -14,6 +14,13 @@ const BUCKET_LABELS = {
   cold: '显著偏冷',
   'extreme-cold': '极度偏冷',
 };
+
+// The two states of build-market-confirmation.mjs that count as confirmation. Its other two,
+// `weak` and `not_confirmed`, are not evidence. Labels match the World Order detail card.
+const MARKET_CONFIRMATION_LABELS = new Map([
+  ['partial_confirmed', '部分确认'],
+  ['high_confirmed', '较强确认'],
+]);
 
 function expectedMatrixRepoRegime(rawBp) {
   const absBp = Math.abs(rawBp);
@@ -824,12 +831,13 @@ function buildWorldOrderNarrative(data, worldOrderStressData) {
       supportingEvidence.push(evidence(source, `${dimension.labelZh || source} ${formatNumber(dimensionScore, 0)}`, `${dimension.labelZh || source} 维度高于 50 分，强化结构性世界秩序压力`));
     }
   }
-  if (marketConfirmation.state === 'confirmed' || marketConfirmation.state === 'partial_confirmed') {
+  const marketConfirmationLabel = MARKET_CONFIRMATION_LABELS.get(marketConfirmation.state);
+  if (marketConfirmationLabel) {
     const marketScore = finite(marketConfirmation.score);
     supportingEvidence.push(evidence(
       'world_order_market_confirmation',
-      marketScore === null ? marketConfirmation.state : `${marketConfirmation.state} ${formatNumber(marketScore, 0)}`,
-      `${marketConfirmation.labelZh || '市场确认'}维度为 ${marketConfirmation.state}，说明快变量对结构性压力有部分确认`
+      marketScore === null ? marketConfirmationLabel : `${marketConfirmationLabel} ${formatNumber(marketScore, 0)}`,
+      `${marketConfirmation.labelZh || '市场确认'}：跨资产市场读数对结构性压力有${marketConfirmationLabel}`
     ));
   }
   if (world.freshness === 'fresh') supportingEvidence.push(evidence('world_order_freshness', world.freshness, '外部来源新鲜'));

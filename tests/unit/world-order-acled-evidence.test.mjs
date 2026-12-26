@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { buildCrossValidationMatrix } from '../../scripts/modules/buildCrossValidationMatrix.js';
 import { applyAcledFreshness } from '../../scripts/world-order/acled-freshness.mjs';
+import { buildMarketConfirmation } from '../../scripts/world-order/build-market-confirmation.mjs';
 
 const radar = JSON.parse(readFileSync('data/radar-data.json', 'utf8'));
 const world = JSON.parse(readFileSync('data/world-order-stress.json', 'utf8'));
@@ -108,7 +109,7 @@ function lowerPressureWorldOrder() {
       capitalControlRisk: { score: 48 },
       blocFormation: { score: 47 },
       multiTheaterConflict: { score: 51 },
-      marketConfirmation: { score: 51, state: 'confirmed' },
+      marketConfirmation: { score: 51, state: 'partial_confirmed' },
     },
     marketConfirmationInput: { source: 'worker-generated-preview' },
     externalSources: {
@@ -210,5 +211,38 @@ for (const [source, breakThreshold, prepare = () => {}] of [
     const forged = checkNarrativeDensity(below, { source, add: true });
     assert.equal(forged.status, 1, forged.stdout + forged.stderr);
     assert.match(forged.stderr, new RegExp(` unexpected supporting evidence source: ${source} `, 'u'));
+  });
+}
+
+// The states come from the real producer, so renaming one there fails here instead of silently dropping the item.
+for (const [state, market, label] of [
+  ['not_confirmed', { vix: 15 }],
+  ['weak', { gold: 3600, dxy: 125, vix: 15 }],
+  ['partial_confirmed', { gold: 3600, brent: 115, dxy: 125, vix: 15 }, '部分确认'],
+  ['high_confirmed', { gold: 3600, brent: 115, dxy: 125, vix: 35, hyOas: 7 }, '较强确认'],
+]) {
+  test(`market confirmation ${state} is ${label ? '' : 'not '}listed as evidence`, () => {
+    const rules = JSON.parse(readFileSync('config/world-order-rules.json', 'utf8'));
+    const input = lowerPressureWorldOrder();
+    input.dimensions.marketConfirmation = buildMarketConfirmation({
+      marketConfirmationInput: { source: 'worker-generated-preview', ...market }, rules,
+    });
+    assert.equal(input.dimensions.marketConfirmation.state, state);
+    const source = 'world_order_market_confirmation';
+    const items = worldOrderNarrative(input).supportingEvidence.filter(e => e.source === source);
+    if (label) {
+      assert.deepEqual(items, [{
+        source,
+        value: `${label} ${input.dimensions.marketConfirmation.score}`,
+        detail: `市场确认：跨资产市场读数对结构性压力有${label}`,
+      }]);
+    } else {
+      assert.deepEqual(items, []);
+    }
+    const honest = checkNarrativeDensity(input);
+    assert.equal(honest.status, 0, honest.stdout + honest.stderr);
+    const wrong = checkNarrativeDensity(input, { source, add: !label });
+    assert.equal(wrong.status, 1, wrong.stdout + wrong.stderr);
+    assert.match(wrong.stderr, new RegExp(` ${label ? 'missing' : 'unexpected'} supporting evidence source: ${source} `, 'u'));
   });
 }
