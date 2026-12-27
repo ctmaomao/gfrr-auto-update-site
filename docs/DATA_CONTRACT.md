@@ -1663,7 +1663,7 @@ node scripts/audit-daily-vs-worker.mjs
 
 ## GitHub Actions Summary 运行审计入口
 
-GitHub Actions Summary 是 Daily / Realtime 运行时审计入口，用于人工排查输入、baseline 与决策输出是否一致。Summary 不参与计算，不改变 JSON，也不是页面数据源。
+GitHub Actions Summary 是 Daily / Realtime 运行时审计入口，用于人工排查输入与 baseline 是否正常（Daily 不再列出决策输出）。Summary 不参与计算，不改变 JSON，也不是页面数据源。
 
 `Build Realtime Market` Summary 用于查看：
 

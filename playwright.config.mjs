@@ -4,7 +4,8 @@ export default defineConfig({
   testDir: './tests/e2e',
   testMatch: '**/*.spec.mjs',
   fullyParallel: false,
-  workers: 1,
+  // Files run side by side; tests inside one file stay in order. GitHub's runner has four cores.
+  workers: 4,
   reporter: 'list',
   outputDir: 'test-results',
   use: {
