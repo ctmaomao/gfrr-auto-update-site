@@ -114,8 +114,8 @@ test('C2 all missing, partial legs, true zero and repeat clearing', () => {
   assert.equal(text('c2-fed-path-aux'), '市场定价与目标中值差 · —');
   assert.equal(text('c2-fed-path-target'), '—');
   assert.equal(text('c2-fed-path-front'), '— → —');
-  assert.equal(text('c2-fed-path-zq'), 'front —');
-  assert.equal(text('c2-fed-path-sr3'), 'front —');
+  assert.equal(text('c2-fed-path-zq'), '—');
+  assert.equal(text('c2-fed-path-sr3'), '—');
   assert.equal(text('c2-fed-path-ois'), '—');
   assert.equal(text('c2-fed-path-dot'), '—');
 
@@ -128,7 +128,7 @@ test('C2 all missing, partial legs, true zero and repeat clearing', () => {
     Object.assign(data.macroDrivers.policyExpectations, {
       futureMinusTargetMid: null, targetMid: 4.1,
       fedFundsFutureFrontPrice: 96.1, fedFundsFutureImpliedRate: null,
-      fedFundsFuturesCurve: { frontMinusBack: null }, sofrFuturesCurve: { frontMinusBack: -0.12 },
+      fedFundsFuturesCurve: { frontMinusBack: null }, sofrFuturesCurve: { frontMinusBack: -0.32, frontImpliedRate: 3.63, backImpliedRate: 3.95, contracts: [{ contractMonth: 'Jan27' }, { contractMonth: 'Mar28' }] },
       oisForwardCurve: { oneYearRate: null }, dotPlotMedianCurrentYear: 4.1,
     });
   }));
@@ -139,8 +139,9 @@ test('C2 all missing, partial legs, true zero and repeat clearing', () => {
   assert.match(text('c2-liquidity-rrp'), /· WoW —$/);
   assert.equal(text('c2-fed-path-target'), '4.10%');
   assert.equal(text('c2-fed-path-front'), '96.10 → —');
-  assert.equal(text('c2-fed-path-zq'), 'front —');
-  assert.match(text('c2-fed-path-sr3'), /^front /);
+  assert.equal(text('c2-fed-path-zq'), '—');
+  // A path that rises must read as a rise, whatever the sign of the stored front-minus-back.
+  assert.equal(text('c2-fed-path-sr3'), '2027-01 3.63% → 2028-03 3.95%（+32bp）');
   assert.equal(text('c2-fed-path-ois'), '—');
   assert.equal(text('c2-fed-path-dot'), '4.10%');
   assert.equal(badge('c2-fed-path-badge').textContent, '待核验');

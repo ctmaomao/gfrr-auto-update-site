@@ -227,16 +227,6 @@
     .technical-audit-summary .meta-lines { border-left: 0; border-top: 1px solid var(--ink); padding-left: 0; padding-top: 10px; }
   }
 
-  /* Watch */
-  section.watch { margin-bottom: 48px; }
-  section.watch h3 { font-family: "Playfair Display", "Noto Serif SC", serif; font-size: 24px; font-weight: 700; margin: 0 0 16px 0; border-bottom: 1px solid var(--ink); padding-bottom: 8px; }
-  section.watch h3 em { font-style: italic; font-weight: 400; }
-  .watch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
-  .watch-item { border-left: 3px solid var(--red); padding-left: 14px; }
-  .watch-item .icon { font-family: "Playfair Display", serif; font-size: 20px; font-weight: 700; color: var(--red); margin-bottom: 4px; }
-  .watch-item .title { font-family: "Noto Serif SC", serif; font-size: 15px; font-weight: 600; margin-bottom: 6px; }
-  .watch-item .desc { font-family: "Noto Serif SC", serif; font-size: 13px; line-height: 1.6; color: var(--warm); }
-
   /* Footer */
   footer.method { border-top: 3px double var(--ink); padding-top: 24px; margin-top: 48px; font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--muted); line-height: 1.7; }
   .method-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 24px; }
@@ -433,15 +423,6 @@ const CATEGORY_ORDER = [
   { key: 'credit',           zh: '信用',     en: 'CREDIT' },
   { key: 'fundamentals',     zh: '基本面',    en: 'FUNDAMENTALS' },
   { key: 'macro',            zh: '宏观',     en: 'MACRO' }
-];
-
-const WATCH_LIST = [
-  { icon: '①', title: 'Hyperscaler Capex 指引', desc: '任何一家 Mag7 在下次季报下调当年 capex 即转 RED——结构性顶部信号' },
-  { icon: '②', title: 'Fed 政策路径', desc: '油价/CPI 若迫使 Fed 重启加息,与 1999-2000、1845 铁路狂热顶部完全同构' },
-  { icon: '③', title: 'CoreWeave / Nebius 信用', desc: '数据中心 ABS 利差走阔 50bps+ 是 vendor financing 链条松动的最早信号' },
-  { icon: '④', title: 'OpenAI 审计师披露', desc: 'Burry 提出但未确认。任何 round-tripping 调查都是即时 RED' },
-  { icon: '⑤', title: 'Anthropic IPO 时点', desc: '若按计划推进,「AI 公司 IPO 洪流」指标可能转 RED' },
-  { icon: '⑥', title: 'Mag7 内部人减持', desc: '当前类 Thiel 案例零星出现,需观察是否扩散至 Mag7 高管' }
 ];
 
 function escapeHtml(s) {
@@ -1045,19 +1026,6 @@ function render(data, editorialStatus = null) {
     ` : ''}
 
     ${renderMarketTechnicalHeat(data.market_technical_heat)}
-
-    <section class="watch">
-      <h3>观察清单 · <em>What to Watch</em></h3>
-      <div class="watch-grid">
-        ${WATCH_LIST.map(w => `
-          <div class="watch-item">
-            <div class="icon">${w.icon}</div>
-            <div class="title">${escapeHtml(w.title)}</div>
-            <div class="desc">${escapeHtml(w.desc)}</div>
-          </div>
-        `).join('')}
-      </div>
-    </section>
 
     <footer class="method">
       <div class="method-grid">
