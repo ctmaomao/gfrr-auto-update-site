@@ -29,7 +29,6 @@ const DOMAINS = [
   ['oil', /oil|odp|wpsr|brent|energy/u],
   ['bubble', /bubble|shiller|capex/u],
   ['world-order', /world-order|sipri/u],
-  ['external-ai', /external-ai/u],
   ['search-budget', /tavily|brave|deepseek|budget|search/u],
   ['macro', /macro|fed-|consumer|credit|pressure|four-cycle|weekly-report|market-pricing/u],
   ['frontend', /frontend|dom|display|zh-copy|modules|narrative|thematic|csp/u],
@@ -39,7 +38,6 @@ const DOMAINS = [
 // Leaves that are tools run by check:all, not checks that probe other files' text. The text
 // heuristic below mislabels them because their own logic calls .includes() often. Set by hand.
 export const NATURE_OVERRIDES = Object.freeze({
-  'scripts/build-external-ai-manual-input.mjs': 'behaviour', // builds the ignored analyst input from production data
   'scripts/review-gdelt-cache-health.mjs': 'behaviour', // reviews the three GDELT caches and runs their source code
   'scripts/review-check-manifest.mjs': 'behaviour' // compares this manifest with check:all
 });

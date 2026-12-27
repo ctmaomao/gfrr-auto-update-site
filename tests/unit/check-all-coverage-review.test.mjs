@@ -17,7 +17,7 @@ test('every exception classification has a category with reason, boundary and un
       assert.ok(rationale[field]?.trim(), `${category} must define ${field}`);
     }
   }
-  assert.strictEqual(Object.keys(EXCEPTION_CLASSIFICATIONS).length, 19);
+  assert.strictEqual(Object.keys(EXCEPTION_CLASSIFICATIONS).length, 11);
   assert.ok(!categories.has('未分类'));
 });
 
@@ -65,7 +65,7 @@ test('suite parsing tolerates braces inside string literals and fails loudly whe
 
 test('suite parsing still handles the real repository file', () => {
   const suites = parseSuiteObject(readFileSync('scripts/check-suite.mjs', 'utf8'));
-  assert.strictEqual(Object.keys(suites).length, 9);
+  assert.strictEqual(Object.keys(suites).length, 7);
   assert.ok(suites.brent.includes('check:brent-crack-spread'));
 });
 

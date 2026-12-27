@@ -67,6 +67,10 @@ This clarification does not change the hard boundary: neither layer may affect
 scoring, `decisionModel`, `executionLock`, `positionGuidance`, Action Queue,
 Trigger Monitor, or Invalidation Rules.
 
+## 2026-12-27 状态指针
+
+上文第 4 条列出的 `external-ai-production-refresh.yml` 和四个检查/审阅命令已不存在；只读边界不变，现行可见层见 [ADR-0022](0022-macro-risk-editorial-integrated-overview.md)。下列文档在标签 `archive/pre-r6-2026-12-27`。
+
 ## References
 
 - `docs/EXTERNAL_AI_API_DESIGN.md`
