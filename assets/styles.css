@@ -320,7 +320,7 @@
   .wow-item .wow-source { font-family: var(--font-mono); font-size: 10px; opacity: 0.65; display: block; margin-top: 6px; }
 
   .heatmap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-  .heatmap-cell { padding: 14px 12px; color: var(--paper-bg); display: flex; flex-direction: column; gap: 4px; }
+  .heatmap-cell { padding: 14px 12px; background: var(--paper-muted); color: var(--paper-bg); display: flex; flex-direction: column; gap: 4px; }
   .heatmap-cell.high   { background: var(--risk-red); }
   .heatmap-cell.med    { background: var(--risk-yellow); }
   .heatmap-cell.low    { background: var(--risk-green); }

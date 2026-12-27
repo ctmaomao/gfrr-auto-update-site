@@ -128,13 +128,15 @@ function deriveCreditEngine({ radarData }) {
   const hyOas = asNumber(radarData?.macroDrivers?.credit?.hyOas);
   const nfci = asNumber(radarData?.macroDrivers?.credit?.nfci);
   if (hyOas === null && nfci === null) return null;
+  // This engine's cut-offs differ from the two cards below, so it names no card's band.
+  const engine = (tone) => ({ tone, status: `${SCORE_BAND_TEXT[tone]}${hyOas === null || nfci === null ? ' · 缺一项读数' : ''}` });
   if ((hyOas !== null && hyOas >= 5) || (nfci !== null && nfci >= 0.5)) {
-    return { tone: 'red', status: '利差或金融条件处于红档' };
+    return engine('red');
   }
   if ((hyOas !== null && hyOas >= 3.5) || (nfci !== null && nfci >= 0)) {
-    return { tone: 'yellow', status: '利差或金融条件处于黄档' };
+    return engine('yellow');
   }
-  return { tone: 'green', status: '利差与金融条件宽松' };
+  return engine('green');
 }
 function deriveConsumerEngine({ radarData }) {
   const sentiment = asNumber(radarData?.macroDrivers?.consumer?.umichSentiment);
@@ -337,13 +339,14 @@ function renderWowSection({ radarData, worldOrderStressData }) {
     setLeafText('wow-item-1-source', '能源价差 · 待核验');
     const hyOas = asNumber(radarData.macroDrivers?.credit?.hyOas);
     const hyWeek = radarData.historyWindowFields?.hyOasWoW;
-    const hyWeekBp = hyWeek?.windowStatus === 'ready' ? asNumber(hyWeek.changeBp) : null;
+    const hyWeekRaw = hyWeek?.windowStatus === 'ready' ? asNumber(hyWeek.changeBp) : null;
+    const hyWeekBp = hyWeekRaw === null ? null : Math.round(hyWeekRaw);
     const vix = currentValue(radarData, 'vix');
     setChangeTag('wow-item-2-tag', '信用', hyWeekBp, '利差走阔', '利差收窄');
     const hyLevelText = hyOas !== null ? `${hyOas.toFixed(2)}%` : '待核验';
     let hyChangeText = '周变化待核验';
     if (hyWeekBp !== null) {
-      const direction = hyWeekBp === 0 ? '与一周前持平' : `比一周前${hyWeekBp > 0 ? '高' : '低'} ${Math.abs(hyWeekBp).toFixed(0)}bp`;
+      const direction = hyWeekBp === 0 ? '与一周前持平' : `比一周前${hyWeekBp > 0 ? '高' : '低'} ${Math.abs(hyWeekBp)}bp`;
       hyChangeText = `${direction}（按 ${hyWeek.priorDate} 与 ${hyWeek.lastDate} 的每日记录）`;
     }
     const vixText = vix !== null ? vix.toFixed(2) : '待核验';
@@ -916,12 +919,15 @@ function renderC7MarketSentiment({ radarData, marketPricingMetricsData }) {
     if (spx !== null) setLeafText('c7-spx-number', spx.toFixed(0));
     const spx52wHigh = radarData.historyWindowFields?.spx52wHigh;
     const spxHighValue = asNumber(spx52wHigh?.value);
-    // Only the full 52-week window can judge the published -15% threshold.
-    setPendingIndicator('c7-spx-status', 'c7-spx-badge');
-    if (spx52wHigh?.windowStatus === 'ready' && spxHighValue !== null) {
-      const drawdownPct = spx !== null && spxHighValue !== 0 ? ((spx / spxHighValue) - 1) * 100 : null;
-      if (drawdownPct !== null && drawdownPct <= -15) setIndicatorStatus('c7-spx-status', 'c7-spx-badge', 'red');
-      else if (drawdownPct !== null) setBadge('c7-spx-badge', 'neutral', '未触发');
+    const windowReady = spx52wHigh?.windowStatus === 'ready';
+    const drawdownPct = spx !== null && spxHighValue ? ((spx / spxHighValue) - 1) * 100 : null;
+    // A partial window's high can only be too low, so it can prove the -15% trigger but never rule it out.
+    if (drawdownPct !== null && drawdownPct <= -15) setIndicatorStatus('c7-spx-status', 'c7-spx-badge', 'red');
+    else if (drawdownPct !== null && windowReady) {
+      setToneClass('c7-spx-status', 'status-bar', 'neutral');
+      setBadge('c7-spx-badge', 'neutral', '未触发');
+    } else setPendingIndicator('c7-spx-status', 'c7-spx-badge');
+    if (windowReady && spxHighValue !== null) {
       const drawdownText = formatPct(drawdownPct, 1);
       setLeafText('c7-spx-aux', drawdownText ? `52周高位 ${spxHighValue.toFixed(0)} · 距高 ${drawdownText}` : `52周高位 ${spxHighValue.toFixed(0)}`);
     } else if (spxHighValue !== null) {
@@ -1014,7 +1020,7 @@ function futuresPathText(curve) {
     const index = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(name);
     return index < 0 ? fallback : `20${year}-${String(index + 1).padStart(2, '0')}`;
   };
-  return `${month(contracts[0], '近月')} ${front.toFixed(2)}% → ${month(contracts.at(-1), '远月')} ${back.toFixed(2)}%（${signedFixed((back - front) * 100, 0)}bp）`;
+  return `${month(contracts[0], '近月')} ${front.toFixed(2)}% → ${month(contracts.at(-1), '远月')} ${back.toFixed(2)}%（${signedFixed(Math.round((back - front) * 100) || 0, 0)}bp）`;
 }
 
 function formatBps(value, digits = 0) {
@@ -1152,7 +1158,7 @@ function renderC1InflationEnergy({ radarData }) {
       setLeafText('c1-ism-aux', `3 月动量 ${signedNumber(ismChange, 1)} · regime: ${ismRegime}`);
     }
     if (ismRegime) {
-      setLeafText('c1-ism-note', `制造业读数仍在扩张线附近，regime: ${ismRegime}。能源成本能否被需求消化仍是通胀链条的关键。`);
+      setLeafText('c1-ism-note', `${ism === null ? '制造业景气读数待核验' : `制造业景气读数${ism > 50 ? '高于' : ism < 50 ? '低于' : '等于'}扩张线 50`}，状态：${ismRegime}。能源成本能否被需求消化仍是通胀链条的关键。`);
     }
 
     const inflationEnergy = radarData.macroDrivers?.inflationEnergy;

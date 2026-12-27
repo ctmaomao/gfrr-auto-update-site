@@ -179,8 +179,8 @@ const EVIDENCE_ROW_DEFS = [
   ['汽油库存', 'gasolineStocks'],
   ['炼厂开工率', 'refineryUtilization'],
   ['炼厂原油投入', 'refinerCrudeInputs'],
-  ['汽油 product supplied', 'demandGasolineSupplied'],
-  ['馏分油 product supplied', 'demandDistillateSupplied'],
+  ['汽油供应量', 'demandGasolineSupplied'],
+  ['馏分油供应量', 'demandDistillateSupplied'],
 ];
 
 function signed(v, dp = 0) {
@@ -834,7 +834,7 @@ function evidenceValueText(e) {
   if (!e || typeof e !== 'object') return '—';
   if (Number.isFinite(e.frontMinusBack)) return `前-后 ${signed(e.frontMinusBack, 2)}`;
   if (Number.isFinite(e.value)) {
-    if (e.unit === '$/bbl') return `$${e.value.toFixed(2)}/bbl`;
+    if (e.unit === '$/bbl') return `$${e.value.toFixed(2)}/桶`;
     if (e.unit === 'percent') return `${fixed(e.value, 1)}%`;
     const unit = { 'thousand barrels': '千桶', 'thousand barrels per day': '千桶/日' }[e.unit] ?? e.unit ?? '';
     return `${Math.round(e.value)} ${unit}`.trim();
