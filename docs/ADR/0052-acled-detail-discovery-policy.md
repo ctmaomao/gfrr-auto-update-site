@@ -2,6 +2,8 @@
 
 ## Status
 
+> 2026-12-27：这一次性授权已用完，流程和专用脚本随精简计划 R5 第八步删除，原文见存档标签 `archive/pre-r6-2026-12-27`；凭证例外现在只剩每周自动更新一条（ADR-0055/0056）。十二个详情页地址和链接识别仍由每周自动更新使用。
+
 Owner explicitly approved 2026-09-17. Separate policy PR before implementation.
 Independent AI review is authorized for this task; CI remains required before merge.
 

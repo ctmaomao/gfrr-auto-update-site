@@ -73,7 +73,7 @@ test('fetch and streaming deadlines stop and cancel without retries', async () =
   assert.equal(s.report.reason, 'timeout'); assert.equal(cancelled, true);
 });
 
-test('batch limits remain aligned with existing sanitizers, old probe stays 8 MiB', () => {
+test('batch limits remain aligned with existing sanitizers', () => {
   for (const [kind, limits] of Object.entries(BATCH_LIMITS)) {
     const source = readFileSync(new URL(`../../scripts/world-order/sanitize-acled-${kind}.mjs`, import.meta.url), 'utf8');
     for (const [name, value] of [['MAX_INPUT_BYTES', limits.fileBytes], ['MAX_BATCH_INPUT_BYTES', limits.batchBytes], ['MAX_BATCH_UNCOMPRESSED_BYTES', limits.batchExpanded]]) {
@@ -81,6 +81,4 @@ test('batch limits remain aligned with existing sanitizers, old probe stays 8 Mi
       assert.equal(amount * 1024 * 1024, value);
     }
   }
-  const source = readFileSync(new URL('../../scripts/world-order/acled-file-probe.mjs', import.meta.url), 'utf8');
-  assert.match(source, /maxBytes: 8 \* 1024 \* 1024/u);
 });

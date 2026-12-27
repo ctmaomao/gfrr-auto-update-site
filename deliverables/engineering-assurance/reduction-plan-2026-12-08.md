@@ -711,9 +711,20 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
 
 - 删掉：16 个脚本，两条手动流程（`external-ai-manual-dry-run`、`external-ai-manual-provider-test`，最近一次运行是 5 月 8 日和 9 日），2 个测试文件和 1 个测试用例，4 个夹具，11 篇 `docs/EXTERNAL_AI_*.md`，28 条 npm 命令；完整检查从 34 段变为 33 段。OPERATIONS、DATA_CONTRACT 和领域规则里只讲这些工具的段落一并移走。
 - 留下：`scripts/external-ai/` 下 4 个文件，共 334 行。`provider-adapters` 只剩两篇周评用的模型名；`production-contract`、`source-layers`、`pr4-schema-canary` 只删没人再用的函数，留下的每一行都没有改。
-- 改写了两处先前的定论：第四步「留下的 17 个」里的 `scripts/external-ai/production-provider-path.mjs`，第五步「38 份历史文档定为保留」里的 11 份 `docs/EXTERNAL_AI_*.md`。当时留下，是因为手动流程和 ADR 还引用它们；这次 owner 同意连同手动流程一起清理，引用改指存档标签。现在是 16 个脚本、27 份文档。11 份里唯一仍有效的限制（密钥怎么传、外泄后怎么换）移到 `docs/AGENT_DOMAIN_BOUNDARIES.md` 的 external-ai 一节。
+- 改写了两处先前的定论：第四步「留下的 17 个」里的 `scripts/external-ai/production-provider-path.mjs`，第五步「38 份历史文档定为保留」里的 11 份 `docs/EXTERNAL_AI_*.md`。当时留下，是因为手动流程和 ADR 还引用它们；这次 owner 同意清理代码和手动流程，文档由发起会话一并处理（见 §6 第九次答复），引用改指存档标签。现在是 16 个脚本、27 份文档。11 份里唯一仍有效的限制（密钥怎么传、外泄后怎么换）移到 `docs/AGENT_DOMAIN_BOUNDARIES.md` 的 external-ai 一节。
 - 原来守什么、现在由谁守：Daily 数据里不得再出现旧字段，由退役契约守（把旧字段塞回 `radar-data.json`，`check:data` 两种写法都失败；原先单独测这一点的用例并入 `ofr-publication-contract.test.mjs`）。数据里整套退役契约都不见时也不得通过：原由被删的来源完整性检查守，现在由 `validate-data.mjs` 直接要求，只改了这一行，比原来更严。手动命令不得借用两篇周评的次数，命令本身已不存在，预算测试仍拒绝 `manual-external-ai` 这个调用方。旧面板和旧流程不得复活，仍由 `check-macro-risk-editorial-frontend.mjs` 和 `check-macro-risk-editorial-workflow.mjs` 守。旧 AI 输出的格式和质量审阅不再有检查，因为已没有产出它的代码。
 - 没有动：GitHub 环境 `external-ai-production-refresh`（两篇周评在用）和 `external-ai-manual`、任何密钥、`deepseek-key-identity` 流程、预算代码。
+
+**第八步（2026-12-27）：闲置流程和 ACLED 提醒**
+
+放行和存档标签同第七步；这次删掉的 26 个文件在标签里和删除前的 main 里逐一比对，内容全部相同。
+
+- 删掉 8 条流程：ACLED 周提醒和月提醒（`acled-weekly-refresh-reminder` 每天运行一次，`acled-monthly-refresh-reminder` 每月 9 日运行一次，只开议题、不碰数据）；6 条只能手动触发的测试流程（`test-api-secrets` 最近一次 5 月 17 日；`acled-file-download-probe`、`acled-authenticated-file-probe`、`acled-authenticated-detail-discovery`、`acled-private-batch-acceptance` 最近一次 9 月 17 日；`inspect-bubble-capex-events` 最近一次 10 月 16 日）。流程从 40 条变为 32 条。
+- 一并删掉只给它们用的 10 个脚本、5 个夹具、3 个测试文件，2 条 npm 命令；完整检查仍是 33 段。
+- 提醒为什么可以不要：它们提醒人手动下载 ACLED 文件，而每周一、三、五的 `acled-auto-update` 已经接替了这件事。提醒开出的议题里还有 17 条没关，全都没有人回复过。
+- 原来守什么、现在由谁守：登录步骤、下载字节上限和截止时间，原来借测试流程的代码来测，现在直接测正式下载代码（`acled-session-batch.mjs`）。只有 `acled-auto-update` 可以引用 ACLED 账号、访问 `acleddata.com`，原来放行 4 条流程，现在只放行这 1 条，更严。泡沫页每周构建自己收集资本开支事件，不经过被删的那条检查流程。
+- 没有动：`acled-auto-update`、`sipri-annual-refresh-reminder`、人工下载时用的 `acled:status` 和 `acled:publish` 两组命令、任何密钥和 GitHub 环境。
+- 议题：合并后关闭 19 条（17 条 ACLED 提醒，加上已经完成的 #490 和 #471）。
 
 ### R6 · 命令改由清单驱动（可选）
 

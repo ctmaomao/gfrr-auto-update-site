@@ -1,5 +1,4 @@
 import test from'node:test';import assert from'node:assert/strict';
-import fs from'node:fs';import os from'node:os';import path from'node:path';import {fileURLToPath}from'node:url';import {spawnSync}from'node:child_process';
 import {CAPEX_COMPANIES,collectCapexEventPanel,secRows,selectQuarterReports,earningsExhibit,parseRelease,compareGuidance}from'../../scripts/bubble-watch/capex-event-collector.mjs';
 import {cashEventWindow}from'../../scripts/bubble-watch/capex-event-session.mjs';
 const today='2026-10-16',now=()=>Date.parse('2026-10-16T02:00:00Z');
@@ -133,24 +132,4 @@ test('lease additions cannot masquerade as finance lease principal payments',()=
  for(const lease of ['finance leases','finance lease additions','finance leases and principal payments']){
   const g=parse(lease);assert.equal(g.leaseBasis,'not_explicit');assert.equal(compareGuidance(g,principal).status,'unavailable');
  }
-});
-
-test('manual workflow retains read-only main scope and uploads only derived panel',()=>{
- const workflow=fs.readFileSync(new URL('../../.github/workflows/inspect-bubble-capex-events.yml',import.meta.url),'utf8');
- assert.match(workflow,/on:\s+workflow_dispatch:/u);assert.match(workflow,/contents: read/u);assert.match(workflow,/github.ref == 'refs\/heads\/main'/u);
- assert.match(workflow,/persist-credentials: false/u);assert.match(workflow,/node scripts\/collect-bubble-capex-events.mjs --quarterly --allow-network --write/u);
- assert.match(workflow,/path: manual-artifacts\/bubble-capex-event-panel-latest.json/u);
- assert.doesNotMatch(workflow,/schedule:|push:|pull_request:|secrets\.|contents: write|id-token:|deepseek|build-bubble-watch|git push/iu);
- assert.equal((workflow.match(/uses: actions\/upload-artifact/gu)||[]).length,1);
-});
-test('CLI defaults to zero network and zero filesystem writes; unknown options fail safely',()=>{
- const directory=fs.mkdtempSync(path.join(os.tmpdir(),'gfrr-capex-cli-'));
- try{
-  const script=fileURLToPath(new URL('../../scripts/collect-bubble-capex-events.mjs',import.meta.url));
-  const result=spawnSync(process.execPath,[script],{cwd:directory,encoding:'utf8'});
-  assert.equal(result.status,0,result.stderr);const summary=JSON.parse(result.stdout);assert.equal(summary.requests,0);assert.equal(summary.networkEnabled,false);
-  assert.deepEqual(fs.readdirSync(directory),[]);
-  const bad=spawnSync(process.execPath,[script,'--private-test-secret'],{cwd:directory,encoding:'utf8'});
-  assert.equal(bad.status,1);assert.ok(!bad.stderr.includes('private-test-secret'));assert.deepEqual(fs.readdirSync(directory),[]);
- }finally{fs.rmdirSync(directory);}
 });

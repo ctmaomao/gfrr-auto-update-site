@@ -2,6 +2,8 @@
 
 ## Status
 
+> 2026-12-27：这一次性授权已用完，流程和专用脚本随精简计划 R5 第八步删除，原文见存档标签 `archive/pre-r6-2026-12-27`；凭证例外现在只剩每周自动更新一条（ADR-0055/0056）。整批下载与私有校验仍由每周自动更新使用。
+
 Owner requested the next step after the explicit 26-request budget proposal.
 Independent AI review and integration are authorized for this task. Policy and
 implementation remain separate PRs; actual execution follows both reviews and CI.

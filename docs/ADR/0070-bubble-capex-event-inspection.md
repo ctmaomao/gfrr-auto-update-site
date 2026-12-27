@@ -1,6 +1,6 @@
 # ADR-0070 — Bubble capex bounded event inspection
 
-- Status: Proposed for independent review; diagnostic collection only
+- Status: Proposed for independent review; diagnostic collection only. 2026-12-27：手动检查流程和 `collect-bubble-capex-events.mjs` 已删除（存档标签 `archive/pre-r6-2026-12-27`）；采集模块由每周的 Bubble 构建直接调用，仍在使用。
 - Date: 2026-10-16
 - Owner acceptance: attempt the four-company event collector, free Actions verification; standing independent AI review, push and merge authorization. No new scoring admission or paid source.
 

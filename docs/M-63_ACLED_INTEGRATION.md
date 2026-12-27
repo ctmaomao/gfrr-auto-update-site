@@ -71,7 +71,9 @@ Runtime production code remains zero-dep:
 
 The raw xlsx files are gitignored. The derived JSON is the only production-adjacent data artifact produced by the operator after manual download and local sanitization.
 
-M-63c reminder workflows are gated by a metadata-only HDX CKAN probe against three ACLED-published aggregate packages (`political-violence-events-and-fatalities`, `civilian-targeting-events-and-fatalities`, `demonstration-events`). This probe uses `data.humdata.org` only, does not download HDX data files, and opens at most one issue per HDX `as-of` date. HDX is only a release-availability proxy: its public data is month-country/year-country, so it does not replace the weekly-admin ACLED files used for the GFRR weekly signal.
+> 2026-12-27：下述 M-63c 提醒流程与 HDX 探测脚本已删除（存档标签 `archive/pre-r6-2026-12-27`），由每周一、三、五的自动更新接替；本段只留作历史说明。
+
+M-63c reminder workflows were gated by a metadata-only HDX CKAN probe against three ACLED-published aggregate packages (`political-violence-events-and-fatalities`, `civilian-targeting-events-and-fatalities`, `demonstration-events`). This probe uses `data.humdata.org` only, does not download HDX data files, and opens at most one issue per HDX `as-of` date. HDX is only a release-availability proxy: its public data is month-country/year-country, so it does not replace the weekly-admin ACLED files used for the GFRR weekly signal.
 
 ## 3. Weekly Refresh Procedure
 
