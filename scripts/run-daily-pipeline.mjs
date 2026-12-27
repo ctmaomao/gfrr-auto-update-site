@@ -7521,9 +7521,7 @@ function normalizePreviousEnergyTransport(prevEnergyTransport, reason = 'fetch_f
     limitationZh: typeof prevEnergyTransport.limitationZh === 'string'
       ? prevEnergyTransport.limitationZh
       : buildEnergyTransportLimitation(),
-    notes: Array.isArray(prevEnergyTransport.notes) && prevEnergyTransport.notes.length
-      ? prevEnergyTransport.notes
-      : buildEnergyTransportNotes()
+    notes: buildEnergyTransportNotes()
   };
 }
 

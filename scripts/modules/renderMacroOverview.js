@@ -236,7 +236,10 @@ function transportShockImpactDisplay(impact) {
     ? `${contribution > 0 ? '+' : ''}${contribution.toFixed(0)}`
     : '—';
   const capText = `+${cap.toFixed(0)}`;
-  const reasonLabel = transportShockImpactReasonLabel(impact?.reason);
+  // ADR-0129: an ineligible candidate adds nothing however fresh its data is, so a stale or fallback
+  // day must not read as if points return with the next update. Data age has its own row.
+  const reasonLabel = impact?.guards?.eligibleForMainScore === false
+    ? '已停止加分' : transportShockImpactReasonLabel(impact?.reason);
   const scoreBeforeTransport = strictFiniteDisplay(impact?.scoreBeforeTransport);
   const scoreAfterTransport = strictFiniteDisplay(impact?.scoreAfterTransport);
   const scorePath = scoreBeforeTransport !== null && scoreAfterTransport !== null
