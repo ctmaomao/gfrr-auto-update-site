@@ -5,21 +5,21 @@
 
 import {
   $,
-} from './config.js?v=reading-text-20261227';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=reading-text-20261227';
+} from './config.js?v=reading-text-20261227b';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=reading-text-20261227b';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=reading-text-20261227';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=reading-text-20261227';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=reading-text-20261227';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=reading-text-20261227';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=reading-text-20261227';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=reading-text-20261227';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=reading-text-20261227';
+} from './macroOverviewDisplayHelpers.js?v=reading-text-20261227b';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=reading-text-20261227b';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=reading-text-20261227b';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=reading-text-20261227b';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=reading-text-20261227b';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=reading-text-20261227b';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=reading-text-20261227b';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 
@@ -538,6 +538,12 @@ function renderSignalLayers({ radarData, worldOrderStressData, marketPricingMetr
 
 // ---------- Block 6: Macro Drivers ----------
 
+// The pipeline also writes `false` when the spread or its weekly change is missing.
+function steepeningState(curve) {
+  if (asNumber(curve.t10y2y) === null || asNumber(curve.t10y2yWeekChange) === null) return '待核验';
+  return curve.steepeningAlert ? '已触发' : '未触发';
+}
+
 function renderMacroDriversPillars({ radarData }) {
   try {
     const fed = radarData?.macroDrivers?.fedLiquidity || {};
@@ -559,8 +565,8 @@ function renderMacroDriversPillars({ radarData }) {
     setLeafText('pillar-2-text', `近月联邦基金期货隐含利率与目标区间中值差 ${policyBp},政策基调: ${toneZh}。`);
 
     const curveSpread = asNumber(curve.t10y2y);
-    const curveBp = signedFixedWithZero(curveSpread !== null ? curveSpread * 100 : null, 0);
-    setLeafText('pillar-3-text', `10年-2年利差(t10y2y) ${curveBp}bp,曲线状态: ${curve.regime || '—'}。${curve.steepeningAlert ? '陡峭化告警激活,通常领先衰退 6-18 月' : '未触发陡峭化告警'}。`);
+    const curveText = curveSpread !== null ? `${signedFixedWithZero(curveSpread * 100, 0)}bp` : '待核验';
+    setLeafText('pillar-3-text', `10年-2年利差(t10y2y) ${curveText},曲线状态: ${curve.regime || '待核验'}。陡峭化告警${steepeningState(curve)}${curve.steepeningAlert ? ',通常领先衰退 6-18 月' : ''}。`);
 
     const hy = asNumber(credit.hyOas);
     const ig = asNumber(credit.igOas);
@@ -1155,7 +1161,7 @@ function renderC1InflationEnergy({ radarData }) {
     if (ism !== null) setLeafText('c1-ism-number', ism.toFixed(1));
     const ismChange = asNumber(consumer.ismManufacturingPmi3mChange);
     if (ismChange !== null && ismRegime) {
-      setLeafText('c1-ism-aux', `3 月动量 ${signedNumber(ismChange, 1)} · regime: ${ismRegime}`);
+      setLeafText('c1-ism-aux', `3 月动量 ${signedNumber(ismChange, 1)} · 状态：${ismRegime}`);
     }
     if (ismRegime) {
       setLeafText('c1-ism-note', `${ism === null ? '制造业景气读数待核验' : `制造业景气读数${ism > 50 ? '高于' : ism < 50 ? '低于' : '等于'}扩张线 50`}，状态：${ismRegime}。能源成本能否被需求消化仍是通胀链条的关键。`);
@@ -1538,9 +1544,7 @@ function renderC2GlobalLiquidity({ radarData }) {
     if (t10y2y !== null) setLeafText('c2-us10y-t10y2y', `${signedNumber(t10y2y, 2)}%`);
     if (t10y2yWeekChange !== null) setLeafText('c2-us10y-week-change', formatBps(t10y2yWeekChange, 0));
     if (curve.regime) setLeafText('c2-us10y-regime', curve.regime);
-    if (typeof curve.steepeningAlert === 'boolean') {
-      setLeafText('c2-us10y-alert', curve.steepeningAlert ? '已触发' : '未触发');
-    }
+    setLeafText('c2-us10y-alert', steepeningState(curve));
 
     const liquidityTone = liquidityToneFromRegime(fed.regime);
     if (liquidityTone) setIndicatorStatus('c2-liquidity-status', 'c2-liquidity-badge', liquidityTone);

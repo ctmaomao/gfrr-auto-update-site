@@ -46,6 +46,29 @@ async function loadMatrixThroughQuery() {
   return import(new URL(match[1], renderUrl).href);
 }
 
+test('the steepening alert is only called clear when both curve readings exist', () => {
+  const show = (curve) => {
+    const data = clone(FIXTURE);
+    data.macroDrivers.curve = curve;
+    renderC2(data);
+    renderPillar(data);
+    return [text('c2-us10y-alert'), text('pillar-3-text')];
+  };
+  const [clearAlert, clearText] = show({ t10y2y: 0.19, t10y2yWeekChange: 0.01, regime: '正常', steepeningAlert: false });
+  assert.equal(clearAlert, '未触发');
+  assert.match(clearText, /\+19bp,曲线状态: 正常。陡峭化告警未触发。$/);
+  const [onAlert, onText] = show({ t10y2y: -0.6, t10y2yWeekChange: 0.2, regime: '倒挂', steepeningAlert: true });
+  assert.equal(onAlert, '已触发');
+  assert.match(onText, /陡峭化告警已触发,通常领先衰退 6-18 月。$/);
+  // The pipeline writes false here even though it had nothing to test.
+  for (const curve of [{}, { t10y2y: null, t10y2yWeekChange: null, regime: '未知', steepeningAlert: false }, { t10y2y: -0.6, t10y2yWeekChange: null, regime: '倒挂', steepeningAlert: false }]) {
+    const [alert, sentence] = show(curve);
+    assert.equal(alert, '待核验');
+    assert.match(sentence, /陡峭化告警待核验。$/);
+    assert.doesNotMatch(sentence, /—bp|未触发/);
+  }
+});
+
 test('C2 Fed Path valid, zero, missing/invalid and repeated clears', () => {
   renderC2(dataWithPolicy(0.007));
   assert.equal(text('c2-fed-path-number'), '+0.7');

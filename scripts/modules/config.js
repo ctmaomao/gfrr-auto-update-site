@@ -1,4 +1,4 @@
-﻿import { formatFiniteNumber } from './format.js?v=reading-text-20261227';
+﻿import { formatFiniteNumber } from './format.js?v=reading-text-20261227b';
 
 export const dataUrl = './data/radar-data.json';
 export const historyUrl = './data/radar-history.json';
