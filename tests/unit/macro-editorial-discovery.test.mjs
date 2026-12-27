@@ -160,6 +160,8 @@ test('actual Brave collector keeps its six news searches', async (t) => {
 });
 
 test('malformed responses and HTTP errors remain source-health failures, not expected skips', async (t) => {
+  // Captured, not printed: in Actions the runner turns this line into a warning on a healthy run.
+  const warn = t.mock.method(console, 'warn', () => {});
   for (const response of [() => new Response('{}'), () => new Response('{}', { status: 432 })]) {
     const mock = t.mock.method(globalThis, 'fetch', async () => response());
     const collected = await collectProvider('tavily', ['synthetic-test-key'], { budget });
@@ -169,6 +171,8 @@ test('malformed responses and HTTP errors remain source-health failures, not exp
     assert.equal(assessEditorialNewsReadiness(d).expectedSkip, false);
     mock.mock.restore();
   }
+  assert.equal(warn.mock.callCount(), 1);
+  assert.match(warn.mock.calls[0].arguments[0], /http_432_plan_limit: exhausted key paused/u);
 });
 
 test('without keys collector performs no network requests', async (t) => {
