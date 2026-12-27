@@ -5,21 +5,21 @@
 
 import {
   $,
-} from './config.js?v=transport-audit-20261227d';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=transport-audit-20261227d';
+} from './config.js?v=transport-audit-20261227e';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=transport-audit-20261227e';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=transport-audit-20261227d';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=transport-audit-20261227d';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=transport-audit-20261227d';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=transport-audit-20261227d';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=transport-audit-20261227d';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=transport-audit-20261227d';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=transport-audit-20261227d';
+} from './macroOverviewDisplayHelpers.js?v=transport-audit-20261227e';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=transport-audit-20261227e';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=transport-audit-20261227e';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=transport-audit-20261227e';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=transport-audit-20261227e';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=transport-audit-20261227e';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=transport-audit-20261227e';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 
