@@ -1,22 +1,19 @@
 ﻿// scripts/app.js — M-94 V0 路径 C · Stage 4b-1A 主 JS 入口
-// 职责:主数据优先加载(7 个 JSON)+ issue-meta 填充 + 调用 renderMacroOverview
+// 职责:主数据优先加载(4 个 JSON)+ issue-meta 填充 + 调用 renderMacroOverview
 // 创建于 Stage 4a (2026-05-27),Stage 4b-1A 扩展
 
 import {
   dataUrl,
   worldOrderStressUrl,
 } from './modules/config.js';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './modules/worldOrderSourceDisplay.js?v=brent-day-move-20261226';
-import { snapshotDisplayHealth } from './modules/snapshotFreshness.js?v=brent-day-move-20261226';
-import { renderOfrPrimary } from './modules/renderOfrPrimary.js?v=brent-day-move-20261226';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './modules/worldOrderSourceDisplay.js?v=reading-text-20261227';
+import { snapshotDisplayHealth } from './modules/snapshotFreshness.js?v=reading-text-20261227';
+import { renderOfrPrimary } from './modules/renderOfrPrimary.js?v=reading-text-20261227';
 
-const APP_VERSION = 'brent-day-move-20261226';
+const APP_VERSION = 'reading-text-20261227';
 const RELEASE_VERSION_FALLBACK = 'v28.0.10';
 const MARKET_PRICING_METRICS_URL = './data/market-pricing-metrics.json';
-const RADAR_HISTORY_URL = './data/radar-history.json';
 const OIL_DIRECTIONAL_URL = `./data/oil-directional-pressure.json?v=${APP_VERSION}`;
-const OIL_THERMAL_WATCH_URL = `./data/oil-thermal-watch.json?v=${APP_VERSION}`;
-const OIL_NEWS_EVENT_WATCH_URL = `./data/oil-news-event-watch.json?v=${APP_VERSION}`;
 const DATA_LOADING_CLASS = 'gfrr-data-loading';
 const DATA_READY_CLASS = 'gfrr-data-ready';
 const DATA_FAILED_CLASS = 'gfrr-data-failed';
@@ -84,19 +81,16 @@ function normalizeRadarReleaseVersion(radarData) {
 }
 
 async function loadAllData(onPrimaryReady) {
-  // 并行 fetch 7 个 JSON 文件
+  // 并行 fetch 4 个 JSON 文件
   const primary = fetchJson(dataUrl, 'radar-data.json');
   const auxiliary = Promise.all([
     fetchJson(worldOrderStressUrl, 'world-order-stress.json'),
     fetchJson(MARKET_PRICING_METRICS_URL, 'market-pricing-metrics.json'),
-    fetchJson(RADAR_HISTORY_URL, 'radar-history.json'),
     fetchJson(OIL_DIRECTIONAL_URL, 'oil-directional-pressure.json'),
-    fetchJson(OIL_THERMAL_WATCH_URL, 'oil-thermal-watch.json'),
-    fetchJson(OIL_NEWS_EVENT_WATCH_URL, 'oil-news-event-watch.json'),
   ]);
   const radarData = await primary;
   if (onPrimaryReady) await onPrimaryReady({ radarData: normalizeRadarReleaseVersion(radarData) });
-  const [worldOrderStressData, marketPricingMetricsData, radarHistoryData, oilDirectionalData, oilThermalWatchData, oilNewsEventWatchData] = await auxiliary;
+  const [worldOrderStressData, marketPricingMetricsData, oilDirectionalData] = await auxiliary;
 
   if (!radarData) {
     console.error('[app] CRITICAL: radar-data.json failed to load. Issue meta + macro-overview will use fallback.');
@@ -107,27 +101,15 @@ async function loadAllData(onPrimaryReady) {
   if (!marketPricingMetricsData) {
     console.error('[app] WARN: market-pricing-metrics.json failed to load. Market Temperature will use fallback.');
   }
-  if (!radarHistoryData) {
-    console.error('[app] WARN: radar-history.json failed to load. Trend SVG will use fallback.');
-  }
   if (!oilDirectionalData) {
     console.error('[app] WARN: oil-directional-pressure.json failed to load. Oil Directional theme will use fallback.');
-  }
-  if (!oilThermalWatchData) {
-    console.error('[app] WARN: oil-thermal-watch.json failed to load. Satellite thermal watch will use fallback.');
-  }
-  if (!oilNewsEventWatchData) {
-    console.error('[app] WARN: oil-news-event-watch.json failed to load. Oil news event watch will use fallback.');
   }
 
   return {
     radarData: normalizeRadarReleaseVersion(radarData),
     worldOrderStressData,
     marketPricingMetricsData,
-    radarHistoryData,
     oilDirectionalData,
-    oilThermalWatchData,
-    oilNewsEventWatchData,
   };
 }
 
@@ -229,7 +211,7 @@ function allRenderableDataPresent({ radarData }) {
 
 // ---------------- 主入口 ----------------
 
-async function renderLoadedData({ radarData, worldOrderStressData = null, marketPricingMetricsData = null, radarHistoryData = null, oilDirectionalData = null, oilThermalWatchData = null, oilNewsEventWatchData = null }) {
+async function renderLoadedData({ radarData, worldOrderStressData = null, marketPricingMetricsData = null, oilDirectionalData = null }) {
   const dataReady = allRenderableDataPresent({ radarData });
 
   // Stage 4a: 填充 issue-meta
@@ -239,8 +221,8 @@ async function renderLoadedData({ radarData, worldOrderStressData = null, market
   // Stage 4b-1A: 调用 renderMacroOverview (Hero + threshold + pressure-sources)
   let macroOverviewRendered = false;
   try {
-    const { renderMacroOverview } = await import('./modules/renderMacroOverview.js?v=brent-day-move-20261226');
-    renderMacroOverview({ radarData, worldOrderStressData, marketPricingMetricsData, radarHistoryData, oilDirectionalData });
+    const { renderMacroOverview } = await import('./modules/renderMacroOverview.js?v=reading-text-20261227');
+    renderMacroOverview({ radarData, worldOrderStressData, marketPricingMetricsData, oilDirectionalData });
     macroOverviewRendered = true;
   } catch (error) {
     console.error('[app] Failed to import / run renderMacroOverview:', error);
@@ -254,7 +236,7 @@ async function renderLoadedData({ radarData, worldOrderStressData = null, market
   // PR4: Oil Directional Pressure (ODP) 独立能源专题 — display-only, 独立数据文件。
   try {
     const { renderOilDirectional } = await import(`./modules/renderOilDirectional.js?v=${APP_VERSION}`);
-    renderOilDirectional({ oilData: oilDirectionalData, radarData, worldOrderStressData, oilThermalWatchData, oilNewsEventWatchData });
+    renderOilDirectional({ oilData: oilDirectionalData, radarData, worldOrderStressData });
   } catch (error) {
     console.error('[app] Failed to import / run renderOilDirectional:', error);
     const oilDirectionalSection = document.getElementById('oil-directional-pressure');
@@ -274,10 +256,7 @@ async function renderLoadedData({ radarData, worldOrderStressData = null, market
     radarDataPresent: radarData !== null,
     worldOrderStressDataPresent: worldOrderStressData !== null,
     marketPricingMetricsDataPresent: marketPricingMetricsData !== null,
-    radarHistoryDataPresent: radarHistoryData !== null,
     oilDirectionalDataPresent: oilDirectionalData !== null,
-    oilThermalWatchDataPresent: oilThermalWatchData !== null,
-    oilNewsEventWatchDataPresent: oilNewsEventWatchData !== null,
   });
 }
 

@@ -36,7 +36,7 @@ test('JSON deadline covers both pending fetch and pending response body', async 
 
 test('primary data is handed to renderer before a hanging auxiliary times out', async () => {
   let primaryRendered = false;
-  const context = harness(async (url) => url.includes('oil-news')
+  const context = harness(async (url) => url.includes('oil-directional')
     ? new Promise(() => {})
     : { ok: true, json: async () => ({ score: 42 }) });
   const pending = context.loadAllData(({ radarData }) => {
@@ -46,7 +46,7 @@ test('primary data is handed to renderer before a hanging auxiliary times out', 
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(primaryRendered, true);
   const data = await pending;
-  assert.equal(data.oilNewsEventWatchData, null);
+  assert.equal(data.oilDirectionalData, null);
   assert.equal(data.radarData.score, 42);
 });
 
