@@ -10363,6 +10363,20 @@ export function brentDayMoveTrend(rt) {
   return (weight) => Number.isFinite(change) ? clamp(change * weight, -9, 9) : null;
 }
 
+// Regions with explicit weights use the weighted sum: the weights already add up to 1, so averaging
+// the weighted terms would halve the reading. The other regions are plain module averages.
+export function regionalHeatmap(risk) {
+  return [
+    { key: 'us', label: '美国', shortLabel: '美国', risk: clamp(avg([risk.modules.inflation, risk.modules.debt, risk.modules.liquidity])), note: `融资偏紧 + 实际利率 ${risk.real10y.toFixed(2)}%` },
+    { key: 'europe', label: '欧洲', shortLabel: '欧洲', risk: clamp(avg([risk.modules.energy, risk.modules.banking])), note: '能源敏感 + 增长拖累' },
+    { key: 'middleeast', label: '中东', shortLabel: '中东', risk: risk.modules.geopolitical, note: '原油与地缘仍是主风险源' },
+    { key: 'china', label: '中国', shortLabel: '中国', risk: clamp(risk.modules.debt * 0.4 + risk.modules.liquidity * 0.6), note: '外需与美元约束' },
+    { key: 'japan', label: '日韩', shortLabel: '日韩', risk: clamp(risk.modules.energy * 0.45 + risk.modules.liquidity * 0.55), note: '输入型压力+美元波动' },
+    { key: 'emAsia', label: '新兴亚洲', shortLabel: '新兴亚洲', risk: clamp(risk.modules.liquidity * 0.65 + risk.modules.energy * 0.35), note: '美元敏感度较高' },
+    { key: 'latam', label: '拉美', shortLabel: '拉美', risk: clamp(risk.modules.energy * 0.35 + risk.modules.liquidity * 0.65), note: '商品支撑但外部融资受限' }
+  ];
+}
+
 async function build() {
   if (!canUseRealtimePayloadValues(realtime)) throw new Error('main_score_input_publication_hold:realtime_unavailable');
 
@@ -10536,15 +10550,7 @@ async function build() {
         structuralPressure: macroDrivers.fedLiquidity.pressure
       }
     },
-    heatmap: [
-      { key: 'us', label: '美国', shortLabel: '美国', risk: clamp(avg([risk.modules.inflation, risk.modules.debt, risk.modules.liquidity])), note: `融资偏紧 + 实际利率 ${risk.real10y.toFixed(2)}%` },
-      { key: 'europe', label: '欧洲', shortLabel: '欧洲', risk: clamp(avg([risk.modules.energy, risk.modules.banking])), note: '能源敏感 + 增长拖累' },
-      { key: 'middleeast', label: '中东', shortLabel: '中东', risk: risk.modules.geopolitical, note: '原油与地缘仍是主风险源' },
-      { key: 'china', label: '中国', shortLabel: '中国', risk: clamp(avg([risk.modules.debt * 0.4, risk.modules.liquidity * 0.6])), note: '外需与美元约束' },
-      { key: 'japan', label: '日韩', shortLabel: '日韩', risk: clamp(avg([risk.modules.energy * 0.45, risk.modules.liquidity * 0.55])), note: '输入型压力+美元波动' },
-      { key: 'emAsia', label: '新兴亚洲', shortLabel: '新兴亚洲', risk: clamp(avg([risk.modules.liquidity * 0.65, risk.modules.energy * 0.35])), note: '美元敏感度较高' },
-      { key: 'latam', label: '拉美', shortLabel: '拉美', risk: clamp(avg([risk.modules.energy * 0.35, risk.modules.liquidity * 0.65])), note: '商品支撑但外部融资受限' }
-    ],
+    heatmap: regionalHeatmap(risk),
     transmissionChain: transmissionDeltaResult.chain,
     transmissionDeltaMeta: transmissionDeltaResult.meta,
     independentWarnings: {

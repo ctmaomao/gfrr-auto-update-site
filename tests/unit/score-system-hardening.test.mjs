@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { settleWithMockClock } from '../helpers/mock-clock.mjs';
 import { deriveRisk, mainScoreInputFallbackNeed, activeStructuralSignals, evaluateStructuralGating,
-  isAllStructuralSourcesMissing, resolveRateVol, resolveCurve, lockLevel, buildTransportShockScoringImpact, regimeProb } from '../../scripts/run-daily-pipeline.mjs';
+  isAllStructuralSourcesMissing, resolveRateVol, resolveCurve, lockLevel, buildTransportShockScoringImpact, regimeProb, regionalHeatmap } from '../../scripts/run-daily-pipeline.mjs';
 import { requireStructuralObservation, structuralObservationUsable, requireStructuralContinuity, structuralLagValue } from '../../scripts/daily/structural-freshness.mjs';
 
 const rules = JSON.parse(readFileSync('config/rules.json'));
@@ -212,4 +212,12 @@ test('actual FRED curve resolver preserves original dates and rejects undated/fu
     assert.equal(unavailable.t10y2y,null); assert.equal(unavailable.sourceStatus.t10y2y,'missing');
     assert.throws(()=>requireStructuralContinuity({curve:live},{curve:unavailable}),/publication_hold:t10y2y/);
   }
+});
+
+test('every heat map region stays on the module scale; explicit weights are summed, not averaged again', () => {
+  const heat = modules => Object.fromEntries(regionalHeatmap({ modules, real10y: 2 }).map(r => [r.key, r.risk]));
+  const same = Object.fromEntries(['geopolitical', 'energy', 'inflation', 'liquidity', 'debt', 'banking'].map(k => [k, 60]));
+  assert.deepEqual([...new Set(Object.values(heat(same)))], [60]);
+  const mixed = heat({ ...same, energy: 80, liquidity: 40, debt: 20 });
+  assert.deepEqual([mixed.china, mixed.japan, mixed.emAsia, mixed.latam], [32, 58, 54, 54]);
 });
