@@ -6834,13 +6834,13 @@ function buildEnergySpareCapacityApiUrl() {
   return `${ENERGY_SPARE_CAPACITY_API_URL}?${params.toString()}`;
 }
 
-function parseEnergySpareCapacityRows(payload) {
+export function parseEnergySpareCapacityRows(payload) {
   const rows = payload?.response?.data;
   if (!Array.isArray(rows)) throw new Error('eia:steo:COPS_OPEC missing response.data');
   return rows
     .map((row) => ({
       period: typeof row?.period === 'string' ? row.period : null,
-      value: Number(row?.value),
+      value: finiteNumberOrNull(row?.value),
       seriesId: typeof row?.seriesId === 'string' ? row.seriesId : null,
       unit: typeof row?.unit === 'string' ? row.unit : null
     }))
@@ -7077,7 +7077,7 @@ function parseEnergyInventoryBalanceRows(payload) {
   return rows
     .map((row) => ({
       period: typeof row?.period === 'string' ? row.period : null,
-      value: Number(row?.value),
+      value: finiteNumberOrNull(row?.value),
       seriesId: typeof row?.seriesId === 'string' ? row.seriesId : null,
       seriesDescription: typeof row?.seriesDescription === 'string' ? row.seriesDescription : null,
       unit: typeof row?.unit === 'string' ? row.unit : null

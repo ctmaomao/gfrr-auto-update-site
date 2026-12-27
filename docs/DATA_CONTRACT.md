@@ -1777,9 +1777,9 @@ freshness 不直接改变评分权重，不直接改变 Brent 主值，不直接
 
 `riskControl` 是硬触发和重置条件的结构化来源，常见字段包括 `hardThresholds` 和 `resetThresholds`。这些规则阈值属于规则型文案，不应被当前值重建逻辑误替换；ON RRP 中文显示单位仍应遵守“亿美元”契约。
 
-`decisionLine` 可作为当前页面的一句话决策输出或 fallback。`decisionStatement` 如存在，应包含 `headline`、`posture`、`actionBias`、`condition` 等结构化字段。Daily Summary 可从这些字段或 fallback 字段读取摘要；这些字段是解释输出，不应反向影响评分或状态机。
+`decisionLine` 可作为当前页面的一句话决策输出或 fallback。`decisionStatement` 如存在，应包含 `headline`、`posture`、`actionBias`、`condition` 等结构化字段。这些字段是解释输出，不应反向影响评分或状态机。
 
-决策输出是 pipeline / decision 层产物，不应由 render 层重新推导。渲染层可以格式化和展示，但不能改变策略状态、执行锁或仓位建议。`validate-data.mjs` 已对关键决策结构做保守校验；Daily workflow 的 `Decision Summary` 只是审计展示，不参与计算。前端旧的 `decision.js` 已按 ADR-0122 D4 删除；上述结构由 pipeline 产出，改动时必须保持兼容。
+决策输出是 pipeline / decision 层产物，不应由 render 层重新推导。渲染层可以格式化和展示，但不能改变策略状态、执行锁或仓位建议。`validate-data.mjs` 已对关键决策结构做保守校验。前端旧的 `decision.js` 已按 ADR-0122 D4 删除；上述结构由 pipeline 产出，改动时必须保持兼容。
 
 ## Brent 主值与验证层契约
 
@@ -2310,7 +2310,7 @@ display coverage polish 不改 production contract;raw provenance / artifact IDs
 
 ## v28.0M-3H-1 externalAiInterpretationLayer preservation audit
 
-**【当前兼容规则】** preservation hotfix 的数据兼容性仍保留：contract-valid legacy field 原样保存；缺失或 invalid 时可写 disabled scaffold。无论旧字段 flags 为何，前端不得消费；Daily 不得生成 provider 文本或调用外部 AI。任何兼容逻辑改动仍须过 production contract validation + write guard + `check:data` + `check:all`。
+**【历史】** 当时的 preservation hotfix 已随旧建议退役移除，现行规则见上一节。前端仍不得消费该字段；Daily 不得生成 provider 文本或调用外部 AI。
 
 ## v28.0M-4 macro overview read-only derivation boundary
 

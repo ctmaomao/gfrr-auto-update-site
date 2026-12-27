@@ -337,7 +337,7 @@ const contracts = [
     required: [
       'name: Refresh Oil Thermal Watch',
       'workflow_dispatch',
-      "cron: '17 10,13,16 * * *'",
+      "cron: '17 7,10,13 * * *'",
       'permissions:',
       'contents: write',
       'concurrency',

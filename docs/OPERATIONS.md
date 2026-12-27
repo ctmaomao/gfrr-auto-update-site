@@ -879,17 +879,9 @@ values.brent / effectiveDisplayInputs
 
 这表示暂无可比较上一期节点数据，不一定是错误。
 
-如果 Daily Summary 显示：
+如果 `transmissionDeltaMeta.matchedNodes` 等于 `totalNodes`，而各节点 `delta` 都是 0，说明 delta 已经正常生成，只是本期节点分数没有变化。
 
-```text
-matched nodes: 6
-zero deltas: 6
-pending deltas: 0
-```
-
-说明 delta 已经正常生成，只是本期节点分数没有变化。
-
-如果 `pending deltas` 很多，依次检查：
+如果很多节点没有 `delta`，依次检查：
 
 - `transmissionDeltaMeta.source`
 - `matchedNodes / totalNodes`

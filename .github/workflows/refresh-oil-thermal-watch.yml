@@ -7,8 +7,9 @@ on:
   workflow_dispatch:
   schedule:
     # FIRMS counts a one-day request from 00:00 UTC today, so runs before about 08:00 UTC
-    # replace the last good snapshot with an empty one. Three runs leave room for delays.
-    - cron: '17 10,13,16 * * *'
+    # replace the last good snapshot with an empty one. GitHub often starts these runs hours
+    # late: an early empty run is repaired the same day, a run after 00:00 UTC is not.
+    - cron: '17 7,10,13 * * *'
 
 concurrency:
   group: gfrr-main-writer-main
