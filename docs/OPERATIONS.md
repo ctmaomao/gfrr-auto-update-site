@@ -863,7 +863,7 @@ npm run review:market-pricing-freshness -- --strict
 
 ### Transport Shock 加分路径
 
-线上只有一条:PortWatch 咽喉代理按既定门槛给旧模型分加 0 到 3 分。读数对不上时运行 `npm run check:transport-shock-runtime-path`,它用已发布的输入重算这笔加分并逐字段比对。`not_connected` 表示路线运费和市场确认从未获准接入,不是故障;不得为消除报错而提高上限、连接新来源或手改 `data/radar-data.json`。原来的三个监控和路径边界复核已于 2026-12-26 归档(标签 `archive/pre-r5c-2026-12-26`)。
+2026-12-27 起不再加分([ADR-0129](ADR/0129-stop-transport-uplift.md)):PortWatch 咽喉代理的候选分照常发布和展示,`transportShockScoringImpact` 的贡献固定为 0。读数对不上时运行 `npm run check:transport-shock-runtime-path`,它用已发布的输入重算这笔加分并逐字段比对。`not_connected` 表示路线运费和市场确认从未获准接入,不是故障;不得为消除报错而提高上限、连接新来源或手改 `data/radar-data.json`。原来的三个监控和路径边界复核已于 2026-12-26 归档(标签 `archive/pre-r5c-2026-12-26`)。
 
 ### GDELT P40 post-refresh context
 

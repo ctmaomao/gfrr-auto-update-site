@@ -1,5 +1,6 @@
-// Guards the one transport path that is live: the PortWatch chokepoint proxy may add at most 3 points
-// to the legacy score. scripts/validate-data.mjs owns the shape of the published fields and
+// Guards the one approved transport path: the PortWatch chokepoint proxy, capped at 3 points on the
+// legacy score. Since ADR-0129 Daily never marks the candidate eligible, so it adds nothing
+// (tests/unit/energy-transport-ingestion.test.mjs holds that). scripts/validate-data.mjs owns the shape of the published fields and
 // tests/unit/main-score-parity.test.mjs the thresholds. This check covers what neither can see: that
 // the published result follows from the published inputs, and that nothing beyond this path is wired.
 //

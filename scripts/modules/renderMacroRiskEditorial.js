@@ -1,4 +1,4 @@
-import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=reading-text-20261227c';
+import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=transport-audit-20261227d';
 
 const MAX_AGE_HOURS = 30;
 
