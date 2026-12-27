@@ -1,4 +1,4 @@
-import { pressureContainsNumericContent } from './editorialNumericView.js?v=transport-audit-20261227e';
+import { pressureContainsNumericContent } from './editorialNumericView.js?v=heatmap-bands-20261227f';
 // Browser-only display qualification. No provider, network, or score calculation.
 const MAX_AGE_MS = 30 * 3600000;
 const DAY = 86400000;

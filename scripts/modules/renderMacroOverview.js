@@ -5,21 +5,21 @@
 
 import {
   $,
-} from './config.js?v=transport-audit-20261227e';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=transport-audit-20261227e';
+} from './config.js?v=heatmap-bands-20261227f';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=heatmap-bands-20261227f';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=transport-audit-20261227e';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=transport-audit-20261227e';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=transport-audit-20261227e';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=transport-audit-20261227e';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=transport-audit-20261227e';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=transport-audit-20261227e';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=transport-audit-20261227e';
+} from './macroOverviewDisplayHelpers.js?v=heatmap-bands-20261227f';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=heatmap-bands-20261227f';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=heatmap-bands-20261227f';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=heatmap-bands-20261227f';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=heatmap-bands-20261227f';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=heatmap-bands-20261227f';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=heatmap-bands-20261227f';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 
@@ -677,12 +677,13 @@ const HEATMAP_KEY_BY_CELL = {
   latam: 'latam',
 };
 
+// Bands per DESIGN.md 7.3.
 function heatmapTone(risk) {
   const n = asNumber(risk);
   if (n === null) return null;
-  if (n >= 70) return 'severe';
-  if (n >= 50) return 'high';
-  if (n >= 30) return 'med';
+  if (n >= 85) return 'severe';
+  if (n >= 70) return 'high';
+  if (n >= 50) return 'med';
   return 'low';
 }
 
