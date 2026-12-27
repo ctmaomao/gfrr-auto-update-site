@@ -291,11 +291,12 @@ test('current structural leaves map only the ON RRP key and preserve snapshot de
   }
 });
 
-test('ON RRP current fallback uses low-balance wording and explicit reserve boundary', () => {
+test('ON RRP defaults name no signal before data arrives and keep the reserve boundary', () => {
   const html = fs.readFileSync(INDEX, 'utf8');
   for (const id of ['detail-fed-signal-label', 'detail-health-structural-dd', 'detail-health-structural-signal']) {
-    assert.match(html, new RegExp(`id="${id}">隔夜逆回购余额偏低`));
+    assert.match(html, new RegExp(`id="${id}">(?:—|待核验)<`));
   }
+  assert.doesNotMatch(html, /逆回购准备金告急/);
   assert.match(html, /余额偏低不等于银行准备金短缺，需结合银行准备金余额与货币市场利差判断。/);
 });
 
