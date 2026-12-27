@@ -10,21 +10,15 @@ import { normalizeWorldOrderStressHistorySnapshot, mergeWorldOrderStress } from 
 import { parseFredCsv, parseFredApiObservations } from './lib/fred-observations.mjs';
 import { fetchBalticFreight } from './daily/baltic-freight.mjs';
 import { freightSourceString, freightProvidersFromSource, isFreightSource } from './daily/freight-source-contract.mjs';
-import { buildAiInterpretationLayer } from './daily/rule-based-interpretation.mjs';
 import { preserveEditorialPreviousIssue } from './macro-risk/editorial-history.mjs';
 ﻿import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { computeAgeMinutes, classifyFreshnessLevel, canUseRealtimePayloadValues } from './modules/freshness.js';
 import { formatOnRrpYiUsd } from './modules/format.js';
-import {
-  MODULE_LABELS_CN,
-  buildDailyBrief,
-} from './daily/daily-brief.mjs';
 import { buildDivergenceLayer } from './daily/divergence-layer.mjs';
-import { calendarScoreChanges, calendarScoreWindow } from './daily/score-change.mjs';
+import { calendarScoreChanges } from './daily/score-change.mjs';
 import { scoreInput, validateScoreWeights, structuralSourceUsable } from './daily/score-input-contract.mjs';
-import { buildExposureGuidance } from './daily/exposure-guidance.mjs';
 import { NY_FED_ON_RRP_URL, resolveOnRrp } from './daily/on-rrp.mjs';
 import { acquireH41 } from './daily/h41-acquire.mjs';
 import { matchingH41Receipt } from './daily/h41-provenance.mjs';
@@ -9567,28 +9561,6 @@ export function activeStructuralSignals(macroDrivers) {
   return active;
 }
 
-function structuralScoreBump(activeSignals) {
-  const gating = R.structuralGating || {};
-  let bump = 0;
-  for (const sig of activeSignals) {
-    const add = gating[sig.key];
-    if (Number.isFinite(add)) bump += add;
-  }
-  return bump;
-}
-
-function structuralBandShift(activeSignals) {
-  const shifts = R.positionGuidanceShifts || {};
-  let total = 0;
-  for (const sig of activeSignals) {
-    const v = shifts[sig.key];
-    if (Number.isFinite(v)) total += v;
-  }
-  // 多结构信号叠加时设总下限，避免过度保守（Codex 复核建议）
-  const floor = Number.isFinite(R.positionGuidanceShiftFloor) ? R.positionGuidanceShiftFloor : -15;
-  return Math.max(floor, total);
-}
-
 function roundMetric(value, digits = 4) {
   if (!Number.isFinite(value)) return null;
   return Number(value.toFixed(digits));
@@ -10061,7 +10033,8 @@ export function evaluateStructuralGating(macroDrivers) {
   };
 }
 
-export function lockEngine(score, risk, rt, gatingResult) {
+// Only the level is still recorded, in the full history file; allocation text is retired.
+export function lockLevel(score, risk, rt, gatingResult) {
   const el = R.executionLock;
   const criticalDown = (rt.criticalMissing ?? 0) >= el.red.criticalMissingThreshold || (rt.cacheOnly ?? false);
 
@@ -10076,79 +10049,8 @@ export function lockEngine(score, risk, rt, gatingResult) {
     || risk.hy >= el.yellow.hyThreshold
     || risk.vix >= el.yellow.vixThreshold;
 
-  if (baseRed || gatingResult.structuralRed) {
-    const structDesc = gatingResult.structuralRed && !baseRed
-      ? `结构性双压触发红灯（${gatingResult.redReasons.join('、')}）。`
-      : '';
-    return {
-      level: 'red',
-      levelLabel: '红灯 / 禁止新增',
-      title: '今天禁止主动加仓，只允许减仓与恢复防御层',
-      description: `${structDesc}系统检测到高压风险组合，执行引擎已锁定为红灯。任何新增风险仓位均被禁止，只允许减仓、防守和补充现金。`.trim(),
-      gross: '38%', cash: '35%', riskBudget: '30%',
-      allow: ['允许减仓风险资产。', '允许补充美元/短票与现金。', '允许把黄金对冲恢复到上限。'],
-      block: ['禁止新增股票与高波动仓位。', '禁止盘中追涨。', '禁止主观覆盖系统阈值。'],
-      mandatory: ['若总仓位高于 42%，必须先减到 38% 附近。', '若高波动资产 > 2%，立即降回 2% 以下。', '若现金缓冲 < 30%，立即补回。'],
-      actionText: '执行引擎锁定：禁止新增，只允许减仓与防守恢复。',
-      structurallyTriggered: gatingResult.structuralRed && !baseRed
-    };
-  }
-  if (baseYellow || gatingResult.structuralYellow) {
-    const structDesc = gatingResult.structuralYellow && !baseYellow
-      ? `结构性压力触发黄灯（${gatingResult.yellowReasons.join('、')}）。`
-      : '';
-    return {
-      level: 'yellow',
-      levelLabel: '黄灯 / 仅允许微调',
-      title: '今天不能主动加风险，只允许对齐目标仓位与防守再平衡',
-      description: `${structDesc}风险尚未解除，执行引擎只允许微调。允许围绕目标仓位做再平衡，但禁止新增进攻性仓位。`.trim(),
-      gross: '48%', cash: '27%', riskBudget: '40%',
-      allow: ['允许把总仓位向 48% 靠拢。', '允许维持能源、美元/短票、黄金对冲层。', '允许保留防御型股票观察仓。'],
-      block: ['禁止新增高波动与久期进攻仓位。', '禁止因为单日反弹而加仓。', '禁止无视执行状态灯。'],
-      mandatory: ['若总仓位高于 53%，先减仓。', '若高波动资产 > 3%，降回上限以内。', '若现金缓冲 < 25%，恢复到安全区间。'],
-      actionText: '执行引擎锁定：只允许微调，不允许扩大风险暴露。',
-      structurallyTriggered: gatingResult.structuralYellow && !baseYellow
-    };
-  }
-  return {
-    level: 'green',
-    levelLabel: '绿灯 / 允许分批进攻',
-    title: '今天允许小幅加仓，但必须按纪律分批执行',
-    description: '风险组合回到可控区，执行引擎允许提高风险暴露，但必须分批、限额，并保留最低现金缓冲。',
-    gross: '58%', cash: '20%', riskBudget: '50%',
-    allow: ['允许分三笔内提高总仓位。', '允许增加质量权益和部分成长观察仓。', '允许降低部分美元/短票。'],
-    block: ['禁止一次性打满仓位。', '禁止在单日大涨后追高。', '禁止取消防守底仓。'],
-    mandatory: ['任何新增仓位都必须分批完成。', '若状态灯重新转黄，次日停止加仓。', '若周回撤超过 -3%，切回黄灯纪律。'],
-    actionText: '执行引擎开放：允许分批进攻，但不得破坏现金缓冲与止损纪律。',
-    structurallyTriggered: false
-  };
-}
-
-function targetAllocations(lock) {
-  if (lock.level === 'red') {
-    return [
-      { asset: '美元 / 短票', target: '核心1', weight: '24%', reason: '融资与信用压力阶段的首要防御层。' },
-      { asset: '现金', target: '缓冲层', weight: '35%', reason: '执行引擎红灯，现金缓冲必须充足。' },
-      { asset: '黄金', target: '对冲', weight: '12%', reason: '用于对冲尾部风险和政策不确定性。' },
-      { asset: '原油 / 能源', target: '防守受益', weight: '12%', reason: '油价偏高时继续保留。' },
-      { asset: '股票（防御）', target: '观察仓', weight: '5%', reason: '仅保留最低防御仓。' }
-    ];
-  }
-  if (lock.level === 'yellow') {
-    return [
-      { asset: '原油 / 能源', target: '核心1', weight: '20%', reason: '主链条仍偏向能源与通胀输入。' },
-      { asset: '美元 / 短票', target: '核心2', weight: '18%', reason: '流动性偏紧阶段的稳定防御层。' },
-      { asset: '黄金', target: '对冲', weight: '10%', reason: '对冲政策与通胀不确定性。' },
-      { asset: '股票（防御板块）', target: '观察仓', weight: '8%', reason: '只保留低波动、现金流型权益。' },
-      { asset: '高波动资产', target: '限制仓', weight: '0%-3%', reason: '不允许成为进攻主仓。' }
-    ];
-  }
-  return [
-    { asset: '股票（质量+防御）', target: '核心1', weight: '24%', reason: '风险回到可控区后恢复权益暴露。' },
-    { asset: '原油 / 能源', target: '核心2', weight: '16%', reason: '保留主链条防守属性。' },
-    { asset: '黄金', target: '对冲', weight: '8%', reason: '保留尾部对冲。' },
-    { asset: '美元 / 短票', target: '缓冲层', weight: '12%', reason: '保留机动空间。' }
-  ];
+  if (baseRed || gatingResult.structuralRed) return 'red';
+  return baseYellow || gatingResult.structuralYellow ? 'yellow' : 'green';
 }
 
 function getTransmissionNodeKey(node) {
@@ -10252,7 +10154,7 @@ function appendHistory(prev, score, transmissionSnapshot = null, worldOrderStres
   return history.slice(-90);
 }
 
-function appendHistoryFull(prevFull, risk, lock, macro, macroDrivers, transmissionSnapshot = null, worldOrderStress = null) {
+function appendHistoryFull(prevFull, risk, level, macro, macroDrivers, transmissionSnapshot = null, worldOrderStress = null) {
   const today = isoNow.slice(0, 10);
   const full = Array.isArray(prevFull) ? [...prevFull] : [];
   const previousEntry = full.length && full[full.length - 1].date === today ? full[full.length - 1] : null;
@@ -10264,7 +10166,7 @@ function appendHistoryFull(prevFull, risk, lock, macro, macroDrivers, transmissi
   const entry = mergeWorldOrderStress({
     date: today,
     score: risk.score,
-    lock: lock.level,
+    lock: level,
     modules: { ...risk.modules },
     macro,
     brent: risk.brent,
@@ -10482,13 +10384,8 @@ async function build() {
   const transmissionSnapshot = buildTransmissionSnapshot(transmissionDeltaResult.chain);
   const history = appendHistory(prevHistory, risk.score, transmissionSnapshot, worldOrderStressHistorySnapshot);
   const { scoreChange1d, scoreChange7d, scoreChange30d } = calendarScoreChanges(history, isoNow.slice(0, 10), risk.score);
-  const { avg30d, peak30d, trough30d } = calendarScoreWindow(history, isoNow.slice(0, 10));
-  const probs = regimeProb(risk.score, risk);
-  const macro = regimeLabel(probs);
-  const phase = risk.modules.liquidity >= 70 ? '流动性偏紧' : risk.modules.energy >= 75 ? '通胀冲击' : '风险缓和';
-  const exposureGuidance = buildExposureGuidance(lockEngine(risk.score, risk, scoringRealtime, gatingResult), structuralBandShift(activeSignals));
-  const lock = exposureGuidance.lock;
-  const allocs = targetAllocations(lock);
+  const macro = regimeLabel(regimeProb(risk.score, risk));
+  const level = lockLevel(risk.score, risk, scoringRealtime, gatingResult);
 
   const topRisks = [
     `布伦特 ${risk.brent.toFixed(1)} 美元，能源链条仍在传导。`,
@@ -10496,34 +10393,6 @@ async function build() {
     `高收益利差 ${risk.hy.toFixed(2)}%，信用风险${risk.hy >= 4 ? '偏紧' : '可控但需观察'}。`,
     `10年期美债 ${risk.us10y.toFixed(2)}%，实际利率 ${risk.real10y.toFixed(2)}%。`
   ];
-
-  const sortedModules = Object.entries(risk.modules).sort((a, b) => b[1] - a[1]).slice(0, 3);
-
-  const signalDesc = allMacroMissing
-    ? '结构信号数据源当前全部不可用，结构门控已降级。'
-    : (activeSignals.length
-      ? `结构信号激活：${activeSignals.map(s => `${s.label}（${s.detail}）`).join('；')}。`
-      : '无结构信号激活。');
-
-  const reliabilityNote = activeSignals.some(s => s.reliability === 'fallback')
-    ? '（部分结构信号基于回退数据）'
-    : '';
-
-  const stateReasonCN = `${lock.levelLabel}，风险分数 ${risk.score}。${signalDesc}${reliabilityNote} 主导模块：${sortedModules.map(([k]) => MODULE_LABELS_CN[k]).join('、')}。`;
-
-  const structuralShift = structuralBandShift(activeSignals);
-  const guidanceSuffix = activeSignals.length
-    ? ` 结构性约束：${activeSignals.map(s => s.label).join('、')}，仓位需额外保守。`
-    : '';
-
-  const cashGuidanceText = `目标现金缓冲：${lock.cash}。${guidanceSuffix}`.trim();
-  const newExposurePolicyText = (lock.level === 'green'
-    ? '允许分批提高风险暴露，单日净加仓不超过总资产 5%。'
-    : lock.level === 'yellow'
-      ? '仅允许微调，禁止新增进攻性仓位。'
-      : '禁止新增，只允许减仓与防守。') + guidanceSuffix;
-
-  const totalExposureBandCN = exposureGuidance.totalExposureBand;
 
   // recovery.notes 构建 —— 若结构信号数据源全不可用则追加中文降级说明
   const recoveryNotes = scoringRealtime.notes && scoringRealtime.notes.length
@@ -10547,18 +10416,6 @@ async function build() {
     asOf: isoNow
   };
   const confidenceScore = clamp(100 - (scoringRealtime.criticalMissing ?? 0) * R.confidenceScoring.criticalMissingPenalty - (scoringRealtime.fallbackCount ?? 0) * R.confidenceScoring.fallbackPenalty);
-  const dailyBrief = buildDailyBrief({
-    risk,
-    realtimePayload: scoringRealtime,
-    macroState: macro,
-    phase,
-    displayInputsBaseline,
-    topRisks,
-    activeSignals,
-    allMacroMissing,
-    confidenceScore,
-    generatedAt: isoNow
-  });
   const divergenceLayer = buildDivergenceLayer({
     risk,
     realtimePayload: scoringRealtime,
@@ -10592,7 +10449,6 @@ async function build() {
     updatedAt: isoNow,
     dailyRealtimeInput: buildDailyRealtimeInput(scoringRealtime),
     mainScoreSourcePolicy: mainScoreSourceResolution.audit,
-    dailyBrief,
     divergenceLayer,
     brentPricingLayer,
     score: risk.score,
@@ -10600,16 +10456,8 @@ async function build() {
     scoreChange7d,
     scoreChange30d,
     trendLabel: !Number.isFinite(scoreChange7d) ? '趋势待累计' : scoreChange7d > R.trendThresholds.risingThreshold ? '风险上升' : scoreChange7d < R.trendThresholds.fallingThreshold ? '风险回落' : '高位震荡偏紧',
-    currentMacroRegime: macro,
-    currentCrisisPhase: phase,
-    nextCrisisPhase: phase === '流动性偏紧' ? '政策应对' : '风险缓和',
-    transitionRisk: clamp(avg([risk.modules.liquidity, risk.hyRisk, risk.vixRisk])),
-    confidenceScore,
-    confidenceLevel: (scoringRealtime.cacheOnly ? '低' : scoringRealtime.degradedMode ? '中' : '高'),
     displayInputsBaseline,
     topRisks,
-    decisionLine: `当前已进入 ${RELEASE_VERSION} 交易引擎模式：实时快变量${sourceModeLabel}，执行状态灯为${lock.levelLabel}。${activeSignals.length ? '已激活结构信号：' + activeSignals.map(s => s.label).join('、') + '。' : allMacroMissing ? '结构信号数据源暂不可用。' : ''}先看状态灯，再决定能不能动。`,
-    summary: `${RELEASE_VERSION} 正根据混合实时架构输出交易引擎结论。最新快变量：布伦特 ${risk.brent.toFixed(1)}、广义美元指数 ${risk.dxy.toFixed(2)}、波动率 ${risk.vix.toFixed(2)}、高收益利差 ${risk.hy.toFixed(2)}%。`,
     modules: risk.modules,
     riskCalibration: risk.riskCalibration,
     tailRiskOverlay: risk.tailRiskOverlay,
@@ -10622,7 +10470,6 @@ async function build() {
       debt: clamp(((scoringRealtime.changes?.us10y1d ?? 0) + (scoringRealtime.changes?.real10y1d ?? 0)) * 20, -9, 9),
       banking: clamp((scoringRealtime.changes?.hyOas1d ?? 0) * 12, -9, 9)
     },
-    regimeProbabilities: probs,
     phaseSignals: [
       `实时输入：布伦特 ${risk.brent.toFixed(1)} / 波动率 ${risk.vix.toFixed(2)} / 高收益利差 ${risk.hy.toFixed(2)}%。`,
       `利率输入：10年期 ${risk.us10y.toFixed(2)} / 实际利率 ${risk.real10y.toFixed(2)} / 盈亏平衡通胀 ${risk.breakeven.toFixed(2)}%。`,
@@ -10689,29 +10536,6 @@ async function build() {
         structuralPressure: macroDrivers.fedLiquidity.pressure
       }
     },
-    timeDimension: {
-      trend30d: '滚动风险曲线（混合实时驱动）',
-      scoreChange30d,
-      avg30d,
-      peak30d,
-      trough30d,
-      drawFromPeak: risk.score - peak30d,
-      transmissionSpeed: clamp(avg([risk.modules.energy, risk.modules.inflation, risk.modules.liquidity])),
-      transmissionAcceleration: !Number.isFinite(scoreChange7d) ? '趋势待累计' : scoreChange7d > R.trendThresholds.acceleratingThreshold ? '加快' : scoreChange7d < R.trendThresholds.deceleratingThreshold ? '放缓' : '平稳',
-      dominantPath: risk.modules.energy >= risk.modules.liquidity ? '油价 → 通胀 → 利率 → 股票' : '美元 → 信用 → 流动性 → 股票',
-      pathChanges: [
-        { label: '油价→通胀', value: clamp(avg([risk.oilRisk, risk.inflationRisk])), delta: brentTrend(3) },
-        { label: '通胀→利率', value: clamp(avg([risk.inflationRisk, risk.rateRisk])), delta: clamp((scoringRealtime.changes?.breakeven10y1d ?? 0) * 18, -9, 9) },
-        { label: '利率→股票', value: clamp(avg([risk.rateRisk, risk.spxRisk])), delta: clamp(((scoringRealtime.changes?.us10y1d ?? 0) * 16) - ((scoringRealtime.changes?.spx1d ?? 0) / 20), -9, 9) },
-        { label: '美元→信用', value: clamp(avg([risk.dollarRisk, risk.hyRisk])), delta: clamp(((scoringRealtime.changes?.dxy1d ?? 0) * 8) + ((scoringRealtime.changes?.hyOas1d ?? 0) * 8), -9, 9) },
-        { label: '流动性→估值', value: clamp(avg([risk.modules.liquidity, risk.vixRisk])), delta: clamp(((scoringRealtime.changes?.vix1d ?? 0) * 3) + ((scoringRealtime.changes?.hyOas1d ?? 0) * 8), -9, 9) }
-      ],
-      notes: [
-        `当前综合风险分数 ${risk.score}。`,
-        `执行引擎状态：${lock.levelLabel}。`,
-        `慢变量由实时快照与结构性数据共同驱动。`
-      ]
-    },
     heatmap: [
       { key: 'us', label: '美国', shortLabel: '美国', risk: clamp(avg([risk.modules.inflation, risk.modules.debt, risk.modules.liquidity])), note: `融资偏紧 + 实际利率 ${risk.real10y.toFixed(2)}%` },
       { key: 'europe', label: '欧洲', shortLabel: '欧洲', risk: clamp(avg([risk.modules.energy, risk.modules.banking])), note: '能源敏感 + 增长拖累' },
@@ -10723,84 +10547,12 @@ async function build() {
     ],
     transmissionChain: transmissionDeltaResult.chain,
     transmissionDeltaMeta: transmissionDeltaResult.meta,
-    assetMatrix: [
-      { asset: '黄金', score: clamp(50 + (100 - risk.realRisk) * 0.35 + risk.inflationRisk * 0.25), bias: (risk.realRisk < 60 ? '中性偏多' : '谨慎偏多'), reason: `金价 ${risk.gold.toFixed(1)}，通胀对冲仍在，但真实利率继续约束。` },
-      { asset: '原油', score: clamp(45 + risk.oilRisk * 0.55), bias: risk.brent >= 90 ? '强配' : '中性偏多', reason: `布伦特 ${risk.brent.toFixed(1)} 美元，仍是主导链条。` },
-      { asset: '美元', score: clamp(40 + risk.dollarRisk * 0.55), bias: risk.dollarRisk >= 60 ? '强配' : '中性偏多', reason: `广义美元指数 ${risk.dxy.toFixed(2)}，融资偏紧阶段继续占优。` },
-      { asset: '美债久期', score: clamp(60 - risk.realRisk * 0.45), bias: risk.realRisk >= 60 ? '低配' : '谨慎偏多', reason: `10年期 ${risk.us10y.toFixed(2)} / 实际利率 ${risk.real10y.toFixed(2)}%。` },
-      { asset: '科技股', score: clamp(55 - avg([risk.rateRisk, risk.modules.liquidity]) * 0.5), bias: risk.score >= 70 ? '回避' : '低配', reason: '高估值资产仍受利率与流动性制约。' },
-      { asset: '能源股', score: clamp(50 + risk.modules.energy * 0.45), bias: risk.modules.energy >= 70 ? '强配' : '中性偏多', reason: '能源现金流继续受益于高油价环境。' },
-      { asset: '比特币', score: clamp(48 - risk.modules.liquidity * 0.35 - risk.vixRisk * 0.2), bias: risk.modules.liquidity >= 65 ? '回避' : '低配', reason: '高波动资产对流动性最敏感。' }
-    ],
-    assetReturnMap: prevData.assetReturnMap || { horizon: '未来1个月', rows: [] },
-    scenarioTree: [
-      {
-        name: '基准情景',
-        probability: clamp(avg([probs.stagflationShock, probs.crisisLiquiditySqueeze])),
-        description: '快变量显示风险仍高位但未失控，市场以防守与分化为主。',
-        triggers: `布伦特 ${risk.brent.toFixed(1)} / 广义美元指数 ${risk.dxy.toFixed(2)} / 高收益利差 ${risk.hy.toFixed(2)}`,
-        assets: '能源领先 / 美元与黄金保留 / 成长受限'
-      },
-      {
-        name: '风险情景',
-        probability: clamp(avg([risk.hyRisk, risk.vixRisk])),
-        description: '信用与波动率继续上行，执行引擎会切到红灯。',
-        triggers: '布伦特 > 110 或高收益利差 > 4.5% 或波动率 > 28',
-        assets: '只允许减仓 / 现金与美元提高 / 高波动回避'
-      },
-      {
-        name: '极端情景',
-        probability: clamp(avg([risk.modules.liquidity, risk.vixRisk])),
-        description: '多源关键快变量连续失效时，系统进入缓存模式并强制防守。',
-        triggers: '关键缺失 ≥ 4 或缓存模式启动',
-        assets: '停止加仓 / 保留现金 / 仅做风险控制'
-      },
-      {
-        name: '反转情景',
-        probability: clamp(avg([probs.disinflationaryGrowth, probs.liquidityBull])),
-        description: '美元走弱、波动率和利差收敛后，系统重新开放进攻窗口。',
-        triggers: '波动率 < 18 / 高收益利差 < 3.7 / 布伦特 < 95',
-        assets: '逐步恢复权益与质量成长配置'
-      }
-    ],
+    independentWarnings: {
+      structuralSignals: activeSignals.map(s => ({ key: s.key, label: s.label, detail: s.detail, reliability: s.reliability }))
+    },
     warningSystem: {
-      status: `${lock.levelLabel} / 数据模式${sourceModeLabel}`,
       criticalCount: scoringRealtime.criticalMissing || 0,
-      warningCount: scoringRealtime.fallbackCount || 0,
-      watchCount: Object.values(scoringRealtime.sourceStatus || {}).filter(v => String(v).startsWith('fred') || String(v).startsWith('stooq')).length,
-      alerts: [
-        {
-          level: lock.level === 'red' ? '红色' : lock.level === 'yellow' ? '橙色' : '黄色',
-          title: '执行状态灯',
-          driver: '交易引擎',
-          triggeredAgo: isoNow,
-          condition: lock.description,
-          action: lock.actionText
-        },
-        ...activeSignals.map((s) => ({
-          level: ['curveDeepInversion', 'onRrpCritical', 'igOasStress', 'moveVolStress'].includes(s.key) ? '橙色' : '黄色',
-          title: s.label,
-          driver: '结构信号',
-          triggeredAgo: isoNow,
-          condition: s.detail,
-          action: '该结构信号已纳入决策层门控。'
-        })),
-        ...(scoringRealtime.notes || []).map((n) => ({
-          level: '黄色',
-          title: '数据源提示',
-          driver: '快变量源',
-          triggeredAgo: isoNow,
-          condition: n,
-          action: '继续使用回退值，不中断系统'
-        }))
-      ],
-      rules: [
-        '关键快变量失败 2 项以上 → 标记部分降级。',
-        '关键快变量失败 4 项以上 → 进入缓存模式。',
-        '缓存模式自动把执行状态灯至少提升到黄灯。',
-        '结构性红灯门控：曲线严重倒挂（< -0.8）且投资级信用告警（>= 2.0%）；或逆回购余额临界告急。',
-        '结构性黄灯门控：曲线深度倒挂叠加美联储缩表；或投资级信用利差进入应力区；或逆回购告急。'
-      ]
+      warningCount: scoringRealtime.fallbackCount || 0
     },
     triggerPanel: {
       critical: [`布伦特 ${risk.brent.toFixed(1)}`, `广义美元指数 ${risk.dxy.toFixed(2)}`, `高收益利差 ${risk.hy.toFixed(2)}%`],
@@ -10818,154 +10570,12 @@ async function build() {
       safeOutput: true,
       lastRun: isoNow,
       notes: recoveryNotes
-    },
-    tradingSystem: {
-      signalEngine: {
-        strength: risk.score,
-        direction: lock.level === 'red' ? '只允许减仓/防守' : lock.level === 'yellow' ? '防御偏多能源 / 美元，限制久期与高波动' : '允许质量权益分批进攻',
-        consistency: scoringRealtime.cacheOnly ? '低一致性（缓存）' : scoringRealtime.degradedMode ? '中一致性（回退）' : '高一致性',
-        macroSignal: macro,
-        liquiditySignal: `${risk.modules.liquidity >= 70 ? '限制性偏紧' : risk.modules.liquidity >= 55 ? '偏紧缓解' : '流动性修复'}（实时）`,
-        chainSignal: risk.modules.energy >= risk.modules.liquidity ? '油价→通胀→利率→股票' : '美元→信用→流动性→股票',
-        notes: [
-          `执行引擎状态：${lock.levelLabel}。`,
-          `关键快变量：布伦特 ${risk.brent.toFixed(1)} / 广义美元指数 ${risk.dxy.toFixed(2)} / 波动率 ${risk.vix.toFixed(2)} / 高收益利差 ${risk.hy.toFixed(2)}。`,
-          `健康度 ${scoringRealtime.healthScore}，关键缺失 ${scoringRealtime.criticalMissing || 0}。`,
-          activeSignals.length ? `结构信号：${activeSignals.map(s => s.label).join('、')}。` : (allMacroMissing ? '结构信号数据源全不可用，门控已降级。' : '结构信号：无激活。')
-        ]
-      },
-      positioning: {
-        regime: lock.level === 'red' ? '强防守执行框架' : lock.level === 'yellow' ? '防守型执行框架' : '可控进攻框架',
-        riskBudget: lock.riskBudget,
-        targetGrossExposure: lock.gross,
-        cashBufferTarget: lock.cash,
-        coreAllocations: allocs,
-        executionRestrictions: lock.level === 'green'
-          ? ['任何新增仓位必须分批执行。', '单日净加仓不超过总资产的 5%。', '若状态灯转黄，次日停止加仓。']
-          : ['总仓位偏离目标值超过 ±5% 前，不得做方向性大调整。', '高波动资产合计不得超过 3%。', '任何新增进攻仓位都必须由减仓腾出空间。']
-      },
-      discipline: prevData.tradingSystem?.discipline || {
-        tag: '系统优先于主观判断',
-        entryConditions: ['宏观、流动性、传导链至少两项同向支持。'],
-        prohibitedBehaviors: ['禁止在状态灯为红灯或黄灯时主观追高。'],
-        mandatoryRules: ['先看状态灯，再执行动作。']
-      },
-      riskControl: {
-        status: lock.level === 'red' ? '硬阈值全面生效' : lock.level === 'yellow' ? '硬阈值生效中' : '风险可控但仍受约束',
-        maxDrawdown: lock.level === 'red' ? '-6%' : '-8%',
-        singleAssetMax: lock.level === 'red' ? '20%' : '22%',
-        systemState: lock.title,
-        hardThresholds: [
-          '流动性 ≥ 75：总仓位降至 42%。',
-          '布伦特 ≥ 110：能源上调，股票下调。',
-          '高收益利差 ≥ 4.5%：暂停新增风险仓位。',
-          '波动率指数 ≥ 28：切入红灯。',
-          '结构性红灯：曲线 < -0.8 且投资级信用利差 ≥ 2.0%；或逆回购余额临界告急。',
-          '结构性黄灯：曲线 ≤ -0.5 叠加美联储缩表；或投资级信用利差 ≥ 1.5%；或逆回购余额 < 1000 亿美元。'
-        ],
-        resetThresholds: [
-          '波动率指数 < 18 且高收益利差 < 3.7：才允许回到绿灯。',
-          '布伦特 < 95 且美元走弱：才允许提高成长仓。',
-          '关键缺失 < 2：解除数据回退约束。',
-          '曲线回到 0 以上且投资级信用利差 < 1.2%：解除结构性约束。'
-        ]
-      },
-      actionLayer: {
-        tag: '今日执行清单（交易引擎版）',
-        priorityLine: `先看执行状态灯 ${lock.levelLabel} → 再执行强制动作 → 再对齐目标仓位；不满足条件时禁止交易。`,
-        todayAction: lock.actionText,
-        checklist: lock.mandatory,
-        blocked: lock.block,
-        checkpoints: [
-          `布伦特 当前 ${risk.brent.toFixed(1)}`,
-          `广义美元指数 当前 ${risk.dxy.toFixed(2)}`,
-          `波动率指数 当前 ${risk.vix.toFixed(2)}`,
-          `高收益利差 当前 ${risk.hy.toFixed(2)}%`,
-          ...(Number.isFinite(macroDrivers.curve.t10y2y) ? [`曲线 10年-2年 当前 ${macroDrivers.curve.t10y2y.toFixed(2)}`] : []),
-          ...(Number.isFinite(macroDrivers.credit.igOas) ? [`投资级信用利差 当前 ${macroDrivers.credit.igOas.toFixed(2)}%`] : []),
-          ...(Number.isFinite(macroDrivers.fedLiquidity.onRrp) ? [`逆回购余额 当前 ${formatOnRrpYiUsd(macroDrivers.fedLiquidity.onRrp)}`] : [])
-        ]
-      },
-      executionLock: {
-        tag: scoringRealtime.cacheOnly ? '缓存模式 · 主观不得覆盖' : scoringRealtime.degradedMode ? '带回退实时模式 · 主观不得覆盖' : '实时模式 · 主观不得覆盖',
-        level: lock.level,
-        levelLabel: lock.levelLabel,
-        title: lock.title,
-        description: lock.description,
-        allow: lock.allow,
-        block: lock.block,
-        mandatory: lock.mandatory,
-        structurallyTriggered: !!lock.structurallyTriggered
-      }
     }
   };
 
-  data.decisionModel = {
-    contractVersion: DATA_CONTRACT_VERSION,
-    strategyState: lock.level === 'red' ? 'Defensive' : lock.level === 'yellow' ? 'Caution' : 'Balanced',
-    stateLabel: lock.levelLabel,
-    stateScore: risk.score,
-    stateReason: stateReasonCN,
-    structuralSignals: activeSignals.map(s => ({ key: s.key, label: s.label, detail: s.detail, reliability: s.reliability })),
-    structuralScoreBump: structuralScoreBump(activeSignals),
-    allStructuralSourcesMissing: allMacroMissing,
-    dominantDrivers: sortedModules.map(([key, score]) => ({
-      key,
-      score,
-      label: MODULE_LABELS_CN[key] || key,
-      trend: 0
-    })),
-    positionGuidance: {
-      totalExposureBand: totalExposureBandCN,
-      riskAssetBias: lock.level === 'red' ? '低配风险资产' : lock.level === 'yellow' ? '选择性低配' : '中性至选择性配置',
-      cashGuidance: cashGuidanceText,
-      newExposurePolicy: newExposurePolicyText,
-      targetGrossExposure: lock.gross,
-      cashBufferTarget: lock.cash,
-      riskBudget: lock.riskBudget,
-      structuralBandShift: structuralShift
-    },
-    actionQueue: {
-      priorityActions: [
-        ...lock.mandatory,
-        ...activeSignals.map(s => `关注结构信号：${s.label}（${s.detail}）。`)
-      ],
-      blockedActions: lock.block,
-      watchItems: [
-        '下一次通胀数据',
-        '油价是否高于 100',
-        '信用利差是否重新走阔',
-        ...(Number.isFinite(macroDrivers.curve.t10y2y) ? ['10年-2年利差走向'] : []),
-        ...(Number.isFinite(macroDrivers.credit.igOas) ? ['投资级信用利差变化'] : []),
-        ...(Number.isFinite(macroDrivers.fedLiquidity.onRrp) ? ['逆回购余额变化'] : [])
-      ]
-    },
-    triggerMonitor: {
-      upgradeTriggers: [
-        `布伦特 ${risk.brent.toFixed(1)}`,
-        `广义美元指数 ${risk.dxy.toFixed(2)}`,
-        `高收益利差 ${risk.hy.toFixed(2)}%`,
-        ...(Number.isFinite(macroDrivers.curve.t10y2y) ? [`10年-2年利差 ${macroDrivers.curve.t10y2y.toFixed(2)}`] : []),
-        ...(Number.isFinite(macroDrivers.credit.igOas) ? [`投资级信用利差 ${macroDrivers.credit.igOas.toFixed(2)}%`] : [])
-      ],
-      activeEscalationSignals: activeSignals.length
-        ? activeSignals.map(s => `${s.label}（${s.detail}）`)
-        : [`波动率 ${risk.vix.toFixed(2)}`, `10年期美债 ${risk.us10y.toFixed(2)}%`, `实际利率 ${risk.real10y.toFixed(2)}%`]
-    },
-    invalidationRules: {
-      resetConditions: [
-        '波动率指数 < 18 且高收益利差 < 3.7：才允许回到绿灯。',
-        '布伦特 < 95 且美元走弱：才允许提高成长仓。',
-        '关键缺失 < 2：解除数据回退约束。',
-        '曲线回到 0 以上且投资级信用利差 < 1.2%：解除结构性约束。'
-      ]
-    }
-  };
-
-  data.aiInterpretationLayer = buildAiInterpretationLayer(data, isoNow);
   preserveEditorialPreviousIssue(data, prevData, new Date(isoNow));
 
-  const historyFull = appendHistoryFull(prevHistoryFull, risk, lock, macro, macroDrivers, transmissionSnapshot, worldOrderStressHistorySnapshot);
+  const historyFull = appendHistoryFull(prevHistoryFull, risk, level, macro, macroDrivers, transmissionSnapshot, worldOrderStressHistorySnapshot);
   data.historyWindowFields = buildHistoryWindowFields(historyFull);
 
   return { data, history, historyFull };

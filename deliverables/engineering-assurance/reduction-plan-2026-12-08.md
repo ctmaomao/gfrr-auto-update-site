@@ -727,6 +727,15 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
 - 没有动：`acled-auto-update`、`sipri-annual-refresh-reminder`、人工下载时用的 `acled:status` 和 `acled:publish` 两组命令、任何密钥和 GitHub 环境。
 - 议题：合并后关闭 19 条（17 条 ACLED 提醒，加上已经完成的 #490 和 #471）。
 
+**第九步（2026-12-27）：日报里算完就丢掉的旧决策代码**
+
+放行和存档标签同第七步。
+
+- 日报每天仍在计算旧的状态判定、仓位与动作建议、每日简报、规则解读、情景和资产配置表，发布前再由 `retireLegacyAdvice()` 全部去掉或换成「已退役」记录。现在不再计算。`run-daily-pipeline.mjs` 从 11,033 行减到 10,643 行；`scripts/daily/` 下的 `daily-brief.mjs`、`exposure-guidance.mjs`、`rule-based-interpretation.mjs` 和 `daily-brief.test.mjs` 删掉，其他测试里只测这些内容的用例一并删掉。
+- 留下的：结构信号和警报计数（发布的数据要用）；完整历史里的状态灯等级 `lock` 和宏观状态 `macro` 两列（继续照写，历史不断档）；`retireLegacyAdvice()` 和 `validate-data.mjs` 一行没改，旧建议想回到数据里仍会被拦下。
+- 怎么证明产物不变：同一批输入、同一个冻结时钟、不联网，把删除前后的日报各跑一遍，共九种情形（当天数据、状态绿、黄、红、部分来源降级、触发结构信号、消费走弱、首次退役、没有历史）。九种情形里 `radar-history.json` 和 `radar-history-full.json` 逐字节相同；`radar-data.json` 每个字段的值都相同，只有最外层字段的先后顺序变了。再用前后两份产物渲染页面：雷达页五种情形、泡沫页、油价页和四周期页，文字、结构和整页截图都相同。
+- 两处看似没用、这次有意留下：`config/rules.json` 里三个不再读取的配置块（这份文件的哈希写进了冻结的压力研究批次，改了就断）；上一期 AI 周评的保留代码（ADR-0046，owner 选过的功能，不属于旧决策代码）。
+
 ### R6 · 命令改由清单驱动（可选）
 
 **结论（2026-12-26）：不做。** 第四步之后还剩 338 条命令，其中 205 条是 `check:`，190 条只是别的检查的组成部分。改成清单驱动只是把这 190 个名字从 `package.json` 挪到另一份清单，一个检查也不会少；代价是改动 27 条被 workflow 点名的命令、28 条被测试点名的命令和文档里 104 处写法（统计 ADR 和 `deliverables/` 之外的 Markdown 里 `npm run check:…` 指到这些命令的次数，不含 `check:data`、`check:docs`、`check:workflows`），还要推翻 ADR-0122 的一条决定。下面是原来的设想，留作记录。

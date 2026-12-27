@@ -1,4 +1,6 @@
-import { briefEvidence } from './daily-brief.mjs';
+function briefEvidence(source, key, labelZh, value, summaryZh) {
+  return { source, key, labelZh, value, summaryZh };
+}
 
 // Missing inputs must not become zero-valued evidence or calm-market signals.
 const inputNumber = value => {

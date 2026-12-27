@@ -3,10 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { settleWithMockClock } from '../helpers/mock-clock.mjs';
 import { deriveRisk, mainScoreInputFallbackNeed, activeStructuralSignals, evaluateStructuralGating,
-  isAllStructuralSourcesMissing, resolveRateVol, resolveCurve, lockEngine, buildTransportShockScoringImpact, regimeProb } from '../../scripts/run-daily-pipeline.mjs';
-import { calendarScoreWindow } from '../../scripts/daily/score-change.mjs';
-import { buildExposureGuidance } from '../../scripts/daily/exposure-guidance.mjs';
-import { buildAiInterpretationLayer } from '../../scripts/daily/rule-based-interpretation.mjs';
+  isAllStructuralSourcesMissing, resolveRateVol, resolveCurve, lockLevel, buildTransportShockScoringImpact, regimeProb } from '../../scripts/run-daily-pipeline.mjs';
 import { requireStructuralObservation, structuralObservationUsable, requireStructuralContinuity, structuralLagValue } from '../../scripts/daily/structural-freshness.mjs';
 
 const rules = JSON.parse(readFileSync('config/rules.json'));
@@ -91,44 +88,13 @@ test('MOVE live and fallback paths reject future observations and retain five-da
   }
 });
 
-test('structurally reduced bands contain the target and all target instructions agree', () => {
-  const risk = deriveRisk(normal.rt, normal.macroDrivers);
-  for (const [score, level] of [[83,'red'],[66,'yellow'],[0,'green']]) {
-    const lock = lockEngine(score, {brent:60,hy:2,vix:12}, {}, {structuralRed:false,structuralYellow:false});
-    assert.equal(lock.level, level);
-    const original = JSON.stringify(lock);
-    for (let shift = -15; shift <= 0; shift++) {
-      const result = buildExposureGuidance(lock, shift), target = Number.parseFloat(result.lock.gross);
-      assert.ok(target >= result.lower && target <= result.upper);
-      if (result.lock.gross !== lock.gross) {
-        assert.ok(result.lock.mandatory[0].includes(result.lock.gross));
-        assert.ok(result.lock.allow.every(text => !text.includes(lock.gross)));
-      }
-    }
-    assert.equal(JSON.stringify(lock), original);
-  }
-  const lock = lockEngine(83, risk, {}, {structuralRed:false,structuralYellow:false});
-  assert.equal(buildExposureGuidance(lock, -13).lock.gross, '34%');
-  assert.equal(buildExposureGuidance(lock, -13).totalExposureBand, '14%-34%');
-});
-
-test('thirty-day statistics exclude older/future/duplicate/invalid observations and preserve zero', () => {
-  const rows=[{date:'2026-08-12',score:100},{date:'2026-08-13',score:0},{date:'2026-09-11',score:60},
-    {date:'2026-09-12',score:100},{date:'2026-09-05',score:90},{date:'2026-09-05',score:90},{date:'invalid',score:99}];
-  assert.deepEqual(calendarScoreWindow(rows,'2026-09-11'),{avg30d:30,peak30d:60,trough30d:0});
-  assert.deepEqual(calendarScoreWindow([...rows].reverse(),'2026-09-11'),calendarScoreWindow(rows,'2026-09-11'));
-  assert.deepEqual(calendarScoreWindow([],'2026-09-11'),{avg30d:null,peak30d:null,trough30d:null});
-});
-
-test('missing consumer change produces no directional inference; true zero stays observable', () => {
-  for (const value of [null,undefined,'',false,NaN]) {
-    const result=buildAiInterpretationLayer({macroDrivers:{consumer:{threeMonthChange:value}}},'2026-09-11T00:00:00Z');
-    assert.equal(result.dataInferences.some(x=>x.key==='consumer_margin_observation'),false);
-  }
-  for (const value of [0,-1]) {
-    const result=buildAiInterpretationLayer({macroDrivers:{consumer:{threeMonthChange:value}}},'2026-09-11T00:00:00Z');
-    assert.equal(result.dataInferences.some(x=>x.key==='consumer_margin_observation'),true);
-  }
+test('the recorded lock level keeps its score, market, source and structural thresholds', () => {
+  const calm = {brent:60,hy:2,vix:12}, open = {structuralRed:false,structuralYellow:false};
+  for (const [score, level] of [[100,'red'],[83,'red'],[66,'yellow'],[0,'green']]) assert.equal(lockLevel(score, calm, {}, open), level);
+  assert.equal(lockLevel(0, {...calm,vix:80}, {}, open), 'red');
+  assert.equal(lockLevel(0, calm, {cacheOnly:true}, open), 'red');
+  assert.equal(lockLevel(0, calm, {}, {structuralRed:false,structuralYellow:true}), 'yellow');
+  assert.equal(lockLevel(0, calm, {}, {structuralRed:true,structuralYellow:true}), 'red');
 });
 
 test('out-of-range transport candidate cannot contribute to the main score', () => {

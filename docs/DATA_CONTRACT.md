@@ -199,30 +199,6 @@ H-4 的 build summary / check summary / review helper 只改变 stdout 可读性
 
 2026-07-26 起，`review:world-order` 升级为 `world-order-source-health-consistency-review-v1` 只读复核：按 GDELT / OFAC / SIPRI / ACLED 四源状态重算 `freshness` 与 `sourceMode`，覆盖单源降级、聚合状态错配、异常高置信度提示、source timestamp、结构性风险文案及 `decisionModifier` 的 future-reference-only 边界。`check:world-order` 通过 synthetic replay 锁定这些规则；默认 `WARN` 不阻断，`FAIL` 阻断，人工硬复核可加 `--strict`。该复核不联网、不写 artifact/production data，不改变 overlay score、权重、前端、workflow、`values.*`、main scoring、decision、execution、position、Worker 或 cross-validation。
 
-### dailyBrief 解释层 contract
-
-`v28.0I-1` 在 `data/radar-data.json` 根级新增：
-
-```text
-dailyBrief
-```
-
-`dailyBrief` 是解释层 / display-only 字段，用于未来首页“今日总判断层”。它只压缩已有 daily baseline、realtime input、macro drivers、模块分数和数据健康信息，不参与 scoring，不参与 `decisionModel`，不参与 `executionLock`，不参与 `positionGuidance`，不改变 `effectiveDisplayInputs`。
-
-字段 contract：
-
-- `contractVersion` 必须为 `v28.0I-1`。
-- `generatedAt` 必须为可解析 ISO 字符串。
-- `macroState`、`oneLineConclusion` 必须为中文字符串。
-- `dominantRiskChain` 必须包含 `key`、`labelZh`、`stageZh`、`summaryZh`、`evidence`。
-- `largestDivergence` 必须包含 `key`、`labelZh`、`statusZh`、`summaryZh`、`evidence`。
-- `keyTriggers`、`invalidationSignals`、`dataGaps` 必须为数组。
-- `confidence.level` 只能为 `low` / `medium` / `high`，`confidence.score` 必须为 `0-100`。
-- `boundaries.displayOnly` 必须为 `true`。
-- `boundaries.affectsScoring`、`affectsDecisionModel`、`affectsExecutionLock`、`affectsPositionGuidance` 必须为 `false`。
-
-v28.0I-2 前端展示只读消费 `dailyBrief`。前端不得在 render 层反推评分、仓位、执行灯、Action Queue 或任何 decision contract；当 `dailyBrief` 缺失时只显示温和 fallback。证据不足时应显示“数据不足”或“暂不足以判断”，不得为了显示漂亮伪造数据。
-
 ### divergenceLayer 背离解释层 contract
 
 `v28.0I-3A` 在 `data/radar-data.json` 根级新增：
@@ -971,57 +947,9 @@ PR2 新增**第二个独立文件** `data/oil-directional-history.json`:8 个 WP
 
 校验 = `npm run check:oil-directional-backtest`;完整设计见 [`OIL_DIRECTIONAL_PRESSURE_SOURCE_REVIEW.md`](OIL_DIRECTIONAL_PRESSURE_SOURCE_REVIEW.md)。
 
-### aiInterpretationLayer 规则化结构解释层 contract
+### 已停止生成的解释与建议字段
 
-`v28.0J-0` 在 `data/radar-data.json` 根级新增：
-
-```text
-aiInterpretationLayer
-```
-
-`aiInterpretationLayer` 是规则化结构解释层，用于把现有 Daily 数据中的事实、数据推断、模型判断、情景假设、数据缺口和反证条件分开记录。该层不调用外部 AI，不接 DeepSeek / OpenAI，不新增外部网络请求。
-
-严格边界：
-
-- 只读取当前 Daily pipeline 已有结构。
-- 不读取 `data/world-order-stress.json`。
-- 不参与 scoring。
-- 不参与 `decisionModel`。
-- 不参与 `executionLock`。
-- 不参与 `positionGuidance`。
-- 不改变 Action Queue、Trigger Monitor 或 Invalidation Rules。
-- 不改变 Brent promotion、Worker-first runtime priority、`values.*` 或 `effectiveDisplayInputs`。
-
-字段 contract：
-
-- `contractVersion` 必须为 `v28.0J-0`。
-- `mode` 必须为 `rule_based_structured_interpretation`。
-- `facts` 只记录已有数据明确支持的事实，不写预测。
-- `dataInferences` 只记录从已有数据可合理推断的观察性内容，必须使用克制措辞。
-- `modelJudgments` 只记录模型层判断，`modelSource` 只能为 `dailyBrief` / `divergenceLayer` / `brentPricingLayer` / `macroDrivers` / `decisionModel` / `combined`。
-- `scenarioHypotheses` 只能写条件句，每项必须包含 `triggerConditions` 与 `invalidationConditions`。
-- `dataGaps`、`invalidationSignals` 必须为数组。
-- `evidenceLinks.layer` 只能引用 `dailyBrief` / `divergenceLayer` / `brentPricingLayer` / `macroDrivers.consumer` / `worldOrder` / `decisionModel`。
-- `confidence.level` 只能为 `low` / `medium` / `high`，`confidence.score` 必须为 `0-100`。
-- `boundaries.displayOnly`、`boundaries.interpretationOnly` 必须为 `true`。
-- `boundaries.generatedByExternalAi`、`usesExternalAiApi`、`affectsScoring`、`affectsDecisionModel`、`affectsExecutionLock`、`affectsPositionGuidance` 必须为 `false`。
-
-v28.0J-2 前端只读消费 `aiInterpretationLayer`。首页在“今日主判断”下方显示 compact summary，并把 facts、dataInferences、modelJudgments、scenarioHypotheses、dataGaps、invalidationSignals 与 evidenceLinks 放入默认折叠 details。前端不得在 render 层重算、生成解释、调用外部 AI、改写数据对象或把 AI 文案接入评分 / 决策 / 执行 / 仓位；当 `aiInterpretationLayer` 缺失时只能显示温和 fallback。
-
-#### v28.0J stable boundary summary
-
-v28.0J-2B post-deploy audit 已通过，当前 live data 已包含 `aiInterpretationLayer.contractVersion = v28.0J-0`。当前前端 asset cache 版本以 `scripts/app.js` 的 `APP_VERSION` 为准。
-
-稳定边界：
-
-- `aiInterpretationLayer` 是 display-only / interpretation-only。
-- `generatedByExternalAi=false`。
-- `usesExternalAiApi=false`。
-- rule-based `aiInterpretationLayer` 本身不调用 DeepSeek / OpenAI / 外部 AI API；新的可见 DeepSeek 编辑层使用独立 `macroRiskEditorialLayer`。
-- 不参与 scoring / `decisionModel` / `executionLock` / `positionGuidance`。
-- 不改变 `values.*`、`effectiveDisplayInputs`、Brent promotion、Action Queue、Trigger Monitor 或 Invalidation Rules。
-- 前端只能只读消费 `aiInterpretationLayer`，不得在 render 层生成、重算或补写解释。
-- 外部 AI 通过独立 `macroRiskEditorialLayer` 嵌入宏观总览，不覆盖本 rule-based layer；旧 `externalAiInterpretationLayer` 仅保留数据兼容且无可见消费者。
+`dailyBrief`、`aiInterpretationLayer`、状态灯文案、仓位与动作建议、情景与资产配置表自 2026-11 起就不随日报发布，发布步骤会把它们去掉或换成“已退役”记录。2026-12-27 起日报也不再计算它们，生成代码见存档标签 `archive/pre-r6-2026-12-27`。`scripts/validate-data.mjs` 仍按原契约核对含有这些字段的旧数据；日报只向 `data/radar-history-full.json` 继续记录状态灯等级（`lock`）和宏观状态（`macro`）两列。
 
 #### macroRiskEditorialLayer 当前生产契约（integrated visible read-only）
 
@@ -1112,11 +1040,11 @@ externalAiInterpretationLayer
 
 ### v28.0I contract boundary summary
 
-v28.0I release review 与 v28.0I-8B post-deploy audit 已通过。当前 live data 已包含 `dailyBrief.contractVersion = v28.0I-1`、`divergenceLayer.contractVersion = v28.0I-3A`、`macroDrivers.consumer`、`consumer_vs_asset_pricing` 与 `brentPricingLayer.contractVersion = v28.0I-5A`。
+v28.0I release review 与 v28.0I-8B post-deploy audit 已通过。当前 live data 已包含 `divergenceLayer.contractVersion = v28.0I-3A`、`macroDrivers.consumer`、`consumer_vs_asset_pricing` 与 `brentPricingLayer.contractVersion = v28.0I-5A`。
 
 边界总结：
 
-- `dailyBrief`、`divergenceLayer` 与 `brentPricingLayer` 都是解释层 / 审计层 / 展示层字段。
+- `divergenceLayer` 与 `brentPricingLayer` 都是解释层 / 审计层 / 展示层字段。
 - `macroDrivers.consumer` 是 Daily 月频慢变量，仅用于消费者体感与风险资产定价背离观察。
 - `consumer_vs_asset_pricing` 只是 `divergenceLayer.checks[]` 中的背离 check。
 - 这些字段不得反向影响 `values.*`、`effectiveDisplayInputs`、Brent promotion、scoring、`decisionModel`、`executionLock`、`positionGuidance`、Action Queue、Trigger Monitor 或 Invalidation Rules。
@@ -1729,6 +1657,8 @@ freshness 与 `realtimeFetchAudit` 的职责不同：
 freshness 不直接改变评分权重，不直接改变 Brent 主值，不直接改变决策状态机。评分、Brent 主值和决策输出仍以各自的数据契约和 pipeline / decision 层产物为准。
 
 ## Decision Output / 决策输出契约
+
+> 旧建议已退役：下述字段在当前数据里只含“已退役”记录，日报自 2026-12-27 起不再计算原内容。本节只用于读旧数据。
 
 `decisionModel` 是决策层的结构化输出，用于承载策略状态、仓位建议、动作队列和一句话决策结论等信息。常见字段包括 `strategyState`、`riskMode`、`positionGuidance`、`actionQueue`、`decisionStatement`。具体字段以当前 `radar-data.json` 真实产物为准，不得凭空新增字段要求。
 
@@ -2387,7 +2317,7 @@ Gold API's documented `updatedAt` is upstream acquisition time, not exchange obs
 
 `changes.brent1d` is the move between two consecutive FRED `DCOILBRENTEU` cash fixings. When `sourceDetails.brent.promotionApplied=true` the published level is a futures quote while the previous payload holds a cash fixing or an hours-old futures quote, so `changes.brent1d=null`, the same as the Worker preview. A failed cash read reuses the last cash move together with its cash value; if that move was withheld it stays `null`, never `0`. If the carried value is a futures quote, `sourceDetails.brent` keeps its futures `source` and original `timestamp` with `ok=false`, and keeps `anchorSource` / `anchorValue` / `anchorObservedAt`: only that replaced fixing counts as cash in the consensus candidates and the 72-hour promotion check, so fresh futures quotes are not blocked.
 
-Daily keeps the unchanged legacy model: `scoreInput` treats the missing move as no addition to the energy module. `moduleTrends.geopolitical` and `moduleTrends.energy` are then `null` and display as 待核验; `0` remains a measured flat move. The 油价→通胀 path delta is `null` too, but the publication step replaces `timeDimension`, so it never reaches `data/radar-data.json`. Published snapshots are not rewritten.
+Daily keeps the unchanged legacy model: `scoreInput` treats the missing move as no addition to the energy module. `moduleTrends.geopolitical` and `moduleTrends.energy` are then `null` and display as 待核验; `0` remains a measured flat move. Published snapshots are not rewritten.
 
 ## CPI 月度比较证据
 
