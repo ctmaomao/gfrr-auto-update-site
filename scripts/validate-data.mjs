@@ -3336,7 +3336,7 @@ validateMainScoreSourcePolicy(data);
 validateRealtimeBaselineAlignment(data, realtime);
 validateBrentValidation(realtime);
 validateVersionSemantics(data);
-validateOfrPublicationIfPresent(data);
+assert(validateOfrPublicationIfPresent(data), 'radar-data must carry the retired-advice contract (ADR-0080)');
 validateDecisionContract(data);
 validateTransmissionDeltaContract(data, history, historyFull);
 console.log(`Validation passed (release ${RELEASE_VERSION}; data contract ${DATA_CONTRACT_VERSION})`);

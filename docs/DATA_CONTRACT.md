@@ -1057,7 +1057,7 @@ Provider prompt 必须把 `official` / `cross_checked` 新闻 source IDs 与 `di
 
 #### externalAiInterpretationLayer legacy compatibility contract（no visible consumer）
 
-`externalAiInterpretationLayer` 曾是首页 visible read-only 层；现只保留旧数据的 validator 与手动诊断 contract。`External AI Production Refresh` scheduled workflow、`#external-ai-auxiliary` DOM、导航入口和 `renderExternalAi.js` 已移除。旧建议退役后 Daily 发布的数据不含该字段；前端不得消费，生产也不得为它执行日常付费 refresh。校验旧数据的规则仍在 `scripts/validate-data.mjs`；手动工具已于 2026-12-27 移除（标签 `archive/pre-r6-2026-12-27`），不得把旧 artifact 写入 `macroRiskEditorialLayer`。
+`externalAiInterpretationLayer` 曾是首页 visible read-only 层；现只保留旧数据的 validator。`External AI Production Refresh` scheduled workflow、`#external-ai-auxiliary` DOM、导航入口和 `renderExternalAi.js` 已移除。旧建议退役后 Daily 发布的数据不含该字段；前端不得消费，生产也不得为它执行日常付费 refresh。校验旧数据的规则仍在 `scripts/validate-data.mjs`；手动工具已于 2026-12-27 移除（标签 `archive/pre-r6-2026-12-27`），不得把旧 artifact 写入 `macroRiskEditorialLayer`。
 
 历史兼容规则：`qualityReview.status=warn` 曾是旧卡片的非阻断状态；`status=fail`、provider failure、安全/归因/结构 hard fail 与 write/path assertion 仍用于验证已保存的 legacy field。它不再触发 scheduled provider 或前端展示。
 

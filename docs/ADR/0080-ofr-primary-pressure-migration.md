@@ -48,6 +48,8 @@ owner明确选择“正式退役旧建议，保留历史审计”，并授权“
 
 ## 迁移后真实形状的全套校验兼容
 
+> 2026-12-27：下文的 `check-external-ai-provenance-completeness.mjs` 已随旧外部 AI 代码删除；“缺少整套退役契约不得通过”改由 `scripts/validate-data.mjs`（`check:data`）直接要求。
+
 对实际退役JSON投影运行完整保护网时，旧`check-external-ai-provenance-completeness.mjs`仍强求已退役的`externalAiInterpretationLayer.provenance`。现新增严格的模型分支：必须先通过完整`validateOfrPublicationIfPresent`（新主读数、完整退役对象、无旧AI字段/仓位/风险预算），才接受旧字段缺席；半套字段、仅mode标志或旧AI复活都拒绝。原旧模型全部溯源断言及disabled-fallback分支不改，新增CLI stdin正反例验证。该变化是本次明确契约迁移的一部分，须独立审阅，不作为宽泛skip。
 
 旧主位/旧AI过渡E2E fixture显式去除新模型入口，避免正式数据迁移后测试错误地把合法OFR当旧分回退；新主位场景额外使用损坏的旧评分历史，验证它既不能生成也不能污染OFR趋势。真实生产数据文件未写，完整校验以进程只读fixture及独立Pages测试产物运行。

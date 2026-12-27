@@ -710,8 +710,9 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
 放行：owner 的答复「同意清理」（§6 第九次答复）。存档标签 `archive/pre-r6-2026-12-27` 打在删除前的 main（`9b2b0124`）上，已推送；取回 4 个被删文件（脚本、流程、文档、夹具各一个），与 main 里的同一路径哈希一致。
 
 - 删掉：16 个脚本，两条手动流程（`external-ai-manual-dry-run`、`external-ai-manual-provider-test`，最近一次运行是 5 月 8 日和 9 日），2 个测试文件和 1 个测试用例，4 个夹具，11 篇 `docs/EXTERNAL_AI_*.md`，28 条 npm 命令；完整检查从 34 段变为 33 段。OPERATIONS、DATA_CONTRACT 和领域规则里只讲这些工具的段落一并移走。
-- 留下：`scripts/external-ai/` 下 4 个文件，共 334 行。`provider-adapters` 只剩两篇周评用的模型名；`production-contract`、`source-layers`、`pr4-schema-canary` 只删没人再用的函数，留下的每一行都没有改，`validate-data.mjs` 一字未动。
-- 原来守什么、现在由谁守：Daily 数据里不得再出现旧字段，由退役契约守（把旧字段塞回 `radar-data.json`，`check:data` 两种写法都失败；原先单独测这一点的用例并入 `ofr-publication-contract.test.mjs`）。手动命令不得借用两篇周评的次数，命令本身已不存在，预算测试仍拒绝 `manual-external-ai` 这个调用方。旧面板和旧流程不得复活，仍由 `check-macro-risk-editorial-frontend.mjs` 和 `check-macro-risk-editorial-workflow.mjs` 守。旧 AI 输出的格式和质量审阅不再有检查，因为已没有产出它的代码。
+- 留下：`scripts/external-ai/` 下 4 个文件，共 334 行。`provider-adapters` 只剩两篇周评用的模型名；`production-contract`、`source-layers`、`pr4-schema-canary` 只删没人再用的函数，留下的每一行都没有改。
+- 改写了两处先前的定论：第四步「留下的 17 个」里的 `scripts/external-ai/production-provider-path.mjs`，第五步「38 份历史文档定为保留」里的 11 份 `docs/EXTERNAL_AI_*.md`。当时留下，是因为手动流程和 ADR 还引用它们；这次 owner 同意连同手动流程一起清理，引用改指存档标签。现在是 16 个脚本、27 份文档。11 份里唯一仍有效的限制（密钥怎么传、外泄后怎么换）移到 `docs/AGENT_DOMAIN_BOUNDARIES.md` 的 external-ai 一节。
+- 原来守什么、现在由谁守：Daily 数据里不得再出现旧字段，由退役契约守（把旧字段塞回 `radar-data.json`，`check:data` 两种写法都失败；原先单独测这一点的用例并入 `ofr-publication-contract.test.mjs`）。数据里整套退役契约都不见时也不得通过：原由被删的来源完整性检查守，现在由 `validate-data.mjs` 直接要求，只改了这一行，比原来更严。手动命令不得借用两篇周评的次数，命令本身已不存在，预算测试仍拒绝 `manual-external-ai` 这个调用方。旧面板和旧流程不得复活，仍由 `check-macro-risk-editorial-frontend.mjs` 和 `check-macro-risk-editorial-workflow.mjs` 守。旧 AI 输出的格式和质量审阅不再有检查，因为已没有产出它的代码。
 - 没有动：GitHub 环境 `external-ai-production-refresh`（两篇周评在用）和 `external-ai-manual`、任何密钥、`deepseek-key-identity` 流程、预算代码。
 
 ### R6 · 命令改由清单驱动（可选）
