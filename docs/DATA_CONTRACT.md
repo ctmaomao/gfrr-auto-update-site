@@ -1057,16 +1057,15 @@ Provider prompt 必须把 `official` / `cross_checked` 新闻 source IDs 与 `di
 
 #### externalAiInterpretationLayer legacy compatibility contract（no visible consumer）
 
-`externalAiInterpretationLayer` 曾是首页 visible read-only 层；现只保留旧数据的 validator 与手动诊断 contract。`External AI Production Refresh` scheduled workflow、`#external-ai-auxiliary` DOM、导航入口和 `renderExternalAi.js` 已移除。旧建议退役后 Daily 发布的数据不含该字段；前端不得消费，生产也不得为它执行日常付费 refresh。其历史 validator/manual provider tooling 保留用于兼容审计，不得把旧 artifact 写入 `macroRiskEditorialLayer`。
+`externalAiInterpretationLayer` 曾是首页 visible read-only 层；现只保留旧数据的 validator。`External AI Production Refresh` scheduled workflow、`#external-ai-auxiliary` DOM、导航入口和 `renderExternalAi.js` 已移除。旧建议退役后 Daily 发布的数据不含该字段；前端不得消费，生产也不得为它执行日常付费 refresh。校验旧数据的规则仍在 `scripts/validate-data.mjs`；手动工具已于 2026-12-27 移除（标签 `archive/pre-r6-2026-12-27`），不得把旧 artifact 写入 `macroRiskEditorialLayer`。
 
 历史兼容规则：`qualityReview.status=warn` 曾是旧卡片的非阻断状态；`status=fail`、provider failure、安全/归因/结构 hard fail 与 write/path assertion 仍用于验证已保存的 legacy field。它不再触发 scheduled provider 或前端展示。
 
-历史 PR3 expand-then-contract 后，legacy validator / projection / write guard 接受两套 source family：
+校验旧数据时接受两套 source family：
 
 - legacy: `schemaVersion=v28.0L-external-ai-production-1`, `sourceMode=manual_local_compact`, `inputSource=local_compact`, `sourceSemantics=site_structured_data_compact_summary`。
 - analyst current/default: `schemaVersion=v28.0L-external-ai-production-analyst-1`, `sourceMode=manual_analyst_compact_v1`, `inputSource=analyst_compact_v1`, `sourceSemantics=site_structured_analyst_evidence_pack_v1`。
 
-旧 `External AI Production Refresh` 已退役；下述 scheduled/default 语义仅为历史记录。手动 external AI provider tooling 仍是 artifact-only，不得写当前首页判读。
 
 历史 PR4b-1/2 曾为旧层增加 `crossLayerSynthesis` / `keyDivergences` / `scenarioLean` / `dataQualityLens` 与前端折叠区；该折叠区现已删除。这些 optional 字段只作为 legacy data compatibility 保留。
 
@@ -1078,14 +1077,6 @@ Provider prompt 必须把 `official` / `cross_checked` 新闻 source IDs 与 `di
 - 必须包含 source attribution 与 output audit flags。
 - 不得影响 scoring / decision / execution / position。
 - 不得影响 `values.*`、`effectiveDisplayInputs`、Brent promotion、Action Queue、Trigger Monitor 或 Invalidation Rules。
-
-`docs/fixtures/external-ai/*.json` 是 v28.0K-1 prompt contract 的非生产样例，不属于 production data contract，不得被 runtime 消费，也不得作为 `data/*.json`、`realtime/*.json` 或 Worker payload 的替代输入。下文 K-3A/3B disabled scaffold 与 L-0…L-3F-1 段均为历史基线。
-
-`scripts/check-external-ai-output.mjs` / `npm run check:external-ai-output` 只验证 sample 或 future external AI output artifacts；它不验证 production `data/radar-data.json`，不改变 `aiInterpretationLayer`，也不把 external AI 字段加入当前 production contract。
-
-v28.0K-4A does not change the production data contract. _(历史:当时 live `externalAiInterpretationLayer` 为 disabled scaffold，之后曾在 v28.0L-3P+ 成为 visible read-only；现已退回 legacy compatibility，见上方当前契约。)_ Manual API test output must not overwrite live `data/radar-data.json` or the current `macroRiskEditorialLayer`.
-
-v28.0L-3C provider-call workflow design does not change the production data contract. Future provider-call workflow artifacts, if implemented later, remain manual diagnostics and are not production data. They must not overwrite `data/radar-data.json`, `data/*.json`, `realtime/*.json`, config files, the legacy `externalAiInterpretationLayer`, or the current `macroRiskEditorialLayer` (historical L-3C note).
 
 #### externalAiInterpretationLayer disabled scaffold contract（SUPERSEDED — 历史 v28.0K-3A/3B 基线）
 
@@ -1113,37 +1104,11 @@ externalAiInterpretationLayer
 - `boundaries.affectsScoring=false`，`boundaries.affectsDecisionModel=false`，`boundaries.affectsExecutionLock=false`，`boundaries.affectsPositionGuidance=false`。
 - `boundaries.notInvestmentAdvice=true`。
 
-该字段是 diagnostic scaffold only，当前不得用户可见，不得被视为 enabled external AI，不得替换 `aiInterpretationLayer`，不得进入 scoring / decision / execution / position，也不得读取 `docs/fixtures/external-ai/*.json`。
+该字段是 diagnostic scaffold only，当前不得用户可见，不得被视为 enabled external AI，不得替换 `aiInterpretationLayer`，不得进入 scoring / decision / execution / position，`validate-data.mjs` 仍按上述 contract 核对旧数据。
 
-#### v28.0K-4G manual artifact boundary
+#### 手动产物边界
 
-`externalAiInterpretationLayer` is a retired field: current production data no longer contains it, and it has no visible consumer or scheduled provider refresh. Manual DeepSeek output artifacts, manual input artifacts, provider failure artifacts, and quality review artifacts under `manual-artifacts/` must not be hand-copied into it or into the current `macroRiskEditorialLayer`.
-
-Manual artifacts must not be copied into `data/radar-data.json`, `data/*.json`, `realtime/*.json`, Worker payloads, or frontend display paths. A future production external AI data contract requires a separate reviewed version with explicit audit, validator, quality-review, fallback, disable-switch, and source-attribution boundaries.
-
-#### v28.0L-0 production integration design note（历史 staged-rollout note）
-
-> **历史:** 以下 v28.0L-0…L-3F-1 为分阶段 rollout 期间所写(撰写时该层尚 disabled、integration 尚未实现)。该 rollout 曾在 **v28.0L-3P+** 完成 visible read-only，现旧层已退为 legacy compatibility；当前可见层见上方 `macroRiskEditorialLayer`。下列各阶段 note 保留作历史。
-
-[`EXTERNAL_AI_PRODUCTION_INTEGRATION_DESIGN.md`](EXTERNAL_AI_PRODUCTION_INTEGRATION_DESIGN.md) designed the historical production `externalAiInterpretationLayer` contract. _(历史 L-0 note；该旧层现只保留数据兼容。)_
-
-v28.0L-1 readiness audit does not change the production data contract. [`EXTERNAL_AI_IMPLEMENTATION_READINESS_AUDIT.md`](EXTERNAL_AI_IMPLEMENTATION_READINESS_AUDIT.md) confirms production external AI data writes are not ready, and `externalAiInterpretationLayer` remains the disabled scaffold.
-
-v28.0L-2 disabled skeleton state is not written to `data/radar-data.json`. The production `externalAiInterpretationLayer` remains the existing disabled scaffold from Daily output, and future wiring requires a separate reviewed PR.
-
-v28.0L-3 workflow artifact outputs are not production data. Future workflow artifacts must not be copied to `data/radar-data.json`, and the production data contract remains the disabled scaffold.
-
-v28.0L-3B dry-run workflow artifacts are also not production data. `workflow-dry-run-report.json` and any compact input artifact uploaded by the dry-run workflow must not be copied into `data/radar-data.json`, `data/*.json`, `realtime/*.json`, Worker payloads, or frontend display paths. Production `externalAiInterpretationLayer` remains the existing disabled scaffold.
-
-v28.0L-3D provider-call workflow readiness checklist does not change the production data contract. It adds only a no-code readiness gate; no provider-call workflow, GitHub secret, provider artifact, production data write, frontend display, Daily integration, or enabled `externalAiInterpretationLayer` is added. Future provider-call workflow artifacts, if implemented later, remain non-production diagnostics and must not be copied into `data/radar-data.json`, `data/*.json`, `realtime/*.json`, Worker payloads, or frontend display paths.
-
-v28.0L-3E provider-call workflow implementation plan also does not change the production data contract. It plans a future missing-secret-safe workflow skeleton only; no workflow artifact from L-3E exists, no provider output is generated, and production `externalAiInterpretationLayer` remains the disabled scaffold.
-
-v28.0L-3F provider-test workflow artifacts are not production data. `workflow-dry-run-report.json`, `provider-test-gate-status.json`, `provider-test-missing-secret.json`, `provider-test-secret-present-blocked.json`, and any compact input artifact uploaded by the provider-test workflow must not be copied into `data/radar-data.json`, `data/*.json`, `realtime/*.json`, Worker payloads, or frontend display paths. No provider output enters `data/radar-data.json`, and production `externalAiInterpretationLayer` remains the existing disabled scaffold.
-
-v28.0L-3F-1 provider workflow audit artifacts remain diagnostics only. Run `25591115649` default dry-run PASS and run `25591202053` missing-secret safe failure do not create production data and do not approve any artifact promotion. `provider-test-missing-secret.json` and any workflow diagnostics must not be copied to `data/radar-data.json`, `data/*.json`, `realtime/*.json`, Worker payloads, config files, or frontend display paths.
-
-v28.0L-3G secret decision does not change the production data contract. Any first real provider-call artifact from a later approved workflow remains non-production diagnostics and must not be copied into `data/radar-data.json`, `data/*.json`, `realtime/*.json`, Worker payloads, config files, or frontend display paths.
+`manual-artifacts/` 下的 DeepSeek 输入、输出、失败记录和质量审阅都不是生产数据，不得抄进 `externalAiInterpretationLayer`、`macroRiskEditorialLayer`、`data/*.json`、`realtime/*.json`、Worker 输出或前端展示路径。
 
 ### v28.0I contract boundary summary
 
@@ -2198,119 +2163,9 @@ Contract:
 
 删除或重命名前必须先确认所有消费方，包括页面渲染、运行时 overlay、校验脚本和历史数据兼容逻辑。
 
-> **External AI staged-rollout 历史阶段账本（style-B 折叠）:** 以下 `v28.0L-3H → v28.0M-3H-1` 各段记录旧 `externalAiInterpretationLayer` 从 provider-call 试验 → production 写入 → visible 展示的历史过程。该层现只保留 data compatibility、无可见消费者或 scheduled refresh；当前可见首页 AI 以 `macroRiskEditorialLayer` 契约为准。完整历史见 git history 与对应 `EXTERNAL_AI_*.md` 设计文档（其中一部分已于 2026-12-25 移到标签 `archive/pre-r3b-2026-12-25`）。
+## 旧 externalAiInterpretationLayer（已退役）
 
-## v28.0L-3H External AI provider artifact boundary
-
-`External AI Manual Provider Test` workflow 的 DeepSeek artifact 为 non-production、validator + quality-gated、`promotionEligible=false`;不进 `data/radar-data.json` / live layer / scoring·decision·execution·position。
-
-## v28.0L-3H-1 provider-call audit data boundary
-
-Run `25592238444` 首个 `fixture_sample` provider-call:output 验证过、quality review `needs_prompt_revision`、diagnostic JSON 因含 forbidden marker `DEEPSEEK_API_KEY` 被 artifact sanitizer 拦;均 non-production diagnostics,不进生产路径。
-
-## v28.0L-3H-2 prompt quality revision data boundary
-
-仅改 prompt / quality 指引;无 production data contract 变更;artifact 仍 non-production。
-
-## v28.0L-3H-3 second fixture provider-call audit data boundary
-
-Run `25593082968` 审计第二条 `fixture_sample` provider-call(transport/validation/quality/sanitizer/upload 全过);仍 non-production diagnostics。
-
-## v28.0L-3I local_compact provider artifact data boundary
-
-设计 future `local_compact` provider-call 路径;input/output artifact 仍 ignored / non-production,不进生产路径。
-
-## v28.0L-3J local_compact workflow artifact data boundary
-
-实现 `local_compact` provider-call workflow 路径(PR 内不跑 provider call);artifact 仍 non-production。
-
-## v28.0L-3J-1 local_compact source metadata exception
-
-compact input artifact 可只读引用 `data/radar-data.json` 作 source metadata;不等于上传/写 production data,artifact 仍 ignored / non-production。
-
-## v28.0L-3J-3 local_compact execution-language output boundary
-
-Run `25598379612`:quality review 正确拦截复述 `decisionContext`「执行灯」的 artifact;`decisionContext` 仅只读背景,output 不得复述 decision/execution/position 字段。
-
-## v28.0L-3J-4 local_compact provider-call audit data boundary
-
-Run `25598887574` 审计 `local_compact` provider-call 全链路过;仍 non-production,当时 production write/frontend/Daily 均 `not_ready`。
-
-## v28.0L-3K production readiness data boundary
-
-production integration readiness review;当时结论 production 仍 disabled / `not_ready`,future contract 设计须另开 reviewed phase。
-
-## v28.0L-3L externalAiInterpretationLayer production contract design
-
-设计 future production 契约([`EXTERNAL_AI_PRODUCTION_DATA_CONTRACT_DESIGN.md`](EXTERNAL_AI_PRODUCTION_DATA_CONTRACT_DESIGN.md));当时未实现、未写 production。要求:任何 write 前须有 production contract validator,拒不安全 execution/investment/trading wording、secrets、headers、raw dumps、stale artifacts、坏 provenance/freshness 及任何 scoring/decision/execution/position 影响。
-
-## v28.0L-3M externalAiInterpretationLayer validator scaffold
-
-新增 `npm run check:external-ai-production-contract` + valid fixture;字段当时仍未写入 `data/radar-data.json`。
-
-## v28.0L-3N externalAiInterpretationLayer projection dry-run
-
-新增 `npm run check:external-ai-production-projection`(只在 `manual-artifacts/external-ai/` 产 ignored projection);production write 当时仍 NO-GO,future write 须先过 contract validator。
-
-## v28.0L-3O externalAiInterpretationLayer first write guard
-
-新增 first-write 设计 + `npm run check:external-ai-production-write-guard`(在 frontend display approval / `promotionEligible=true` / 任何 scoring·decision·execution·position 影响时 fail);首次 write 须为独立 data-only PR。
-
-## v28.0L-3P externalAiInterpretationLayer first controlled write
-
-从 run `25598887574` 首次把 validated layer 写入 `data/radar-data.json`(当时 `displayEnabled=false` / `frontendDisplayApproved=false` / `promotionEligible=false`,data-only 非可见,不影响 scoring/decision/execution/position)。
-
-## v28.0L-3P-1 externalAiInterpretationLayer first write audit
-
-首次 data-only write 的 post-merge 审计通过(当时仍 `displayEnabled=false`、非可见);后续编辑须走 write script + production contract validator + write guard。
-
-## v28.0L-3Q externalAiInterpretationLayer frontend display design
-
-新增 [`EXTERNAL_AI_FRONTEND_DISPLAY_DESIGN.md`](EXTERNAL_AI_FRONTEND_DISPLAY_DESIGN.md)(文档-only);可见展示须 `displayEnabled=true` + `boundaries.frontendDisplayApproved=true`(当时两者仍 false)。
-
-## v28.0L-3R externalAiInterpretationLayer hidden frontend scaffold
-
-新增防御性 frontend scaffold:两 flag 非 true 时隐藏/清空 panel,不改 `data/radar-data.json`,不影响 scoring/decision/execution/position/Heatmap。
-
-## v28.0L-3S externalAiInterpretationLayer visible display flag design
-
-设计将 hidden scaffold 转可见的审批 + data-flag 流程(当时两 flag 仍 false,本阶段不改数据)。
-
-## v28.0L-3T externalAiInterpretationLayer visible display flags
-
-**历史上经数据 flag 启用 production external AI panel:`displayEnabled=true` + `boundaries.frontendDisplayApproved=true`(= 当时 visible 态)。** 仅批准展示(不批 provider rerun / AI text 改);`qualityReview.promotionEligible=false` 与 `boundaries.affectsScoring/DecisionModel/ExecutionLock/PositionGuidance=false` 仍必需。该 panel 现已退场。
-
-## v28.0L-3T-1 externalAiInterpretationLayer visible display audit
-
-visible display flag 态 post-merge 审计通过(`displayEnabled=true` + `frontendDisplayApproved=true` + 全部 affects*=false + `promotionEligible=false`)。
-
-## v28.0L-3U-1 externalAiInterpretationLayer UX audit
-
-visible display UX polish post-merge 审计通过,未改 `data/radar-data.json` / data contract / AI 文本;future 更新仍须过 contract validator + write guard + frontend scaffold check + `check:data` + `check:all`。
-
-## v28.0L-4A externalAiInterpretationLayer production refresh
-
-新增 `External AI Production Refresh` workflow 为 production layer 受控更新路径:只可改 `data/radar-data.json`,commit 前须过 production contract validation + write guard + frontend scaffold check + `check:data` + `check:all`;保留 `displayEnabled=true` / `frontendDisplayApproved=true`,`qualityReview.promotionEligible=false` 仍必需,不影响 scoring/decision/execution/position/Daily/Heatmap。
-
-## v28.0L-4A-1 externalAiInterpretationLayer refresh audit
-
-首个 refresh workflow 更新成功(run `25611392014`,commit `c32af65`):只 commit `data/radar-data.json`,未碰 manual artifact / 前端 / script / workflow / package / config / realtime / Worker;contract validation + write guard + protected-path assertion 均必需。
-
-## v28.0L-4B externalAiInterpretationLayer display coverage
-
-现有 layer 字段可作 capped / safe / read-only 摘要展示(`modelJudgments` / `scenarioHypotheses` / `sourceAttribution` / `qualityReview` 仍为 production data 字段);raw provenance / run ID / artifact ID / artifact path / raw headers / raw output 不展示;不影响 scoring/decision/execution/position/Daily/Heatmap。
-
-## v28.0L-4B-1 externalAiInterpretationLayer display coverage audit
-
-display coverage polish 不改 production contract;raw provenance / artifact IDs / run IDs / raw provider output / raw `decisionContext` 仍为 non-display;future data 改动仍须过 production contract validation + write guard。
-
-## v28.0M-3H externalAiInterpretationLayer preservation
-
-**【当前兼容规则】** 旧建议退役（`advicePolicy` 存在）后，`data/radar-data.json` 不得再包含 `externalAiInterpretationLayer`，Daily 不保留也不生成它；该字段没有可见消费者，也没有批准的 scheduled provider 写入路径。validator 只用于核对旧数据。
-
-## v28.0M-3H-1 externalAiInterpretationLayer preservation audit
-
-**【历史】** 当时的 preservation hotfix 已随旧建议退役移除，现行规则见上一节。前端仍不得消费该字段；Daily 不得生成 provider 文本或调用外部 AI。
+旧建议退役（`advicePolicy` 存在）后，`data/radar-data.json` 不得再包含 `externalAiInterpretationLayer`，Daily 不保留也不生成它；该字段没有可见消费者，也没有批准的写入路径，validator 只用于核对旧数据。v28.0L-3H 到 v28.0M-3H-1 的逐阶段记录在标签 `archive/pre-r6-2026-12-27` 的本文件里。
 
 ## v28.0M-4 macro overview read-only derivation boundary
 

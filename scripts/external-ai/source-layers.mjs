@@ -92,29 +92,3 @@ export function matchAnalystSourceLayerAliasPrefix(reference) {
   }
   return null;
 }
-
-export function getAnalystMacroDriverSourceLayers(input) {
-  const macroDrivers = input?.siteData?.macroDrivers;
-  if (!macroDrivers || typeof macroDrivers !== 'object' || Array.isArray(macroDrivers)) return [];
-  return Object.keys(macroDrivers)
-    .filter((key) => /^[A-Za-z][A-Za-z0-9_]*$/u.test(key))
-    .map((key) => `macroDrivers.${key}`);
-}
-
-export function getAnalystSourceLayersForInput(input) {
-  return [
-    ...ANALYST_EXTERNAL_AI_SOURCE_LAYER_FLOOR,
-    ...getAnalystMacroDriverSourceLayers(input),
-  ];
-}
-
-export function formatSourceLayerAllowlist(input, options = {}) {
-  const analyst = options.analyst === true;
-  if (!analyst) return LEGACY_EXTERNAL_AI_SOURCE_LAYERS.join(', ');
-
-  const analystLayers = getAnalystSourceLayersForInput(input);
-  return [
-    ...new Set(analystLayers),
-    'macroDrivers.<safeKey>',
-  ].join(', ');
-}

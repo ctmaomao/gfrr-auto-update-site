@@ -79,7 +79,7 @@ test('legacy genuine zero remains audit zero while unavailable OFR stays null', 
   assert.equal(x.score, 0); assert.equal(x.legacyModelAudit.score, 0); assert.equal(x.mainPressureReadout.index.value, null);
 });
 test('new component strictly rejects stale advice, fake empty arrays and hidden allocations', () => {
-  for (const mutate of [x => x.decisionModel.stateScore = 0, x => x.tradingSystem.positioning.riskBudget = 30, x => x.decisionModel.actionQueue.priorityActions = { length: 0 }, x => x.decisionModel.actionQueue.priorityActions.push('buy'), x => x.dailyBrief = {}, x => x.advicePolicy.ofrToPositionMapping = {}, x => x.score++]) {
+  for (const mutate of [x => x.decisionModel.stateScore = 0, x => x.tradingSystem.positioning.riskBudget = 30, x => x.decisionModel.actionQueue.priorityActions = { length: 0 }, x => x.decisionModel.actionQueue.priorityActions.push('buy'), x => x.dailyBrief = {}, x => x.externalAiInterpretationLayer = { provenance: {} }, x => delete x.mainPressureReadout, x => x.mainPressureReadout.currentEligible = false, x => x.advicePolicy.ofrToPositionMapping = {}, x => x.score++]) {
     const x = retireLegacyAdvice(legacy(), live(-1)); mutate(x); assert.throws(() => validateOfrPublicationIfPresent(x));
   }
 });

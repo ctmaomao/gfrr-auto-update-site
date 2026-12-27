@@ -13,7 +13,6 @@
 - 默认检查的实际副作用以根 AGENTS.md §5 与 package.json / check-suite.mjs 为准；原条目中的“默认只读”指生产数据隔离，不能用来推断完全不写 ignored artifacts。
 
 - G-4A/G-4B 为阶段记录；当前 Brent promotion 执行 G-4C freshness hard gate，PR #53 仍 superseded。
-- 早期 External AI skeleton 保持隔离，但不否定现行 Macro Risk / Bubble Watch 独立生产路径；不授权新调用。
 - P50/P51 只覆盖 Transport free-proxy runtime 的旧不入分约束，封顶 +3；manual/replay/source-rights helper 的审批锁继续有效。P30/P33 manifest 例外仅覆盖指定证据交接。
 - 下文中的 Worker 提交/部署流程描述顺序，不授予执行权限；遵循根 AGENTS.md 的 Git 分级授权与部署批准要求。
 
@@ -56,31 +55,15 @@
 - v28.0J 后，rule-based `aiInterpretationLayer` 不得被改成外部 AI 输出，除非另开版本并新增 API / output audit contract;它本身仍 `generatedByExternalAi=false`、`usesExternalAiApi=false`，不调用 DeepSeek / OpenAI / 外部 AI API。独立旧字段 `externalAiInterpretationLayer` 仅保留数据兼容，不再有首页可见消费者或 scheduled provider refresh；新的可见 DeepSeek 输出必须写入独立 `macroRiskEditorialLayer`，不得覆盖 rule-based 层或旧字段。
 - 不得让 AI 输出直接影响 scoring、`decisionModel`、`executionLock`、`positionGuidance`、Action Queue、Trigger Monitor 或 Invalidation Rules。
 - 任何 DeepSeek / OpenAI 接入必须从设计文档和审计 contract 开始，并先定义 timeout、fallback、source attribution 与禁用文案检查。
-- 任何 DeepSeek / OpenAI / external AI API implementation 必须先阅读 `docs/EXTERNAL_AI_API_DESIGN.md`；external AI output 不得直接影响 scoring / decision / execution / position，未来也必须作为单独 layer 设计，不得覆盖当前 rule-based `aiInterpretationLayer`。
-- v28.0K-1 的 `docs/fixtures/external-ai/*.json` 只允许作为 offline/manual prompt design samples；未来 external AI implementation 不得把这些 fixtures 当作 production data，不得导入 runtime。
-- v28.0K-2 新增 `npm run check:external-ai-output` 离线 validator；未来 external AI output 不得绕过该 validator 进入展示路径，validator 不调用外部 API、不导入 runtime。
+- DeepSeek 密钥（两篇周评在用）只经 GitHub Environment 注入到需要它的那一步：不得写进命令行参数、日志、artifact、聊天、issue 或 PR。一旦外泄：先在服务商后台吊销旧密钥，再新建，吊销之后才更新 GitHub Environment 里的 secret，并在 `docs/OPERATIONS.md` 记下事件（不写密钥内容）。吊销、新建和更新都由 owner 操作。
+- 改 DeepSeek 调用前先读 `docs/MACRO_RISK_EDITORIAL_DESIGN.md`、`docs/BUBBLE_WATCH_WEEKLY_EDITORIAL_DESIGN.md`、`docs/DATA_CONTRACT.md` 与 `docs/OPERATIONS.md`；新的外部 AI 输出必须作为单独 layer 设计，不得覆盖 rule-based `aiInterpretationLayer`。
 - `macroRiskEditorialLayer` 是首页 `MACRO RISK OVERVIEW` 内唯一可见的外部 AI 编辑层：`schemaVersion=macro-risk-editorial-production-v1`、`provider=deepseek`，由 `Macro Risk Editorial Refresh` 按 [ADR-0032](ADR/0032-macro-editorial-upstream-admission.md) 的旧版三路约束运行；现行[自动 OFR 准入](OPERATIONS.md#ofr-admission-replay)仅依赖合格 Daily 与完整 OFR，且须预算、新闻与本期输入就绪才生成；持久日预算与输入凭据在 discovery 前预留，手动/自动均去重，失败不释放，不再使用独立 cron。输入仍为近 7 日 Tavily/Brave 新闻与站内紧凑结构化证据。必须保持 `qualityReview.promotionEligible=false`、`provenance.humanApproved=false`、`sourceDataUpdatedAt===radarData.updatedAt`、30 小时 freshness、每次一次 provider call/no retry（稿件被输出契约拒绝时加一次改稿，见 OPERATIONS“DeepSeek 每周调用次数”）；不得影响 scoring / 六大模块 / tail overlay / `decisionModel` / `executionLock` / `positionGuidance` / World Order / ODP / Bubble Watch。失败或陈旧时隐藏编辑层并沿用 deterministic macro overview。
 - ADR-0046 的 owner-selected 更新连续性例外：Daily 可在独立 `macroRiskEditorialPreviousIssue` 中原样保留上一份合格生产判读，原期时钟、Actions 来源、摘要、账本与展示边界仍须复验；历史只以原日期显著展示，当前确定性依据保持展开。此例外不放宽 `macroRiskEditorialLayer` 的当期对齐、30 小时、新写入或费用门槛，不允许 manual artifact 晋升。
 - `data/bubble-watch.json.summary.weekly_editorial` 是独立的 Bubble Watch DeepSeek 周度只读编辑层；唯一生产写入路径为 `Bubble Watch Weekly Editorial Refresh`。它不得覆盖确定性 `summary.verdict_desc`，不得影响 Core-23 / Shadow-4、主分、Stage / Trigger、verdict 或任何 GFRR scoring / decision / execution / position；provider/review/stale 失败时前端必须回退确定性正文，禁止手工编辑 production field。
 - ADR-0089 允许合格生产周评以原日期、原正文与原评分快照保存在 `summary.previous_weekly_editorial`，只作显著历史展示；当期 Hero 保留确定性依据。单渠道受限简版与 writer 原证据复验按 ADR-0089，不放宽成本/事实/引用/时效/无重试或手工产物禁晋升。
-- v28.0K-3D Stable Observation Audit 是只读 gate；不得用它 auto-fix、auto-commit、auto-push、deploy 或触发 recovery。PASS 可允许规划 v28.0K-4，FAIL 阻止 v28.0K-4。
-- v28.0K-4A 后，任何 external AI API calls implementation 必须先阅读 `docs/EXTERNAL_AI_MANUAL_TEST_DESIGN.md`；manual API test 必须 opt-in、validator-gated，并与 production data / scoring / decision / execution / position 隔离。
-- v28.0K-4B 的 no-network dry-run scaffold 与 v28.0K-4C disabled adapter 是历史阶段基线；其绝对禁用语义已被后续 reviewed K-4D+ manual provider path 与当前 `Macro Risk Editorial Refresh` 生产路径取代。当前仍要求默认 dry-run、显式网络/成本确认、单次调用、validator + quality review 守门，且不得打印或提交 API key。
-- `scripts/external-ai/provider-adapters.mjs` 的真实 DeepSeek 调用只允许由已批准的 manual provider test、Bubble Watch weekly editorial 或 `Macro Risk Editorial Refresh` 路径触发；不得从 Daily、前端或其他 workflow 旁路调用，不得读取未显式注入的 key，也不得削弱 timeout、fallback、source attribution 或 output validator。
-- v28.0K-4D 的 DeepSeek manual artifact test 只能在用户明确要求且提供 `DEEPSEEK_API_KEY` 环境变量时运行；不得打印 API key，不得提交 `manual-artifacts/` 或其中的 output artifact，不得把 artifact 提升为生产数据或前端展示，除非另开 reviewed PR 且 validator 通过。
-- v28.0K-4E 的 manual input artifact 只能作为 ignored `manual-artifacts/` 手动输入；不得提交，不得当作 production data，不得复制进 `data/radar-data.json`，不得从 Daily、workflow 或自动流程触发 DeepSeek。
-- v28.0K-4E-1 后，paid DeepSeek live-data manual test 前应优先使用 compact input；若出现 timeout / aborted failure，不得反复重试，应先审阅 failure artifact 的 `requestDiagnostics`。
-- v28.0K-4E-2 后，不得通过削弱 unsafe wording validator 来让 external AI artifact 通过；unsafe wording 必须从所有 external AI output text fields 中排除，而不只是 `auditFlags`。
-- v28.0K-4E-3 后，live/local `radar-data.json` manual input 必须按站内结构化数据归因，不得写成 sample input；external AI output 不得复述具体 execution / position / exposure / cash buffer 字段。
-- v28.0K-4E-4 后，manual DeepSeek failure artifact 的 `provider_unavailable` 或 `provider_timeout` 不得反复付费重试；先审阅 `failureClassification` / diagnostics。failure artifact 不得进入 output promotion logic，也不得通过削弱 validator 让 failure artifact 通过。
-- v28.0K-4F 后，`check:external-ai-output` 通过不等于可晋升；还必须运行 `npm run review:external-ai-artifact`。不得晋升 provider failure artifact，不得晋升包含 execution / position language 的输出；`promotionEligible` 必须保持 false，直到另开 reviewed integration PR。
-- v28.0K-4G 后，任何 external AI work 前必须先读 `docs/EXTERNAL_AI_MANUAL_TEST_DESIGN.md`、`docs/EXTERNAL_AI_PROMPT_CONTRACT.md`、`docs/EXTERNAL_AI_API_DESIGN.md`、`docs/DATA_CONTRACT.md` 与 `docs/OPERATIONS.md`。不得 promotion manual artifacts，不得把 DeepSeek 接入 Daily 或 frontend，除非另开 reviewed design PR；不得削弱 validator / quality review gate；`provider_unavailable` / `provider_timeout` 后不得反复付费重试；`promotionEligible` 必须保持 false，直到独立 integration PR 明确改变。
-- v28.0L-0 后，任何 external AI production implementation 前必须先读 `docs/EXTERNAL_AI_PRODUCTION_INTEGRATION_DESIGN.md`。不得跳过 staged rollout；不得在 design PR 中加入 secrets / workflows / provider calls；不得未经 separate reviewed PR 就让 external AI 前端可见；external AI 仍不得影响 scoring / decision / execution / position。
-- v28.0L-1 后，readiness status 是 `partially_ready_for_disabled_skeleton_only`，不是 production-ready。不得跳过 L-2；不得在 L-1 或 L-2 实现 workflow / provider call / frontend；不得在 reviewed workflow_dispatch 阶段前添加 GitHub secret；不得通过 readiness docs 让 external AI production-visible。
-- v28.0L-2 skeleton 必须保持 disabled；不得把它改成读取 env vars、调用 provider、连接 Daily / frontend，或让 `maybeCreateExternalAiProductionLayer` 激活 provider。未来 activation 必须另开 L-3+ reviewed PR。
-- v28.0L-3 是 workflow design only；不得在 L-3 添加 workflow / provider call / secrets。第一个 workflow implementation 必须是 dry-run-only 且 no-secret / no-provider；不得从 L-3 直接跳到 provider-call workflow 或 Daily。Workflow artifacts 不是 production data，绝不得上传 secrets 或 raw provider headers。
-- v28.0L-3B dry-run workflow 必须保持 dry-run-only；不得加入 provider call、provider input、allow_network input、dry_run=false path、secret reference 或 provider output upload。不得把该 workflow 改成 production workflow；任何 provider-call workflow 必须另开 reviewed L-3C PR。
-- v28.0L-3C 是 provider-call workflow design only；不得把 L-3C design 改成 implementation，不得添加 secrets、provider-call workflow、workflow secret reference、SDKs、dependencies 或真实 DeepSeek call。不得修改 L-3B dry-run workflow 让它调用 provider，除非另开 reviewed implementation PR。未来 provider-call artifacts 仍不是 production data；即使未来 provider-call 成功，也不代表 frontend、Daily、production data、scoring、decision、execution 或 position readiness。
+- 真实 DeepSeek 调用只允许由 Bubble Watch weekly editorial 或 `Macro Risk Editorial Refresh` 路径触发；不得从 Daily、前端或其他 workflow 旁路调用，不得读取未显式注入的 key，不得打印或提交 API key，也不得削弱 timeout、fallback、source attribution 或 output validator。
+- `manual-artifacts/` 里的产物不得提交，不得当作生产数据或前端展示。供应商不可用或超时后不得反复付费重试，先看失败回执；不得靠削弱禁用文案检查或质量审阅让输出通过。`promotionEligible` 保持 false。
+- 旧的外部 AI 手动试跑、供应商测试和生产写入工具（v28.0K / v28.0L 各阶段）已于 2026-12-27 移除，逐阶段规则和原文在标签 `archive/pre-r6-2026-12-27`，见 [LEGACY_DOCUMENT_STATUS](LEGACY_DOCUMENT_STATUS.md#external-ai)。恢复它须另开 reviewed PR，不从历史继承授权。
 <a id="sources"></a>
 
 ## sources

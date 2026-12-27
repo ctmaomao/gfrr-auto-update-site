@@ -12,11 +12,6 @@ const ROOT = new URL('../', import.meta.url);
  * docs/CHECK_ALL_COVERAGE_CLASSIFICATION.md §2.
  */
 export const EXCEPTION_CATEGORIES = {
-  '重复别名': {
-    reason: '命令体与 check:all 内已执行的同名入口完全相同，重复执行只增时长。',
-    boundary: '别名本身仍可手动运行，语义未变。',
-    unlock: '若该别名开始承载与主入口不同的参数或断言，须重新分类并纳入。',
-  },
   '参数变体': {
     reason: '与已纳入脚本共用同一脚本体，仅增加 flag（--verbose / --strict-live-alignment / live 输入）。',
     boundary: 'AGENTS.md §6 规定这些变体为按需诊断用途，非默认门禁。',
@@ -32,11 +27,6 @@ export const EXCEPTION_CATEGORIES = {
     boundary: '线上健康由对应 workflow 承担；离线套件保持零网络依赖。',
     unlock: '若引入可控 mock/stub 传输层，可移入 check:all。',
   },
-  '设计上排除 · 写入或需手工制品': {
-    reason: '会产生 ignored 的 manual-artifacts 写入或依赖手工制品。',
-    boundary: 'AGENTS.md §5 规定零文件写入审计不运行该生成项。',
-    unlock: '若改为只读校验已存在的制品，可移入 check:all。',
-  },
   '本地开发者工具': {
     reason: 'check:changed 是 check:all 的调用方；check:all:parallel 和 check:data-tier 读取 check:all 的段清单并发执行其中的检查段。三者纳入都会构成自引用。',
     boundary: 'check:changed 按工作区增量选择检查范围；check:all:parallel 和 check:data-tier 不定义任何检查，段清单的唯一来源仍是 check:all。',
@@ -46,8 +36,6 @@ export const EXCEPTION_CATEGORIES = {
 
 /** Script name -> category. Every entry must use a key defined above. */
 export const EXCEPTION_CLASSIFICATIONS = {
-  'check:external-ai:contract': '重复别名',
-  'check:external-ai:with-artifacts': '重复别名',
   'check:data:verbose': '参数变体',
   'check:data:strict-live-alignment': '参数变体',
   'check:bubble-watch-weekly-editorial-live-input': '参数变体',
@@ -55,13 +43,7 @@ export const EXCEPTION_CLASSIFICATIONS = {
   'check:bubble-watch-dom': '已被其它入口执行',
   'check:world-order-acled-weekly': '已被其它入口执行',
   'check:world-order-acled-monthly': '已被其它入口执行',
-  'check:external-ai-provider-adapters': '已被其它入口执行',
-  'check:external-ai-production-projection': '已被其它入口执行',
   'check:worker-health': '设计上排除 · 需要网络或写入前置放行',
-  'check:external-ai-production-publish': '设计上排除 · 需要网络或写入前置放行',
-  'check:external-ai-manual-scaffold': '设计上排除 · 写入或需手工制品',
-  'check:external-ai-manual-input': '设计上排除 · 写入或需手工制品',
-  'check:external-ai-manual-input:compact': '设计上排除 · 写入或需手工制品',
   'check:changed': '本地开发者工具',
   'check:all:parallel': '本地开发者工具',
   'check:data-tier': '本地开发者工具'

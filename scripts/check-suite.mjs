@@ -20,29 +20,6 @@ const SUITES = {
     'check:macro-risk-editorial-frontend',
     'check:frontend-asset-version'
   ],
-  'external-ai': [
-    'check:external-ai-manual-workflow',
-    'check:external-ai-provider-workflow',
-    'check:external-ai-manual-input:analyst',
-    'check:external-ai-workflow-artifacts',
-    'check:external-ai-output',
-    'check:external-ai-production-contract',
-    'check:external-ai-provenance-completeness',
-    'check:external-ai-production-write-guard',
-    'check:external-ai-production-provider-path'
-  ],
-  'external-ai-with-artifacts': [
-    'check:external-ai-manual-workflow',
-    'check:external-ai-provider-workflow',
-    'check:external-ai-workflow-artifacts',
-    'check:external-ai-output',
-    'check:external-ai-production-contract',
-    'check:external-ai-provenance-completeness',
-    'check:external-ai-production-projection',
-    'check:external-ai-production-write-guard',
-    'check:external-ai-manual-scaffold',
-    'check:external-ai-production-provider-path'
-  ],
   'brent': [
     'check:brent-promotion-audit-fields',
     'check:brent-crack-spread',

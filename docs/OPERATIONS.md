@@ -17,8 +17,6 @@ Daily ON RRP 原值或日期不可用时才尝试一次纽约联储备用。通�
 - [当下压力模型研究](PRESSURE_MODEL_RESEARCH_2026_09_11.md)：`Pressure Model Research Shadow` 每日 01:15 UTC 在 main 只读运行；最多 15 个免费 FRED CSV 请求，无 paid provider、无生产写入/部署。成功的 cohort artifact 含派生 report 与累积 shadow-ledger；失败诊断单独保存。协议或实现变更后重新计 cohort，不能手工回填天数、覆写旧分数或把研究结果提交为 `data/radar-data.json`。即使最低前瞻样本齐全，仍必须独立评审后另做生产模型迁移。
 
 - [v27 稳定化基线](V27_BASELINE.md)：用于确认当前 v27.x 已完成升级、维护边界、保护网和下一阶段建议。
-- [External AI API Design](EXTERNAL_AI_API_DESIGN.md)：用于未来 DeepSeek / OpenAI / external AI API 接入前的设计、输出审计和 fallback 边界。
-- [External AI Prompt Contract](EXTERNAL_AI_PROMPT_CONTRACT.md)：用于未来 offline/manual prompt tests 的输入输出契约和非生产样例 fixture 边界。
 
 ## OFR主位迁移运维界限（ADR-0080，未批准生产激活）
 
@@ -48,7 +46,7 @@ npm run check:changed
 
 标识算不出、缓存查询失败或记录被平台清理时都跑全量，不需要人工处理。记录没有有效期，不要指望平台清理来让它过期。标识不包含 runner 镜像和 Node 小版本。想强制跑一次全量：在仓库的 Actions → Caches 里删掉对应的 `full-check-` 条目。
 
-`check:all` 对生产数据只读，但 external-ai 套件包含 `check:external-ai-manual-input:analyst`，会生成 ignored `manual-artifacts/external-ai/manual-input-analyst-latest.json`。它不调用 provider、不写生产 JSON。要求零文件写入的审计不运行该生成项；其它 artifact/projection 命令仍按各自授权和副作用执行。
+`check:all` 对生产数据只读。
 
 PR 还必须通过可量化纯逻辑覆盖率和单一 Chromium 浏览器 smoke。首次本地运行浏览器 smoke 前安装项目锁定版本对应的 Chromium；测试只读取本地静态文件，不调用生产 AI、Worker 写接口或 KV：
 
@@ -121,7 +119,6 @@ v28.0J-2B post-deploy audit 已通过，rule-based `aiInterpretationLayer` 为 r
 
 若 AI output audit 失败，不得手工编辑 `data/radar-data.json` 修复 AI 输出，也不得在同一次运行内重复付费调用。先审阅 `manual-artifacts/macro-risk-editorial/deepseek-failure-latest.json` 的脱敏 diagnostics。
 
-旧 `docs/fixtures/external-ai/*.json` 与 `externalAiInterpretationLayer` 工具仍供兼容/手动诊断，不是当前首页判读生产路径，不得把其中 artifact 手工复制到 `macroRiskEditorialLayer`。
 
 排查当前宏观判读时先运行：
 
@@ -200,7 +197,7 @@ npm run review:tavily-budget -- --plan
 
 [ADR-0109](ADR/0109-macro-budget-pause-notifications.md) 将自动 Macro 的明确 monthly 双空配置记为 `expected_skip / deepseek_budget_uninitialized`，而不是运行故障；仅此 opt-in 路径在网络请求前停止，并跳过日/input 预留、搜索、provider、生产写入和提交。Summary 与安全回执保留原因和跳过验证状态。手动运行、one-shot、缺凭证、畸形/部分配置、API/坏账本/价格/余额/生成错误仍失败；其它 consumer 不变。Pages 与 EdgeOne 仅按经认证的精确 run/attempt/head/job/step 证据跳过这类无内容发布，未知状态继续原部署校验，不把绿色暂停称作新稿已发布。
 
-失败排查先看脱敏预算code、账本摘要和上游状态。不要通过整条AI workflow重跑来探测余额或搜索配额，也不要清除旧日/input/recheck refs。预算失败与搜索失败均不能伪装成健康的零可信新闻skip；未生成新判读时保留确定性fallback和真实旧期日期。`manual:external-ai:deepseek` 的历史手动路线不属于本次两文章额度，当前共享gate拒绝该第三consumer，即使提供key和网络参数也不允许借用本预算。
+失败排查先看脱敏预算code、账本摘要和上游状态。不要通过整条AI workflow重跑来探测余额或搜索配额，也不要清除旧日/input/recheck refs。预算失败与搜索失败均不能伪装成健康的零可信新闻skip；未生成新判读时保留确定性fallback和真实旧期日期。共享gate只放行这两篇文章，别的调用方即使提供key和网络参数也会被拒绝。
 
 只停用 `ceo_hedging` 的付费Wind新闻兜底；Daily、其它Wind指标、Bubble完整刷新与source-audit工作流原授权边界保持。免费新闻不足时沿用原缺失/curated回退，不为保红灯降低两独立源要求。
 
@@ -311,351 +308,7 @@ reasoning-content presence；artifact 不保存正文。`finishReason=length` �
 `provider_output_truncated`。不得通过保存 raw response、放宽 output validator 或接受夹带
 任意前后文的 JSON 片段来“修复”生成失败。
 
-> 下方 Stable Observation / K-4 / L-3 手动阶段段落保留作历史诊断记录，不能据旧“disabled / 不添加 secret / 下一步”指令覆盖上方现行 Macro Risk 或 Bubble Watch 契约。当前阶段分类见 [LEGACY_DOCUMENT_STATUS](LEGACY_DOCUMENT_STATUS.md)。
-
-## Stable Observation Audit
-
-v28.0K-3D originally added a read-only stable observation gate for the v28.0K baseline. M-44 deprecates that legacy gate because it was hard-coded to the disabled external-AI scaffold era and no longer matches the v28.0L+ production External AI state.
-
-Do not restore or run the retired workflow/script. Use the v28.0L-aware checks for current coverage: `check:external-ai-production-contract`, `check:external-ai-production-write-guard`, `check:external-ai-provenance-completeness`, and the full `check:all` chain.
-
-## v28.0K-4A Manual API Test Design
-
-v28.0K-4A is design-only. It documents a future disabled-by-default manual API test process in [`EXTERNAL_AI_MANUAL_TEST_DESIGN.md`](EXTERNAL_AI_MANUAL_TEST_DESIGN.md), but it does not add API code, secrets, provider SDKs, external AI workflows, frontend display, or production data changes.
-
-If manual API tests are run, they must be explicitly opt-in. A failed manual test is a diagnostic event, not a production incident. Production fallback remains the rule-based `aiInterpretationLayer`. _(历史 K-4A:当时要求 production layer 保持 disabled;自 v28.0L-3P+ 该层已 visible read-only,见 `docs/DATA_CONTRACT.md` 当前生产契约。)_
-
-## External AI Manual Dry-Run Scaffold
-
-v28.0K-4B adds a local no-network scaffold command:
-
-```bash
-npm run manual:external-ai:dry-run
-```
-
-Expected result: a dry-run scaffold report only. The command does not use network, does not read API keys, does not call a provider, and does not mutate production data. If it fails because provider is not `none`, that is expected safety behavior.
-
-Do not use this command to troubleshoot production `externalAiInterpretationLayer`. _(历史 K-4B note;当前 production layer 为 visible read-only,排查见上文 “External AI production layer checks”。)_
-
-## External AI Provider Adapter Skeleton
-
-v28.0K-4C adds a disabled provider adapter skeleton for future manual tests. Local check command:
-
-```bash
-npm run check:external-ai-provider-adapters
-```
-
-Expected result: `External AI provider adapter skeleton: PASS`.
-
-Non-`none` provider refusal is expected in v28.0K-4C. Do not treat `deepseek` / `openai` refusal as an incident; no API call is expected, no API key should be read. _(历史 K-4C note;此为手动测试 adapter skeleton 行为;生产 `externalAiInterpretationLayer` 现为 visible read-only,见 `docs/DATA_CONTRACT.md` 当前生产契约。)_
-
-## External AI DeepSeek Manual Artifact Test
-
-此节为历史产物测试流程；直接付费 CLI 已停用。实际 DeepSeek 请求仅可经上述两条受每周次数限制的生产工作流。
-
-Historical K-4D manual API commands below retain their artifact/validator boundaries. ADR-0090 does not fund this third consumer: the current shared gate refuses its paid request even when the historical flags are supplied. Dry-run remains no-network:
-
-```bash
-npm run manual:external-ai:dry-run
-```
-
-Manual DeepSeek artifact test:
-
-```bash
-npm run manual:external-ai:deepseek
-```
-
-Expected artifact path:
-
-```text
-manual-artifacts/external-ai/deepseek-output-latest.json
-```
-
-The DeepSeek command requires `DEEPSEEK_API_KEY`, `--allow-network`, `--validate-output`, and a safe `--output` path. Do not paste or print the API key. The command writes only a manual artifact, runs `check:external-ai-output` against it, and must fail closed if the API call, JSON parse, or validator fails.
-
-Failure is a manual diagnostic event, not a production incident. Do not commit the artifact, do not copy it into `data/radar-data.json`, and do not use it to troubleshoot production `externalAiInterpretationLayer`. Rule-based fallback remains unchanged. _(历史 K-4D note;生产 `externalAiInterpretationLayer` 现为 visible read-only,见 `docs/DATA_CONTRACT.md` 当前生产契约。)_
-
-After running `npm run manual:external-ai:deepseek`, do not run `git add manual-artifacts/` and do not commit artifacts. `manual-artifacts/` is ignored by git; delete local artifacts after review if they are no longer needed. A validator PASS means only that the artifact passed offline checks, not that it is approved for production promotion, frontend display, scoring, decision, execution, or position use.
-
-v28.0K-4D-1 hardens the DeepSeek JSON artifact request after the first real test returned `DeepSeek response did not include message content`. This may indicate DeepSeek JSON Output returned empty `message.content`, including when thinking mode is left enabled. The request now explicitly disables thinking, uses a larger `max_tokens` budget, and repeats the JSON-only contract in the system prompt.
-
-Failure artifacts may include sanitized `responseDiagnostics` such as response id/model, choices length, finish reason, message keys, content length, reasoning-content presence, usage keys, and a redacted API error summary. They must not include API keys, request headers, or the full raw API response. Do not repeatedly retry paid calls before reviewing these diagnostics.
-
-v28.0K-4D-2 tightens the DeepSeek manual artifact prompt after a real provider response reached local validation but failed the output contract. If validation fails because `auditFlags` contains `投资建议`, similar investment / trading wording, or prose boundary sentences, do not weaken the validator. Tighten the prompt, keep `auditFlags` as neutral diagnostic tags such as `manual_artifact_only` or `sample_input_only`, and express boundary semantics through booleans such as `boundaries.notInvestmentAdvice=true`.
-
-If a `sourceAttribution` warning appears, require `sourceAttribution` to be an array of objects with `sourceLayer`, `field`, `claimType`, and `noteZh`. Do not allow a string or an array of strings. Review the failed artifact before rerunning to avoid repeated paid calls.
-
-If validation fails with `sourceAttribution must include site structured data or sample input attribution`, check whether each `sourceAttribution.noteZh` includes validator-recognized wording such as `样例`, `站内结构化`, or `sample input`. For sample/manual fixture based outputs, prefer `来自提供的样例结构化输入`; do not use only `来自提供的结构化输入`.
-
-If validation fails because `modelJudgments`, `facts`, `inferences`, or another prose field contains unsafe wording such as `交易建议`, do not weaken the user-visible prose validator and do not repeatedly retry paid calls. Tighten the prompt globally so unsafe wording is excluded from display text. Boundary statements belong in the `boundaries` booleans, not in prose text, and `modelJudgments` should stay limited to evidence strength, data sufficiency, uncertainty, and low-confidence / watch conditions. A machine-only `modelJudgments[*].key` is not display copy and is exempt from the banned-copy list, but its sibling display fields remain checked.
-
-If a live DeepSeek output passes validation but describes live radar input as sample input or repeats execution / position fields, do not promote the output and do not weaken the validator. Tighten prompt and input metadata, review the artifact, then rerun only after confirming local/live `radar-data.json` is attributed as `站内结构化数据` and `decisionContext` is treated as read-only system-state background.
-
-On Windows PowerShell, read the artifact as UTF-8 to avoid encoding confusion:
-
-```powershell
-Get-Content manual-artifacts/external-ai/deepseek-output-latest.json -Raw -Encoding utf8
-```
-
-## External AI Live Site Manual Input Artifact
-
-v28.0K-4E adds a manual-only input builder for real site-structured radar data. It writes an ignored artifact and does not call DeepSeek, read API keys, mutate production data, display frontend output, or change scoring / decision / execution / position logic.
-
-Build manual input from local site data:
-
-```bash
-npm run manual:external-ai:build-input
-```
-
-Confirm the generated input artifact is ignored:
-
-```bash
-git check-ignore -v manual-artifacts/external-ai/manual-input-latest.json
-```
-
-Optional explicit live-site source, read-only and allowlisted:
-
-```bash
-node scripts/build-external-ai-manual-input.mjs --source-url https://radar.gfrfinradar.uk/data/radar-data.json --output manual-artifacts/external-ai/manual-input-live.json
-```
-
-Optional manual DeepSeek run using the generated input. Run this only when an operator explicitly intends a paid/manual provider call and has provided `DEEPSEEK_API_KEY` locally:
-
-```bash
-node scripts/run-external-ai-manual-test.mjs --provider deepseek --input manual-artifacts/external-ai/manual-input-latest.json --output manual-artifacts/external-ai/deepseek-output-latest.json --allow-network --validate-output
-```
-
-Validate a saved manual DeepSeek output:
-
-```bash
-npm run check:external-ai-output -- manual-artifacts/external-ai/deepseek-output-latest.json
-```
-
-Do not commit manual artifacts. Do not copy input or output artifacts into `data/radar-data.json`. Do not display external AI output in the frontend. Remove `DEEPSEEK_API_KEY` from the local shell after a manual test.
-
-### DeepSeek timeout / aborted live-input troubleshooting
-
-If a live-input DeepSeek call fails with `This operation was aborted`, do not repeatedly retry paid calls. First build the compact input artifact:
-
-```bash
-npm run manual:external-ai:build-input:compact
-```
-
-Then use compact input for the next deliberate manual test:
-
-```bash
-node scripts/run-external-ai-manual-test.mjs --provider deepseek --input manual-artifacts/external-ai/manual-input-compact-latest.json --output manual-artifacts/external-ai/deepseek-output-latest.json --allow-network --validate-output --timeout-ms 90000
-```
-
-If it still fails, inspect the failure artifact `requestDiagnostics` before another retry. The diagnostics include timeout, approximate input size, provider/model, and whether output validation was requested. They do not include the raw request body, headers, or API keys.
-
-Artifacts remain manual-only and ignored. Do not copy compact input or provider output into production data, and do not display external AI output in the frontend.
-
-### Manual DeepSeek provider failure classification
-
-v28.0K-4E-4 failure artifacts include `failureClassification` so provider-side failures can be handled without mistaking them for valid external AI output.
-
-- `provider_unavailable` / HTTP 503: stop repeated paid calls, do not run the output validator expecting PASS, retry later once, and do not treat this as a production incident.
-- `provider_timeout`: use compact input, check `requestDiagnostics.inputApproxChars`, retry once later with `--timeout-ms 120000`, and stop if it repeats.
-- `provider_invalid_json` or `provider_empty_content`: inspect the failure artifact and tighten prompt / input guidance before retrying.
-- Failure artifacts are diagnostic only. Do not import them into `data/radar-data.json`, do not display them in the frontend, and do not use them for scoring / decision / execution / position logic.
-
-If `npm run check:external-ai-output -- manual-artifacts/external-ai/deepseek-output-latest.json` is run against a failure artifact, the validator should fail with failure-artifact guidance rather than a long list of missing output fields. Failure artifacts must never be treated as PASS.
-
-### Manual external AI quality review
-
-v28.0K-4F adds an offline quality review gate for manual external AI artifacts. It does not call DeepSeek, does not read API keys, does not write production data, and writes only an ignored review artifact under `manual-artifacts/`.
-
-After a successful manual DeepSeek output, first confirm the structural validator:
-
-```bash
-npm run check:external-ai-output -- manual-artifacts/external-ai/deepseek-output-latest.json
-```
-
-Then run the quality review:
-
-```bash
-npm run review:external-ai-artifact
-```
-
-Interpret the recommendation:
-
-- `pass_for_manual_review`: the artifact may be considered in a later reviewed design PR, but is still not production.
-- `needs_prompt_revision`: do not promote; tighten prompt or input guidance before another paid/manual run.
-- `provider_failure_only`: provider issue only; this is not valid external AI output.
-- `reject_for_promotion`: do not promote.
-
-Promotion remains forbidden without a separate reviewed PR. Do not commit the quality review artifact, do not copy provider output into `data/radar-data.json`, and do not display external AI output in the frontend.
-
-### External AI manual test baseline and stop rules
-
-Stable v28.0K-4G manual test flow:
-
-1. Build compact input:
-
-```bash
-npm run manual:external-ai:build-input:compact
-```
-
-2. Run DeepSeek manually only when needed, with local `DEEPSEEK_API_KEY` and explicit network / validation flags:
-
-```bash
-node scripts/run-external-ai-manual-test.mjs --provider deepseek --input manual-artifacts/external-ai/manual-input-live-compact.json --output manual-artifacts/external-ai/deepseek-output-latest.json --allow-network --validate-output --timeout-ms 120000
-```
-
-3. Validate output:
-
-```bash
-npm run check:external-ai-output -- manual-artifacts/external-ai/deepseek-output-latest.json
-```
-
-4. Run quality review:
-
-```bash
-npm run review:external-ai-artifact
-```
-
-Interpretation:
-
-- `pass_for_manual_review`: may be considered in a later reviewed design PR, but is still not production.
-- `needs_prompt_revision`: do not promote.
-- `provider_failure_only`: provider issue, not valid output.
-- `reject_for_promotion`: do not promote.
-
-Stop rules:
-
-- If `provider_unavailable` / HTTP 503 appears, stop repeated paid calls and retry later.
-- If `provider_timeout` appears, retry at most once later with compact input and `--timeout-ms 120000`.
-- If the validator fails, do not promote and do not repeatedly retry paid calls.
-- If quality review returns `needs_prompt_revision` or `reject_for_promotion`, fix prompt/design first.
-
-Security:
-
-- Never paste API keys into chat, commits, docs, logs, or artifacts.
-- Clear `DEEPSEEK_API_KEY` from the local shell after manual tests.
-- Do not commit `manual-artifacts/`.
-
-### External AI production integration design status（历史 staged-rollout note）
-
-> **历史:** 以下 v28.0L-0…L-3G note 为旧 `externalAiInterpretationLayer` staged rollout 记录。该层曾在 v28.0L-3P+ 进入 visible read-only，现已退为 data compatibility/manual diagnostics；旧 scheduled workflow 与前端 panel 均已删除。当前首页 AI 运维以上方 `Macro Risk Editorial operations` 为准。
-
-v28.0L-0 is documented in [`EXTERNAL_AI_PRODUCTION_INTEGRATION_DESIGN.md`](EXTERNAL_AI_PRODUCTION_INTEGRATION_DESIGN.md), but no production integration exists. Do not create GitHub secrets, scheduled provider calls, Daily provider calls, Worker provider calls, or frontend display until the L-0 design is reviewed and a later implementation PR is approved.
-
-_(历史 L-0 note:撰写时无 production integration、layer 为 disabled scaffold；该旧 rollout 后续曾完成，现又已退场。见 `docs/DATA_CONTRACT.md` legacy compatibility contract。)_
-
-v28.0L-1 readiness audit is documented in [`EXTERNAL_AI_IMPLEMENTATION_READINESS_AUDIT.md`](EXTERNAL_AI_IMPLEMENTATION_READINESS_AUDIT.md). Operators must not add `DEEPSEEK_API_KEY` to GitHub Secrets until a reviewed `workflow_dispatch` artifact-only PR is approved. Do not run provider calls from Daily. Continue manual-only testing unless a later phase explicitly changes this boundary.
-
-v28.0L-2 adds a disabled production provider path skeleton check:
-
-```bash
-npm run check:external-ai-production-provider-path
-```
-
-Do not set `DEEPSEEK_API_KEY` for L-2 checks. L-2 does not use secrets or network, and activation attempts must remain disabled.
-
-v28.0L-3 designs a future manual `workflow_dispatch` artifact-only path. Operators must not add `DEEPSEEK_API_KEY` to GitHub Secrets until a reviewed workflow implementation PR requires it. Current allowed provider usage remains local/manual only. Any future workflow should use short-lived artifacts and explicit manual dispatch.
-
-### External AI Manual Dry Run workflow
-
-v28.0L-3B adds `External AI Manual Dry Run` in GitHub Actions. It is safe dry-run only and does not call DeepSeek.
-
-How to run it:
-
-1. Open GitHub Actions.
-2. Select `External AI Manual Dry Run`.
-3. Choose `Run workflow`.
-4. Select `input_source=fixture_sample` for the default fixture dry-run, or `input_source=local_compact` to build a compact local input from repository data.
-5. Leave `upload_artifacts=true` only when dry-run diagnostics should be retained briefly.
-
-Expected behavior:
-
-- no `DEEPSEEK_API_KEY` is required
-- no GitHub secret is read
-- no provider call is made
-- no DeepSeek output is expected
-- no production data is written
-- no frontend output is changed
-- artifacts are dry-run diagnostics only
-
-If the workflow fails safety checks, do not bypass them. Do not edit the workflow to add provider-call arguments, provider inputs, allow-network inputs, or secret references. Any provider-call workflow requires a separate reviewed L-3C PR.
-
-### External AI Manual Dry Run audit result
-
-Successful dry-run validation:
-
-- Run ID: `25583503038`
-- Result: `PASS`
-- Input source: `fixture_sample`
-- Artifact: `external-ai-manual-dry-run-25583503038`
-
-Use this run as proof that the dry-run skeleton works in GitHub Actions. Do not treat it as proof of provider-call readiness, do not add secrets based on this run, do not copy artifacts into production data, and do not use the dry-run artifact as external AI output.
-
-If operators rerun the workflow, keep it dry-run only with the default `fixture_sample` input or `local_compact`. Artifacts remain short-lived diagnostics only and must not be promoted.
-
-### External AI provider-call workflow design status
-
-v28.0L-3C ([`EXTERNAL_AI_PROVIDER_CALL_WORKFLOW_DESIGN.md`](EXTERNAL_AI_PROVIDER_CALL_WORKFLOW_DESIGN.md)) was design-only. The L-3B `External AI Manual Dry Run` remains `provider=none`, with no network, secrets, or provider calls. Manual workflow artifacts are non-production diagnostics, not evidence of Daily, frontend, or production readiness. See [External AI status and current authority](LEGACY_DOCUMENT_STATUS.md#external-ai): L-3C–L-3E describe their phases, not current authorization. They grant no permission to configure credentials, call providers, incur costs, publish artifacts as production output, or affect scoring / decision / execution / position.
-
-### External AI provider-call readiness checklist
-
-v28.0L-3D ([`EXTERNAL_AI_PROVIDER_CALL_WORKFLOW_READINESS_CHECKLIST.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/1d1db6093a4109c99b04c9458a41e0a11562d155/docs/EXTERNAL_AI_PROVIDER_CALL_WORKFLOW_READINESS_CHECKLIST.md)) recorded the pre-implementation NO-GO pending resolution of its readiness gates and separate approval of a manual-only, artifact-only implementation.
-
-### External AI provider-call implementation plan
-
-v28.0L-3E ([`EXTERNAL_AI_PROVIDER_CALL_WORKFLOW_IMPLEMENTATION_PLAN.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/1d1db6093a4109c99b04c9458a41e0a11562d155/docs/EXTERNAL_AI_PROVIDER_CALL_WORKFLOW_IMPLEMENTATION_PLAN.md)) proposed a no-code plan: L-3F would first require a passing default dry run and fail before a provider command if the secret was missing. A real call required a later, separately approved and audited step.
-
-### External AI Manual Provider Test workflow
-
-v28.0L-3F adds `External AI Manual Provider Test` in GitHub Actions. It is a provider-call-capable skeleton, but L-3F intentionally blocks real provider calls.
-
-Default safe run:
-
-1. Open GitHub Actions.
-2. Select `External AI Manual Provider Test`.
-3. Choose `Run workflow`.
-4. Use `dry_run=true`, `allow_network=false`, `acknowledge_cost=false`, `acknowledge_non_production=false`, `input_source=fixture_sample`, `max_attempts=1`.
-5. Expected result: PASS, no secret read, no provider call, no DeepSeek output.
-
-Missing-secret safety run:
-
-1. Use `dry_run=false`, `allow_network=true`, `acknowledge_cost=true`, `acknowledge_non_production=true`, `validate_output=true`, `max_attempts=1`.
-2. Do not configure `DEEPSEEK_API_KEY`.
-3. Expected result: FAIL before provider command, no DeepSeek call, no provider output artifact, no production data write, no frontend display.
-
-L-3F also blocks real provider calls if a secret is accidentally present. Do not add `DEEPSEEK_API_KEY` yet. Do not rerun repeatedly. Do not treat this workflow as real provider-call readiness; first record default dry-run PASS and missing-secret-safe FAIL in a later audit-sync PR.
-
-### External AI Manual Provider Test audit result
-
-v28.0L-3F-1 records the required L-3F provider workflow skeleton audit:
-
-- Run `25591115649` = default dry-run PASS.
-- Run `25591202053` = provider path without secret failed safely before provider command.
-
-Operator interpretation:
-
-- `DEEPSEEK_API_KEY` was empty in the second run.
-- The second run failed in the missing-secret safe provider gate with `reason=missing_required_provider_secret` and `status=failed_before_provider_call`.
-- No DeepSeek call occurred.
-- No provider output artifact was produced.
-- No production data, frontend, Worker, config, Daily, scoring, decision, execution, or position behavior changed.
-- Do not add `DEEPSEEK_API_KEY` yet.
-- Do not rerun the provider path repeatedly.
-- The next step should be a separate decision PR before adding any secret or allowing any real provider call.
-
-### External AI secret strategy and first provider-call gate
-
-v28.0L-3G is documented in [`EXTERNAL_AI_SECRET_AND_FIRST_PROVIDER_CALL_GATE.md`](EXTERNAL_AI_SECRET_AND_FIRST_PROVIDER_CALL_GATE.md). It decides the future secret strategy but does not add any secret.
-
-Operator guidance:
-
-- Do not add `DEEPSEEK_API_KEY` yet.
-- When explicitly approved later, create GitHub Environment `external-ai-manual`.
-- Add Environment secret `DEEPSEEK_API_KEY` only after the approved unlock workflow is ready.
-- Prefer required reviewer approval on the environment if available.
-- Never paste the key into chat, logs, PR comments, artifacts, commits, `.env`, or terminal output.
-- Never pass the key as a command-line argument.
-- First provider call must use `input_source=fixture_sample`, not live data.
-- First provider call must remain artifact-only and must not write production data or change frontend.
+> 旧的外部 AI 手动试跑、供应商测试和生产写入工具已于 2026-12-27 移出主干，对应的运维段落一并移走；原文在标签 `archive/pre-r6-2026-12-27`，见 [LEGACY_DOCUMENT_STATUS](LEGACY_DOCUMENT_STATUS.md#external-ai)。
 
 ## 2. 页面显示“实时数据已过期”
 
@@ -1176,88 +829,13 @@ npm run review:world-order -- --strict
 
 该 helper 只读当前 `data/world-order-stress.json`，不联网、不触发 refresh、不写 artifact 或 production data。它按 GDELT / OFAC / SIPRI / ACLED 四源状态重算 `freshness` 和 `sourceMode`：状态错配、越界文案或 future-reference-only 边界破坏为 `FAIL`；源降级及降级时仍异常高置信为 `WARN`。默认 WARN 便于日常观察且退出 0；`--strict` 供 scheduled refresh 后人工硬复核。ACLED 缺失时应手工下载 weekly/monthly xlsx 并运行 sanitizer，不得恢复 API credential 路径。
 
-## v28.0L-3H External AI provider-call workflow runbook
+## 旧外部 AI 生产刷新（已退役）
 
-Before the first real provider call:
+`External AI Production Refresh`、`#external-ai-auxiliary` 面板和 `renderExternalAi.js` 已于 2026-08-11 退役，手动工具已于 2026-12-27 移除。不要为 `externalAiInterpretationLayer` 做付费刷新，也不要恢复这条链：
 
-1. Create GitHub Environment `external-ai-manual`.
-2. Add Environment secret `DEEPSEEK_API_KEY`.
-3. Prefer required reviewer approval if available.
-4. Do not add a repository-level secret unless that fallback is intentionally chosen.
-5. Do not paste, print, or pass the key as a command-line argument.
-
-Run the default dry-run first and confirm `provider command executed=false`.
-
-First real fixture-only provider call:
-
-```powershell
-gh workflow run "External AI Manual Provider Test" `
-  -f provider=deepseek `
-  -f input_source=fixture_sample `
-  -f dry_run=false `
-  -f allow_network=true `
-  -f acknowledge_cost=true `
-  -f acknowledge_non_production=true `
-  -f validate_output=true `
-  -f timeout_ms=120000 `
-  -f max_attempts=1 `
-  -f upload_artifacts=true
-```
-
-Expected behavior:
-
-- run may require `external-ai-manual` environment approval.
-- one provider call at most.
-- output remains artifact-only.
-- `check:external-ai-output` runs.
-- `review:external-ai-artifact` runs.
-- artifact sanitizer runs before upload.
-- no production data write.
-- no frontend change.
-- no Daily trigger.
-- `promotionEligible=false`.
-
-Stop and do not retry repeatedly if the provider returns unavailable, times out, validator fails, quality review fails, or sanitizer fails. Inspect the artifact diagnostics and record the run in a follow-up audit PR.
-
-> **External AI provider-call workflow 阶段 operator-note 历史(B-consolidated 折叠 · L-3H-1 → L-3U-1):** 以下各阶段 audit/operator note 折成索引(完整历史见 git history + 对应 `EXTERNAL_AI_*.md`（其中一部分已于 2026-12-25 移到标签 `archive/pre-r3b-2026-12-25`）)。统一硬边界:provider artifact 为 non-production/artifact-only、不复制进 `data/`、`promotionEligible=false`、不接 frontend/Daily/Worker/scoring/decision/execution/position、不削弱 validator/quality-review/sanitizer。**当前运维以下方 L-4A production refresh runbook 为准。**
-
-- **L-3H-1** provider-call audit handling:run `25592238444` 首个 fixture provider-call,output 过、quality review `needs_prompt_revision`、sanitizer 拦含 marker 的 diagnostic JSON;失败勿立即 rerun。
-- **L-3H-2** fixture prompt rerun rule:no-provider-call prompt/quality 修订;下次 rerun 仅 `fixture_sample`,再失败则停,勿进 live/local/frontend/Daily/production write。
-- **L-3H-3** second fixture provider-call audit:run `25593082968` 过(deepseek-v4-flash,quality `pass_for_manual_review`、sanitizer 过、artifactOnly);勿重复 rerun,下一步另开 PR。
-- **L-3I** local_compact design note:design-only,勿跑 local_compact provider call,勿动 `DEEPSEEK_API_KEY`。
-
-- **L-3J** first local_compact provider-call runbook:实现 local_compact workflow 路径(实现 PR 不跑 DeepSeek);首跑命令 `gh workflow run "External AI Manual Provider Test" -f input_source=local_compact -f dry_run=false -f allow_network=true …`,失败勿立即 rerun。
-- **L-3J-1** local_compact sanitizer source path note:run `25598085025` 安全停在 `provider-test-dry-run-and-gate`;sanitizer 拦 source metadata `data/radar-data.json`(`apiCalled=false`/`secretsRead=false`);修后再跑一次。
-- **L-3J-3** local_compact execution-language prompt fix:run `25598379612` quality review `executionLanguageSafety` 拦 `$.facts[5]` 的 `执行灯`;勿削 validator,prompt 修后单跑。
-- **L-3J-4** local_compact provider-call audit:run `25598887574` 过(commit `ade9ca2`,deepseek-v4-flash,quality 过、sanitizer 过、`productionDataWritten=false`)作 local_compact artifact-only 审计记录;下一步 L-3K readiness review。
-
-- **L-3K** production readiness note:readiness review([`EXTERNAL_AI_PRODUCTION_READINESS_REVIEW.md`](https://github.com/ctmaomao/gfrr-auto-update-site/blob/7a6de1b8e8be8e4a05dfa8b95a36776eedb4a63d/docs/EXTERNAL_AI_PRODUCTION_READINESS_REVIEW.md)),未批 production;artifact 3 天过期、只留 doc 摘要。
-- **L-3L** production data contract note:设计 production 契约([`EXTERNAL_AI_PRODUCTION_DATA_CONTRACT_DESIGN.md`](EXTERNAL_AI_PRODUCTION_DATA_CONTRACT_DESIGN.md)),未批 write;勿手插/手编 layer。
-- **L-3M** production contract validator note:跑 `npm run check:external-ai-production-contract`;勿手插 layer;下一步 projection/dry-run。
-- **L-3N** production projection dry-run note:跑 `npm run check:external-ai-production-projection`(只校验);projection artifact 勿进 `data/`。
-- **L-3O** first controlled write guard note:跑 `npm run check:external-ai-production-write-guard`;首 write 须 data-only、独立审批 PR、revert 可回滚。
-- **L-3P** first controlled production write:从 run `25598887574` 首次写入 layer(当时 `displayEnabled=false`);用 `npm run write:external-ai-production` + validators,勿手编。
-- **L-3P-1** first write audit-sync:首 write post-merge 稳定(当时 `displayEnabled=false`/`frontendDisplayApproved=false`);后续走 validator/write flow。
-
-- **L-3Q** frontend display design note:文档 future 只读 panel 设计;勿手设 `displayEnabled=true`;文案中文非 actionable;勿并入 Global Risk Heatmap。
-- **L-3R** hidden frontend scaffold note(历史,已被 L-3T 取代):guarded scaffold,两 flag false 时隐藏;跑 `check:external-ai-frontend-hidden-scaffold`。
-- **L-3S** visible display approval note:文档可见审批/data-flag 流程;data-only 即可可见,勿为显示 rerun DeepSeek。
-- **L-3T** visible display flag note:**当时经批准 data flag 启用可见 panel**(`displayEnabled=true`/`frontendDisplayApproved=true` = 当时态)；该 panel 现已退场。
-- **L-3T-1** visible display audit-sync:当时可见 flags 启用 + post-merge checks 通过；仅作历史记录。
-- **L-3U** visible display UX polish note:仅视觉 polish,不改 provider content/data;panel 过大只调 UI,Heatmap 变动即 revert。
-- **L-3U-1** visible display UX audit-sync:panel 可见、polished、audited;勿手编/为 polish rerun;可选下一步当时为 L-4A refresh workflow。
-
-### Retired legacy External AI production operations（historical summary）
-
-The former `External AI Production Refresh` workflow, `#external-ai-auxiliary` panel, navigation entry, and `renderExternalAi.js` were retired on 2026-08-11. Do not run or recreate the obsolete 23:50 UTC workflow, do not use its historical dispatch commands, and do not perform a paid refresh for `externalAiInterpretationLayer`.
-
-Current operational rules:
-
-- Use the top-level `Macro Risk Editorial operations` and `Macro Risk Editorial production checks` sections for the visible homepage AI layer.
-- Daily no longer publishes `externalAiInterpretationLayer`: it is removed with the other retired advice fields; the frontend must never consume it.
-- Historical external-AI manual provider tools remain artifact-only and opt-in. They may not write `macroRiskEditorialLayer`, production JSON, or frontend output.
-- Legacy incidents/runs `25611392014`, `27049623075`, `27084750986`, and related L-4A/L-4C/M-3H details remain available in git history and the `EXTERNAL_AI_*` phase documents (some moved to tag `archive/pre-r3b-2026-12-25`); they are not current runbook actions.
-- Never hand-edit either AI field, add automatic retries, copy artifacts into production, or weaken no-scoring/no-decision/no-execution/no-position boundaries.
+- 首页可见的 AI 判读只看上面的 Macro Risk Editorial 两节。
+- Daily 发布的数据不含 `externalAiInterpretationLayer`，旧建议退役契约会拒绝它；前端不得读取它。
+- 不手工改任何 AI 字段，不加自动重试，不把 `manual-artifacts/` 里的产物抄进生产数据，不放宽“不影响评分、决策、执行、仓位”的边界。
 
 > **Market Pricing + Editorial 阶段历史（M-4 → N-16）：** [固定原文](https://github.com/ctmaomao/gfrr-auto-update-site/blob/350ae2c9b85ccaa8dc499342786138e50897bd47/docs/OPERATIONS.md#L1361-L1408)保留旧 operator notes；更多阶段见 [Milestone Index](MILESTONE_INDEX.md)。旧 waiting/scaffold、联网路径、前端面板及阈值描述不是当前操作步骤，也不构成授权。
 >

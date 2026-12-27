@@ -48,6 +48,8 @@
 
 > 注意：`check:external-ai-manual-input` 及其 `:compact` 变体同时被 `check:external-ai-manual-scaffold` 调用，但因其主要属性是产生 ignored 写入，归类为「写入或需手工制品」，不重复计入「已被其它入口执行」。
 
+> 2026-12-27：旧外部 AI 工具移除后，本文涉及 `check:external-ai*` 的条目都已不存在，「重复别名」和「写入或需手工制品」两类不再有成员，已从观察器里删掉。当前成员以 `node scripts/review-check-all-coverage.mjs` 的输出为准。
+
 ## 2. 分类明细
 
 各类的「理由 / 边界 / unlock 路径」与 `scripts/review-check-all-coverage.mjs` 的 `EXCEPTION_CATEGORIES` 一一对应，并由单元测试强制同步（新增未登记分类或被归类为「未分类」会失败）。各类的完整三字段说明见 §3.3 格式；下表给出逐脚本的证据与处理。

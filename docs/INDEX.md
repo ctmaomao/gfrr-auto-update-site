@@ -42,7 +42,7 @@
 - 独立市场观察及其与周度评分/文章的时钟隔离见 [BUBBLE_INDEPENDENT_MARKET_OBSERVATIONS](BUBBLE_INDEPENDENT_MARKET_OBSERVATIONS.md)。
 - 免费完整刷新见 [ADR-0095](ADR/0095-bubble-full-free-refresh.md)；输入证据/编辑诊断的后续决策查 [ADR 索引](ADR/README.md)，本页不重复维护并行任务进度。
 - Bubble Core-23 / Shadow-4、资格与 revision 见 [ADR-0069](ADR/0069-bubble-qualified-evidence-and-score-bounds.md)及其明确后续修订；[ARR 来源](ARR_EPOCH_SOURCE_REVIEW.md)不因诊断通过自动晋升。
-- 旧 `EXTERNAL_AI_*` 阶段文档（其中一部分已于 2026-12-25 移到标签 `archive/pre-r3b-2026-12-25`）保留原输入/输出设计和审计证据，旧面板/旧生产刷新已退役；先读[统一状态](LEGACY_DOCUMENT_STATUS.md#external-ai)，再按兼容/手工工具需要定位。旧 no-go 不覆盖现行独立编辑链，旧工具也不继承新链授权。
+- 旧 `EXTERNAL_AI_*` 阶段文档已全部移出主干（一部分 2026-12-25 移到标签 `archive/pre-r3b-2026-12-25`，其余 2026-12-27 移到 `archive/pre-r6-2026-12-27`），对应的旧工具和两条手动流程同时移除；说明见[统一状态](LEGACY_DOCUMENT_STATUS.md#external-ai)。旧 no-go 不覆盖现行独立编辑链，旧工具也不给新链授权。
 
 ### 宏观、World Order 与来源
 

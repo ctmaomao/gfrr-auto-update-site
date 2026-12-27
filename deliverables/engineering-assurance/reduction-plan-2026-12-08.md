@@ -705,6 +705,16 @@ R2 的启动：ADR-0123 写的是「R2 等到 owner 通知后再做」。2026-12
 - 拆掉的东西：13 个 workflow 里各一处环境变量和注释、各一个列清单的步骤，18 处关掉追踪的 `NODE_V8_COVERAGE=` 前缀，以及 `scripts/lib/list-loaded-modules.mjs`。其中 12 个 workflow 与 #902 之前逐字节相同；World Order 只多出 #920 加的 Pages 发布步骤，保留。没有改任何检查或测试。
 - 本机：完整检查 34/34 通过；单元测试 2,635 个里失败 7 个，与没有改动的 main 逐条相同（4 个符号链接、2 个信用利差刷新、1 个调用 Python 的用例）。压力模型批次号不变。
 
+**第七步（2026-12-27）：旧的外部 AI 解读链**
+
+放行：owner 的答复「同意清理」（§6 第九次答复）。存档标签 `archive/pre-r6-2026-12-27` 打在删除前的 main（`9b2b0124`）上，已推送；取回 4 个被删文件（脚本、流程、文档、夹具各一个），与 main 里的同一路径哈希一致。
+
+- 删掉：16 个脚本，两条手动流程（`external-ai-manual-dry-run`、`external-ai-manual-provider-test`，最近一次运行是 5 月 8 日和 9 日），2 个测试文件和 1 个测试用例，4 个夹具，11 篇 `docs/EXTERNAL_AI_*.md`，28 条 npm 命令；完整检查从 34 段变为 33 段。OPERATIONS、DATA_CONTRACT 和领域规则里只讲这些工具的段落一并移走。
+- 留下：`scripts/external-ai/` 下 4 个文件，共 334 行。`provider-adapters` 只剩两篇周评用的模型名；`production-contract`、`source-layers`、`pr4-schema-canary` 只删没人再用的函数，留下的每一行都没有改。
+- 改写了两处先前的定论：第四步「留下的 17 个」里的 `scripts/external-ai/production-provider-path.mjs`，第五步「38 份历史文档定为保留」里的 11 份 `docs/EXTERNAL_AI_*.md`。当时留下，是因为手动流程和 ADR 还引用它们；这次 owner 同意连同手动流程一起清理，引用改指存档标签。现在是 16 个脚本、27 份文档。11 份里唯一仍有效的限制（密钥怎么传、外泄后怎么换）移到 `docs/AGENT_DOMAIN_BOUNDARIES.md` 的 external-ai 一节。
+- 原来守什么、现在由谁守：Daily 数据里不得再出现旧字段，由退役契约守（把旧字段塞回 `radar-data.json`，`check:data` 两种写法都失败；原先单独测这一点的用例并入 `ofr-publication-contract.test.mjs`）。数据里整套退役契约都不见时也不得通过：原由被删的来源完整性检查守，现在由 `validate-data.mjs` 直接要求，只改了这一行，比原来更严。手动命令不得借用两篇周评的次数，命令本身已不存在，预算测试仍拒绝 `manual-external-ai` 这个调用方。旧面板和旧流程不得复活，仍由 `check-macro-risk-editorial-frontend.mjs` 和 `check-macro-risk-editorial-workflow.mjs` 守。旧 AI 输出的格式和质量审阅不再有检查，因为已没有产出它的代码。
+- 没有动：GitHub 环境 `external-ai-production-refresh`（两篇周评在用）和 `external-ai-manual`、任何密钥、`deepseek-key-identity` 流程、预算代码。
+
 ### R6 · 命令改由清单驱动（可选）
 
 **结论（2026-12-26）：不做。** 第四步之后还剩 338 条命令，其中 205 条是 `check:`，190 条只是别的检查的组成部分。改成清单驱动只是把这 190 个名字从 `package.json` 挪到另一份清单，一个检查也不会少；代价是改动 27 条被 workflow 点名的命令、28 条被测试点名的命令和文档里 104 处写法（统计 ADR 和 `deliverables/` 之外的 Markdown 里 `npm run check:…` 指到这些命令的次数，不含 `check:data`、`check:docs`、`check:workflows`），还要推翻 ADR-0122 的一条决定。下面是原来的设想，留作记录。
@@ -845,6 +855,14 @@ owner 的第一句话（「……都分批执行」）不构成对第 4 项的�
 提问时一并说明的条件：先打存档标签；守着线上评分的检查留下；owner 要保留的真实运费研究不动。
 
 发起会话的理解：这次答复替代此前的「先不动」。owner 的原话针对的是那 29 个脚本；只服务于它们的 3 个测试、10 个夹具和 1 个公共库（`free-proxy-evidence-manifest.mjs`）是按“留着也没有东西会用”一并处理的，不是 owner 点名的。三份回放研究文档、`route-level-tanker-freight` 一组和线上加分路径都不在内。结果见 R5 第五步。
+
+**owner 的第九次答复（2026-12-27，直接对发起会话说的）**
+
+问：「同意清理旧外部 AI 代码、旧决策代码、10 条闲置流程，并关闭 19 条旧议题吗？」答：「同意清理」。
+
+提问时一并说明的条件：删除前先存档，可以恢复；页面和分数做前后对比，确保不变；对应的行数、流程和议题编号都列给了 owner。
+
+发起会话的理解：分三批做，每批一个 PR。① 旧外部 AI 解读代码和它的 2 条手动流程；只描述这些工具的文档和夹具按「留着也没有东西会用」一并处理，不是 owner 点名的。② 2 条 ACLED 更新提醒流程、6 条手动测试流程，以及 19 条旧议题。③ Daily 每天算出来又被丢掉的旧决策、仓位、每日简报和规则解读。密钥、GitHub 环境和预算代码不在内。
 
 ## 7. 更正与没有验证的
 

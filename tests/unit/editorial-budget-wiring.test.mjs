@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { ofrEditorialFixture } from '../fixtures/macro-editorial-ofr.mjs';
 import { validateEditorialInput } from '../../scripts/macro-risk/editorial-contract.mjs';
@@ -75,24 +75,6 @@ test('real article search collectors cannot use supplied keys without free-only 
     `, { TAVILY_API_KEY: key });
     assertZeroNetwork(result);
   }
-});
-
-test('manual external-AI CLI is not a third consumer of the two-article allowance', () => {
-  mkdirSync('manual-artifacts/external-ai', { recursive: true });
-  const directory = mkdtempSync('manual-artifacts/external-ai/editorial-budget-wiring-');
-  try {
-    const result = offlineChild(`
-      process.argv = [process.execPath, 'scripts/run-external-ai-manual-test.mjs',
-        '--provider', 'deepseek', '--allow-network', '--validate-output',
-        '--input', 'docs/fixtures/external-ai/sample-input-v28.0K-1.json',
-        '--output', ${JSON.stringify(`${directory}/result.json`)}];
-      await import('./scripts/run-external-ai-manual-test.mjs');
-    `, { DEEPSEEK_API_KEY: key, DEEPSEEK_BUDGET_GITHUB_TOKEN: 'SYNTHETIC_TOKEN',
-      DEEPSEEK_BUDGET_GENESIS_SHA: 'a'.repeat(40), DEEPSEEK_BUDGET_PRICE_REVIEW_SHA256: 'b'.repeat(64) });
-    assertZeroNetwork(result, 1);
-    assert.match(result.stderr + result.stdout, /deepseek_budget_invalid_request/u);
-    for (const file of readdirSync(directory)) assert.ok(!text(`${directory}/${file}`).includes(key));
-  } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
 test('both budget plans are offline and status commands fail closed with no credentials; the Brave tool has no ledger mode', () => {
