@@ -7,7 +7,7 @@ for (const width of [1440, 390]) {
     page.on('pageerror', (error) => errors.push(error.message));
     let release;
     const pending = new Promise((resolve) => { release = resolve; });
-    await page.route('**/data/oil-news-event-watch.json*', async (route) => {
+    await page.route('**/data/oil-directional-pressure.json*', async (route) => {
       await pending;
       await route.abort();
     });

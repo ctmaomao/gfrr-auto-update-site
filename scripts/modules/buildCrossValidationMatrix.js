@@ -1,4 +1,4 @@
-import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=brent-day-move-20261226';
+import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=reading-text-20261227c';
 
 const ASSESSMENT_LABELS = {
   strong_confirmation: '强确认',

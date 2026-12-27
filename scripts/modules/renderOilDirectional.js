@@ -11,7 +11,7 @@
 // (guarded by check:oil-directional-zh-copy) — these are observational assessments,
 // not instructions.
 
-import { qualifyOdpDisplay, oilObservationMillis, oilEvidenceNumber } from './oilEvidenceQuality.js?v=brent-day-move-20261226';
+import { qualifyOdpDisplay, oilObservationMillis, oilEvidenceNumber } from './oilEvidenceQuality.js?v=reading-text-20261227c';
 
 const $ = (id) => document.getElementById(id);
 
@@ -179,8 +179,8 @@ const EVIDENCE_ROW_DEFS = [
   ['汽油库存', 'gasolineStocks'],
   ['炼厂开工率', 'refineryUtilization'],
   ['炼厂原油投入', 'refinerCrudeInputs'],
-  ['汽油 product supplied', 'demandGasolineSupplied'],
-  ['馏分油 product supplied', 'demandDistillateSupplied'],
+  ['汽油供应量', 'demandGasolineSupplied'],
+  ['馏分油供应量', 'demandDistillateSupplied'],
 ];
 
 function signed(v, dp = 0) {
@@ -214,16 +214,16 @@ function compactDate(value) {
 }
 function formatMbpd(v) {
   if (!Number.isFinite(v)) return '—';
-  return `${Math.abs(v) < 0.1 ? v.toFixed(2) : v.toFixed(1)} mbpd`;
+  return `${Math.abs(v) < 0.1 ? v.toFixed(2) : v.toFixed(1)} 百万桶/日`;
 }
 function formatSignedMbpd(v) {
   if (!Number.isFinite(v)) return '—';
   const dp = Math.abs(v) < 0.1 ? 2 : 1;
-  return `${signed(v, dp)} mbpd`;
+  return `${signed(v, dp)} 百万桶/日`;
 }
 function formatMbbl(v) {
   if (!Number.isFinite(v)) return '—';
-  return `${fixed(v, 0)} mbbl`;
+  return `${fixed(v, 0)} 百万桶`;
 }
 function clearEnergyAddendum() {
   for (const id of ENERGY_TEXT_IDS) setLeafText(id, '—');
@@ -834,9 +834,10 @@ function evidenceValueText(e) {
   if (!e || typeof e !== 'object') return '—';
   if (Number.isFinite(e.frontMinusBack)) return `前-后 ${signed(e.frontMinusBack, 2)}`;
   if (Number.isFinite(e.value)) {
-    if (e.unit === '$/bbl') return `$${e.value.toFixed(2)}/bbl`;
+    if (e.unit === '$/bbl') return `$${e.value.toFixed(2)}/桶`;
     if (e.unit === 'percent') return `${fixed(e.value, 1)}%`;
-    return `${Math.round(e.value)} ${e.unit || ''}`.trim();
+    const unit = { 'thousand barrels': '千桶', 'thousand barrels per day': '千桶/日' }[e.unit] ?? e.unit ?? '';
+    return `${Math.round(e.value)} ${unit}`.trim();
   }
   if (Number.isFinite(e.frontMinusBack)) return `前-后 ${signed(e.frontMinusBack, 2)}`;
   if (e.slopeRegime) return e.slopeRegime;
@@ -844,7 +845,7 @@ function evidenceValueText(e) {
 }
 function evidenceChangeText(e) {
   if (!e || typeof e !== 'object') return '—';
-  if (Number.isFinite(e.change4w)) return `4w ${signed(e.change4w, e.unit === 'percent' ? 1 : 0)}`;
+  if (Number.isFinite(e.change4w)) return `近 4 周 ${signed(e.change4w, e.unit === 'percent' ? 1 : 0)}`;
   if (Number.isFinite(e.frontMinusBack)) return `状态 ${e.slopeRegime || '—'}`;
   return sourceStatusShort(e.sourceStatus);
 }

@@ -237,20 +237,13 @@ test.describe('desktop smoke', () => {
     });
   }
 
-  test('legacy history cannot supply an OFR curve without an OFR component', async ({ page }) => {
+  test('the radar page draws no OFR curve without an OFR component', async ({ page }) => {
     await page.route('**/data/radar-data.json', async route => {
       const response = await route.fetch(); const data = await response.json();
       delete data.mainPressureReadout; delete data.advicePolicy;
       await route.fulfill({ response, json: data });
     });
     const consoleErrors = captureConsoleErrors(page);
-    await page.route('**/data/radar-history.json*', async (route) => {
-      const response = await route.fetch();
-      const history = await response.json();
-      history.at(-8).date = null;
-      await route.fulfill({ response, json: history });
-    });
-
     await page.goto('/index.html?view=radar');
     await expect(page.locator('body')).toHaveClass(/gfrr-data-ready/u);
     await expect(page.locator('#trend-line-score')).toHaveCount(0);
@@ -296,10 +289,7 @@ test.describe('mobile smoke', () => {
     for (const file of [
       'world-order-stress.json',
       'market-pricing-metrics.json',
-      'radar-history.json',
       'oil-directional-pressure.json',
-      'oil-thermal-watch.json',
-      'oil-news-event-watch.json',
     ]) {
       await page.route(`**/data/${file}*`, async (route) => {
         missingRequests += 1;
@@ -336,7 +326,7 @@ test.describe('mobile smoke', () => {
     await expect(page.locator('#trend-line-overlay')).toHaveCount(0);
     await expect(page.locator('#trend-overlay-mode')).toContainText('不是首次发布版本');
     await expectNoHorizontalOverflow(page);
-    expect(missingRequests).toBe(6);
+    expect(missingRequests).toBe(3);
     expect(pageErrors).toEqual([]);
   });
 

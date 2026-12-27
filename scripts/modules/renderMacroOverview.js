@@ -5,34 +5,37 @@
 
 import {
   $,
-} from './config.js?v=brent-day-move-20261226';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=brent-day-move-20261226';
+} from './config.js?v=reading-text-20261227c';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=reading-text-20261227c';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=brent-day-move-20261226';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=brent-day-move-20261226';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=brent-day-move-20261226';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=brent-day-move-20261226';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=brent-day-move-20261226';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=brent-day-move-20261226';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=brent-day-move-20261226';
+} from './macroOverviewDisplayHelpers.js?v=reading-text-20261227c';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=reading-text-20261227c';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=reading-text-20261227c';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=reading-text-20261227c';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=reading-text-20261227c';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=reading-text-20261227c';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=reading-text-20261227c';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 
 // ---------- Block 3: Pressure Sources (6 mini-card) ----------
 
 const PRESSURE_MODULES = [
-  { key: 'energy', cardId: 'pressure-card-energy', label: 'Energy 能源', activeText: '能源传导主线' },
-  { key: 'geopolitical', cardId: 'pressure-card-geopolitical', label: 'Geopolitical 地缘', activeText: '多战区压力' },
-  { key: 'inflation', cardId: 'pressure-card-inflation', label: 'Inflation 通胀', activeText: '横盘观察' },
-  { key: 'liquidity', cardId: 'pressure-card-liquidity', label: 'Liquidity 流动性', activeText: '边际收紧' },
-  { key: 'debt', cardId: 'pressure-card-debt', label: 'Debt 债务', activeText: '杠杆稳定' },
-  { key: 'banking', cardId: 'pressure-card-banking', label: 'Banking 银行', activeText: '持续改善' },
+  { key: 'energy', cardId: 'pressure-card-energy', label: 'Energy 能源' },
+  { key: 'geopolitical', cardId: 'pressure-card-geopolitical', label: 'Geopolitical 地缘' },
+  { key: 'inflation', cardId: 'pressure-card-inflation', label: 'Inflation 通胀' },
+  { key: 'liquidity', cardId: 'pressure-card-liquidity', label: 'Liquidity 流动性' },
+  { key: 'debt', cardId: 'pressure-card-debt', label: 'Debt 债务' },
+  { key: 'banking', cardId: 'pressure-card-banking', label: 'Banking 银行' },
 ];
+
+// Words follow the published score band only; they claim no cause and no direction.
+const SCORE_BAND_TEXT = { red: '读数偏高', yellow: '读数中等', green: '读数较低' };
 
 function renderPressureSources({ radarData }) {
   try {
@@ -56,10 +59,10 @@ function renderPressureSources({ radarData }) {
       const numEl = cardEl.querySelector('.num');
       if (numEl) numEl.textContent = String(score);
 
-      // 更新 status .status — `${arrow} ${activeText}`
+      // 更新 status .status — `${arrow} ${分档}`
       const statusEl = cardEl.querySelector('.status');
       if (statusEl) {
-        statusEl.textContent = `${Number.isFinite(trend) ? trendArrow(trend) : '趋势待核验 ·'} ${cfg.activeText}`;
+        statusEl.textContent = `${Number.isFinite(trend) ? trendArrow(trend) : '趋势待核验 ·'} ${SCORE_BAND_TEXT[tone]}`;
       }
     }
   } catch (error) {
@@ -125,13 +128,15 @@ function deriveCreditEngine({ radarData }) {
   const hyOas = asNumber(radarData?.macroDrivers?.credit?.hyOas);
   const nfci = asNumber(radarData?.macroDrivers?.credit?.nfci);
   if (hyOas === null && nfci === null) return null;
+  // This engine's cut-offs differ from the two cards below, so it names no card's band.
+  const engine = (tone) => ({ tone, status: `${SCORE_BAND_TEXT[tone]}${hyOas === null || nfci === null ? ' · 缺一项读数' : ''}` });
   if ((hyOas !== null && hyOas >= 5) || (nfci !== null && nfci >= 0.5)) {
-    return { tone: 'red', status: '信用应力扩散' };
+    return engine('red');
   }
   if ((hyOas !== null && hyOas >= 3.5) || (nfci !== null && nfci >= 0)) {
-    return { tone: 'yellow', status: '信用边际收紧' };
+    return engine('yellow');
   }
-  return { tone: 'green', status: '信用反向证据' };
+  return engine('green');
 }
 function deriveConsumerEngine({ radarData }) {
   const sentiment = asNumber(radarData?.macroDrivers?.consumer?.umichSentiment);
@@ -280,11 +285,11 @@ function renderRiskEngines({ radarData }) {
 
     const energyTone = moduleTone(asNumber(radarData.modules?.energy));
     if (energyTone) {
-      setMiniCardState('engine-card-b1', energyTone, energyTone === 'green' ? '能源回落' : '能源冲击主导');
+      setMiniCardState('engine-card-b1', energyTone, SCORE_BAND_TEXT[energyTone]);
     }
     const liquidityTone = moduleTone(asNumber(radarData.modules?.liquidity));
     if (liquidityTone) {
-      setMiniCardState('engine-card-b2', liquidityTone, liquidityTone === 'green' ? '流动性平稳' : '流动性边际收紧');
+      setMiniCardState('engine-card-b2', liquidityTone, SCORE_BAND_TEXT[liquidityTone]);
     }
     const creditEngine = deriveCreditEngine({ radarData });
     if (creditEngine) {
@@ -292,7 +297,7 @@ function renderRiskEngines({ radarData }) {
     }
     const debtTone = moduleTone(asNumber(radarData.modules?.debt));
     if (debtTone) {
-      setMiniCardState('engine-card-b4', debtTone, debtTone === 'green' ? '杠杆稳定' : '债务压力抬升');
+      setMiniCardState('engine-card-b4', debtTone, SCORE_BAND_TEXT[debtTone]);
     }
     const consumerEngine = deriveConsumerEngine({ radarData });
     if (consumerEngine) {
@@ -300,7 +305,7 @@ function renderRiskEngines({ radarData }) {
     }
     const geopoliticalTone = moduleTone(asNumber(radarData.modules?.geopolitical));
     if (geopoliticalTone) {
-      setMiniCardState('engine-card-b6', geopoliticalTone, geopoliticalTone === 'green' ? '地缘降温' : '多战区压力');
+      setMiniCardState('engine-card-b6', geopoliticalTone, SCORE_BAND_TEXT[geopoliticalTone]);
     }
   } catch (error) {
     console.error('[renderMacroOverview] renderRiskEngines failed:', error);
@@ -308,6 +313,22 @@ function renderRiskEngines({ radarData }) {
 }
 
 // ---------- Block 10: WoW key changes ----------
+
+// A direction is shown only when the change itself was measured.
+function setChangeTag(id, topic, change, upText, downText) {
+  const direction = change === null ? null : change > 0 ? ['is-up', `▲ ${upText}`] : change < 0 ? ['is-down', `▼ ${downText}`] : ['is-flat', '━ 持平'];
+  setToneClass(id, 'wow-tag', direction ? direction[0] : 'is-flat');
+  setLeafText(id, direction ? `${direction[1]} · ${topic}` : topic);
+}
+
+function weeklyClaimsChange(employment) {
+  const rows = employment?.claimsWindowEvidence?.icsa?.rows;
+  if (!Array.isArray(rows) || rows.length < 2) return null;
+  const [previous, latest] = rows.slice(-2);
+  if (!Number.isFinite(previous?.value) || !Number.isFinite(latest?.value)) return null;
+  if (Date.parse(latest.date) - Date.parse(previous.date) !== 7 * 86_400_000) return null;
+  return { latest: latest.value, change: latest.value - previous.value, date: latest.date };
+}
 
 function renderWowSection({ radarData, worldOrderStressData }) {
   try {
@@ -317,15 +338,23 @@ function renderWowSection({ radarData, worldOrderStressData }) {
     setLeafText('wow-item-1-text', '缺少同日可比报价，暂不判断裂解价差变化。');
     setLeafText('wow-item-1-source', '能源价差 · 待核验');
     const hyOas = asNumber(radarData.macroDrivers?.credit?.hyOas);
-    if (hyOas !== null) {
-      setLeafText('wow-item-2-text', `高收益债利差(HY OAS)在 ${hyOas.toFixed(2)}% 低位,与波动率指数(VIX)同步走低。信用市场不验证恐慌。`);
-      setLeafText('wow-item-2-source', '信用与波动率反向证据');
+    const hyWeek = radarData.historyWindowFields?.hyOasWoW;
+    const hyWeekRaw = hyWeek?.windowStatus === 'ready' ? asNumber(hyWeek.changeBp) : null;
+    const hyWeekBp = hyWeekRaw === null ? null : Math.round(hyWeekRaw);
+    const vix = currentValue(radarData, 'vix');
+    setChangeTag('wow-item-2-tag', '信用', hyWeekBp, '利差走阔', '利差收窄');
+    const hyLevelText = hyOas !== null ? `${hyOas.toFixed(2)}%` : '待核验';
+    let hyChangeText = '周变化待核验';
+    if (hyWeekBp !== null) {
+      const direction = hyWeekBp === 0 ? '与一周前持平' : `比一周前${hyWeekBp > 0 ? '高' : '低'} ${Math.abs(hyWeekBp)}bp`;
+      hyChangeText = `${direction}（按 ${hyWeek.priorDate} 与 ${hyWeek.lastDate} 的每日记录）`;
     }
+    const vixText = vix !== null ? vix.toFixed(2) : '待核验';
+    setLeafText('wow-item-2-text', `高收益债利差(HY OAS) ${hyLevelText}，${hyChangeText}；波动率指数(VIX) ${vixText}。`);
     const woState = worldOrderStressData?.state;
     const woLabel = worldOrderStressData?.labelZh;
     if (woState) {
-      setLeafText('wow-item-3-text', `世界秩序压力(World Order)当前为 ${worldOrderStateLabel(woState, woLabel)},结构性压力持续。`);
-      setLeafText('wow-item-3-source', '世界秩序状态变化');
+      setLeafText('wow-item-3-text', `世界秩序压力(World Order)当前为${worldOrderStateLabel(woState, woLabel)}。这里只列当前状态，没有与上期比较。`);
     }
     const policySpreadRaw = radarData.macroDrivers?.policyExpectations?.futureMinusTargetMid;
     const futureMinusTargetMid = Number.isFinite(policySpreadRaw) ? policySpreadRaw : null;
@@ -334,11 +363,11 @@ function renderWowSection({ radarData, worldOrderStressData }) {
       ? `美联储(Fed)政策定价差 ${signedFixed(policyBp, 1)}bp（近月期货隐含利率与目标区间中值差）。`
       : '美联储(Fed)政策定价差 待核验（近月期货隐含利率与目标区间中值差）。');
     setLeafText('wow-item-4-source', '美联储(Fed)政策定价差');
-    const initialClaims = asNumber(radarData.macroDrivers?.employment?.initialClaims);
-    if (initialClaims !== null) {
-      setLeafText('wow-item-5-text', `首次申请稳在 ${(initialClaims / 1000).toFixed(0)}k,就业扩散仍需观察。`);
-      setLeafText('wow-item-5-source', '就业扩散度');
-    }
+    const claims = weeklyClaimsChange(radarData.macroDrivers?.employment);
+    setChangeTag('wow-item-5-tag', '美国就业', claims?.change ?? null, '申请增加', '申请减少');
+    setLeafText('wow-item-5-text', claims
+      ? `首次申请失业金 ${(claims.latest / 1000).toFixed(0)}k（截至 ${claims.date} 的一周），${claims.change === 0 ? '与前一周持平' : `比前一周${claims.change > 0 ? '多' : '少'} ${(Math.abs(claims.change) / 1000).toFixed(0)}k`}。`
+      : '首次申请失业金周变化待核验。');
     const consumerCheck = Array.isArray(radarData.divergenceLayer?.checks)
       ? radarData.divergenceLayer.checks.find((item) => item?.key === 'consumer_vs_asset_pricing')
       : null;
@@ -459,9 +488,9 @@ function deriveNarratives({ radarData, worldOrderStressData, marketPricingMetric
       name: '世界秩序压力穿越',
       score: n3Score,
       isActive: n3Active,
-      description: n3Active
-        ? `${woDisplay} 持续,触发橙色升档指针。经济制裁(OFAC)+全球新闻事件(GDELT)双印证。`
-        : `${woDisplay} 未触发升档阈值。经济制裁(OFAC)+全球新闻事件(GDELT)双印证。`,
+      description: woScore === null
+        ? '世界秩序压力读数待核验。'
+        : `当前为${woDisplay}，${n3Active ? '已' : '未'}触发橙色升档阈值。各来源是否更新见世界秩序附录。`,
     },
     {
       shortName: '风险资产错配',
@@ -483,8 +512,8 @@ function deriveNarratives({ radarData, worldOrderStressData, marketPricingMetric
       score: n6Score,
       isActive: n6Active,
       description: n6Active
-        ? `高收益债利差(HY OAS) ${hyOas !== null ? hyOas.toFixed(2) : '—'}% / 投资级利差(IG OAS) ${igOas !== null ? igOas.toFixed(2) : '—'}% / 金融条件指数(NFCI) ${nfciDisplay !== null ? signedFixed(nfciDisplay, 2) : '—'}。信用层进入边际收紧。`
-        : `高收益债利差(HY OAS) ${hyOas !== null ? hyOas.toFixed(2) : '—'}% / 投资级利差(IG OAS) ${igOas !== null ? igOas.toFixed(2) : '—'}% / 金融条件指数(NFCI) ${nfciDisplay !== null ? signedFixed(nfciDisplay, 2) : '—'}。压力初现但远未到告警阈值。`,
+        ? `高收益债利差(HY OAS) ${hyOas !== null ? hyOas.toFixed(2) : '—'}% / 投资级利差(IG OAS) ${igOas !== null ? igOas.toFixed(2) : '—'}% / 金融条件指数(NFCI) ${nfciDisplay !== null ? signedFixed(nfciDisplay, 2) : '—'}。已达到既有告警阈值。`
+        : `高收益债利差(HY OAS) ${hyOas !== null ? hyOas.toFixed(2) : '—'}% / 投资级利差(IG OAS) ${igOas !== null ? igOas.toFixed(2) : '—'}% / 金融条件指数(NFCI) ${nfciDisplay !== null ? signedFixed(nfciDisplay, 2) : '—'}。${hyOas === null || nfci === null ? '读数不全，暂不判断' : '未达到既有告警阈值'}。`,
     },
     {
       shortName: '流动性收紧',
@@ -509,6 +538,12 @@ function renderSignalLayers({ radarData, worldOrderStressData, marketPricingMetr
 
 // ---------- Block 6: Macro Drivers ----------
 
+// The pipeline also writes `false` when the spread or its weekly change is missing.
+function steepeningState(curve) {
+  if (asNumber(curve.t10y2y) === null || asNumber(curve.t10y2yWeekChange) === null) return '待核验';
+  return curve.steepeningAlert ? '已触发' : '未触发';
+}
+
 function renderMacroDriversPillars({ radarData }) {
   try {
     const fed = radarData?.macroDrivers?.fedLiquidity || {};
@@ -531,7 +566,9 @@ function renderMacroDriversPillars({ radarData }) {
 
     const curveSpread = asNumber(curve.t10y2y);
     const curveBp = signedFixedWithZero(curveSpread !== null ? curveSpread * 100 : null, 0);
-    setLeafText('pillar-3-text', `10年-2年利差(t10y2y) ${curveBp}bp,曲线状态: ${curve.regime || '—'}。${curve.steepeningAlert ? '陡峭化告警激活,通常领先衰退 6-18 月' : '未触发陡峭化告警'}。`);
+    const curveText = curveSpread === null ? '待核验' : `${curveBp}bp`;
+    const steepening = steepeningState(curve);
+    setLeafText('pillar-3-text', `10年-2年利差(t10y2y) ${curveText},曲线状态: ${curve.regime || '待核验'}。陡峭化告警${steepening}${steepening === '已触发' ? ',通常领先衰退 6-18 月' : ''}。`);
 
     const hy = asNumber(credit.hyOas);
     const ig = asNumber(credit.igOas);
@@ -881,17 +918,24 @@ function renderC7MarketSentiment({ radarData, marketPricingMetricsData }) {
 
     const vix = currentValue(radarData, 'vix');
     const vixStatus = vixTone(vix);
-    setToneClass('c7-vix-status', 'status-bar', vixStatus);
-    setBadge('c7-vix-badge', vixStatus);
-    if (vix !== null) setLeafText('c7-vix-number', vix.toFixed(2));
-    setLeafText('c7-vix-aux', '12 周低位');
+    if (vixStatus) setIndicatorStatus('c7-vix-status', 'c7-vix-badge', vixStatus);
+    else setPendingIndicator('c7-vix-status', 'c7-vix-badge');
+    setLeafText('c7-vix-number', vix !== null ? vix.toFixed(2) : '—');
+    setLeafText('c7-vix-aux', ({ green: '低于 18', yellow: '18 至 25 之间', red: '25 或以上' })[vixStatus] || '读数待核验');
 
     const spx = currentValue(radarData, 'spx');
     if (spx !== null) setLeafText('c7-spx-number', spx.toFixed(0));
     const spx52wHigh = radarData.historyWindowFields?.spx52wHigh;
     const spxHighValue = asNumber(spx52wHigh?.value);
-    if (spx52wHigh?.windowStatus === 'ready' && spxHighValue !== null) {
-      const drawdownPct = spx !== null && spxHighValue !== 0 ? ((spx / spxHighValue) - 1) * 100 : null;
+    const windowReady = spx52wHigh?.windowStatus === 'ready';
+    const drawdownPct = spx !== null && spxHighValue ? ((spx / spxHighValue) - 1) * 100 : null;
+    // A partial window's high can only be too low, so it can prove the -15% trigger but never rule it out.
+    if (drawdownPct !== null && drawdownPct <= -15) setIndicatorStatus('c7-spx-status', 'c7-spx-badge', 'red');
+    else if (drawdownPct !== null && windowReady) {
+      setToneClass('c7-spx-status', 'status-bar', 'neutral');
+      setBadge('c7-spx-badge', 'neutral', '未触发');
+    } else setPendingIndicator('c7-spx-status', 'c7-spx-badge');
+    if (windowReady && spxHighValue !== null) {
       const drawdownText = formatPct(drawdownPct, 1);
       setLeafText('c7-spx-aux', drawdownText ? `52周高位 ${spxHighValue.toFixed(0)} · 距高 ${drawdownText}` : `52周高位 ${spxHighValue.toFixed(0)}`);
     } else if (spxHighValue !== null) {
@@ -971,6 +1015,20 @@ function formatPct(value, digits = 1) {
   const factor = 10 ** digits;
   const rounded = Math.round((n + Number.EPSILON) * factor) / factor;
   return `${rounded >= 0 ? '+' : ''}${rounded.toFixed(digits)}%`;
+}
+
+// Nearest to farthest listed contract, so a rising path cannot be read as a cut.
+function futuresPathText(curve) {
+  const front = strictFiniteDisplay(curve?.frontImpliedRate);
+  const back = strictFiniteDisplay(curve?.backImpliedRate);
+  if (front === null || back === null) return '—';
+  const contracts = Array.isArray(curve.contracts) ? curve.contracts : [];
+  const month = (contract, fallback) => {
+    const [, name, year] = /^([A-Z][a-z]{2})(\d{2})$/u.exec(contract?.contractMonth || '') || [];
+    const index = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(name);
+    return index < 0 ? fallback : `20${year}-${String(index + 1).padStart(2, '0')}`;
+  };
+  return `${month(contracts[0], '近月')} ${front.toFixed(2)}% → ${month(contracts.at(-1), '远月')} ${back.toFixed(2)}%（${signedFixed(Math.round((back - front) * 100) || 0, 0)}bp）`;
 }
 
 function formatBps(value, digits = 0) {
@@ -1105,10 +1163,10 @@ function renderC1InflationEnergy({ radarData }) {
     if (ism !== null) setLeafText('c1-ism-number', ism.toFixed(1));
     const ismChange = asNumber(consumer.ismManufacturingPmi3mChange);
     if (ismChange !== null && ismRegime) {
-      setLeafText('c1-ism-aux', `3 月动量 ${signedNumber(ismChange, 1)} · regime: ${ismRegime}`);
+      setLeafText('c1-ism-aux', `3 月动量 ${signedNumber(ismChange, 1)} · 状态：${ismRegime}`);
     }
     if (ismRegime) {
-      setLeafText('c1-ism-note', `制造业读数仍在扩张线附近，regime: ${ismRegime}。能源成本能否被需求消化仍是通胀链条的关键。`);
+      setLeafText('c1-ism-note', `${ism === null ? '制造业景气读数待核验' : `制造业景气读数${ism > 50 ? '高于' : ism < 50 ? '低于' : '等于'}扩张线 50`}，状态：${ismRegime}。能源成本能否被需求消化仍是通胀链条的关键。`);
     }
 
     const inflationEnergy = radarData.macroDrivers?.inflationEnergy;
@@ -1488,9 +1546,7 @@ function renderC2GlobalLiquidity({ radarData }) {
     if (t10y2y !== null) setLeafText('c2-us10y-t10y2y', `${signedNumber(t10y2y, 2)}%`);
     if (t10y2yWeekChange !== null) setLeafText('c2-us10y-week-change', formatBps(t10y2yWeekChange, 0));
     if (curve.regime) setLeafText('c2-us10y-regime', curve.regime);
-    if (typeof curve.steepeningAlert === 'boolean') {
-      setLeafText('c2-us10y-alert', String(curve.steepeningAlert));
-    }
+    setLeafText('c2-us10y-alert', steepeningState(curve));
 
     const liquidityTone = liquidityToneFromRegime(fed.regime);
     if (liquidityTone) setIndicatorStatus('c2-liquidity-status', 'c2-liquidity-badge', liquidityTone);
@@ -1528,14 +1584,16 @@ function renderC2GlobalLiquidity({ radarData }) {
     const frontPrice = strictFiniteDisplay(policy.fedFundsFutureFrontPrice);
     const frontrate = strictFiniteDisplay(policy.fedFundsFutureImpliedRate);
     setLeafText('c2-fed-path-front', `${frontPrice !== null ? frontPrice.toFixed(2) : '—'} → ${frontrate !== null ? `${frontrate.toFixed(2)}%` : '—'}`);
-    const zqFront = strictFiniteDisplay(policy.fedFundsFuturesCurve?.frontMinusBack);
-    setLeafText('c2-fed-path-zq', `front ${zqFront !== null ? formatBps(zqFront, 0) : '—'}`);
-    const sr3Front = strictFiniteDisplay(policy.sofrFuturesCurve?.frontMinusBack);
-    setLeafText('c2-fed-path-sr3', `front ${sr3Front !== null ? formatBps(sr3Front, 0) : '—'}`);
+    setLeafText('c2-fed-path-zq', futuresPathText(policy.fedFundsFuturesCurve));
+    setLeafText('c2-fed-path-sr3', futuresPathText(policy.sofrFuturesCurve));
     const ois1y = strictFiniteDisplay(policy.oisForwardCurve?.oneYearRate);
     setLeafText('c2-fed-path-ois', ois1y !== null ? `${ois1y.toFixed(2)}%` : '—');
     const dotMedian = strictFiniteDisplay(policy.dotPlotMedianCurrentYear);
-    setLeafText('c2-fed-path-dot', dotMedian !== null ? `${dotMedian.toFixed(2)}%` : '—');
+    // "Current year" is the year of the projection, not the reader's calendar year.
+    const sepYear = /^\d{4}-/u.test(policy.sepProjectionDate || '') ? Number(policy.sepProjectionDate.slice(0, 4)) : null;
+    const dotNext = strictFiniteDisplay(policy.dotPlotMedianNextYear);
+    setLeafText('c2-fed-path-dot', dotMedian === null ? '—' : sepYear === null ? `${dotMedian.toFixed(2)}%`
+      : `${sepYear} 年末 ${dotMedian.toFixed(2)}%${dotNext !== null ? ` · ${sepYear + 1} 年末 ${dotNext.toFixed(2)}%` : ''}`);
     if (policy.policyTone && policy.minutesPolicyTone) {
       setLeafText('c2-fed-path-tone', `${policy.policyTone} / ${policy.minutesPolicyTone}`);
     }
@@ -2149,11 +2207,6 @@ function renderC6ChinaEquity({ radarData }) {
   }
 }
 
-function findByField(items, fieldName, expectedValue) {
-  if (!Array.isArray(items)) return null;
-  return items.find((item) => item && item[fieldName] === expectedValue) || null;
-}
-
 function dimensionTone(score) {
   const n = asNumber(score);
   if (n === null) return null;
@@ -2184,7 +2237,6 @@ function renderDetailData({ radarData }) {
 
     const realtime = radarData.dailyRealtimeInput || {};
     const structuralSignals = radarData.independentWarnings?.structuralSignals ?? radarData.decisionModel?.structuralSignals ?? [];
-    const chain = radarData.transmissionChain || {};
 
     setLeafText('detail-health-score', snapshotDisplayHealth(radarData).collectionLabel);
     setLeafText('detail-health-source-mode', realtime.sourceMode === 'live' ? '在线采集' : realtime.sourceMode ? `${sourceModeZh(realtime.sourceMode)}输入` : '未记录');
@@ -2267,32 +2319,6 @@ function renderDetailData({ radarData }) {
       setLeafText('detail-fed-sofr-effr', `${fed.sofr.toFixed(2)}%/${fed.effectiveFedFundsRate.toFixed(2)}%`);
     }
     setLeafText('detail-fed-repo-regime', repoEvidenceLabel(fed));
-
-    if (asNumber(chain.stressScore) !== null) setLeafText('detail-chain-stress', Math.round(chain.stressScore));
-    if (asNumber(chain.pathConfidence) !== null) setLeafText('detail-chain-confidence', Math.round(chain.pathConfidence));
-    if (chain.leadShock) setLeafText('detail-chain-lead-shock', chain.leadShock);
-    if (chain.dominantImpact) setLeafText('detail-chain-dominant-impact', chain.dominantImpact);
-
-    const nodes = chain.nodes || [];
-    const nodeMap = {
-      '战争冲击': 'detail-chain-node-shock',
-      '油价压力': 'detail-chain-node-price',
-      '通胀传导': 'detail-chain-node-macro',
-      '利率压力': 'detail-chain-node-rate',
-      '股票影响': 'detail-chain-node-equity',
-      '黄金影响': 'detail-chain-node-gold',
-    };
-    for (const [label, id] of Object.entries(nodeMap)) {
-      const node = findByField(nodes, 'label', label);
-      if (node && asNumber(node.score) !== null) {
-        if (node.state && node.state.length > 0) {
-          setLeafText(id, `分数 ${Math.round(node.score)} · ${node.state}`);
-        } else {
-          setLeafText(id, `分数 ${Math.round(node.score)}`);
-        }
-      }
-    }
-
   } catch (error) {
     console.error('[renderMacroOverview] renderDetailData failed:', error);
   }

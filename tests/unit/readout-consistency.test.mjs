@@ -239,8 +239,8 @@ test('static no-data HTML has no invented temperature, retail observations or ac
 test('pressure cards keep a real flat arrow and mark a withheld trend as pending', () => {
   const status = new Element();
   el('pressure-card-energy').querySelector = selector => selector === '.status' ? status : new Element();
-  for (const [trend, expected] of [[0, '→ 能源传导主线'], [-9, '↓ 能源传导主线'], [3, '↑ 能源传导主线'],
-    [null, '趋势待核验 · 能源传导主线'], [undefined, '趋势待核验 · 能源传导主线']]) {
+  for (const [trend, expected] of [[0, '→ 读数中等'], [-9, '↓ 读数中等'], [3, '↑ 读数中等'],
+    [null, '趋势待核验 · 读数中等'], [undefined, '趋势待核验 · 读数中等']]) {
     api.renderPressureSources({ radarData: { modules: { energy: 51 }, moduleTrends: { energy: trend } } });
     assert.equal(status.textContent, expected);
   }
