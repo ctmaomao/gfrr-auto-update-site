@@ -5,21 +5,21 @@
 
 import {
   $,
-} from './config.js?v=reading-text-20261227b';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=reading-text-20261227b';
+} from './config.js?v=reading-text-20261227c';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=reading-text-20261227c';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=reading-text-20261227b';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=reading-text-20261227b';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=reading-text-20261227b';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=reading-text-20261227b';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=reading-text-20261227b';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=reading-text-20261227b';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=reading-text-20261227b';
+} from './macroOverviewDisplayHelpers.js?v=reading-text-20261227c';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=reading-text-20261227c';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=reading-text-20261227c';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=reading-text-20261227c';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=reading-text-20261227c';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=reading-text-20261227c';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=reading-text-20261227c';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 
@@ -565,8 +565,10 @@ function renderMacroDriversPillars({ radarData }) {
     setLeafText('pillar-2-text', `近月联邦基金期货隐含利率与目标区间中值差 ${policyBp},政策基调: ${toneZh}。`);
 
     const curveSpread = asNumber(curve.t10y2y);
-    const curveText = curveSpread !== null ? `${signedFixedWithZero(curveSpread * 100, 0)}bp` : '待核验';
-    setLeafText('pillar-3-text', `10年-2年利差(t10y2y) ${curveText},曲线状态: ${curve.regime || '待核验'}。陡峭化告警${steepeningState(curve)}${curve.steepeningAlert ? ',通常领先衰退 6-18 月' : ''}。`);
+    const curveBp = signedFixedWithZero(curveSpread !== null ? curveSpread * 100 : null, 0);
+    const curveText = curveSpread === null ? '待核验' : `${curveBp}bp`;
+    const steepening = steepeningState(curve);
+    setLeafText('pillar-3-text', `10年-2年利差(t10y2y) ${curveText},曲线状态: ${curve.regime || '待核验'}。陡峭化告警${steepening}${steepening === '已触发' ? ',通常领先衰退 6-18 月' : ''}。`);
 
     const hy = asNumber(credit.hyOas);
     const ig = asNumber(credit.igOas);

@@ -38,6 +38,7 @@ function buildSandbox() {
     extract('signedFixed'),
     extract('signedFixedWithZero'),
     extract('nfciToneFromRegime'),
+    extract('steepeningState'),
     extract('renderMacroDriversPillars'),
     'renderMacroDriversPillars',
   ].join('\n\n');
