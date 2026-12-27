@@ -392,6 +392,8 @@ Owner授权继续完成可做事项；本阶段不新增数据请求，复用已
 
 ## 单文件云端下载诊断（2026-09-17）
 
+> 2026-12-27：本节的流程与脚本已删除，原文见存档标签 `archive/pre-r6-2026-12-27`。
+
 Owner要求以GitHub独立完成XLSX过渡链，并批准先做一次手动触发、单文件、无生产写入的云端验证。此项窄范围替代项目“任何workflow不得访问官网”的单次诊断限制；既有reminder、生产manual-xlsx和定时抓取禁令不变。用户提供的确切静态URL固定在`scripts/world-order/acled-file-probe.mjs`，文件为Europe-Central-Asia_aggregated_data_up_to_week_of-2026-09-05.xlsx，不枚举目录、猜日期或发现其它文件。
 
 `.github/workflows/acled-file-download-probe.yml`只有workflow_dispatch，默认execute_once=false；main-only、首次run attempt、contents:read、checkout不持久化凭证，无secret/cache/npm安装/artifact上传或生产脚本。`node scripts/probe-acled-file.mjs --dry-run`零网络；`--live`还在CLI复验GitHub上下文。复跑同run被拒绝，但新dispatch会产生新run，因此本轮必须只派发一次并记录run ID；该实现不是全局once账本，不可据此自行续跑。

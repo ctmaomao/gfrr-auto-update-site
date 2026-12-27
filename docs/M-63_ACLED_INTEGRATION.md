@@ -1,6 +1,6 @@
 # M-63 ACLED Integration
 
-> **范围说明（2026-11-10）**：本文保留 M-63 手工归一化、数据和 reminder 契约。后续固定自动链由 [ADR-0055](ADR/0055-acled-weekly-automation.md) / [ADR-0056](ADR/0056-acled-split-cadence.md) 窄范围替代原 manual-only 采集限制，操作见 [ACLED_AUTOMATIC_UPDATE](ACLED_AUTOMATIC_UPDATE.md)。以下 EULA 原文与权利披露不变；owner 执行授权不是 ACLED 另授自动化权利，旧 API/HAPI 或其它路径未因此解锁。
+> **范围说明（2026-11-10）**：本文保留 M-63 手工归一化和数据契约；提醒流程已于 2026-12-27 删除。后续固定自动链由 [ADR-0055](ADR/0055-acled-weekly-automation.md) / [ADR-0056](ADR/0056-acled-split-cadence.md) 窄范围替代原 manual-only 采集限制，操作见 [ACLED_AUTOMATIC_UPDATE](ACLED_AUTOMATIC_UPDATE.md)。以下 EULA 原文与权利披露不变；owner 执行授权不是 ACLED 另授自动化权利，旧 API/HAPI 或其它路径未因此解锁。
 
 ## 1. Overview
 
@@ -29,7 +29,7 @@ M-63 uses 12 ACLED aggregated downloads across two refresh tracks:
 - Weekly regional track: 6 regional files.
 - Monthly global track: 6 global aggregation files.
 
-M-63a implements the weekly regional track. M-63b implements the monthly global aggregation track (evidence-only; no `peaceDividendRetreat` weight change). M-63c is reserved for reminder workflows.
+M-63a implements the weekly regional track. M-63b implements the monthly global aggregation track (evidence-only; no `peaceDividendRetreat` weight change). M-63c added reminder workflows, removed on 2026-12-27.
 
 The weekly trio is:
 
@@ -71,7 +71,9 @@ Runtime production code remains zero-dep:
 
 The raw xlsx files are gitignored. The derived JSON is the only production-adjacent data artifact produced by the operator after manual download and local sanitization.
 
-M-63c reminder workflows are gated by a metadata-only HDX CKAN probe against three ACLED-published aggregate packages (`political-violence-events-and-fatalities`, `civilian-targeting-events-and-fatalities`, `demonstration-events`). This probe uses `data.humdata.org` only, does not download HDX data files, and opens at most one issue per HDX `as-of` date. HDX is only a release-availability proxy: its public data is month-country/year-country, so it does not replace the weekly-admin ACLED files used for the GFRR weekly signal.
+> 2026-12-27：下述 M-63c 提醒流程与 HDX 探测脚本已删除（存档标签 `archive/pre-r6-2026-12-27`），由每周一、三、五的自动更新接替；本段只留作历史说明。
+
+M-63c reminder workflows were gated by a metadata-only HDX CKAN probe against three ACLED-published aggregate packages (`political-violence-events-and-fatalities`, `civilian-targeting-events-and-fatalities`, `demonstration-events`). This probe uses `data.humdata.org` only, does not download HDX data files, and opens at most one issue per HDX `as-of` date. HDX is only a release-availability proxy: its public data is month-country/year-country, so it does not replace the weekly-admin ACLED files used for the GFRR weekly signal.
 
 ## 3. Weekly Refresh Procedure
 

@@ -827,6 +827,8 @@ P35 起,新增 [`GDELT_SOURCE_POLICY.md`](GDELT_SOURCE_POLICY.md) 与 `npm run c
 
 2026-09-18 新增[周/月配置整对修订比较](ACLED_CONFIG_PAIR_REVIEW.md)：离线有界输入，区分同日修订、日期推进/倒退和仅准备时间变化；基线精确字节哈希用于后续重读比对，不等于并发锁。只输出摘要、始终不准生产；不替代 sanitizer/发布 validator、来源许可或新鲜度校验，不改变现有一次 workflow 和已耗请求预算。
 
+以下六段是 2026-09-17/18 接入自动更新之前的记录。段内的四条手动流程（整批验收、详情页发现、认证单文件验收、单文件下载诊断）和各自的命令脚本已于 2026-12-27 删除，原文见存档标签 `archive/pre-r6-2026-12-27`。`acled-session-batch.mjs`、`acled-private-validation.mjs` 和 `acled-batch-reader.mjs` 仍在用：每周一、三、五的自动更新靠它们下载和整理，现行规则见 [ACLED_AUTOMATIC_UPDATE](ACLED_AUTOMATIC_UPDATE.md)。
+
 2026-09-18 云端整批验收按[ADR-0054](ADR/0054-acled-private-batch-acceptance.md)独立一次26请求执行，`acled-private-batch-acceptance.yml`默认dry-run、只读权限、无schedule/artifact。CLI复核执行上下文，退出确认后才运行隔离标准化，输出`validated_not_published`仅说明两类sanitizer及清理通过；不更新生产配置或将preparedBy/source字段伪装成自动生产来源。[唯一 run 35277723078](https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/35277723078)已成功：十二文件、26请求，周991218行/09-05、月43588行/09-11，退出与清理确认；本次预算已耗用，持续下载及发布尚未启用。验收发现手工周解析的本地时区偏移，现保留 Excel 日期序号并使用既有 UTC 转换；UTC/Auckland/Los Angeles 真实解析回归及旧选项负对照保护此修复，不直接重写旧生产日期。
 
 认证批次与私有标准化组件：`acled-session-batch.mjs`复用固定详情及批次限额，最多登录1/详情12/文件12/退出1；只在退出确认后返回完整buffers。`acled-private-validation.mjs`仅在唯一临时工作区运行现行两个sanitizer，不改生产，子进程不继承账号凭证，原件不进入artifact/cache/Git；清理失败不交候选。原无入口阶段已由上文一次验收CLI/workflow替代，持续调度/发布边界仍保持独立评审。
@@ -866,7 +868,6 @@ AFG二级行政区方案现已获独立批准并完成一次验收：[三请求�
 | **License level** | `open`;owner 曾申请 Research tier 但被拒。Open level 允许 aggregated downloads 的 unlimited public access、non-commercial use,并要求 attribution |
 | **Source URL** | `https://acleddata.com/conflict-data/download-data-files` |
 | **数据获取方式** | 手动下载 xlsx;**不得**由代码、workflow、script、crawler 或 scraper 自动访问 `acleddata.com` |
-| **HDX metadata gate** | `data.humdata.org` CKAN `package_show` metadata-only probe for `political-violence-events-and-fatalities` / `civilian-targeting-events-and-fatalities` / `demonstration-events`;no API key;只用于判断是否打开手动刷新 issue,不下载 HDX data files,不替代 weekly-admin 主源 |
 | **EULA §3.3** | "Scraping and crawling the Site is prohibited." |
 | **Refresh 频率** | Weekly regional files:每周 Monday/Tuesday;Monthly global files:每月约 8 日 |
 | **状态** | M-63a/M-63b 起为 `manual_required` / `partial` / `ok` 三态:weekly+monthly 均无或 `isRealData !== true` 时 `manual_required`;仅其中一种到位时 `partial`;两种 sanitized JSON 都 `isRealData=true` 时 `ok` |
@@ -875,7 +876,7 @@ AFG二级行政区方案现已获独立批准并完成一次验收：[三请求�
 | **fetcher** | `scripts/world-order/fetch-acled.mjs` (M-63a local JSON importer;不访问网络、不读取 credentials、不导入 `xlsx`) |
 | **weekly sanitizer** | `scripts/world-order/sanitize-acled-weekly.mjs` (唯一允许导入 `xlsx` 的 ACLED weekly 路径;解析前执行 path/file/ZIP/batch cap，解析后执行 350,000-row / 32-column cap) |
 | **monthly sanitizer** | `scripts/world-order/sanitize-acled-monthly.mjs` (唯一允许导入 `xlsx` 的 ACLED monthly 路径;解析前执行 path/file/ZIP/batch cap，解析后执行 50,000-row / 8-column cap) |
-| **提醒机制** | `.github/workflows/acled-weekly-refresh-reminder.yml` (daily 00:00 UTC HDX metadata scan) + `.github/workflows/acled-monthly-refresh-reminder.yml` (cron 9th 00:00 UTC each month);M-63c 起 active;HDX metadata-gated reminder-only,同一 HDX as-of 只提醒一次;不得升级为 ACLED auto-fetch |
+| **提醒机制** | 无。M-63c 的周/月提醒流程已于 2026-12-27 删除，由每周一、三、五的自动更新（ADR-0055/0056）接替 |
 | **derived JSON** | `config/world-order-acled-regional-weekly.json` (M-63a) + `config/world-order-acled-global-monthly.json` (M-63b) |
 | **raw xlsx storage** | `manual-artifacts/world-order/acled-input/{weekly,monthly}/` (gitignored) |
 
@@ -1182,9 +1183,9 @@ ignored research-v2。研究候选进入和平红利退潮/多战区冲突两个
 
 ## Bubble capex manual event inspection
 
-[ADR-0070](ADR/0070-bubble-capex-event-inspection.md) adds `scripts/collect-bubble-capex-events.mjs`: fixed MSFT/META/AMZN/GOOGL, SEC submissions → issuer-bound earnings EX-99.1 → original publication metadata → Nasdaq regular-session window → matched Yahoo stock/QQQ adjusted-close diagnostics. SEC API enumeration is not complete IR/call/interim guidance discovery; lease additions are not principal payments and range floor increases are not whole-range increases. First guidance disclosure remains unverified. No raw source HTML is uploaded; derived facts/digests remain ignored artifacts. All scoring/production eligibility remains false and r3 capex hold is unchanged.
+[ADR-0070](ADR/0070-bubble-capex-event-inspection.md) added a bounded collector (`scripts/bubble-watch/capex-event-collector.mjs`): fixed MSFT/META/AMZN/GOOGL, SEC submissions → issuer-bound earnings EX-99.1 → original publication metadata → Nasdaq regular-session window → matched Yahoo stock/QQQ adjusted-close diagnostics. SEC API enumeration is not complete IR/call/interim guidance discovery; lease additions are not principal payments and range floor increases are not whole-range increases. First guidance disclosure remains unverified. No raw source HTML is uploaded; derived facts/digests remain ignored artifacts. All scoring/production eligibility remains false and r3 capex hold is unchanged.
 
-The collector defaults offline; only explicit `--allow-network` makes up to 36 free requests/9 per company, with 12s timeout, 3MiB response and 18MiB cumulative streaming thresholds, zero retry/redirect, global exhaustion stop and 401/403/429 host circuits. [Inspect Bubble Capex Events](../.github/workflows/inspect-bubble-capex-events.yml) is manual/main-only/read-only and retains only the derived panel. Missing timestamps, inaccessible SEC materials or incomplete discovery remain visible gaps; source access success alone does not admit a capex light. Source mechanics and the reviewed 2026 Nasdaq calendar are linked in ADR-0070.
+The manual inspection workflow and its CLI were removed on 2026-12-27 (tag `archive/pre-r6-2026-12-27`), so nothing runs this SEC collection any more. The weekly Bubble build uses the later quarterly and October panels ([ADR-0072](ADR/0072-bubble-quarterly-capex-panel.md)), which take only the price-matching helper `matchedPrices` from this file. The bounds below still apply to `collectCapexEventPanel` itself, now exercised only by tests: offline unless `allowNetwork` is passed, at most 36 free requests/9 per company, 12s timeout, 3MiB response and 18MiB cumulative streaming thresholds, zero retry/redirect, global exhaustion stop and 401/403/429 host circuits. Missing timestamps, inaccessible SEC materials or incomplete discovery remain visible gaps; source access success alone does not admit a capex light. Source mechanics and the reviewed 2026 Nasdaq calendar are linked in ADR-0070.
 
 
 ### Bubble quarterly capex call association (ADR-0072)

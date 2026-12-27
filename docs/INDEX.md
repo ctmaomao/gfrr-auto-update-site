@@ -47,7 +47,7 @@
 ### 宏观、World Order 与来源
 
 - [WORLD_ORDER_STRESS.md](WORLD_ORDER_STRESS.md)、[WORLD_ORDER_SOURCE_REVIEW.md](WORLD_ORDER_SOURCE_REVIEW.md)、[SIGNAL_INTAKE.md](SIGNAL_INTAKE.md)：overlay / 来源接入边界。
-- ACLED 现行自动链见 [ACLED_AUTOMATIC_UPDATE.md](ACLED_AUTOMATIC_UPDATE.md)、[ADR-0055](ADR/0055-acled-weekly-automation.md) / [ADR-0056](ADR/0056-acled-split-cadence.md)。[M-63](M-63_ACLED_INTEGRATION.md)仍约束手工归一化、数据和 reminder，不能用其旧全局 manual-only 文字撤销上述固定路径例外；EULA 披露、拒绝即停和已耗预算仍保留。
+- ACLED 现行自动链见 [ACLED_AUTOMATIC_UPDATE.md](ACLED_AUTOMATIC_UPDATE.md)、[ADR-0055](ADR/0055-acled-weekly-automation.md) / [ADR-0056](ADR/0056-acled-split-cadence.md)。[M-63](M-63_ACLED_INTEGRATION.md)仍约束手工归一化和数据（提醒流程已于 2026-12-27 删除），不能用其旧全局 manual-only 文字撤销上述固定路径例外；EULA 披露、拒绝即停和已耗预算仍保留。
 - [ACLED HDX/HAPI 候选](ACLED_HDX_MONTHLY_SOURCE_REVIEW.md)是独立来源评审，不是自动链替代或下载许可。[SIPRI](M-61_SIPRI_INTEGRATION.md)仍为年度手工来源契约。
 - ISM 当前来源是 [M-67](M-67_ISM_PMI_SOURCE_REPAIR.md)，不是 M-47 的退役 FRED:NAPM；其它宏观源以 DATA_SOURCES 为首选。
 - [China V2X](CHINA_V2X_SOURCE_REVIEW.md) / [China 宏观](CHINA_MACRO_LIQUIDITY_PROPERTY_SOURCE_REVIEW.md)、[Treasury TGA](TREASURY_FISCAL_DATA_TGA_SOURCE_REVIEW.md) / [流动性校准](FED_LIQUIDITY_RECALIBRATION_BRIEF.md)：各自源评审/研究范围，不自动批准新运行输入。

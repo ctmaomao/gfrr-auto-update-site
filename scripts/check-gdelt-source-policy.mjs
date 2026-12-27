@@ -12,7 +12,6 @@ const SCAN_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.ts', '.tsx', '.yml', '
 const GDELT_ENDPOINT_RE = /\b(?:https?:\/\/)?(?:api\.gdeltproject\.org|gdeltcloud\.com)\/api\/v2\b|GDELT_CLOUD_API_BASE/u;
 
 const ALLOWED_ENDPOINT_REFERENCE_FILES = new Map([
-  ['.github/workflows/test-api-secrets.yml', 'manual API secret diagnostic workflow'],
   ['scripts/check-gdelt-cloud-fetcher-integration.mjs', 'GDELT Cloud integration checker'],
   ['scripts/check-gdelt-source-policy.mjs', 'self-check allowlist and endpoint guard'],
   ['scripts/gdelt/fetch-gdelt.mjs', 'shared GDELT wrapper with serial request discipline']

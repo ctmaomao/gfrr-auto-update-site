@@ -649,15 +649,14 @@ const forbiddenRuntimePatterns = [
   [/FORCE_JAVASCRIPT_ACTIONS_TO_NODE20/u, 'must not use FORCE_JAVASCRIPT_ACTIONS_TO_NODE20'],
   // ACLED is manual xlsx only — no automated access from ANY workflow.
   // Authority: docs/DATA_SOURCES.md:310 (EULA §3.3 bans scraping/crawling), AGENTS.md:86/88
-  // (no ACLED_API_KEY / ACLED_EMAIL / api.acleddata.com; reminder workflows must not make any
-  // network request to acleddata.com), docs/WORLD_ORDER_STRESS.md:87.
+  // (no ACLED_API_KEY / ACLED_EMAIL / api.acleddata.com, no network request to acleddata.com), docs/WORLD_ORDER_STRESS.md:87.
   // Precise by design: matches any ACLED_* secret injection, the API subdomain/paths, and scripted
-  // network verbs hitting acleddata.com — NOT the bare domain, so the acled-*-refresh-reminder
-  // workflows may still cite the public download URL (acleddata.com/conflict-data/...) in text.
+  // network verbs hitting acleddata.com — NOT the bare domain, so a workflow may still cite the public page in text.
+  // The one exception is the byte-bound automatic update (isReviewedAcledAuthWorkflow).
   [/secrets\.ACLED_/u, 'must not inject any ACLED_* secret — ACLED is manual xlsx only (docs/DATA_SOURCES.md:310 / AGENTS.md:86 / EULA §3.3)'],
   [/api\.acleddata\.com/u, 'must not reference the ACLED API subdomain api.acleddata.com — ACLED is manual xlsx only (AGENTS.md:86)'],
   [/acleddata\.com\/(?:oauth|api)/u, 'must not call ACLED oauth/api endpoints — ACLED is manual xlsx only (docs/DATA_SOURCES.md:310 / EULA §3.3)'],
-  [/(?:curl|wget)\s[^\n]*acleddata\.com/u, 'must not curl/wget acleddata.com — ACLED EULA §3.3 bans scraping; reminders must not contact acleddata.com (AGENTS.md:88)'],
+  [/(?:curl|wget)\s[^\n]*acleddata\.com/u, 'must not curl/wget acleddata.com — ACLED EULA §3.3 bans scraping (docs/DATA_SOURCES.md)'],
   [/fetch\([^\n]*acleddata\.com/u, 'must not fetch() acleddata.com — ACLED is manual xlsx only (docs/DATA_SOURCES.md:310 / EULA §3.3)']
 ];
 
@@ -905,48 +904,6 @@ for (const file of workflowFiles) {
   for (const match of uploadArtifactMatches) {
     if (match !== 'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a') {
       addRuntimeFailure(file, `uses ${match}; expected actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a`);
-    }
-  }
-}
-
-for (const file of [
-  '.github/workflows/acled-weekly-refresh-reminder.yml',
-  '.github/workflows/acled-monthly-refresh-reminder.yml'
-]) {
-  if (!fs.existsSync(file)) {
-    addRuntimeFailure(file, 'ACLED reminder workflow missing');
-    continue;
-  }
-  const text = fs.readFileSync(file, 'utf8');
-  if (file.includes('acled-weekly') && !text.includes("cron: '0 0 * * *'")) {
-    addRuntimeFailure(file, 'ACLED weekly reminder must scan HDX metadata daily so weekly releases are caught promptly.');
-  }
-  for (const needle of [
-    'https://data.humdata.org/api/3/action/package_show',
-    'political-violence-events-and-fatalities',
-    'civilian-targeting-events-and-fatalities',
-    'demonstration-events',
-    'hdx_acled_asof_ready',
-    'state: \'all\'',
-    'per_page: 100',
-    'does not download HDX data files',
-    'does not contact acleddata.com'
-  ]) {
-    if (!text.includes(needle)) {
-      addRuntimeFailure(file, `missing HDX-gated ACLED reminder marker "${needle}"`);
-    }
-  }
-  for (const forbiddenNeedle of [
-    'actions/checkout@',
-    'npm ci',
-    'npm install',
-    'acled:sanitize',
-    'scripts/world-order/sanitize-acled',
-    'curl ',
-    'wget '
-  ]) {
-    if (text.includes(forbiddenNeedle)) {
-      addRuntimeFailure(file, `ACLED reminder must stay metadata-only; found "${forbiddenNeedle}"`);
     }
   }
 }

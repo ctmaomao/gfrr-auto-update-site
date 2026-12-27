@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AUTH_PROBE, authenticatedProbe, controlRequest } from '../../scripts/world-order/acled-authenticated-probe.mjs';
+import { AUTH_PROBE, controlRequest } from '../../scripts/world-order/acled-authenticated-probe.mjs';
 import { collectAcledSessionBatch } from '../../scripts/world-order/acled-session-batch.mjs';
-import { discoverAcledDetails } from '../../scripts/world-order/acled-detail-discovery.mjs';
 
 const secret = 'PRIVATE_PASSWORD_COOKIE_TOKEN_EMAIL';
 const request = (fetchImpl, timeoutMs = 100) => controlRequest(AUTH_PROBE.loginUrl,
@@ -101,16 +100,13 @@ test('denial diagnostics preserve declared and streaming byte caps, length check
   staysDenied(result); assert.equal(result.reason, 'timeout'); assert.equal(cancelled, 1);
 });
 
-test('all existing login consumers expose only the code and stop after one refused request', async () => {
-  for (const run of [authenticatedProbe, discoverAcledDetails, collectAcledSessionBatch]) {
-    let calls = 0;
-    const result = await run({ username: secret, password: secret,
-      fetchImpl: async () => { calls++; return denial('Please fill in all the required fields.'); } });
-    const report = result.report ?? result;
-    assert.equal(calls, 1); assert.equal(report.requestCount, 1); assert.equal(report.login, 'unconfirmed');
-    assert.equal(report.loginFailure, 'profile_required_fields'); assert.equal(report.logout, 'not_attempted');
-    assert.equal(report.sessionMayRemain, true); assert.equal(report.productionWritten, false);
-    assert.equal(report.reason, 'http_not_ok'); assert.doesNotMatch(JSON.stringify(report), /PRIVATE/u);
-    if (result.report) { assert.equal(result.workbooks, null); assert.deepEqual(report.pages, []); assert.deepEqual(report.files, []); }
-  }
+test('the live session downloader exposes only the code and stops after one refused request', async () => {
+  let calls = 0;
+  const { report, workbooks } = await collectAcledSessionBatch({ username: secret, password: secret,
+    fetchImpl: async () => { calls++; return denial('Please fill in all the required fields.'); } });
+  assert.equal(calls, 1); assert.equal(report.requestCount, 1); assert.equal(report.login, 'unconfirmed');
+  assert.equal(report.loginFailure, 'profile_required_fields'); assert.equal(report.logout, 'not_attempted');
+  assert.equal(report.sessionMayRemain, true); assert.equal(report.productionWritten, false);
+  assert.equal(report.reason, 'http_not_ok'); assert.doesNotMatch(JSON.stringify(report), /PRIVATE/u);
+  assert.equal(workbooks, null); assert.deepEqual(report.pages, []); assert.deepEqual(report.files, []);
 });

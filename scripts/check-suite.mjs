@@ -77,7 +77,6 @@ const SUITES = {
     'check:world-order-market-input',
     'check:xlsx-security',
     'check:acled-operator-safety',
-    'check:world-order-acled-hdx-probe',
     'check:acled-monthly-candidate',
     'check:acled-hapi-collector',
     'check:acled-pilot',
