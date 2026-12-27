@@ -192,7 +192,7 @@
 
 ## 9. 兼容与 rollback
 
-- `externalAiInterpretationLayer` 保留在数据合同与 Daily preserve path，暂不做破坏性删除。
+- `externalAiInterpretationLayer` 已随旧建议退役：Daily 不再保留或生成它，数据合同只留旧数据的校验。
 - 它不再有 frontend consumer，也不再日常付费刷新。
 - Collector/provider/validator/review/write 任一步失败：不写 production，主页面继续 deterministic。
 - rollback 可 revert 最近一次 `chore: refresh macro risk editorial` 数据提交，或同时关闭

@@ -133,7 +133,7 @@ npm run check:macro-risk-editorial
 
 页面 IA 排查还应运行 `npm run check:macro-overview-evidence-fold`。有效编辑层下专业证据默认收起属于正常状态；编辑层无资格时专业证据必须自动展开。不要用 `display:none` 删除这些确定性模块，也不要为修复折叠状态修改评分或 production JSON。
 
-`externalAiInterpretationLayer` 的历史 production value 允许 Daily 继续 preserve，但它没有可见 DOM/renderer，也没有 scheduled provider refresh。不要为该旧字段触发付费修复。
+旧建议退役后，Daily 发布的数据不再包含 `externalAiInterpretationLayer`；它没有可见 DOM/renderer，也没有 scheduled provider refresh。不要为该旧字段触发付费修复。
 
 ## Macro Risk Editorial production checks
 
@@ -815,19 +815,14 @@ E-4 后先观察 Worker health workflow 与 secondary freshness，不继续堆�
 Build Daily Radar Data
 ```
 
-重点看 Daily Summary：
+重点看提交后的 `data/radar-data.json`：
 
-- `dailyRealtimeInput.commitSha`
-- `dailyRealtimeInput.updatedAt`
-- `dailyRealtimeInput.sourceMode`
-- `dailyRealtimeInput.healthScore`
-- baseline Brent / broad dollar / VIX / HY OAS / SPX
-- Decision Summary
-- Transmission Delta Summary
+- `dailyRealtimeInput.commitSha`、`updatedAt`、`sourceMode`、`healthScore`
+- `displayInputsBaseline` 里的 Brent / broad dollar / VIX / HY OAS / SPX
 
 `dailyRealtimeInput.commitSha` 用于判断 Daily 当时消费的是哪一次 `realtime-data` payload。如果页面、`main` 数据和 `realtime-data` 暂时不同步，先用这个字段确认 Daily 的输入版本。
 
-Daily 成功提交 `data/*.json` 后，Pages 部署通过 `Deploy Static Site to Pages` 的 `workflow_run` 触发器接续运行。若 Daily Summary 显示更新但线上仍旧，按[双站发布证据链](#static-publication)核对实际提交、渠道部署和原件。
+Daily 成功提交 `data/*.json` 后，Pages 部署通过 `Deploy Static Site to Pages` 的 `workflow_run` 触发器接续运行。若 `main` 上的数据已更新但线上仍旧，按[双站发布证据链](#static-publication)核对实际提交、渠道部署和原件。
 
 ### Daily Realtime Input Audit
 
@@ -884,17 +879,9 @@ values.brent / effectiveDisplayInputs
 
 这表示暂无可比较上一期节点数据，不一定是错误。
 
-如果 Daily Summary 显示：
+如果 `transmissionDeltaMeta.matchedNodes` 等于 `totalNodes`，而各节点 `delta` 都是 0，说明 delta 已经正常生成，只是本期节点分数没有变化。
 
-```text
-matched nodes: 6
-zero deltas: 6
-pending deltas: 0
-```
-
-说明 delta 已经正常生成，只是本期节点分数没有变化。
-
-如果 `pending deltas` 很多，依次检查：
+如果很多节点没有 `delta`，依次检查：
 
 - `transmissionDeltaMeta.source`
 - `matchedNodes / totalNodes`
@@ -1267,7 +1254,7 @@ The former `External AI Production Refresh` workflow, `#external-ai-auxiliary` p
 Current operational rules:
 
 - Use the top-level `Macro Risk Editorial operations` and `Macro Risk Editorial production checks` sections for the visible homepage AI layer.
-- Daily may preserve a contract-valid legacy `externalAiInterpretationLayer` unchanged for data compatibility, or fail-soft to its disabled scaffold when invalid; the frontend must never consume it.
+- Daily no longer publishes `externalAiInterpretationLayer`: it is removed with the other retired advice fields; the frontend must never consume it.
 - Historical external-AI manual provider tools remain artifact-only and opt-in. They may not write `macroRiskEditorialLayer`, production JSON, or frontend output.
 - Legacy incidents/runs `25611392014`, `27049623075`, `27084750986`, and related L-4A/L-4C/M-3H details remain available in git history and the `EXTERNAL_AI_*` phase documents (some moved to tag `archive/pre-r3b-2026-12-25`); they are not current runbook actions.
 - Never hand-edit either AI field, add automatic retries, copy artifacts into production, or weaken no-scoring/no-decision/no-execution/no-position boundaries.

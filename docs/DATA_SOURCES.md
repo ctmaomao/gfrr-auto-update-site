@@ -512,7 +512,7 @@ P19 起,新增 `npm run review:firms-thermal-baseline` 作为 **manual-only** �
 
 P20 起,新增 `npm run review:firms-thermal-watch` 作为 **manual-only** FIRMS watch-pack 总审阅。它默认读取 P17/P18/P19 产生的 ignored review artifacts,合成 `firms-thermal-watch-review-latest.json`,检查上游 review schema、`promotionEligible=false`、productionImpact 全 false、manual-only boundary 与 FAIL 状态,并输出 `signalState` / `manualReviewReadiness` / `futureIntegrationGate`。该 helper 不读取 MAP_KEY、不访问网络、不写 production data,不批准 frontend display、scheduled workflow、ODP build input 或油价方向信号;`check:firms-thermal-watch-review` 只用 committed review fixtures 离线守门。
 
-P22 起,NASA FIRMS / VIIRS NRT 从 manual-only 研究工具推进到 **production read-only observation artifact**:`data/oil-thermal-watch.json`。sourceKey=`nasa_firms_viirs_nrt_oil_thermal_watch`,sourceDomain=`firms.modaps.eosdis.nasa.gov`,assignedLayer=`github_actions_backup_validation_layer` + `frontend_display_layer`,primaryOwnerLayer=`github_actions_backup_validation_layer`,freshnessCadence=`3h scheduled + manual dispatch`,artifactOnlyBeforeProduction=`false`(只写 sanitized compact production artifact),sanitizerRequired=`built-in compact writer + check:oil-thermal-watch`,productionWriterRequired=`Refresh Oil Thermal Watch workflow`,fallbackPolicy=`not_configured/source_unavailable/partial fail-closed`,sourceComplianceStatus=`free MAP_KEY, no committed key, bounded facility boxes only`,affectsScoring/Decision/Execution/Position=`false`。workflow 读取 `FIRMS_MAP_KEY` GitHub Secret;设施白名单由 `config/oil-thermal-watch-facilities.json` 控制。无历史基线前所有检出只能写成人工复核热异常代理,不得确认事故、断供、封锁或油价预测。
+P22 起,NASA FIRMS / VIIRS NRT 从 manual-only 研究工具推进到 **production read-only observation artifact**:`data/oil-thermal-watch.json`。sourceKey=`nasa_firms_viirs_nrt_oil_thermal_watch`,sourceDomain=`firms.modaps.eosdis.nasa.gov`,assignedLayer=`github_actions_backup_validation_layer` + `frontend_display_layer`,primaryOwnerLayer=`github_actions_backup_validation_layer`,freshnessCadence=`daily 07/10/13 UTC scheduled + manual dispatch`,artifactOnlyBeforeProduction=`false`(只写 sanitized compact production artifact),sanitizerRequired=`built-in compact writer + check:oil-thermal-watch`,productionWriterRequired=`Refresh Oil Thermal Watch workflow`,fallbackPolicy=`not_configured/source_unavailable/partial fail-closed`,sourceComplianceStatus=`free MAP_KEY, no committed key, bounded facility boxes only`,affectsScoring/Decision/Execution/Position=`false`。workflow 读取 `FIRMS_MAP_KEY` GitHub Secret;设施白名单由 `config/oil-thermal-watch-facilities.json` 控制。无历史基线前所有检出只能写成人工复核热异常代理,不得确认事故、断供、封锁或油价预测。
 
 P23 起,`config/oil-thermal-watch-facilities.json` 添加第一批 production starter whitelist:12 个 U.S. Gulf Coast Texas/Louisiana 炼厂小 bbox,来源为直接下载的 EIA/HIFLD `Petroleum_Refineries_US_EIA.zip` / `Petroleum_Refineries_US_2021.shp` 点数据。每行保存 `region` / `assetType` / `sourceNote`,bbox 规则为 source point `+/-0.05 degree`,不是精确厂界 polygon。Product terminals、全球 refinery/terminal coverage、GEM trackers、论文/大学遥感项目只作为后续 source-review 候选;本批不接入。该白名单只让 `Refresh Oil Thermal Watch` 产生 facility-level FIRMS 聚合摘要,仍不进入 `data/oil-directional-pressure.json` build input、ODP `finalBias`、Brent promotion、`values.*`、scoring、decision、execution、position、Global Risk Heatmap 或 cross-validation。
 
@@ -933,13 +933,13 @@ documented attribution string and code is a contract violation.
 
 ### DeepSeek — External AI Provider
 
-当前成本准入见 [ADR-0090](ADR/0090-shared-editorial-budget-and-free-search.md) 与 [运维门禁](OPERATIONS.md#shared-editorial-budget-and-free-search-admission)。这是本地实施合同，不表示已初始化账本或恢复线上调用。Macro / Bubble 两篇文章共用 CNY 5/月，完整上下文最坏预留 CNY 2.161152/次，零历史时至多两次/31天；真实token用量不退款。不明请求永久待核；成功负担保留31天加152秒。必须有已审CNY费率、24小时内价格复核和固定genesis，未知history默认全额隔离；经过严格独立审阅的本月全账户账单上界方案不能用余额、显示时区或猜测上报延迟替代。
+当前规则见 [运维说明](OPERATIONS.md#shared-editorial-budget-and-free-search-admission)：宏观解读和 AI 泡沫周评各最多 5 次请求/UTC 周，手动与自动共用名额，请求前先占名额，不自动重试；唯一的例外是一次改稿，另占一个名额。按金额预留的旧设计（[ADR-0090](ADR/0090-shared-editorial-budget-and-free-search.md)、[ADR-0110](ADR/0110-monthly-cny-ten-and-balance.md)）已停用，只作历史记录。
 
 | 字段 | 值 |
 |---|---|
 | **License** | 商业 API;`DEEPSEEK_API_KEY` env |
-| **Quota** | 两篇文章共享 CNY 5/月；CAS先预留CNY 2.161152/次，最坏两次/31天，无自动退款/reset；**fail 后不得反复重试** |
-| **Refresh 频率** | Macro 监听既有合格上游完成（ADR-0032，无独立cron）；Bubble按既有周度workflow；两者先共享预算预检，原排程不保证能生成。manual-external-ai 不在两文章额度内 |
+| **Quota** | 宏观解读、AI 泡沫周评各最多 5 次请求/UTC 周；名额不退；**fail 后不得反复重试** |
+| **Refresh 频率** | Macro 监听既有合格上游完成（ADR-0032，无独立cron）；Bubble按既有周度workflow；两者各自先过每周次数预检，原排程不保证能生成。manual-external-ai 不在这两组名额内 |
 | **失败 fallback** | provider/contract/review/freshness 失败只写脱敏 artifact 或直接 fail-closed；不写入 production，首页继续显示 deterministic macro overview |
 | **影响 scoring?** | **否** — `macroRiskEditorialLayer` 是首页唯一可见外部 AI 编辑层；旧 `externalAiInterpretationLayer` 仅保留数据兼容、无可见消费者。所有层始终不影响 scoring/decision/execution/position |
 | **fetcher** | `scripts/macro-risk/editorial-provider.mjs` / `scripts/bubble-watch/weekly-editorial-provider.mjs` 默认经过 `scripts/lib/deepseek-budget.mjs`，底层model别名配置复用 provider adapter |

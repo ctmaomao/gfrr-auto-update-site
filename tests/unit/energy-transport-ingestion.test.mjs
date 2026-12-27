@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildEnergyTransportLayer, resolveEnergyTransport, buildTransportShockScoringImpact } from '../../scripts/run-daily-pipeline.mjs';
+import { buildEnergyTransportLayer, finiteNumberOrNull, parseEnergySpareCapacityRows, resolveEnergyTransport, buildTransportShockScoringImpact } from '../../scripts/run-daily-pipeline.mjs';
 
 const today = new Date().toISOString().slice(0, 10);
 function rowsWithDeviation(portid = 'chokepoint6', field = 'capacityTanker', ratio = 0) {
@@ -49,6 +49,23 @@ test('both count and capacity reject overflow for every chokepoint, including no
       assert.throws(() => buildEnergyTransportLayer(rowsWithDeviation(`chokepoint${port}`, field, 2.0001)), /ratio_out_of_contract/u);
     }
   }
+});
+
+test('a count the source left out is a missing row, not zero ships', async t => {
+  for (const missing of [null, '', undefined, true]) assert.equal(finiteNumberOrNull(missing), null);
+  assert.deepEqual([0, '0', 12.5, ' 7 '].map(finiteNumberOrNull), [0, 0, 12.5, 7]);
+  const rows = rowsWithDeviation();
+  const newest = rows.find(row => row.portid === 'chokepoint6' && row.date === today);
+  newest.nTanker = null; newest.capacityTanker = null;
+  const hormuz = (await resolveRows(t, rows)).chokepoints.hormuz;
+  assert.notEqual(hormuz.latest?.date, today);
+  assert.notEqual(hormuz.latestVs30dPct, -1);
+  assert.notEqual(hormuz.capacityTankerVs30dPct, -1);
+});
+
+test('a month without an EIA spare-capacity figure is dropped, a published zero is kept', () => {
+  const data = [null, '', '0', '3.2'].map((value, index) => ({ period: `2026-0${index + 1}`, value, seriesId: 'COPS_OPEC' }));
+  assert.deepEqual(parseEnergySpareCapacityRows({ response: { data } }).map(row => [row.period, row.value]), [['2026-03', 0], ['2026-04', 3.2]]);
 });
 
 test('supported boundary and real zero retain exact ratios without clamping', () => {

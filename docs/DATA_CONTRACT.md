@@ -1057,7 +1057,7 @@ Provider prompt 必须把 `official` / `cross_checked` 新闻 source IDs 与 `di
 
 #### externalAiInterpretationLayer legacy compatibility contract（no visible consumer）
 
-`externalAiInterpretationLayer` 曾是首页 visible read-only 层；现只保留 data compatibility 与手动诊断 contract。`External AI Production Refresh` scheduled workflow、`#external-ai-auxiliary` DOM、导航入口和 `renderExternalAi.js` 已移除。Daily 可继续 preserve 已有字段以避免破坏旧数据契约，但前端不得消费，生产也不得为它执行日常付费 refresh。其历史 validator/manual provider tooling 保留用于兼容审计，不得把旧 artifact 写入 `macroRiskEditorialLayer`。
+`externalAiInterpretationLayer` 曾是首页 visible read-only 层；现只保留旧数据的 validator 与手动诊断 contract。`External AI Production Refresh` scheduled workflow、`#external-ai-auxiliary` DOM、导航入口和 `renderExternalAi.js` 已移除。旧建议退役后 Daily 发布的数据不含该字段；前端不得消费，生产也不得为它执行日常付费 refresh。其历史 validator/manual provider tooling 保留用于兼容审计，不得把旧 artifact 写入 `macroRiskEditorialLayer`。
 
 历史兼容规则：`qualityReview.status=warn` 曾是旧卡片的非阻断状态；`status=fail`、provider failure、安全/归因/结构 hard fail 与 write/path assertion 仍用于验证已保存的 legacy field。它不再触发 scheduled provider 或前端展示。
 
@@ -1117,7 +1117,7 @@ externalAiInterpretationLayer
 
 #### v28.0K-4G manual artifact boundary
 
-`externalAiInterpretationLayer` in production data is a legacy compatibility field with no visible consumer or scheduled provider refresh. Manual DeepSeek output artifacts, manual input artifacts, provider failure artifacts, and quality review artifacts under `manual-artifacts/` must not be hand-copied into it or into the current `macroRiskEditorialLayer`.
+`externalAiInterpretationLayer` is a retired field: current production data no longer contains it, and it has no visible consumer or scheduled provider refresh. Manual DeepSeek output artifacts, manual input artifacts, provider failure artifacts, and quality review artifacts under `manual-artifacts/` must not be hand-copied into it or into the current `macroRiskEditorialLayer`.
 
 Manual artifacts must not be copied into `data/radar-data.json`, `data/*.json`, `realtime/*.json`, Worker payloads, or frontend display paths. A future production external AI data contract requires a separate reviewed version with explicit audit, validator, quality-review, fallback, disable-switch, and source-attribution boundaries.
 
@@ -1679,28 +1679,13 @@ GitHub Actions Summary 是 Daily / Realtime 运行时审计入口，用于人工
 
 GitHub `realtime-data` fallback producer 可在 `brentValidation.promotion` 中记录受控晋升：仅当 FRED `DCOILBRENTEU` anchor 观测时间超过 72 小时，且 ICE/Barchart/Stooq/MarketWatch/Oilprice/Yahoo 候选形成多源共识时，才允许把 `values.brent` 晋升为 `promotion.selectedValue`。晋升分两档：`high-confidence-consensus` 需要 `consensus.confidence="high"` 与 `canPromoteToPrimary=true`；`stale-anchor-guarded-medium-consensus` 只允许在 stale anchor 场景下使用，且必须有两条非 FRED 参与源、最佳配对偏差 `selectedPairDivergencePct <= 0.5`、至少一个 high-quality source、无 `weakConfirmation`。晋升必须同时记录 `anchorValue`、`anchorObservedAt`、`anchorAgeHours`、`selectedSource`、`selectedObservedAt`、`selectedPairSources`、`selectedPairDivergencePct`、`anchorDivergencePct` 和 `reason`。这不改变 Worker 的 G-4C hard gate：Worker Brent promotion 仍要求 Yahoo fresh + Trading Economics observedAt fresh。
 
-`Build Daily Radar Data` Summary 用于查看：
-
-- `dailyRealtimeInput.commitSha`
-- `dailyRealtimeInput.updatedAt`
-- `dailyRealtimeInput.sourceMode`
-- `dailyRealtimeInput.healthScore`
-- `displayInputsBaseline.brent`
-- `displayInputsBaseline.dxy`
-- `displayInputsBaseline.vix`
-- `displayInputsBaseline.hyOas`
-- `displayInputsBaseline.spx`
-- `Decision Summary`
-- `Daily vs Worker Input Audit`
-
-其中 `dailyRealtimeInput` 用于判断 Daily 实际消费了哪一次 realtime payload；`displayInputsBaseline` 是 Daily 生成的 baseline fallback 当前值；`Decision Summary` 用于快速查看策略状态、执行锁、仓位建议、动作数量和阈值数量。
+`Build Daily Radar Data` 的运行摘要只保留 `Daily Realtime Input Audit` 和 `Daily vs Worker Input Audit`；原来的 Daily / Decision / Transmission Delta 三张汇总表已于 2026-12-27 删除，其中的策略状态、执行锁和仓位字段早已退役。
 
 如果页面值、`realtime-data` 分支和 `main` 分支数据暂时不一致，优先检查：
 
 1. Realtime Summary 的 `updatedAt` / `sourceMode` / `healthScore`
-2. Daily Summary 的 `dailyRealtimeInput.commitSha` / `dailyRealtimeInput.updatedAt`
-3. Daily Summary 的 `displayInputsBaseline`
-4. Decision Summary 的 strategy / execution lock
+2. `data/radar-data.json` 的 `dailyRealtimeInput.commitSha` / `updatedAt`：Daily 实际消费了哪一次 realtime payload
+3. `data/radar-data.json` 的 `displayInputsBaseline`：Daily 生成的 baseline 当前值
 
 如果 Realtime 在 Daily 之后又运行一次，`origin/realtime-data` 可能比 `origin/main:data/radar-data.json` 更新，这是正常的；应通过 `dailyRealtimeInput.commitSha` 判断 Daily 当时消费的是哪一次 realtime payload。
 
@@ -1792,9 +1777,9 @@ freshness 不直接改变评分权重，不直接改变 Brent 主值，不直接
 
 `riskControl` 是硬触发和重置条件的结构化来源，常见字段包括 `hardThresholds` 和 `resetThresholds`。这些规则阈值属于规则型文案，不应被当前值重建逻辑误替换；ON RRP 中文显示单位仍应遵守“亿美元”契约。
 
-`decisionLine` 可作为当前页面的一句话决策输出或 fallback。`decisionStatement` 如存在，应包含 `headline`、`posture`、`actionBias`、`condition` 等结构化字段。Daily Summary 可从这些字段或 fallback 字段读取摘要；这些字段是解释输出，不应反向影响评分或状态机。
+`decisionLine` 可作为当前页面的一句话决策输出或 fallback。`decisionStatement` 如存在，应包含 `headline`、`posture`、`actionBias`、`condition` 等结构化字段。这些字段是解释输出，不应反向影响评分或状态机。
 
-决策输出是 pipeline / decision 层产物，不应由 render 层重新推导。渲染层可以格式化和展示，但不能改变策略状态、执行锁或仓位建议。`validate-data.mjs` 已对关键决策结构做保守校验；Daily workflow 的 `Decision Summary` 只是审计展示，不参与计算。前端旧的 `decision.js` 已按 ADR-0122 D4 删除；上述结构由 pipeline 产出，改动时必须保持兼容。
+决策输出是 pipeline / decision 层产物，不应由 render 层重新推导。渲染层可以格式化和展示，但不能改变策略状态、执行锁或仓位建议。`validate-data.mjs` 已对关键决策结构做保守校验。前端旧的 `decision.js` 已按 ADR-0122 D4 删除；上述结构由 pipeline 产出，改动时必须保持兼容。
 
 ## Brent 主值与验证层契约
 
@@ -2321,11 +2306,11 @@ display coverage polish 不改 production contract;raw provenance / artifact IDs
 
 ## v28.0M-3H externalAiInterpretationLayer preservation
 
-**【当前兼容规则】** `data/radar-data.json` 的普通 Daily refresh 可继续原样保留 contract-valid `externalAiInterpretationLayer`，不得编辑其历史文本或放宽 non-impact 边界；该字段没有可见消费者，也没有批准的 scheduled provider 写入路径。若字段缺失或 contract-invalid，Daily 可 fail-soft 写入 disabled scaffold，且不得阻断主数据构建或影响当前 `macroRiskEditorialLayer`。
+**【当前兼容规则】** 旧建议退役（`advicePolicy` 存在）后，`data/radar-data.json` 不得再包含 `externalAiInterpretationLayer`，Daily 不保留也不生成它；该字段没有可见消费者，也没有批准的 scheduled provider 写入路径。validator 只用于核对旧数据。
 
 ## v28.0M-3H-1 externalAiInterpretationLayer preservation audit
 
-**【当前兼容规则】** preservation hotfix 的数据兼容性仍保留：contract-valid legacy field 原样保存；缺失或 invalid 时可写 disabled scaffold。无论旧字段 flags 为何，前端不得消费；Daily 不得生成 provider 文本或调用外部 AI。任何兼容逻辑改动仍须过 production contract validation + write guard + `check:data` + `check:all`。
+**【历史】** 当时的 preservation hotfix 已随旧建议退役移除，现行规则见上一节。前端仍不得消费该字段；Daily 不得生成 provider 文本或调用外部 AI。
 
 ## v28.0M-4 macro overview read-only derivation boundary
 

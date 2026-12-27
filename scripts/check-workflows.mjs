@@ -80,10 +80,7 @@ const contracts = [
       'node scripts/audit-daily-vs-worker.mjs --github-summary',
       '          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}',
       'npm run build:data',
-      'npm run check:data',
-      'Daily Radar Summary',
-      'Decision Summary',
-      'Transmission Delta Summary'
+      'npm run check:data'
     ],
     forbidden: [
       '\n  FRED_API_KEY: ${{ secrets.FRED_API_KEY }}'
@@ -340,7 +337,7 @@ const contracts = [
     required: [
       'name: Refresh Oil Thermal Watch',
       'workflow_dispatch',
-      "cron: '17 */3 * * *'",
+      "cron: '17 7,10,13 * * *'",
       'permissions:',
       'contents: write',
       'concurrency',

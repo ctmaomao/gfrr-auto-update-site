@@ -118,7 +118,7 @@ Daily/realtime 生成操作仍须授权，按 §4 核对产物并保留用户改
 
 ## 8. 工作流与部署保护
 
-Pages 部署验证的现状见 .github/workflows/deploy-static-site-to-pages.yml，应跑哪一层检查以 [ADR-0122](docs/ADR/0122-ci-tiering-and-checker-retirement.md) 为准；副作用见 §5。Realtime/Daily 的 Actions Summary 提供输出、baseline、Decision 与 Transmission Delta 的可复核审计记录。
+Pages 部署验证的现状见 .github/workflows/deploy-static-site-to-pages.yml，应跑哪一层检查以 [ADR-0122](docs/ADR/0122-ci-tiering-and-checker-retirement.md) 为准；副作用见 §5。Realtime/Daily 的 Actions Summary 提供输入与 baseline 的可复核审计记录；Transmission Delta 看已提交的 `transmissionDeltaMeta`。
 
 ## 9. 推荐输出格式
 

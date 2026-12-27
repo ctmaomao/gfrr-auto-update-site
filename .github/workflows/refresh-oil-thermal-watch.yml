@@ -6,8 +6,10 @@ env:
 on:
   workflow_dispatch:
   schedule:
-    # Every 3 hours; FIRMS NRT is fast but satellite-pass limited.
-    - cron: '17 */3 * * *'
+    # FIRMS counts a one-day request from 00:00 UTC today, so runs before about 08:00 UTC
+    # replace the last good snapshot with an empty one. GitHub often starts these runs hours
+    # late: an early empty run is repaired the same day, a run after 00:00 UTC is not.
+    - cron: '17 7,10,13 * * *'
 
 concurrency:
   group: gfrr-main-writer-main
