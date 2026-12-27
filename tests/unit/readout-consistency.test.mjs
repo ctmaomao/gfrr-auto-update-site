@@ -46,7 +46,7 @@ const context = vm.createContext({ ...bindings, document: documentStub, Date: Fi
   window: {}, setTimeout: () => {}, clearTimeout: () => {},
 });
 vm.runInContext(source.replace(/^import[\s\S]*?from\s+['"][^'"]+['"];?[ \t]*$/gm, '').replace(/^export[ \t]+/gm, ''), context);
-const api = vm.runInContext('({ renderMacroOverview, renderC1InflationEnergy, renderDetailData, renderMarketTemperature, renderC7MarketSentiment, renderC4UsEconomyTemperature, renderRiskEngines, renderTransportShockConfirmation, renderC8Geopolitical, renderPressureSources, marketObservation, observationDate, asNumber, strictFiniteDisplay, MARKET_MAX_AGE_DAYS, MARKET_MAX_AUXILIARY_LAG_DAYS })', context);
+const api = vm.runInContext('({ renderMacroOverview, renderC1InflationEnergy, renderDetailData, renderMarketTemperature, renderC7MarketSentiment, renderC4UsEconomyTemperature, renderRiskEngines, renderTransportShockConfirmation, renderC8Geopolitical, renderPressureSources, updateHeatmapCell, marketObservation, observationDate, asNumber, strictFiniteDisplay, MARKET_MAX_AGE_DAYS, MARKET_MAX_AUXILIARY_LAG_DAYS })', context);
 beforeEach(() => { nodes.clear(); errors.length = 0; });
 const text = id => el(id).textContent;
 const market = (z = 0.5887, date = '2026-10-30') => ({ zScoreRange: { min: -2, max: 3 }, assets: Object.fromEntries(['qqq','ndx','ixic'].map(key => [key, { latestMetricDate: date, records: [{ date, zScore: z, close: 690.49, ma60: 657.19, stdDev60: 56.56 }] }])) });
@@ -70,6 +70,13 @@ test('market dates and age limits preserve their contract while missing numeric 
   assert.equal(api.strictFiniteDisplay(0), 0);
   assert.equal(api.marketObservation(market(0, '2026-10-28'), 'qqq', Date.parse('2026-11-07T00:00:00Z')).stale, false);
   assert.equal(api.marketObservation(market(0, '2026-10-28'), 'qqq', Date.parse('2026-11-08T00:00:00Z')).stale, true);
+});
+
+test('heat map colours change at the scores DESIGN.md 7.3 lists', () => {
+  for (const [risk, tone] of [[0, 'low'], [49, 'low'], [50, 'med'], [69, 'med'], [70, 'high'], [84, 'high'], [85, 'severe'], [100, 'severe']]) {
+    api.updateHeatmapCell('china', 'china', { heatmap: [{ key: 'china', risk }] });
+    assert.equal(el('heatmap-cell-china').className, `heatmap-cell ${tone}`, String(risk));
+  }
 });
 
 test('market positive, negative and zero describe direction, never fixed heat or ranking', () => {
