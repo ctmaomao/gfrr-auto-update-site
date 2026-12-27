@@ -190,6 +190,15 @@ test('legacy transport and geo are auditable but cannot be mistaken for OFR inpu
   assert.match(text('c1-transport-shock-score-impact'), /旧模型审计 \+3 \/ \+3/);
   assert.match(text('c1-transport-shock-note'), /不计入OFR/); assert.match(text('c8-geo-note'), /仅保留审计，不计入OFR/);
   assert.equal(JSON.stringify(data), before);
+  data.transportShockScoringImpact = { ...fixture.transportShockScoringImpact, applied: false, contributionPct: 0, scoreAfterTransport: 57, reason: 'candidate_not_eligible_zero_contribution' };
+  api.renderRiskEngines({ radarData: data }); assert.equal(text('transport-shock-score-attribution-reason'), '已停止加分');
+  assert.doesNotMatch(text('transport-shock-score-attribution-boundary'), /最高/);
+  for (const reason of ['candidate_stale_zero_contribution', 'candidate_not_live_zero_contribution']) {
+    data.transportShockScoringImpact = { ...data.transportShockScoringImpact, reason, guards: { ...fixture.transportShockScoringImpact.guards, eligibleForMainScore: false } };
+    api.renderRiskEngines({ radarData: data }); assert.equal(text('transport-shock-score-attribution-reason'), '已停止加分');
+    api.renderTransportShockConfirmation({ radarData: { ...data, macroDrivers: { energyTransport: { latestAgeDays: 9, transportShockCandidate: { score: 90 } } } } });
+    assert.match(text('c1-transport-shock-score-gate'), /已停止加分/); assert.match(text('c1-transport-shock-freshness'), /9天龄 · 偏滞后/);
+  }
   data.transportShockScoringImpact = { ...fixture.transportShockScoringImpact, contributionPct: null, scoreBeforeTransport: null, scoreAfterTransport: null };
   api.renderRiskEngines({ radarData: data }); assert.doesNotMatch(text('transport-shock-score-attribution-note'), /0 -> 0/);
   assert.match(text('transport-shock-score-attribution-impact'), /贡献待核验/);

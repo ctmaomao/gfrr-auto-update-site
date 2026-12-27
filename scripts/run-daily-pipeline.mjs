@@ -7252,19 +7252,21 @@ function buildEnergyTransportNotes() {
   return [
     'Sources: UN Global Platform; IMF PortWatch. Daily_Chokepoints_Data 为 AIS-derived chokepoint proxy;IMF Data Terms pinned via exact ArcGIS licenseInfo。',
     '本层只保存 compact 派生摘要(latest + 7d/30d average + deviation),不提交 PortWatch raw AIS-derived history;usageTermsPinned=imf_data_terms_pinned,redistributionCaveat=true(UN Global Platform / AIS 第三方上游 caveat 保留)。',
-    'transportShockCandidate 已获 owner_thread_approval 进入 free-proxy low-weight runtime scoring migration:只读 PortWatch 咽喉代理,上限 +3,默认 fail-closed 0;routeFreightConfirmation/marketConfirmation 仍为 not_connected。'
+    'transportShockCandidate 只作审计展示:只读 PortWatch 咽喉代理,2026-12-27 起不再给旧模型分加分(ADR-0129);routeFreightConfirmation/marketConfirmation 仍为 not_connected。'
   ];
 }
 
-function buildEnergyTransportBoundaryFlags({ affectsRuntimeScoring = false } = {}) {
+const ENERGY_TRANSPORT_SHOCK_CANDIDATE_LIMITATION_ZH = '运输冲击候选分仅为 PortWatch AIS 派生咽喉代理的审计读数;不确认封锁、断供、暗航行、战争概率或油价方向;不进 values、scoring、decision、execution、position、Brent promotion、World Order weights、Global Risk Heatmap 或 cross-validation。';
+
+function buildEnergyTransportBoundaryFlags() {
   return {
     affectsValues: false,
     affectsDisplayInputsBaseline: false,
     affectsEffectiveDisplayInputs: false,
-    affectsScoring: affectsRuntimeScoring,
-    affectsDecisionModel: affectsRuntimeScoring,
-    affectsExecutionLock: affectsRuntimeScoring,
-    affectsPositionGuidance: affectsRuntimeScoring,
+    affectsScoring: false,
+    affectsDecisionModel: false,
+    affectsExecutionLock: false,
+    affectsPositionGuidance: false,
     affectsBrentPromotion: false,
     affectsWorldOrderWeights: false,
     affectsGlobalRiskHeatmap: false,
@@ -7295,7 +7297,7 @@ function buildMissingEnergyTransportShockCandidate(reason = 'missing') {
     drivers: [],
     reasons: [`PortWatch 咽喉代理不可用或过期(${reason});运输冲击候选审计层不输出有效分。`],
     boundaries: buildEnergyTransportBoundaryFlags(),
-    limitationZh: '运输冲击候选分仅为 PortWatch AIS 派生咽喉代理的审计读数;不确认封锁、断供、暗航行、战争概率或油价方向;不进 values、scoring、decision、execution、position、Brent promotion、World Order weights、Global Risk Heatmap 或 cross-validation。'
+    limitationZh: ENERGY_TRANSPORT_SHOCK_CANDIDATE_LIMITATION_ZH
   };
 }
 
@@ -7369,7 +7371,9 @@ function buildEnergyTransportShockCandidate(chokepoints, reroutingProxy, sourceS
     confidence: 'low',
     candidateOnly: true,
     auditOnly: true,
-    eligibleForMainScore: sourceStatus === 'live' && status !== 'normal',
+    // Owner decision 2026-12-27 (ADR-0129): shown for audit, never scored. The scoring function stays
+    // unchanged because the frozen pressure research fingerprints its source text.
+    eligibleForMainScore: false,
     confirmationStatus: status === 'normal'
       ? 'no_transport_shock_candidate'
       : 'awaiting_route_freight_and_market_confirmation',
@@ -7389,10 +7393,8 @@ function buildEnergyTransportShockCandidate(chokepoints, reroutingProxy, sourceS
     },
     drivers,
     reasons,
-    boundaries: buildEnergyTransportBoundaryFlags({ affectsRuntimeScoring: sourceStatus === 'live' && status !== 'normal' }),
-    limitationZh: sourceStatus === 'live' && status !== 'normal'
-      ? '运输冲击候选分仅为 PortWatch AIS 派生咽喉代理的低权重压力输入;owner-approved runtime scoring migration 允许最高 +3 主分贡献,默认 fail-closed 0;不确认封锁、断供、暗航行、战争概率或油价方向;不改变 values、Brent promotion、World Order weights、Global Risk Heatmap 或 cross-validation。'
-      : '运输冲击候选分仅为 PortWatch AIS 派生咽喉代理的审计读数;不确认封锁、断供、暗航行、战争概率或油价方向;不进 values、scoring、decision、execution、position、Brent promotion、World Order weights、Global Risk Heatmap 或 cross-validation。'
+    boundaries: buildEnergyTransportBoundaryFlags(),
+    limitationZh: ENERGY_TRANSPORT_SHOCK_CANDIDATE_LIMITATION_ZH
   };
 }
 
@@ -7519,9 +7521,7 @@ function normalizePreviousEnergyTransport(prevEnergyTransport, reason = 'fetch_f
     limitationZh: typeof prevEnergyTransport.limitationZh === 'string'
       ? prevEnergyTransport.limitationZh
       : buildEnergyTransportLimitation(),
-    notes: Array.isArray(prevEnergyTransport.notes) && prevEnergyTransport.notes.length
-      ? prevEnergyTransport.notes
-      : buildEnergyTransportNotes()
+    notes: buildEnergyTransportNotes()
   };
 }
 

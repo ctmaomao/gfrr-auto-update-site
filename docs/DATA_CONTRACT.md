@@ -45,7 +45,7 @@
 
 ## 综合分与日历比较
 
-`score` 是既有主模型最终分数，包含 `tailRiskOverlay` 的条件保底和已批准的 `transportShockScoringImpact`；六模块加权基础分以 `tailRiskOverlay.baseScore` 为准。前端仅解释已写入的分解，不重新计算分数。World Order 独立观察分不加进该值；模型分档不是市场见顶或危机概率预测。
+`score` 是既有主模型最终分数，包含 `tailRiskOverlay` 的条件保底和 `transportShockScoringImpact`（2026-12-27 起贡献为 0，之前的历史分数最多含 3 分）；六模块加权基础分以 `tailRiskOverlay.baseScore` 为准。前端仅解释已写入的分解，不重新计算分数。World Order 独立观察分不加进该值；模型分档不是市场见顶或危机概率预测。
 
 `scoreChange1d` / `scoreChange7d` / `scoreChange30d` 分别比较当前快照 UTC 日期之前恰好 1 / 7 / 30 个日历日的有效历史分数。目标日期缺失、重复或无效时为 `null`，不能改用上一条记录、补零或用周变化代替月变化；真实零分和零变化仍有效。相应趋势文案在比较缺失时显示“趋势待累计”。这修复漏跑后的记录偏移，不修改主评分公式、阈值、历史分数或生产数据。
 
@@ -468,8 +468,8 @@ Route-level tanker freight proof-of-source 当前只是设计契约;route-level 
 
 Transport Shock 运输冲击确认因子（线上只有这两处字段；研究工具与 P-score 阶段契约已归档，见 [transport-manual](AGENT_DOMAIN_BOUNDARIES.md#transport-manual)，本节 2026-12-27 精简前的全文在标签 `archive/pre-r5c-2026-12-26`）：
 
-- **候选字段** `macroDrivers.energyTransport.transportShockCandidate`（`transport-shock-candidate-v1`）：Daily 在实时、备用和缺失三种路径都写入，固定 `candidateOnly=true`、`auditOnly=true`、`routeFreightConfirmation=not_connected`、`marketConfirmation=not_connected`。默认 `eligibleForMainScore=false`；只有实时来源的压力候选可以为 true（这里不检查数据龄，7 天新鲜度由下面的入分字段把关），此时 boundary 只允许 affectsScoring / affectsDecisionModel / affectsExecutionLock / affectsPositionGuidance 为 true，其余 values、Brent promotion、World Order、Heatmap、cross-validation 边界必须为 false。
-- **入分字段** 顶层 `transportShockScoringImpact`（`transport-shock-scoring-impact-v1`）：必须包含 `sourcePath=macroDrivers.energyTransport.transportShockCandidate`、`runtimeScoringAuthorized=true`、`applied`、`contributionPct`、`maxContributionPct=3`、`direction=transport_shock_pressure_only`、`scoreBeforeTransport`、`scoreAfterTransport`、`reason`、`guards`。只有 PortWatch source live、latestAgeDays<=7、candidate `eligibleForMainScore=true`、status 为 watch / elevated_watch 时才有正贡献：candidateScore 达到 75 / 60 / 50 对应 +3 / +2 / +1，否则为 0；相加后综合分仍封顶 100，不得降低主分。
+- **候选字段** `macroDrivers.energyTransport.transportShockCandidate`（`transport-shock-candidate-v1`）：Daily 在实时、备用和缺失三种路径都写入，固定 `candidateOnly=true`、`auditOnly=true`、`routeFreightConfirmation=not_connected`、`marketConfirmation=not_connected`。2026-12-27 起 Daily 一律写 `eligibleForMainScore=false`，全部 boundary 为 false（[ADR-0129](ADR/0129-stop-transport-uplift.md)）。校验仍接受停用前的已发布数据：只有实时来源的压力候选可以为 true（这里不检查数据龄，7 天新鲜度由下面的入分字段把关），此时 boundary 只允许 affectsScoring / affectsDecisionModel / affectsExecutionLock / affectsPositionGuidance 为 true，其余 values、Brent promotion、World Order、Heatmap、cross-validation 边界必须为 false。
+- **入分字段** 顶层 `transportShockScoringImpact`（`transport-shock-scoring-impact-v1`）：必须包含 `sourcePath=macroDrivers.energyTransport.transportShockCandidate`、`runtimeScoringAuthorized=true`、`applied`、`contributionPct`、`maxContributionPct=3`、`direction=transport_shock_pressure_only`、`scoreBeforeTransport`、`scoreAfterTransport`、`reason`、`guards`。候选没有入分资格，所以现在贡献恒为 0，来源实时且不超过 7 天时原因写 `candidate_not_eligible_zero_contribution`。保留的门槛是：只有 PortWatch source live、latestAgeDays<=7、candidate `eligibleForMainScore=true`、status 为 watch / elevated_watch 时才有正贡献：candidateScore 达到 75 / 60 / 50 对应 +3 / +2 / +1，否则为 0；相加后综合分仍封顶 100，不得降低主分。
 - **授权记录**：[P-score-50 授权 fixture](fixtures/transport-shock-confirmation-factor/runtime-scoring-migration-authorization-v1.json)，`authorizedBy=owner_thread_approval`、`approvedScoreImpact.maxContributionPct=3`、`approvedScoreImpact.defaultContributionPct=0`。这项授权只覆盖上面的入分字段；来源评审和卫星处理文档里的 `scoreWriteApproved=false`、`marketConfirmationWriteApproved=false` 与 `policy_review_no_thermal_blocker_bypass` 照旧有效。
 - **前端**：C1 `Transport Shock / 运输冲击确认因子` 卡和 `#homepage-risk-engines` 的 `Transport Shock 主分归因` 只读上面两处字段与 `macroDrivers.energyTransport.latestAgeDays` / `sourceStatus`。候选缺失时显示 `数据不足` / `候选字段待刷新`；不得自行计算分数，不得读取 `manual-artifacts/`，不得生成路线运费或市场确认，不得改变 ODP `finalBias`、Brent promotion、Global Risk Heatmap、cross-validation 或 Bubble Watch。
 

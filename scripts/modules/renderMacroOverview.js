@@ -5,21 +5,21 @@
 
 import {
   $,
-} from './config.js?v=reading-text-20261227c';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=reading-text-20261227c';
+} from './config.js?v=transport-audit-20261227e';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=transport-audit-20261227e';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=reading-text-20261227c';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=reading-text-20261227c';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=reading-text-20261227c';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=reading-text-20261227c';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=reading-text-20261227c';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=reading-text-20261227c';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=reading-text-20261227c';
+} from './macroOverviewDisplayHelpers.js?v=transport-audit-20261227e';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=transport-audit-20261227e';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=transport-audit-20261227e';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=transport-audit-20261227e';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=transport-audit-20261227e';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=transport-audit-20261227e';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=transport-audit-20261227e';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 
@@ -214,7 +214,7 @@ function renderMarketTemperature({ marketPricingMetricsData }) {
 
 function transportShockImpactReasonLabel(reason) {
   const text = typeof reason === 'string' ? reason.trim() : '';
-  if (text === 'candidate_not_eligible_zero_contribution') return '候选未升高';
+  if (text === 'candidate_not_eligible_zero_contribution') return '已停止加分';
   if (text === 'candidate_missing_zero_contribution') return '候选缺失';
   if (text === 'candidate_not_live_zero_contribution') return 'PortWatch 未 live';
   if (text === 'candidate_stale_zero_contribution') return 'PortWatch 滞后';
@@ -236,7 +236,10 @@ function transportShockImpactDisplay(impact) {
     ? `${contribution > 0 ? '+' : ''}${contribution.toFixed(0)}`
     : '—';
   const capText = `+${cap.toFixed(0)}`;
-  const reasonLabel = transportShockImpactReasonLabel(impact?.reason);
+  // ADR-0129: an ineligible candidate adds nothing however fresh its data is, so a stale or fallback
+  // day must not read as if points return with the next update. Data age has its own row.
+  const reasonLabel = impact?.guards?.eligibleForMainScore === false
+    ? '已停止加分' : transportShockImpactReasonLabel(impact?.reason);
   const scoreBeforeTransport = strictFiniteDisplay(impact?.scoreBeforeTransport);
   const scoreAfterTransport = strictFiniteDisplay(impact?.scoreAfterTransport);
   const scorePath = scoreBeforeTransport !== null && scoreAfterTransport !== null
@@ -267,7 +270,7 @@ function renderTransportShockScoreAttribution({ radarData }) {
     setLeafText('transport-shock-score-attribution-reason', impact.known ? impact.reasonLabel : '候选待刷新');
     const boundary = impact.applied
       ? `pressure-only · route/market 未接入 · 最高${impact.capText}`
-      : `pressure-only · 不改变OFR · 最高${impact.capText}`;
+      : 'pressure-only · 不改变OFR';
     setLeafText('transport-shock-score-attribution-boundary', boundary);
     const note = impact.known
       ? `${impact.scorePath}，仅作旧模型审计，不计入OFR。本归因只解释 production payload 已写入的 capped score impact;不确认封锁、断供、路线级油轮运费或油价方向。`

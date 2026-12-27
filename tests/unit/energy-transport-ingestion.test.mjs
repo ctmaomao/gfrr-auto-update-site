@@ -87,9 +87,19 @@ test('zero average remains an unavailable ratio, while an absent core still fail
   assertNoScore(missing);
 });
 
-test('resolver preserves a fresh valid cache as fallback and disables its prior pressure score', async t => {
+test('a live elevated reading stays on the page but adds nothing to the legacy score (ADR-0129)', () => {
+  const layer = buildEnergyTransportLayer(rowsWithDeviation('chokepoint6', 'capacityTanker', -1));
+  assert.equal(layer.sourceStatus.chokepoints, 'live');
+  assert.equal(layer.transportShockCandidate.status, 'elevated_watch');
+  assert.equal(layer.transportShockCandidate.score, 90);
+  assert.deepEqual(layer.transportShockCandidate.drivers, ['hormuz_proxy_drop']);
+  assertNoScore(layer);
+  const impact = buildTransportShockScoringImpact(layer, 49);
+  assert.deepEqual([impact.reason, impact.scoreAfterTransport], ['candidate_not_eligible_zero_contribution', 49]);
+});
+
+test('resolver preserves a fresh valid cache as fallback', async t => {
   const previous = buildEnergyTransportLayer(rowsWithDeviation('chokepoint6', 'capacityTanker', -0.6));
-  assert.equal(previous.transportShockCandidate.eligibleForMainScore, true);
   const before = structuredClone(previous);
   const result = await resolveRows(t, rowsWithDeviation('chokepoint6', 'capacityTanker', 2.0893), previous);
   assert.equal(result.sourceStatus.chokepoints, 'fallback');

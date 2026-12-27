@@ -58,7 +58,7 @@
 - `docs/BRENT_PUBLIC_PROXY_SOURCE_REVIEW.md`：[Brent 公共代理](BRENT_PUBLIC_PROXY_SOURCE_REVIEW.md)；[ODP source-of-record](OIL_DIRECTIONAL_PRESSURE_SOURCE_REVIEW.md)是现行证据边界，不把公共代理包装为官方结算或 Platts。
 - [Oil News](OIL_NEWS_EVENT_SOURCE_REVIEW.md)、[GDELT policy](GDELT_SOURCE_POLICY.md)、[publication evidence](OIL_NEWS_PUBLICATION_EVIDENCE_REVIEW.md)、[Oil Thermal](OIL_THERMAL_ANOMALY_SOURCE_REVIEW.md)分别承载新闻/时效/热异常门槛。
 - [OPEC](OPEC_SPARE_CAPACITY_SOURCE_REVIEW.md)、[库存](ENERGY_INVENTORY_BALANCE_SOURCE_REVIEW.md)、[PortWatch](ENERGY_TRANSPORT_CHOKEPOINT_SOURCE_REVIEW.md)及[条款核对](PORTWATCH_TOS_PIN_REVIEW.md)：来源、代理与再分发边界。
-- Transport 已批准 capped free-proxy 入分与未解锁 route/market 确认分开，入口见 [runtime](AGENT_DOMAIN_BOUNDARIES.md#transport-runtime) / [manual helpers](AGENT_DOMAIN_BOUNDARIES.md#transport-manual)。`TRANSPORT_SHOCK_*` 与 `ROUTE_LEVEL_TANKER_FREIGHT_*` 分别只约束其点名工具/源/阶段，不能把整个系列作为每次开发必读。
+- Transport 已批准 capped free-proxy 入分（2026-12-27 起停用，[ADR-0129](ADR/0129-stop-transport-uplift.md)）与未解锁 route/market 确认分开，入口见 [runtime](AGENT_DOMAIN_BOUNDARIES.md#transport-runtime) / [manual helpers](AGENT_DOMAIN_BOUNDARIES.md#transport-manual)。`TRANSPORT_SHOCK_*` 与 `ROUTE_LEVEL_TANKER_FREIGHT_*` 分别只约束其点名工具/源/阶段，不能把整个系列作为每次开发必读。
 - [路线 source rights gate](ROUTE_LEVEL_TANKER_FREIGHT_SOURCE_RIGHTS_APPROVAL_GATE.md) / [production readiness](ROUTE_LEVEL_TANKER_FREIGHT_PRODUCTION_WRITE_READINESS.md)继续有效；检查器消费的文档和 [Energy/Transport 原文](ENERGY_TRANSPORT_IMPLEMENTATION_HISTORY.md)不做无证据删除。
 
 
