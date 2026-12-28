@@ -1,31 +1,31 @@
 {
   "contractVersion": "bubble-watch-v3",
-  "issue_number": 38,
-  "as_of_date": "2026-12-21",
-  "generated_at": "2026-12-21T05:42:09.327Z",
+  "issue_number": 39,
+  "as_of_date": "2026-12-28",
+  "generated_at": "2026-12-28T06:33:40.387Z",
   "summary": {
     "total_indicators": 27,
-    "red_count": 4,
+    "red_count": 5,
     "yellow_count": 10,
     "green_count": 9,
-    "unknown_count": 4,
+    "unknown_count": 3,
     "display_red_pct": null,
     "display_weighted_risk_score": null,
     "scoring_total_indicators": 23,
-    "scoring_red_count": 4,
+    "scoring_red_count": 5,
     "scoring_yellow_count": 9,
     "scoring_green_count": 6,
-    "scoring_unknown_count": 4,
+    "scoring_unknown_count": 3,
     "primary_score_pct": null,
     "primary_score_basis": "core_red_light_ratio",
     "red_pct": null,
     "weighted_risk_score": null,
     "primary_score_range_pct": {
-      "lower": 17.4,
+      "lower": 21.7,
       "upper": 34.8
     },
     "weighted_risk_score_range": {
-      "lower": 37,
+      "lower": 41.3,
       "upper": 54.3
     },
     "stage_score": null,
@@ -37,7 +37,7 @@
     "stage_label_en": "Pending",
     "trigger_score": null,
     "trigger_score_range": {
-      "lower": 30.8,
+      "lower": 38.5,
       "upper": 53.8
     },
     "trigger_label": "待确认",
@@ -48,7 +48,7 @@
       "market_structure": 37.5,
       "credit": null,
       "fundamentals": null,
-      "macro": null
+      "macro": 37.5
     },
     "category_score_ranges": {
       "valuation": {
@@ -72,13 +72,13 @@
         "upper": 50
       },
       "macro": {
-        "lower": 12.5,
+        "lower": 37.5,
         "upper": 37.5
       }
     },
     "momentum": {
-      "deteriorated": 1,
-      "improved": 1,
+      "deteriorated": 0,
+      "improved": 0,
       "net": 0
     },
     "similarity": [
@@ -117,7 +117,7 @@
     ],
     "verdict_label": "高风险预警",
     "verdict_label_en": "High Risk Alert",
-    "verdict_desc": "截至2026-12-21，固定核心23项中有4项红灯、9项黄灯、6项绿灯、4项待确认。核心红灯比例为17.4–34.8%，辅助压力为37.0–54.3。缺口保留在23个槽位中，未作为绿灯或零分，也未通过缩小分母提高红灯比例。\n\n泡沫成熟度为45.0–55.0，主要反映估值、资金投入和发行活动。CAPE 周期调整 PE为38.3（红灯）；前 5 大权重占比为≈25.6%（红灯）；NVDA 远期 PE为≈10x（绿灯）；Hyperscaler 资本开支增速为+87%（黄灯）；Big5 资本开支/经营现金流为≈97%（红灯）。这些指标描述当前金融结构，不单独给出见顶时点；公司之间的会计范围和样本限制应结合证据卡阅读。\n\n破裂临近度为30.8–53.8。S&P 50 日均线上方比例为≈42%（黄灯）；市值加权 vs 等权重为-4.9 个百分点（绿灯）；高收益债利差为371 bps（黄灯）。信用价格和市场广度回答不同问题，应分别观察，不能将股价上涨直接解释为信用风险消失。NVDA 客户投资/收入比、数据中心 ABS 利差、AI 收入增速的二阶导、Fed 3/6个月隐含路径待确认；现有材料不足以给出这些指标的单一灯色。\n\n综合判读为“高风险预警”。缺口的最低与最高补全仍得到相同有效档位；这是规则支持的档位，不能据此忽略未确认材料。辅助压力与两轴描述不同维度，不能相加作为新的总分。\n\n上下界只表示证据缺口全部取最低或最高灯色时的数学边界，并非概率或统计置信区间。四项影子观察继续展示但不进入主分、两轴或分类共振。历史相似度仅为人工结构类比，不是回测准确率。旧期记录保留原发布模型，不使用今天材料回填新口径的历史；跨模型不能宣称风险本周改善或恶化。来源限制、观测日期和过期标记应分别阅读；下一期以新增合格证据确认变化，不依据参考网站总分反推本站灯色。",
+    "verdict_desc": "截至2026-12-28，固定核心23项中有5项红灯、9项黄灯、6项绿灯、3项待确认。核心红灯比例为21.7–34.8%，辅助压力为41.3–54.3。缺口保留在23个槽位中，未作为绿灯或零分，也未通过缩小分母提高红灯比例。\n\n泡沫成熟度为45.0–55.0，主要反映估值、资金投入和发行活动。CAPE 周期调整 PE为38.3（红灯）；前 5 大权重占比为≈25.8%（红灯）；NVDA 远期 PE为≈10x（绿灯）；Hyperscaler 资本开支增速为+87%（黄灯）；Big5 资本开支/经营现金流为≈97%（红灯）。这些指标描述当前金融结构，不单独给出见顶时点；公司之间的会计范围和样本限制应结合证据卡阅读。\n\n破裂临近度为38.5–53.8。S&P 50 日均线上方比例为≈52%（黄灯）；市值加权 vs 等权重为-2.1 个百分点（绿灯）；高收益债利差为355 bps（黄灯）。信用价格和市场广度回答不同问题，应分别观察，不能将股价上涨直接解释为信用风险消失。NVDA 客户投资/收入比、数据中心 ABS 利差、AI 收入增速的二阶导待确认；现有材料不足以给出这些指标的单一灯色。\n\n综合判读为“高风险预警”。缺口的最低与最高补全仍得到相同有效档位；这是规则支持的档位，不能据此忽略未确认材料。辅助压力与两轴描述不同维度，不能相加作为新的总分。\n\n上下界只表示证据缺口全部取最低或最高灯色时的数学边界，并非概率或统计置信区间。四项影子观察继续展示但不进入主分、两轴或分类共振。历史相似度仅为人工结构类比，不是回测准确率。旧期记录保留原发布模型，不使用今天材料回填新口径的历史；跨模型不能宣称风险本周改善或恶化。来源限制、观测日期和过期标记应分别阅读；下一期以新增合格证据确认变化，不依据参考网站总分反推本站灯色。",
     "verdict_desc_source": "bubble-watch-narrative-v2",
     "narrative_plan": {
       "version": "bubble-watch-narrative-v2",
@@ -144,10 +144,11 @@
             "enterprise_deploy",
             "cloud_rpo_growth",
             "accounting_events",
+            "fed_policy",
             "capex_reaction",
             "ceo_hedging"
           ],
-          "summaryZh": "截至2026-12-21，固定核心23项中有4项红灯、9项黄灯、6项绿灯、4项待确认。核心红灯比例为17.4–34.8%，辅助压力为37.0–54.3。缺口保留在23个槽位中，未作为绿灯或零分，也未通过缩小分母提高红灯比例。"
+          "summaryZh": "截至2026-12-28，固定核心23项中有5项红灯、9项黄灯、6项绿灯、3项待确认。核心红灯比例为21.7–34.8%，辅助压力为41.3–54.3。缺口保留在23个槽位中，未作为绿灯或零分，也未通过缩小分母提高红灯比例。"
         },
         {
           "key": "stage",
@@ -162,7 +163,7 @@
             "enterprise_deploy",
             "ceo_hedging"
           ],
-          "summaryZh": "泡沫成熟度为45.0–55.0，主要反映估值、资金投入和发行活动。CAPE 周期调整 PE为38.3（红灯）；前 5 大权重占比为≈25.6%（红灯）；NVDA 远期 PE为≈10x（绿灯）；Hyperscaler 资本开支增速为+87%（黄灯）；Big5 资本开支/经营现金流为≈97%（红灯）。这些指标描述当前金融结构，不单独给出见顶时点；公司之间的会计范围和样本限制应结合证据卡阅读。"
+          "summaryZh": "泡沫成熟度为45.0–55.0，主要反映估值、资金投入和发行活动。CAPE 周期调整 PE为38.3（红灯）；前 5 大权重占比为≈25.8%（红灯）；NVDA 远期 PE为≈10x（绿灯）；Hyperscaler 资本开支增速为+87%（黄灯）；Big5 资本开支/经营现金流为≈97%（红灯）。这些指标描述当前金融结构，不单独给出见顶时点；公司之间的会计范围和样本限制应结合证据卡阅读。"
         },
         {
           "key": "trigger",
@@ -176,9 +177,10 @@
             "token_volume_mom",
             "cloud_rpo_growth",
             "accounting_events",
+            "fed_policy",
             "capex_reaction"
           ],
-          "summaryZh": "破裂临近度为30.8–53.8。S&P 50 日均线上方比例为≈42%（黄灯）；市值加权 vs 等权重为-4.9 个百分点（绿灯）；高收益债利差为371 bps（黄灯）。信用价格和市场广度回答不同问题，应分别观察，不能将股价上涨直接解释为信用风险消失。NVDA 客户投资/收入比、数据中心 ABS 利差、AI 收入增速的二阶导、Fed 3/6个月隐含路径待确认；现有材料不足以给出这些指标的单一灯色。"
+          "summaryZh": "破裂临近度为38.5–53.8。S&P 50 日均线上方比例为≈52%（黄灯）；市值加权 vs 等权重为-2.1 个百分点（绿灯）；高收益债利差为355 bps（黄灯）。信用价格和市场广度回答不同问题，应分别观察，不能将股价上涨直接解释为信用风险消失。NVDA 客户投资/收入比、数据中心 ABS 利差、AI 收入增速的二阶导待确认；现有材料不足以给出这些指标的单一灯色。"
         },
         {
           "key": "verdict",
@@ -186,7 +188,8 @@
             "cape",
             "top5_weight",
             "mag4_fcf_yoy",
-            "vc_ai_share"
+            "vc_ai_share",
+            "fed_policy"
           ],
           "summaryZh": "综合判读为“高风险预警”。缺口的最低与最高补全仍得到相同有效档位；这是规则支持的档位，不能据此忽略未确认材料。辅助压力与两轴描述不同维度，不能相加作为新的总分。"
         },
@@ -199,8 +202,7 @@
       "evidenceGaps": [
         "nvda_invest_revenue",
         "dc_abs_spread",
-        "arr_2nd_deriv",
-        "fed_policy"
+        "arr_2nd_deriv"
       ],
       "evidenceHighlights": [
         {
@@ -209,7 +211,7 @@
         },
         {
           "id": "top5_weight",
-          "note_summary": "SPY 持仓表最新可得数据:前 5 大权重 AAPL / NVDA / MSFT / AMZN / AVGO 合计 ≈25.6%,贴近 2000 年集中度极值区;市值高度押注少数 AI 龙头。阈值:>25% 红 / 18-25% 黄 / <18% 绿"
+          "note_summary": "SPY 持仓表最新可得数据:前 5 大权重 AAPL / MSFT / NVDA / AMZN / AVGO 合计 ≈25.8%,贴近 2000 年集中度极值区;市值高度押注少数 AI 龙头。阈值:>25% 红 / 18-25% 黄 / <18% 绿"
         },
         {
           "id": "nvda_fpe",
@@ -229,15 +231,15 @@
         },
         {
           "id": "breadth_50d",
-          "note_summary": "Barchart $S5FI 直接源暂不可用,回退 公开市场价格显示:S&P 500 成份股 502 只(Wikipedia 实时名单)中 209 只收于 50 日均线上方,占比 ≈41.6%。阈值:<40% 红 / 40-60% 黄 / >60% 绿"
+          "note_summary": "公开市场价格显示:S&P 500 成份股 502 只(Wikipedia 实时名单)中 262 只收于 50 日均线上方,占比 ≈52.2%。阈值:<40% 红 / 40-60% 黄 / >60% 绿"
         },
         {
           "id": "spy_vs_rsp_6m",
-          "note_summary": "标普500市值加权与等权重ETF的6个月回报（RSP不是小盘股指数）:SPY -2.3% vs 等权重 RSP +2.6%；SPY−RSP -4.9 个百分点，等权重 RSP 领先市值加权 SPY。该差值不单独证明头部独涨或个股广度；既有灯色按差值绝对值:>10 个百分点 红 / 5–10 个百分点 黄 / <5 个百分点 绿。"
+          "note_summary": "标普500市值加权与等权重ETF的6个月回报（RSP不是小盘股指数）:SPY +0.8% vs 等权重 RSP +2.9%；SPY−RSP -2.1 个百分点，等权重 RSP 领先市值加权 SPY。该差值不单独证明头部独涨或个股广度；既有灯色按差值绝对值:>10 个百分点 红 / 5–10 个百分点 黄 / <5 个百分点 绿。"
         },
         {
           "id": "insider_sell_buy",
-          "note_summary": "固定12家公司，取得11家合格返回，其中11家有窗口内P/S交易、0家返回空样本。窗口截至2026-12-21，30日返回样本卖出约3.96亿美元、买入0美元，买入未达100万美元，不报倍数；90日返回样本卖出约8.45亿美元、买入约1.26亿美元，卖买比约6.7倍。最近已返回P/S交易日2026-12-15；接口响应生成于2026-12-21，不代表底层数据更新。窗口完整性未核实，最多保守黄灯，其余待确认；金额按原始小数判定，展示约数不作为阈值，未使用买入分母下限。计划属性未披露319笔；未把未知当非计划或折减卖出。1家公司样本暂不可用。统计可能遗漏尚未申报、未入库或后续更正，不等同全市场净卖出，也不与2000年峰值倍数直接比较。"
+          "note_summary": "固定12家公司，取得11家合格返回，其中10家有窗口内P/S交易、0家返回空样本。窗口截至2026-12-28，30日返回样本卖出约3.56亿美元、买入0美元，买入未达100万美元，不报倍数；90日返回样本卖出约6.24亿美元、买入约1.22亿美元，卖买比约5.1倍。最近已返回P/S交易日2026-12-23；接口响应生成于2026-12-28，不代表底层数据更新。窗口完整性未核实，最多保守黄灯，其余待确认；金额按原始小数判定，展示约数不作为阈值，未使用买入分母下限。计划属性未披露312笔；未把未知当非计划或折减卖出。1家公司样本暂不可用。统计可能遗漏尚未申报、未入库或后续更正，不等同全市场净卖出，也不与2000年峰值倍数直接比较。"
         },
         {
           "id": "ai_ipo_pipeline",
@@ -245,7 +247,7 @@
         },
         {
           "id": "hy_oas",
-          "note_summary": "广义高收益债 OAS 反映全市场信用环境，不是 AI 专属债券篮子，不能直接证明 AI 资本开支风险已被或尚未被定价。ICE BofA 高收益债 OAS = 3.71%（371 bps，2026-12-17）。阈值:>500 红 / 350-500 黄 / <350 绿"
+          "note_summary": "广义高收益债 OAS 反映全市场信用环境，不是 AI 专属债券篮子，不能直接证明 AI 资本开支风险已被或尚未被定价。ICE BofA 高收益债 OAS = 3.55%（355 bps，2026-12-23）。阈值:>500 红 / 350-500 黄 / <350 绿"
         },
         {
           "id": "debt_capex_ratio",
@@ -253,11 +255,11 @@
         },
         {
           "id": "neocloud_credit",
-          "note_summary": "本周扫描五家新云厂商，近90天未见新违约、降级或正式评级观察。Nscale项目暂停反映融资压力；惠誉12月14日给CoreWeave子公司贷款的A−、展望稳定，只适用于这笔贷款。（沿用最近一期可用样本）"
+          "note_summary": "近90天扫描五家新云厂商，未查到确认违约、评级下调或正式评级观察。Nscale工地停工和12月21日媒体转述的结构受损不等于债务违约；CoreWeave披露的投资级评级只适用于相关贷款。（沿用最近一期可用样本）"
         },
         {
           "id": "token_volume_mom",
-          "note_summary": "公开模型平台用量显示:最近 4 周合计 1062.74T tokens,较前 4 周 +14.4%;上一窗口为 +34.8%。该口径反映公开模型平台活动，不能等同全行业总量。判级:收缩=红 / 减速=黄 / 加速=绿"
+          "note_summary": "公开模型平台用量显示:最近 4 周合计 1087.97T tokens,较前 4 周 +9.2%;上一窗口为 +38.9%。该口径反映公开模型平台活动，不能等同全行业总量。判级:收缩=红 / 减速=黄 / 加速=绿"
         },
         {
           "id": "enterprise_deploy",
@@ -335,8 +337,7 @@
     "unknown_core_ids": [
       "nvda_invest_revenue",
       "dc_abs_spread",
-      "arr_2nd_deriv",
-      "fed_policy"
+      "arr_2nd_deriv"
     ],
     "override_rule": "固定核心23项；缺证据保留区间，原分类与两轴共振规则不变",
     "override_rules": {
@@ -362,7 +363,7 @@
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "fetchedAt": "2026-12-21T05:39:21.227Z",
+        "fetchedAt": "2026-12-28T06:30:56.646Z",
         "detail": {
           "cape": 38.33,
           "observationDate": "2026-12-04",
@@ -381,38 +382,38 @@
       "threshold_text": ">25% 红 / 18-25% 黄 / <18% 绿",
       "source_name": "SPY 持仓集中度",
       "status": "red",
-      "value_display": "≈25.6%",
-      "note": "SPY 持仓表最新可得数据:前 5 大权重 AAPL / NVDA / MSFT / AMZN / AVGO 合计 ≈25.6%,贴近 2000 年集中度极值区;市值高度押注少数 AI 龙头。阈值:>25% 红 / 18-25% 黄 / <18% 绿",
-      "as_of": "2026-12-18",
+      "value_display": "≈25.8%",
+      "note": "SPY 持仓表最新可得数据:前 5 大权重 AAPL / MSFT / NVDA / AMZN / AVGO 合计 ≈25.8%,贴近 2000 年集中度极值区;市值高度押注少数 AI 龙头。阈值:>25% 红 / 18-25% 黄 / <18% 绿",
+      "as_of": "2026-12-23",
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "fetchedAt": "2026-12-21T05:39:21.420Z",
+        "fetchedAt": "2026-12-28T06:30:56.797Z",
         "detail": {
-          "observationDate": "2026-12-18",
+          "observationDate": "2026-12-23",
           "top5": [
             {
               "symbol": "AAPL",
-              "weight": 7.81
-            },
-            {
-              "symbol": "NVDA",
-              "weight": 5.42
+              "weight": 7.83
             },
             {
               "symbol": "MSFT",
-              "weight": 5.32
+              "weight": 5.38
+            },
+            {
+              "symbol": "NVDA",
+              "weight": 5.34
             },
             {
               "symbol": "AMZN",
-              "weight": 4.11
+              "weight": 4.23
             },
             {
               "symbol": "AVGO",
-              "weight": 2.95
+              "weight": 3
             }
           ],
-          "sum": 25.61
+          "sum": 25.78
         }
       }
     },
@@ -428,14 +429,14 @@
       "status": "green",
       "value_display": "≈10x",
       "note": "StockAnalysis 最新可得数据 NVDA 远期 PE ≈ 9.8x;远期盈利持续上修使倍数处于历史区间低位,NVDA 自身估值并非当前泡沫的主要源头。阈值:>40 红 / 30-40 黄 / <30 绿",
-      "as_of": "2026-12-21",
+      "as_of": "2026-12-28",
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "fetchedAt": "2026-12-21T05:39:21.487Z",
+        "fetchedAt": "2026-12-28T06:30:56.888Z",
         "detail": {
-          "forwardPe": 9.8,
-          "observationDate": "2026-12-21"
+          "forwardPe": 9.83,
+          "observationDate": "2026-12-28"
         }
       }
     },
@@ -449,13 +450,13 @@
       "threshold_text": "折价/下跌=红 / 溢价收窄+卖压=黄 / 溢价稳定或扩大=绿",
       "source_name": "Forge / Caplight 私募二级标价",
       "status": "green",
-      "value_display": "Anthropic上市后 +92.73% / OpenAI +4.66%",
-      "note": "12月20日Clarity给OpenAI标价每股999.63美元，隐含1.30821万亿美元，较11月6日融资估值溢价4.66%，上期4.62%，基本稳定。未核实新的买卖意向比。Anthropic于12月18日收盘市值约2.12万亿美元，比未稀释发行市值高约92.73%，仅供公开市场对照。",
-      "as_of": "2026-12-20",
+      "value_display": "Anthropic上市后 +95.45% / OpenAI +5.01%",
+      "note": "12月27日Clarity给OpenAI标价每股1003.05美元，隐含1.31269万亿美元，较11月6日融资估值溢价5.01%，上期4.66%。12月15日媒体报道的卖单压力非本期成交。Anthropic已上市，24日收盘市值2.15万亿美元，较未稀释发行市值高约95.45%，仅作参照。",
+      "as_of": "2026-12-27",
       "stale": false,
       "provenance": {
         "mode": "curated",
-        "asOfDate": "2026-12-20",
+        "asOfDate": "2026-12-27",
         "ageDays": 1,
         "maxAgeDays": 21
       }
@@ -476,7 +477,7 @@
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "fetchedAt": "2026-12-21T05:39:22.642Z",
+        "fetchedAt": "2026-12-28T06:30:57.697Z",
         "detail": {
           "yoyPct": 86.60805803043445,
           "source": "SEC EDGAR",
@@ -650,8 +651,8 @@
                 ],
                 "freshness": {
                   "observationDate": "2026-09-30",
-                  "asOfDate": "2026-12-21",
-                  "ageDays": 82,
+                  "asOfDate": "2026-12-28",
+                  "ageDays": 89,
                   "maxAgeDays": 120,
                   "status": "fresh"
                 },
@@ -839,8 +840,8 @@
                 ],
                 "freshness": {
                   "observationDate": "2026-09-30",
-                  "asOfDate": "2026-12-21",
-                  "ageDays": 82,
+                  "asOfDate": "2026-12-28",
+                  "ageDays": 89,
                   "maxAgeDays": 120,
                   "status": "fresh"
                 },
@@ -1028,8 +1029,8 @@
                 ],
                 "freshness": {
                   "observationDate": "2026-09-30",
-                  "asOfDate": "2026-12-21",
-                  "ageDays": 82,
+                  "asOfDate": "2026-12-28",
+                  "ageDays": 89,
                   "maxAgeDays": 120,
                   "status": "fresh"
                 },
@@ -1217,8 +1218,8 @@
                 ],
                 "freshness": {
                   "observationDate": "2026-09-30",
-                  "asOfDate": "2026-12-21",
-                  "ageDays": 82,
+                  "asOfDate": "2026-12-28",
+                  "ageDays": 89,
                   "maxAgeDays": 120,
                   "status": "fresh"
                 },
@@ -1257,7 +1258,7 @@
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "fetchedAt": "2026-12-21T05:39:23.893Z",
+        "fetchedAt": "2026-12-28T06:30:58.827Z",
         "detail": {
           "ratioPct": 97.48797206965556,
           "prevRatioPct": 65.33440424740262,
@@ -1437,8 +1438,8 @@
                   ],
                   "freshness": {
                     "observationDate": "2026-09-30",
-                    "asOfDate": "2026-12-21",
-                    "ageDays": 82,
+                    "asOfDate": "2026-12-28",
+                    "ageDays": 89,
                     "maxAgeDays": 120,
                     "status": "fresh"
                   },
@@ -1621,8 +1622,8 @@
                   ],
                   "freshness": {
                     "observationDate": "2026-09-30",
-                    "asOfDate": "2026-12-21",
-                    "ageDays": 82,
+                    "asOfDate": "2026-12-28",
+                    "ageDays": 89,
                     "maxAgeDays": 120,
                     "status": "fresh"
                   },
@@ -1815,8 +1816,8 @@
                   ],
                   "freshness": {
                     "observationDate": "2026-09-30",
-                    "asOfDate": "2026-12-21",
-                    "ageDays": 82,
+                    "asOfDate": "2026-12-28",
+                    "ageDays": 89,
                     "maxAgeDays": 120,
                     "status": "fresh"
                   },
@@ -1999,8 +2000,8 @@
                   ],
                   "freshness": {
                     "observationDate": "2026-09-30",
-                    "asOfDate": "2026-12-21",
-                    "ageDays": 82,
+                    "asOfDate": "2026-12-28",
+                    "ageDays": 89,
                     "maxAgeDays": 120,
                     "status": "fresh"
                   },
@@ -2193,8 +2194,8 @@
                   ],
                   "freshness": {
                     "observationDate": "2026-09-30",
-                    "asOfDate": "2026-12-21",
-                    "ageDays": 82,
+                    "asOfDate": "2026-12-28",
+                    "ageDays": 89,
                     "maxAgeDays": 120,
                     "status": "fresh"
                   },
@@ -2377,8 +2378,8 @@
                   ],
                   "freshness": {
                     "observationDate": "2026-09-30",
-                    "asOfDate": "2026-12-21",
-                    "ageDays": 82,
+                    "asOfDate": "2026-12-28",
+                    "ageDays": 89,
                     "maxAgeDays": 120,
                     "status": "fresh"
                   },
@@ -2571,8 +2572,8 @@
                   ],
                   "freshness": {
                     "observationDate": "2026-09-30",
-                    "asOfDate": "2026-12-21",
-                    "ageDays": 82,
+                    "asOfDate": "2026-12-28",
+                    "ageDays": 89,
                     "maxAgeDays": 120,
                     "status": "fresh"
                   },
@@ -2755,8 +2756,8 @@
                   ],
                   "freshness": {
                     "observationDate": "2026-09-30",
-                    "asOfDate": "2026-12-21",
-                    "ageDays": 82,
+                    "asOfDate": "2026-12-28",
+                    "ageDays": 89,
                     "maxAgeDays": 120,
                     "status": "fresh"
                   },
@@ -2949,8 +2950,8 @@
                   ],
                   "freshness": {
                     "observationDate": "2026-11-30",
-                    "asOfDate": "2026-12-21",
-                    "ageDays": 21,
+                    "asOfDate": "2026-12-28",
+                    "ageDays": 28,
                     "maxAgeDays": 120,
                     "status": "fresh"
                   },
@@ -3133,8 +3134,8 @@
                   ],
                   "freshness": {
                     "observationDate": "2026-11-30",
-                    "asOfDate": "2026-12-21",
-                    "ageDays": 21,
+                    "asOfDate": "2026-12-28",
+                    "ageDays": 28,
                     "maxAgeDays": 120,
                     "status": "fresh"
                   },
@@ -3302,7 +3303,7 @@
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "fetchedAt": "2026-12-21T05:39:24.853Z",
+        "fetchedAt": "2026-12-28T06:31:00.360Z",
         "detail": {
           "source": "Crunchbase News WordPress API",
           "sourceObservation": {
@@ -3349,11 +3350,11 @@
       "evidence_gap": {
         "policy": "nvda-period-aligned-ratio-v1",
         "reasonCode": "nvda_comparable_commitment_revenue_evidence_unavailable",
-        "checkedDate": "2026-12-21"
+        "checkedDate": "2026-12-28"
       },
       "provenance": {
         "mode": "auto",
-        "checkedAt": "2026-12-21T05:39:24.854Z",
+        "checkedAt": "2026-12-28T06:31:00.360Z",
         "detail": {
           "contractVersion": "nvda-period-aligned-ratio-v1",
           "qualificationStatus": "unavailable",
@@ -3376,20 +3377,20 @@
       "threshold_text": "<40% 红 / 40-60% 黄 / >60% 绿",
       "source_name": "Yahoo 行情与维基百科成份股名单实算",
       "status": "yellow",
-      "value_display": "≈42%",
-      "note": "Barchart $S5FI 直接源暂不可用,回退 公开市场价格显示:S&P 500 成份股 502 只(Wikipedia 实时名单)中 209 只收于 50 日均线上方,占比 ≈41.6%。阈值:<40% 红 / 40-60% 黄 / >60% 绿",
-      "as_of": "2026-12-18",
+      "value_display": "≈52%",
+      "note": "公开市场价格显示:S&P 500 成份股 502 只(Wikipedia 实时名单)中 262 只收于 50 日均线上方,占比 ≈52.2%。阈值:<40% 红 / 40-60% 黄 / >60% 绿",
+      "as_of": "2026-12-24",
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "fetchedAt": "2026-12-21T05:39:43.579Z",
+        "fetchedAt": "2026-12-28T06:31:18.729Z",
         "detail": {
           "source": "Yahoo Chart × Wikipedia constituents fallback",
-          "observationDate": "2026-12-18",
+          "observationDate": "2026-12-24",
           "universeSize": 502,
-          "above": 209,
+          "above": 262,
           "counted": 502,
-          "pct": 41.63346613545817
+          "pct": 52.191235059760956
         }
       }
     },
@@ -3403,25 +3404,25 @@
       "threshold_text": "差值绝对值:>10 个百分点 红 / 5–10 个百分点 黄 / <5 个百分点 绿",
       "source_name": "市值加权与等权重 ETF",
       "status": "green",
-      "value_display": "-4.9 个百分点",
-      "note": "标普500市值加权与等权重ETF的6个月回报（RSP不是小盘股指数）:SPY -2.3% vs 等权重 RSP +2.6%；SPY−RSP -4.9 个百分点，等权重 RSP 领先市值加权 SPY。该差值不单独证明头部独涨或个股广度；既有灯色按差值绝对值:>10 个百分点 红 / 5–10 个百分点 黄 / <5 个百分点 绿。",
-      "as_of": "2026-12-18",
+      "value_display": "-2.1 个百分点",
+      "note": "标普500市值加权与等权重ETF的6个月回报（RSP不是小盘股指数）:SPY +0.8% vs 等权重 RSP +2.9%；SPY−RSP -2.1 个百分点，等权重 RSP 领先市值加权 SPY。该差值不单独证明头部独涨或个股广度；既有灯色按差值绝对值:>10 个百分点 红 / 5–10 个百分点 黄 / <5 个百分点 绿。",
+      "as_of": "2026-12-24",
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "fetchedAt": "2026-12-21T05:39:43.797Z",
+        "fetchedAt": "2026-12-28T06:31:18.970Z",
         "detail": {
-          "spyRet": -2.2837490650689083,
-          "rspRet": 2.59052175944371,
-          "spread": -4.874270824512618,
-          "startDate": "2026-06-22",
-          "observationDate": "2026-12-18",
-          "commonSessions": 127,
+          "spyRet": 0.8075708531065882,
+          "rspRet": 2.880758490444215,
+          "spread": -2.073187637337627,
+          "startDate": "2026-06-25",
+          "observationDate": "2026-12-24",
+          "commonSessions": 128,
           "priceBasis": "unadjusted_close_price_return",
           "freshness": {
-            "observationDate": "2026-12-18",
-            "asOfDate": "2026-12-21",
-            "ageDays": 3,
+            "observationDate": "2026-12-24",
+            "asOfDate": "2026-12-28",
+            "ageDays": 4,
             "maxAgeDays": 7,
             "status": "fresh"
           }
@@ -3438,16 +3439,16 @@
       "threshold_text": "有效返回≥8家；任一窗口卖买≥5倍=黄（买入不足100万美元时，卖出≥500万美元）；其余待确认",
       "source_name": "SEC Form 4公开披露 · XOOMAR返回样本",
       "status": "yellow",
-      "as_of": "2026-12-15",
+      "as_of": "2026-12-23",
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "checkedAt": "2026-12-21T05:40:55.531Z",
+        "checkedAt": "2026-12-28T06:32:30.727Z",
         "detail": {
           "status": "yellow",
           "policy": "insider_fixed_12_30_90_v1",
-          "windowStartDate": "2026-09-23",
-          "windowEndDate": "2026-12-21",
+          "windowStartDate": "2026-09-30",
+          "windowEndDate": "2026-12-28",
           "basket": [
             "NVDA",
             "MSFT",
@@ -3462,8 +3463,8 @@
             "NOW",
             "SMCI"
           ],
-          "checkedAt": "2026-12-21T05:40:55.531Z",
-          "latestTransactionDate": "2026-12-15",
+          "checkedAt": "2026-12-28T06:32:30.727Z",
+          "latestTransactionDate": "2026-12-23",
           "coverageStatus": "returned_sample_completeness_unverified",
           "validResponseSymbols": [
             "NVDA",
@@ -3483,7 +3484,6 @@
             "MSFT",
             "AMZN",
             "GOOGL",
-            "ORCL",
             "AVGO",
             "AMD",
             "PLTR",
@@ -3498,9 +3498,9 @@
           "companies": [
             {
               "symbol": "NVDA",
-              "sourceUrl": "https://xoomar.com/api/markets/insiders/NVDA?from=2026-09-23&to=2026-12-21&limit=2000",
-              "responseBuiltAt": "2026-12-21T05:39:43.982Z",
-              "returnedRecordCount": 11,
+              "sourceUrl": "https://xoomar.com/api/markets/insiders/NVDA?from=2026-09-30&to=2026-12-28&limit=2000",
+              "responseBuiltAt": "2026-12-28T06:31:19.669Z",
+              "returnedRecordCount": 21,
               "oldestReturnedDate": "2026-10-07",
               "newestReturnedDate": "2026-12-14",
               "latestIncludedTransactionDate": "2026-12-14",
@@ -3508,24 +3508,24 @@
               "windows": {
                 "30": {
                   "buyUsd": "0",
-                  "sellUsd": "3972322.0592",
-                  "transactionCount": 4,
+                  "sellUsd": "4953226.9029",
+                  "transactionCount": 7,
                   "scheduledCount": 0,
-                  "scheduleUnknownCount": 4
+                  "scheduleUnknownCount": 7
                 },
                 "90": {
                   "buyUsd": "0",
-                  "sellUsd": "3972322.0592",
-                  "transactionCount": 4,
+                  "sellUsd": "4953226.9029",
+                  "transactionCount": 7,
                   "scheduledCount": 0,
-                  "scheduleUnknownCount": 4
+                  "scheduleUnknownCount": 7
                 }
               }
             },
             {
               "symbol": "MSFT",
-              "sourceUrl": "https://xoomar.com/api/markets/insiders/MSFT?from=2026-09-23&to=2026-12-21&limit=2000",
-              "responseBuiltAt": "2026-12-21T05:39:50.438Z",
+              "sourceUrl": "https://xoomar.com/api/markets/insiders/MSFT?from=2026-09-30&to=2026-12-28&limit=2000",
+              "responseBuiltAt": "2026-12-28T06:31:25.592Z",
               "returnedRecordCount": 17,
               "oldestReturnedDate": "2026-10-13",
               "newestReturnedDate": "2026-12-15",
@@ -3550,8 +3550,8 @@
             },
             {
               "symbol": "AMZN",
-              "sourceUrl": "https://xoomar.com/api/markets/insiders/AMZN?from=2026-09-23&to=2026-12-21&limit=2000",
-              "responseBuiltAt": "2026-12-21T05:39:56.922Z",
+              "sourceUrl": "https://xoomar.com/api/markets/insiders/AMZN?from=2026-09-30&to=2026-12-28&limit=2000",
+              "responseBuiltAt": "2026-12-28T06:31:32.607Z",
               "returnedRecordCount": 77,
               "oldestReturnedDate": "2026-10-01",
               "newestReturnedDate": "2026-12-01",
@@ -3560,10 +3560,10 @@
               "windows": {
                 "30": {
                   "buyUsd": "0",
-                  "sellUsd": "16854751.3217",
-                  "transactionCount": 48,
+                  "sellUsd": "254520",
+                  "transactionCount": 1,
                   "scheduledCount": 0,
-                  "scheduleUnknownCount": 48
+                  "scheduleUnknownCount": 1
                 },
                 "90": {
                   "buyUsd": "0",
@@ -3576,10 +3576,10 @@
             },
             {
               "symbol": "GOOGL",
-              "sourceUrl": "https://xoomar.com/api/markets/insiders/GOOGL?from=2026-09-23&to=2026-12-21&limit=2000",
-              "responseBuiltAt": "2026-12-21T05:40:03.444Z",
-              "returnedRecordCount": 188,
-              "oldestReturnedDate": "2026-09-25",
+              "sourceUrl": "https://xoomar.com/api/markets/insiders/GOOGL?from=2026-09-30&to=2026-12-28&limit=2000",
+              "responseBuiltAt": "2026-12-28T06:31:38.614Z",
+              "returnedRecordCount": 139,
+              "oldestReturnedDate": "2026-09-30",
               "newestReturnedDate": "2026-12-14",
               "latestIncludedTransactionDate": "2026-12-01",
               "localRecordLimitReached": false,
@@ -3602,12 +3602,12 @@
             },
             {
               "symbol": "ORCL",
-              "sourceUrl": "https://xoomar.com/api/markets/insiders/ORCL?from=2026-09-23&to=2026-12-21&limit=2000",
-              "responseBuiltAt": "2026-12-21T05:40:16.463Z",
-              "returnedRecordCount": 12,
-              "oldestReturnedDate": "2026-09-29",
+              "sourceUrl": "https://xoomar.com/api/markets/insiders/ORCL?from=2026-09-30&to=2026-12-28&limit=2000",
+              "responseBuiltAt": "2026-12-28T06:31:51.606Z",
+              "returnedRecordCount": 11,
+              "oldestReturnedDate": "2026-10-23",
               "newestReturnedDate": "2026-12-07",
-              "latestIncludedTransactionDate": "2026-09-29",
+              "latestIncludedTransactionDate": null,
               "localRecordLimitReached": false,
               "windows": {
                 "30": {
@@ -3618,44 +3618,44 @@
                   "scheduleUnknownCount": 0
                 },
                 "90": {
-                  "buyUsd": "3483800",
+                  "buyUsd": "0",
                   "sellUsd": "0",
-                  "transactionCount": 1,
+                  "transactionCount": 0,
                   "scheduledCount": 0,
-                  "scheduleUnknownCount": 1
+                  "scheduleUnknownCount": 0
                 }
               }
             },
             {
               "symbol": "AVGO",
-              "sourceUrl": "https://xoomar.com/api/markets/insiders/AVGO?from=2026-09-23&to=2026-12-21&limit=2000",
-              "responseBuiltAt": "2026-12-21T05:40:22.936Z",
-              "returnedRecordCount": 53,
-              "oldestReturnedDate": "2026-09-23",
-              "newestReturnedDate": "2026-12-15",
-              "latestIncludedTransactionDate": "2026-12-14",
+              "sourceUrl": "https://xoomar.com/api/markets/insiders/AVGO?from=2026-09-30&to=2026-12-28&limit=2000",
+              "responseBuiltAt": "2026-12-28T06:31:58.105Z",
+              "returnedRecordCount": 42,
+              "oldestReturnedDate": "2026-12-14",
+              "newestReturnedDate": "2026-12-23",
+              "latestIncludedTransactionDate": "2026-12-23",
               "localRecordLimitReached": false,
               "windows": {
                 "30": {
                   "buyUsd": "0",
-                  "sellUsd": "250006223.02",
-                  "transactionCount": 33,
+                  "sellUsd": "276211996.108",
+                  "transactionCount": 38,
                   "scheduledCount": 0,
-                  "scheduleUnknownCount": 33
+                  "scheduleUnknownCount": 38
                 },
                 "90": {
                   "buyUsd": "0",
-                  "sellUsd": "500012406.64",
-                  "transactionCount": 49,
+                  "sellUsd": "276211996.108",
+                  "transactionCount": 38,
                   "scheduledCount": 0,
-                  "scheduleUnknownCount": 49
+                  "scheduleUnknownCount": 38
                 }
               }
             },
             {
               "symbol": "AMD",
-              "sourceUrl": "https://xoomar.com/api/markets/insiders/AMD?from=2026-09-23&to=2026-12-21&limit=2000",
-              "responseBuiltAt": "2026-12-21T05:40:29.434Z",
+              "sourceUrl": "https://xoomar.com/api/markets/insiders/AMD?from=2026-09-30&to=2026-12-28&limit=2000",
+              "responseBuiltAt": "2026-12-28T06:32:04.606Z",
               "returnedRecordCount": 71,
               "oldestReturnedDate": "2026-10-15",
               "newestReturnedDate": "2026-12-15",
@@ -3680,60 +3680,60 @@
             },
             {
               "symbol": "PLTR",
-              "sourceUrl": "https://xoomar.com/api/markets/insiders/PLTR?from=2026-09-23&to=2026-12-21&limit=2000",
-              "responseBuiltAt": "2026-12-21T05:40:35.982Z",
+              "sourceUrl": "https://xoomar.com/api/markets/insiders/PLTR?from=2026-09-30&to=2026-12-28&limit=2000",
+              "responseBuiltAt": "2026-12-28T06:32:11.114Z",
               "returnedRecordCount": 148,
-              "oldestReturnedDate": "2026-09-29",
-              "newestReturnedDate": "2026-12-15",
-              "latestIncludedTransactionDate": "2026-12-15",
+              "oldestReturnedDate": "2026-10-01",
+              "newestReturnedDate": "2026-12-17",
+              "latestIncludedTransactionDate": "2026-12-17",
               "localRecordLimitReached": false,
               "windows": {
                 "30": {
                   "buyUsd": "0",
-                  "sellUsd": "75787779.3146",
-                  "transactionCount": 45,
+                  "sellUsd": "24983515.5393",
+                  "transactionCount": 10,
                   "scheduledCount": 0,
-                  "scheduleUnknownCount": 45
+                  "scheduleUnknownCount": 10
                 },
                 "90": {
                   "buyUsd": "122253519.3377",
-                  "sellUsd": "198169120.3959",
-                  "transactionCount": 135,
+                  "sellUsd": "199853200.3959",
+                  "transactionCount": 136,
                   "scheduledCount": 0,
-                  "scheduleUnknownCount": 135
+                  "scheduleUnknownCount": 136
                 }
               }
             },
             {
               "symbol": "CRM",
-              "sourceUrl": "https://xoomar.com/api/markets/insiders/CRM?from=2026-09-23&to=2026-12-21&limit=2000",
-              "responseBuiltAt": "2026-12-21T05:40:42.447Z",
-              "returnedRecordCount": 10,
+              "sourceUrl": "https://xoomar.com/api/markets/insiders/CRM?from=2026-09-30&to=2026-12-28&limit=2000",
+              "responseBuiltAt": "2026-12-28T06:32:17.614Z",
+              "returnedRecordCount": 25,
               "oldestReturnedDate": "2026-10-22",
-              "newestReturnedDate": "2026-12-14",
-              "latestIncludedTransactionDate": "2026-12-14",
+              "newestReturnedDate": "2026-12-23",
+              "latestIncludedTransactionDate": "2026-12-23",
               "localRecordLimitReached": false,
               "windows": {
                 "30": {
                   "buyUsd": "0",
-                  "sellUsd": "25439111.6484",
-                  "transactionCount": 7,
+                  "sellUsd": "25509390.8484",
+                  "transactionCount": 8,
                   "scheduledCount": 0,
-                  "scheduleUnknownCount": 7
+                  "scheduleUnknownCount": 8
                 },
                 "90": {
                   "buyUsd": "0",
-                  "sellUsd": "25439111.6484",
-                  "transactionCount": 7,
+                  "sellUsd": "25509390.8484",
+                  "transactionCount": 8,
                   "scheduledCount": 0,
-                  "scheduleUnknownCount": 7
+                  "scheduleUnknownCount": 8
                 }
               }
             },
             {
               "symbol": "NOW",
-              "sourceUrl": "https://xoomar.com/api/markets/insiders/NOW?from=2026-09-23&to=2026-12-21&limit=2000",
-              "responseBuiltAt": "2026-12-21T05:40:49.608Z",
+              "sourceUrl": "https://xoomar.com/api/markets/insiders/NOW?from=2026-09-30&to=2026-12-28&limit=2000",
+              "responseBuiltAt": "2026-12-28T06:32:24.618Z",
               "returnedRecordCount": 59,
               "oldestReturnedDate": "2026-11-06",
               "newestReturnedDate": "2026-11-18",
@@ -3758,11 +3758,11 @@
             },
             {
               "symbol": "SMCI",
-              "sourceUrl": "https://xoomar.com/api/markets/insiders/SMCI?from=2026-09-23&to=2026-12-21&limit=2000",
-              "responseBuiltAt": "2026-12-21T05:40:55.429Z",
-              "returnedRecordCount": 37,
+              "sourceUrl": "https://xoomar.com/api/markets/insiders/SMCI?from=2026-09-30&to=2026-12-28&limit=2000",
+              "responseBuiltAt": "2026-12-28T06:32:30.630Z",
+              "returnedRecordCount": 41,
               "oldestReturnedDate": "2026-10-07",
-              "newestReturnedDate": "2026-11-17",
+              "newestReturnedDate": "2026-12-17",
               "latestIncludedTransactionDate": "2026-11-06",
               "localRecordLimitReached": false,
               "windows": {
@@ -3786,20 +3786,20 @@
           "totals": {
             "30": {
               "buyUsd": "0",
-              "sellUsd": "395855375.9039",
-              "transactionCount": 150,
+              "sellUsd": "355707837.9386",
+              "transactionCount": 77,
               "scheduledCount": 0,
-              "scheduleUnknownCount": 150,
+              "scheduleUnknownCount": 77,
               "ratio": null,
               "buyDenominatorSufficient": false
             },
             "90": {
-              "buyUsd": "125787259.9662",
-              "sellUsd": "845090013.7628",
-              "transactionCount": 319,
+              "buyUsd": "122303459.9662",
+              "sellUsd": "624024867.2745",
+              "transactionCount": 312,
               "scheduledCount": 0,
-              "scheduleUnknownCount": 319,
-              "ratio": 6.718407046865336,
+              "scheduleUnknownCount": 312,
+              "ratio": 5.102266668882112,
               "buyDenominatorSufficient": true
             }
           },
@@ -3828,7 +3828,7 @@
         }
       },
       "value_display": "高卖压·覆盖受限",
-      "note": "固定12家公司，取得11家合格返回，其中11家有窗口内P/S交易、0家返回空样本。窗口截至2026-12-21，30日返回样本卖出约3.96亿美元、买入0美元，买入未达100万美元，不报倍数；90日返回样本卖出约8.45亿美元、买入约1.26亿美元，卖买比约6.7倍。最近已返回P/S交易日2026-12-15；接口响应生成于2026-12-21，不代表底层数据更新。窗口完整性未核实，最多保守黄灯，其余待确认；金额按原始小数判定，展示约数不作为阈值，未使用买入分母下限。计划属性未披露319笔；未把未知当非计划或折减卖出。1家公司样本暂不可用。统计可能遗漏尚未申报、未入库或后续更正，不等同全市场净卖出，也不与2000年峰值倍数直接比较。"
+      "note": "固定12家公司，取得11家合格返回，其中10家有窗口内P/S交易、0家返回空样本。窗口截至2026-12-28，30日返回样本卖出约3.56亿美元、买入0美元，买入未达100万美元，不报倍数；90日返回样本卖出约6.24亿美元、买入约1.22亿美元，卖买比约5.1倍。最近已返回P/S交易日2026-12-23；接口响应生成于2026-12-28，不代表底层数据更新。窗口完整性未核实，最多保守黄灯，其余待确认；金额按原始小数判定，展示约数不作为阈值，未使用买入分母下限。计划属性未披露312笔；未把未知当非计划或折减卖出。1家公司样本暂不可用。统计可能遗漏尚未申报、未入库或后续更正，不等同全市场净卖出，也不与2000年峰值倍数直接比较。"
     },
     {
       "id": "ai_ipo_pipeline",
@@ -3840,13 +3840,13 @@
       "threshold_text": "洪流=红 / 升温=黄 / 平静=绿",
       "source_name": "发行/待发行管线公开报道与申报",
       "status": "yellow",
-      "value_display": "7 家在列（含延期）",
+      "value_display": "8 家在列（含延期）",
       "note": "发行/待发行管线不是已完成发行数；登记公司数为近6个月去重口径，S-1/A 申报不代表已定价或完成上市，申报份数不等于公司数。Crunchbase News 公开检索命中 2 条 AI IPO/exit 相关报道,涉及 OpenAI/Anthropic/Databricks/Cerebras/SpaceX；SEC EDGAR 官方申报确认 9 份 S-1/F-1/424B4,涉及 Cerebras/Anthropic;最新要点「AI Services And Robotics Lead Diverse Crop Of 29 New Ma…」(2026-06-09)。判级:洪流=红 / 升温=黄 / 平静=绿 发行热度正在升温，但已挂牌和明确待发公司数仍不足以构成 IPO 洪流，因此维持黄灯。",
-      "as_of": "2026-12-21",
+      "as_of": "2026-12-28",
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "fetchedAt": "2026-12-21T05:40:57.316Z",
+        "fetchedAt": "2026-12-28T06:32:33.101Z",
         "detail": {
           "source": "Crunchbase News + SEC EDGAR S-1/F-1 confirmation",
           "crunchbaseSource": "Crunchbase News WordPress API",
@@ -3987,10 +3987,10 @@
             "rawStatus": "red",
             "rawValueDisplay": "洪流",
             "publishedStatus": "yellow",
-            "publishedValueDisplay": "7 家在列（含延期）",
+            "publishedValueDisplay": "8 家在列（含延期）",
             "displayAnchor": {
               "source": "local_curated_snapshot",
-              "asOfDate": "2026-12-20",
+              "asOfDate": "2026-12-27",
               "ageDays": 1,
               "maxAgeDays": 21,
               "syncedFromUpstream": true
@@ -4003,10 +4003,10 @@
             "rawStatus": "red",
             "rawValueDisplay": "洪流",
             "publishedStatus": "yellow",
-            "publishedValueDisplay": "7 家在列（含延期）",
+            "publishedValueDisplay": "8 家在列（含延期）",
             "displayAnchor": {
               "source": "local_curated_snapshot",
-              "asOfDate": "2026-12-20",
+              "asOfDate": "2026-12-27",
               "ageDays": 1,
               "maxAgeDays": 21,
               "syncedFromUpstream": true
@@ -4014,7 +4014,7 @@
           },
           "sourceCandidateStatus": "hybrid_live",
           "sourceCandidatePrimarySignal": "AI IPO / exit pipeline heat from public startup-market reporting",
-          "curatedFallbackAsOfDate": "2026-12-20"
+          "curatedFallbackAsOfDate": "2026-12-27"
         }
       }
     },
@@ -4028,16 +4028,16 @@
       "threshold_text": ">500 红 / 350-500 黄 / <350 绿",
       "source_name": "ICE BofA 高收益债利差",
       "status": "yellow",
-      "value_display": "371 bps",
-      "note": "广义高收益债 OAS 反映全市场信用环境，不是 AI 专属债券篮子，不能直接证明 AI 资本开支风险已被或尚未被定价。ICE BofA 高收益债 OAS = 3.71%（371 bps，2026-12-17）。阈值:>500 红 / 350-500 黄 / <350 绿",
-      "as_of": "2026-12-17",
+      "value_display": "355 bps",
+      "note": "广义高收益债 OAS 反映全市场信用环境，不是 AI 专属债券篮子，不能直接证明 AI 资本开支风险已被或尚未被定价。ICE BofA 高收益债 OAS = 3.55%（355 bps，2026-12-23）。阈值:>500 红 / 350-500 黄 / <350 绿",
+      "as_of": "2026-12-23",
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "fetchedAt": "2026-12-21T05:40:57.694Z",
+        "fetchedAt": "2026-12-28T06:32:33.392Z",
         "detail": {
-          "bps": 371,
-          "date": "2026-12-17"
+          "bps": 355,
+          "date": "2026-12-23"
         }
       }
     },
@@ -4058,11 +4058,11 @@
       "evidence_gap": {
         "policy": "bubble-qualified-evidence-v1",
         "reasonCode": "dc_abs_direct_spread_unavailable",
-        "checkedDate": "2026-12-21"
+        "checkedDate": "2026-12-28"
       },
       "provenance": {
         "mode": "auto",
-        "checkedAt": "2026-12-21T05:40:57.695Z",
+        "checkedAt": "2026-12-28T06:32:33.393Z",
         "detail": {
           "status": "unknown",
           "reasonCode": "dc_abs_direct_spread_unavailable",
@@ -4082,11 +4082,11 @@
       "status": "yellow",
       "value_display": "≈52%",
       "note": "Morgan Stanley 公开研究页解析:2025-2028 数据中心总 capex 约 $2.9T,其中 hyperscaler cash flows 覆盖约 $1.4T,隐含外部融资缺口约 $1.5T,占 capex ≈52%;债务/类债子项(公司债、ABS/CMBS、private credit/JV debt)约 $1.15T,占 capex ≈40%。本项以外部融资缺口/Capex 为主口径,不是单一债券发行额。阈值:>60% 红 / 30-60% 黄 / <30% 绿",
-      "as_of": "2026-12-21",
+      "as_of": "2026-12-28",
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "fetchedAt": "2026-12-21T05:41:07.528Z",
+        "fetchedAt": "2026-12-28T06:32:48.435Z",
         "detail": {
           "source": "Morgan Stanley public AI capex financing split",
           "url": "https://www.morganstanley.com/insights/articles/ai-market-trends-institute-2026",
@@ -4107,25 +4107,25 @@
             "itemCount": 3,
             "topTitles": [
               {
-                "title": "摩根士丹利成华尔街AI债务交易头号投行",
+                "title": "摩根士丹利登顶华尔街AI相关债券交易承销榜首",
                 "date": "2026-07-20",
                 "relevance": null
               },
               {
-                "title": "摩根士丹利在AI投资动荡中仍看好前景",
-                "date": "2026-11-14",
+                "title": "Morgan Stanley (MS) Starts Coverage On A Newly Listed AI Company",
+                "date": "2026-12-14",
                 "relevance": null
               },
               {
-                "title": "Morgan Stanley：“摩根士丹利 0 20321102”起息日为11月2日，票面利率为0%",
-                "date": "2026-11-19",
+                "title": "Morgan Stanley (MS) Deploys AI Agents Across Financial Operations",
+                "date": "2026-12-21",
                 "relevance": null
               }
             ]
           },
           "sourceCandidateStatus": "hybrid_live",
           "sourceCandidatePrimarySignal": "External financing gap versus AI data-center capex",
-          "curatedFallbackAsOfDate": "2026-12-20"
+          "curatedFallbackAsOfDate": "2026-12-27"
         }
       }
     },
@@ -4140,19 +4140,19 @@
       "source_name": "Neocloud 公开融资与信用事件",
       "status": "green",
       "value_display": "未见确认事件",
-      "note": "本周扫描五家新云厂商，近90天未见新违约、降级或正式评级观察。Nscale项目暂停反映融资压力；惠誉12月14日给CoreWeave子公司贷款的A−、展望稳定，只适用于这笔贷款。（沿用最近一期可用样本）",
-      "as_of": "2026-12-20",
+      "note": "近90天扫描五家新云厂商，未查到确认违约、评级下调或正式评级观察。Nscale工地停工和12月21日媒体转述的结构受损不等于债务违约；CoreWeave披露的投资级评级只适用于相关贷款。（沿用最近一期可用样本）",
+      "as_of": "2026-12-27",
       "stale": false,
       "provenance": {
         "mode": "auto_fallback",
-        "asOfDate": "2026-12-20",
+        "asOfDate": "2026-12-27",
         "ageDays": 1,
         "maxAgeDays": 21,
         "reason": "hybrid_live source failed: neocloud_current_coverage_unconfirmed: missing recent dated coverage for CoreWeave/Lambda/Crusoe/Nebius",
         "evidenceGate": {
           "policy": "bubble-evidence-gap-v1",
           "reasonCode": "neocloud_current_coverage_unconfirmed",
-          "checkedAt": "2026-12-21",
+          "checkedAt": "2026-12-28",
           "checks": [
             {
               "source": "PRNewswire:CoreWeave",
@@ -4188,21 +4188,17 @@
       "threshold_text": "收缩=红 / 减速=黄 / 加速=绿",
       "source_name": "公开模型平台用量",
       "status": "yellow",
-      "value_display": "减速(+14.4%)",
-      "note": "公开模型平台用量显示:最近 4 周合计 1062.74T tokens,较前 4 周 +14.4%;上一窗口为 +34.8%。该口径反映公开模型平台活动，不能等同全行业总量。判级:收缩=红 / 减速=黄 / 加速=绿",
-      "as_of": "2026-12-21",
+      "value_display": "减速(+9.2%)",
+      "note": "公开模型平台用量显示:最近 4 周合计 1087.97T tokens,较前 4 周 +9.2%;上一窗口为 +38.9%。该口径反映公开模型平台活动，不能等同全行业总量。判级:收缩=红 / 减速=黄 / 加速=绿",
+      "as_of": "2026-12-28",
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "fetchedAt": "2026-12-21T05:41:10.007Z",
+        "fetchedAt": "2026-12-28T06:32:50.998Z",
         "detail": {
           "source": "OpenRouter /api/frontend/v1/rankings/market-share",
-          "latestWeek": "2026-12-14",
+          "latestWeek": "2026-12-21",
           "rows": [
-            {
-              "date": "2026-11-23",
-              "totalTokens": 260773462199621
-            },
             {
               "date": "2026-11-30",
               "totalTokens": 236635851974675
@@ -4213,20 +4209,24 @@
             },
             {
               "date": "2026-12-14",
-              "totalTokens": 312730106447164
+              "totalTokens": 312730691251039
+            },
+            {
+              "date": "2026-12-21",
+              "totalTokens": 286001628351288
             }
           ],
-          "latest4wTokens": 1062744372401435,
-          "prev4wTokens": 929219719794124,
+          "latest4wTokens": 1087973123356977,
+          "prev4wTokens": 996409303289513,
           "droppedPartialWeek": {
-            "date": "2026-12-21",
-            "totalTokens": 5887416099038
+            "date": "2026-12-28",
+            "totalTokens": 11095174527990
           },
-          "momPct": 14.36954573423113,
-          "prevMomPct": 34.761427122189474,
+          "momPct": 9.189378277097395,
+          "prevMomPct": 38.917620456549315,
           "sourceCandidateStatus": "hybrid_live",
           "sourceCandidatePrimarySignal": "AI token usage growth",
-          "curatedFallbackAsOfDate": "2026-12-19"
+          "curatedFallbackAsOfDate": "2026-12-26"
         }
       }
     },
@@ -4240,66 +4240,81 @@
       "threshold_text": ">2x 红 / 1-2x 黄 / <1x 绿",
       "source_name": "公开模型平台用量与价格口径",
       "status": "yellow",
-      "value_display": "~1.7x",
-      "note": "公开模型平台用量与价格口径显示:最近 4 周 token volume +38.4%,估算 spend +22.5%,token/spend 增速比 ~1.7x;定价覆盖 69.4%。该口径用于观察平台内用量与价格变化，不能等同厂商确认收入。阈值:>2x 红 / 1-2x 黄 / <1x 绿",
-      "as_of": "2026-12-21",
+      "value_display": "~3.1x",
+      "note": "公开模型平台用量与价格口径显示:最近 4 周 token volume +29.8%,估算 spend +9.8%,token/spend 增速比 ~3.1x;定价覆盖 69.4%。该口径用于观察平台内用量与价格变化，不能等同厂商确认收入。阈值:>2x 红 / 1-2x 黄 / <1x 绿 Token 用量与估算支出增速接近，尚未显示收入兑现显著落后于算力消耗。",
+      "as_of": "2026-12-28",
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "fetchedAt": "2026-12-21T05:41:10.345Z",
+        "fetchedAt": "2026-12-28T06:32:51.226Z",
         "detail": {
           "source": "OpenRouter v1 model-rankings-chart + frontend catalog models",
-          "latestWeek": "2026-12-14",
-          "latest4wTokens": 1034629433692336,
-          "prev4wTokens": 747386978706371,
-          "latest4wSpendProxyUsd": 244050536.45101964,
-          "prev4wSpendProxyUsd": 199257477.73372677,
-          "tokenGrowthPct": 38.43289529650946,
-          "spendGrowthPct": 22.479988819868062,
-          "ratio": 1.7096492175539715,
-          "pricedCoveragePct": 69.35095159459883,
+          "latestWeek": "2026-12-21",
+          "latest4wTokens": 1066064930055213,
+          "prev4wTokens": 821071277563915,
+          "latest4wSpendProxyUsd": 207998035.59236082,
+          "prev4wSpendProxyUsd": 189472042.6558531,
+          "tokenGrowthPct": 29.838292872475602,
+          "spendGrowthPct": 9.777692094742102,
+          "ratio": 3.0516703311327396,
+          "pricedCoveragePct": 69.38519286368799,
           "droppedPartialWeek": {
-            "date": "2026-12-21",
-            "totalTokens": 6797338022401,
-            "pricedTokens": 4573537712284,
-            "spendProxyUsd": 1018974.4662303759,
-            "othersTokens": 2223800310117,
+            "date": "2026-12-28",
+            "totalTokens": 9726236016457,
+            "pricedTokens": 7459881861090,
+            "spendProxyUsd": 669628.0978216608,
+            "othersTokens": 2266354155367,
             "missingModels": []
           },
           "rows": [
             {
-              "date": "2026-11-23",
-              "totalTokens": 248699863702368,
-              "pricedTokens": 179836257410601,
-              "spendProxyUsd": 50162845.35198043,
-              "othersTokens": 68863606291767
-            },
-            {
               "date": "2026-11-30",
               "totalTokens": 231316860977529,
               "pricedTokens": 152767441946800,
-              "spendProxyUsd": 57441065.54440347,
+              "spendProxyUsd": 50939433.09967379,
               "othersTokens": 78549419030729
             },
             {
               "date": "2026-12-07",
               "totalTokens": 246803239292237,
               "pricedTokens": 165309879419949,
-              "spendProxyUsd": 73905598.02512452,
+              "spendProxyUsd": 67734839.18213928,
               "othersTokens": 81493359872288
             },
             {
               "date": "2026-12-14",
-              "totalTokens": 307809469720202,
+              "totalTokens": 307809952462487,
               "pricedTokens": 219611778966094,
-              "spendProxyUsd": 62541027.52951122,
-              "othersTokens": 88197690754108
+              "spendProxyUsd": 52004290.61226195,
+              "othersTokens": 88198173496393
+            },
+            {
+              "date": "2026-12-21",
+              "totalTokens": 280134877322960,
+              "pricedTokens": 202002107438107,
+              "spendProxyUsd": 37319472.69828578,
+              "othersTokens": 78132769884853
             }
           ],
           "proxyConfidenceCalibration": {
-            "applied": false,
-            "reason": "strong_confirmation_or_no_calibration_needed",
-            "policy": "local_proxy_confidence_v1"
+            "applied": true,
+            "policy": "local_proxy_confidence_v1",
+            "rule": "OpenRouter token×catalog spend 只是平台代理;覆盖率和 ratio 未显著越线时不得把近 1x 噪声自动升黄。",
+            "rawStatus": "red",
+            "rawValueDisplay": "~3.1x",
+            "publishedStatus": "yellow",
+            "publishedValueDisplay": "~3.1x",
+            "displayAnchor": null
+          },
+          "templateCompatibilityCalibration": {
+            "applied": true,
+            "policy": "local_proxy_confidence_v1",
+            "rule": "OpenRouter token×catalog spend 只是平台代理;覆盖率和 ratio 未显著越线时不得把近 1x 噪声自动升黄。",
+            "rawStatus": "red",
+            "rawValueDisplay": "~3.1x",
+            "publishedStatus": "yellow",
+            "publishedValueDisplay": "~3.1x",
+            "displayAnchor": null
           },
           "sourceCandidateStatus": "hybrid_live",
           "sourceCandidatePrimarySignal": "Token growth versus reported or estimated AI revenue growth",
@@ -4317,13 +4332,13 @@
       "threshold_text": "环比跌>15%/供过于求=红 / 阴跌=黄 / 稳定或上涨=绿",
       "source_name": "Thunder Compute / getdeploying",
       "status": "green",
-      "value_display": "$3.87/H100·hr",
-      "note": "12月20日有日期的H100按需报价覆盖53家、228种配置，中位数每卡每小时3.87美元。上期为51家、3.79美元。实时卡片另报3.75美元，周表也有修订；样本变动下整体平稳，不能把差额当作同一批机器的涨幅。报价不保证有货。",
-      "as_of": "2026-12-20",
+      "value_display": "$3.57/H100·hr",
+      "note": "12月27日H100按需报价覆盖52家、233种配置，每卡每小时中位数3.57美元，较上期53家样本的3.87美元低7.8%。周表另报3.72美元、四周持平，90天涨约4%。单周回落，未见持续阴跌或普遍空置。报价不保证有货。",
+      "as_of": "2026-12-27",
       "stale": false,
       "provenance": {
         "mode": "curated",
-        "asOfDate": "2026-12-20",
+        "asOfDate": "2026-12-27",
         "ageDays": 1,
         "maxAgeDays": 21
       }
@@ -4341,15 +4356,15 @@
       "value_display": "待确认 · ARR 观测过期",
       "as_of": null,
       "stale": false,
-      "note": "历史披露序列最新观测为 2026-07-31，距本期 143 天，超过 45 天门槛，原红灯退出当前计分。自动候选最新里程碑 2026-05-28 也已过期（207 天）。复核或报告日期不续期；季度实际收入、预测及单个新金额不能替代同口径可重放 ARR 序列。主分下界降低源于证据退出，不代表风险改善。",
+      "note": "历史披露序列最新观测为 2026-07-31，距本期 150 天，超过 45 天门槛，原红灯退出当前计分。自动候选最新里程碑 2026-05-28 也已过期（214 天）。复核或报告日期不续期；季度实际收入、预测及单个新金额不能替代同口径可重放 ARR 序列。主分下界降低源于证据退出，不代表风险改善。",
       "evidence_gap": {
         "policy": "arr-observation-eligibility-v1",
         "reasonCode": "arr_current_comparable_series_unavailable",
-        "checkedDate": "2026-12-21"
+        "checkedDate": "2026-12-28"
       },
       "provenance": {
         "mode": "auto",
-        "checkedAt": "2026-12-21T05:41:14.550Z",
+        "checkedAt": "2026-12-28T06:32:51.425Z",
         "detail": {
           "contractVersion": "arr-observation-eligibility-v1",
           "qualificationStatus": "unavailable",
@@ -4357,8 +4372,8 @@
           "reason": "historical_and_live_observations_stale",
           "historicalObservation": {
             "observationDate": "2026-07-31",
-            "asOfDate": "2026-12-21",
-            "ageDays": 143,
+            "asOfDate": "2026-12-28",
+            "ageDays": 150,
             "maxAgeDays": 45,
             "status": "stale"
           },
@@ -4401,8 +4416,8 @@
           },
           "rejectedLiveObservation": {
             "observationDate": "2026-05-28",
-            "asOfDate": "2026-12-21",
-            "ageDays": 207,
+            "asOfDate": "2026-12-28",
+            "ageDays": 214,
             "maxAgeDays": 45,
             "status": "stale"
           },
@@ -4452,7 +4467,7 @@
       "provenance": {
         "mode": "curated",
         "asOfDate": "2026-09-24",
-        "ageDays": 88,
+        "ageDays": 95,
         "maxAgeDays": 120,
         "reviewAsOfDate": "2026-12-06",
         "reportAsOfDate": "2026-12-06",
@@ -4505,7 +4520,7 @@
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "fetchedAt": "2026-12-21T05:41:14.984Z",
+        "fetchedAt": "2026-12-28T06:32:51.888Z",
         "detail": {
           "yoyPct": 75.04170528266914,
           "prevYoyPct": 98.98774640383591,
@@ -4563,13 +4578,13 @@
       "threshold_text": "停滞=红 / 放缓=黄 / 正常或加速=绿",
       "source_name": "METR / Epoch AI / ARC Prize",
       "status": "green",
-      "value_display": "ECI +5.56 / 90d",
-      "note": "12月20日的ECI已纳入12月11日发布的GPT-6.3 Astra（174.70）。近90天增5.56点，前段增5.12点，过去一年季均增4.335点。同期FrontierMath Erdős最高得分从2.9%升至30.9%，ARC-AGI-3标准框架从62.7%升至83.0%，推理预算有别。核到至少8次重点发布。",
-      "as_of": "2026-12-20",
+      "value_display": "ECI +7.82 / 90d",
+      "note": "12月21日GPT-Ada把ECI推至177.25，近90天增7.82点，前段增5.81点，过去一年季均增5.01点。9月至12月，FrontierMath Erdős从2.94%升至36.8%，ARC-AGI-3标准测试从62.7%升至86.6%，计算预算不同。90天内核到至少8次重点发布。",
+      "as_of": "2026-12-27",
       "stale": false,
       "provenance": {
         "mode": "curated",
-        "asOfDate": "2026-12-20",
+        "asOfDate": "2026-12-27",
         "ageDays": 1,
         "maxAgeDays": 35
       }
@@ -4586,11 +4601,11 @@
       "status": "green",
       "value_display": "0 件",
       "note": "SEC 与 DOJ 官方执法公告近两年未命中核心 AI 名单的会计造假、round-tripping 或欺诈正式事件;该项仍只能说明公开执法监测未见新红灯,不能替代完整法律尽调。判级:任何=红 / 调查=黄 / 无=绿",
-      "as_of": "2026-12-21",
+      "as_of": "2026-12-28",
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "fetchedAt": "2026-12-21T05:41:17.335Z",
+        "fetchedAt": "2026-12-28T06:32:54.151Z",
         "detail": {
           "source": "SEC RSS + DOJ News API official monitor",
           "checkedSources": 2,
@@ -4608,7 +4623,7 @@
           "events": [],
           "sourceCandidateStatus": "hybrid_live",
           "sourceCandidatePrimarySignal": "Formal SEC / DOJ accounting, fraud, round-tripping or enforcement event tied to core AI names",
-          "curatedFallbackAsOfDate": "2026-12-20"
+          "curatedFallbackAsOfDate": "2026-12-27"
         }
       }
     },
@@ -4621,38 +4636,269 @@
       "name_zh": "Fed 3/6个月隐含路径",
       "threshold_text": "任一3/6月路径较同期EFFR高≥15基点=红；两者低≥15基点=绿；其余黄，证据不齐待确认",
       "source_name": "Yahoo联邦基金期货日线代理 · FRED实际EFFR · Fed会议日历",
-      "status": "unknown",
-      "value_display": "待确认",
-      "as_of": null,
+      "status": "red",
+      "value_display": "3/6个月路径偏上",
+      "as_of": "2026-12-23",
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "checkedAt": "2026-12-21T05:41:17.467Z",
+        "checkedAt": "2026-12-28T06:32:55.313Z",
         "detail": {
           "policy": "fed_market_path_collection_v1",
-          "checkedAt": "2026-12-21T05:41:17.467Z",
+          "checkedAt": "2026-12-28T06:32:55.313Z",
           "sourceEvidence": {
-            "calendar": null,
-            "baseline": null,
-            "quotes": []
+            "calendar": {
+              "sourceUrl": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+              "checkedAt": "2026-12-28T06:32:54.246Z",
+              "lastUpdated": "2026-12-09",
+              "years": {
+                "2026": [
+                  "2026-01-28",
+                  "2026-03-18",
+                  "2026-04-29",
+                  "2026-06-17",
+                  "2026-07-29",
+                  "2026-09-16",
+                  "2026-10-28",
+                  "2026-12-09"
+                ],
+                "2027": [
+                  "2027-01-27",
+                  "2027-03-17",
+                  "2027-04-28",
+                  "2027-06-09",
+                  "2027-07-28",
+                  "2027-09-15",
+                  "2027-10-27",
+                  "2027-11-17"
+                ]
+              }
+            },
+            "baseline": {
+              "series": "DFF",
+              "sourceUrl": "https://fred.stlouisfed.org/series/DFF",
+              "observedAt": "2026-12-22",
+              "value": "4.14",
+              "checkedAt": "2026-12-28T06:32:54.540Z"
+            },
+            "quotes": [
+              {
+                "month": "2027-03",
+                "symbol": "ZQH27.CBT",
+                "sourceUrl": "https://query1.finance.yahoo.com/v8/finance/chart/ZQH27.CBT?range=10d&interval=1d",
+                "exchangeName": "CBT",
+                "instrumentType": "FUTURE",
+                "exchangeTimezoneName": "America/New_York",
+                "dataGranularity": "1d",
+                "timestamp": 1798002000,
+                "rawClose": 95.55999755859375,
+                "reportedVolume": 8415
+              },
+              {
+                "month": "2027-04",
+                "symbol": "ZQJ27.CBT",
+                "sourceUrl": "https://query1.finance.yahoo.com/v8/finance/chart/ZQJ27.CBT?range=10d&interval=1d",
+                "exchangeName": "CBT",
+                "instrumentType": "FUTURE",
+                "exchangeTimezoneName": "America/New_York",
+                "dataGranularity": "1d",
+                "timestamp": 1798002000,
+                "rawClose": 95.45500183105469,
+                "reportedVolume": 24035
+              },
+              {
+                "month": "2027-05",
+                "symbol": "ZQK27.CBT",
+                "sourceUrl": "https://query1.finance.yahoo.com/v8/finance/chart/ZQK27.CBT?range=10d&interval=1d",
+                "exchangeName": "CBT",
+                "instrumentType": "FUTURE",
+                "exchangeTimezoneName": "America/New_York",
+                "dataGranularity": "1d",
+                "timestamp": 1798002000,
+                "rawClose": 95.37000274658203,
+                "reportedVolume": 32296
+              },
+              {
+                "month": "2027-06",
+                "symbol": "ZQM27.CBT",
+                "sourceUrl": "https://query1.finance.yahoo.com/v8/finance/chart/ZQM27.CBT?range=10d&interval=1d",
+                "exchangeName": "CBT",
+                "instrumentType": "FUTURE",
+                "exchangeTimezoneName": "America/New_York",
+                "dataGranularity": "1d",
+                "timestamp": 1798002000,
+                "rawClose": 95.30000305175781,
+                "reportedVolume": 6815
+              },
+              {
+                "month": "2027-07",
+                "symbol": "ZQN27.CBT",
+                "sourceUrl": "https://query1.finance.yahoo.com/v8/finance/chart/ZQN27.CBT?range=10d&interval=1d",
+                "exchangeName": "CBT",
+                "instrumentType": "FUTURE",
+                "exchangeTimezoneName": "America/New_York",
+                "dataGranularity": "1d",
+                "timestamp": 1798002000,
+                "rawClose": 95.2699966430664,
+                "reportedVolume": 9757
+              },
+              {
+                "month": "2027-08",
+                "symbol": "ZQQ27.CBT",
+                "sourceUrl": "https://query1.finance.yahoo.com/v8/finance/chart/ZQQ27.CBT?range=10d&interval=1d",
+                "exchangeName": "CBT",
+                "instrumentType": "FUTURE",
+                "exchangeTimezoneName": "America/New_York",
+                "dataGranularity": "1d",
+                "timestamp": 1798002000,
+                "rawClose": 95.23999786376953,
+                "reportedVolume": 5230
+              }
+            ]
           },
           "result": {
             "policy": "fed_3_6_calendar_month_yahoo_daily_proxy_v1",
-            "status": "unknown",
-            "reason": "calendar_schema"
+            "status": "red",
+            "quoteLabelDate": "2026-12-23",
+            "baselineObservedAt": "2026-12-22",
+            "normalizedQuotes": [
+              {
+                "month": "2027-03",
+                "symbol": "ZQH27.CBT",
+                "labelDate": "2026-12-23",
+                "sourceTimestamp": "2026-12-23T05:00:00.000Z",
+                "derivedLabelEndAt": "2026-12-24T05:00:00.000Z",
+                "rawClose": 95.55999755859375,
+                "normalizedPrice": "95.5600",
+                "priceUnits": "955600",
+                "reportedVolume": 8415,
+                "normalizationPolicy": "remote_zq_0p005_v1"
+              },
+              {
+                "month": "2027-04",
+                "symbol": "ZQJ27.CBT",
+                "labelDate": "2026-12-23",
+                "sourceTimestamp": "2026-12-23T05:00:00.000Z",
+                "derivedLabelEndAt": "2026-12-24T05:00:00.000Z",
+                "rawClose": 95.45500183105469,
+                "normalizedPrice": "95.4550",
+                "priceUnits": "954550",
+                "reportedVolume": 24035,
+                "normalizationPolicy": "remote_zq_0p005_v1"
+              },
+              {
+                "month": "2027-05",
+                "symbol": "ZQK27.CBT",
+                "labelDate": "2026-12-23",
+                "sourceTimestamp": "2026-12-23T05:00:00.000Z",
+                "derivedLabelEndAt": "2026-12-24T05:00:00.000Z",
+                "rawClose": 95.37000274658203,
+                "normalizedPrice": "95.3700",
+                "priceUnits": "953700",
+                "reportedVolume": 32296,
+                "normalizationPolicy": "remote_zq_0p005_v1"
+              },
+              {
+                "month": "2027-06",
+                "symbol": "ZQM27.CBT",
+                "labelDate": "2026-12-23",
+                "sourceTimestamp": "2026-12-23T05:00:00.000Z",
+                "derivedLabelEndAt": "2026-12-24T05:00:00.000Z",
+                "rawClose": 95.30000305175781,
+                "normalizedPrice": "95.3000",
+                "priceUnits": "953000",
+                "reportedVolume": 6815,
+                "normalizationPolicy": "remote_zq_0p005_v1"
+              },
+              {
+                "month": "2027-07",
+                "symbol": "ZQN27.CBT",
+                "labelDate": "2026-12-23",
+                "sourceTimestamp": "2026-12-23T05:00:00.000Z",
+                "derivedLabelEndAt": "2026-12-24T05:00:00.000Z",
+                "rawClose": 95.2699966430664,
+                "normalizedPrice": "95.2700",
+                "priceUnits": "952700",
+                "reportedVolume": 9757,
+                "normalizationPolicy": "remote_zq_0p005_v1"
+              },
+              {
+                "month": "2027-08",
+                "symbol": "ZQQ27.CBT",
+                "labelDate": "2026-12-23",
+                "sourceTimestamp": "2026-12-23T05:00:00.000Z",
+                "derivedLabelEndAt": "2026-12-24T05:00:00.000Z",
+                "rawClose": 95.23999786376953,
+                "normalizedPrice": "95.2400",
+                "priceUnits": "952400",
+                "reportedVolume": 5230,
+                "normalizationPolicy": "remote_zq_0p005_v1"
+              }
+            ],
+            "paths": [
+              {
+                "months": 3,
+                "targetDate": "2027-03-28",
+                "chain": [
+                  "2027-03",
+                  "2027-04",
+                  "2027-05"
+                ],
+                "anchor": "2027-05",
+                "segment": "after_effective_date",
+                "rate": {
+                  "numerator": "317725",
+                  "denominator": "7",
+                  "unit": "0.0001_percent"
+                },
+                "delta": {
+                  "numerator": "27925",
+                  "denominator": "7",
+                  "unit": "0.0001_percent"
+                },
+                "expectedRatePct": 4.538928571428571,
+                "deltaBp": 39.89285714285714
+              },
+              {
+                "months": 6,
+                "targetDate": "2027-06-28",
+                "chain": [
+                  "2027-06",
+                  "2027-07",
+                  "2027-08"
+                ],
+                "anchor": "2027-08",
+                "segment": "after_effective_date",
+                "rate": {
+                  "numerator": "330875",
+                  "denominator": "7",
+                  "unit": "0.0001_percent"
+                },
+                "delta": {
+                  "numerator": "41075",
+                  "denominator": "7",
+                  "unit": "0.0001_percent"
+                },
+                "expectedRatePct": 4.726785714285715,
+                "deltaBp": 58.67857142857144
+              }
+            ],
+            "thresholdBp": 15
           },
           "sourceFailures": [],
-          "qualityIssues": [
-            {
-              "source": "calendar",
-              "reason": "reviewed_schedule_changed"
-            }
-          ],
+          "qualityIssues": [],
           "attemptedSources": [
-            "calendar"
+            "calendar",
+            "DFF",
+            "ZQH27.CBT",
+            "ZQJ27.CBT",
+            "ZQK27.CBT",
+            "ZQM27.CBT",
+            "ZQN27.CBT",
+            "ZQQ27.CBT"
           ],
           "collectionPolicy": {
-            "actualRequests": 1,
+            "actualRequests": 8,
             "maximumRequests": 10,
             "requestTimeoutMs": 12000,
             "calendarMaxBytes": 1048576,
@@ -4663,12 +4909,7 @@
           }
         }
       },
-      "evidence_gap": {
-        "policy": "bubble-qualified-evidence-v1",
-        "reasonCode": "fed_market_path_unavailable",
-        "checkedDate": "2026-12-21"
-      },
-      "note": "本轮未取得完整合格的3/6个月报价、同期实际利率及已审会议日历，路径数值待确认。采用3/6个日历月、月末截日；月平均利率按会议前后分段及后续非会议月锚定推导。仅支持已审会议日期及次日生效假设，日历变更、来源失败或报价不合格均待确认。Yahoo日线标签结束至少24小时、距今不超过7日且报告成交量为正；成交量不证明同步成交。该代理不是CME官方结算或实时行情，也不是下次会议加息/降息概率或政策目标区间。期货风险溢价、临时会议及非会议因素可能使实际路径偏离。灯号使用未舍入精确值，展示约数不参与阈值；不沿用年末点阵图、通胀或旧灯号。"
+      "note": "快照日2026-12-28，同期实际有效联邦基金利率4.14%（原观测日2026-12-22）；3个月目标日2027-03-28，隐含有效利率约4.539%，较同期实际利率+39.9基点；6个月目标日2027-06-28，隐含有效利率约4.727%，较同期实际利率+58.7基点。期货共同纽约日线标签2026-12-23，保留原日期。采用3/6个日历月、月末截日；月平均利率按会议前后分段及后续非会议月锚定推导。仅支持已审会议日期及次日生效假设，日历变更、来源失败或报价不合格均待确认。Yahoo日线标签结束至少24小时、距今不超过7日且报告成交量为正；成交量不证明同步成交。该代理不是CME官方结算或实时行情，也不是下次会议加息/降息概率或政策目标区间。期货风险溢价、临时会议及非会议因素可能使实际路径偏离。灯号使用未舍入精确值，展示约数不参与阈值；不沿用年末点阵图、通胀或旧灯号。"
     },
     {
       "id": "capex_reaction",
@@ -4686,13 +4927,13 @@
       "note": "固定四家面板已核验；1家上调，0家受罚、0家获奖励。微软（MSFT，2027财年第一季度）：2026年公司报告口径资本开支由1750亿美元变为1700亿美元，因第三方产能交付延后，不计为上调，也不据此声称经济投入削减；2026-10-28至2026-10-29收盘，个股-0.16%、QQQ-1.42%，相对+1.25个百分点。Meta（META，2026年第三季度）：2026年含融资租赁本金的指引从1300–1450亿美元变为1350–1450亿美元，仅下限提高；2026-10-21至2026-10-22收盘，个股-6.98%、QQQ-2.86%，相对-4.12个百分点。亚马逊（AMZN，2026年第三季度）：2026年现金资本开支维持2200亿美元，不计为上调；2026-10-29至2026-10-30收盘，个股-1.41%、QQQ-3.47%，相对+2.06个百分点。Alphabet（GOOGL，2026年第三季度）：2026年公司报告口径资本开支维持1950–2050亿美元，不计为上调；2026-10-28至2026-10-29收盘，个股-12.64%、QQQ-1.42%，相对-11.23个百分点。微软本季金额及七月同口径基线、Meta区间和Amazon金额经公司材料核对；Alphabet金额采用具名二手电话会文本，公司文章核对事件身份和发表时段。观察最新季度财报电话会关联反应，未完整追踪季度之间的临时指引，也不证明首次披露时点或资本开支因果。个股收益还受到收入、利润和其他财报信息影响。固定四家样本，不缩减分母；价格为当前版本复权历史收盘价，不是当时可得的历史回测。",
       "provenance": {
         "mode": "auto",
-        "checkedAt": "2026-12-21T05:41:20.022Z",
+        "checkedAt": "2026-12-28T06:32:57.910Z",
         "detail": {
           "schemaVersion": "bubble-quarterly-capex-panel-v2",
           "registryId": "2026-10-reviewed",
           "policy": "capex_latest_quarterly_call_association_v1",
-          "asOfDate": "2026-12-21",
-          "checkedAt": "2026-12-21T05:41:20.022Z",
+          "asOfDate": "2026-12-28",
+          "checkedAt": "2026-12-28T06:32:57.910Z",
           "companies": [
             {
               "symbol": "MSFT",
@@ -4702,7 +4943,7 @@
                 "id": "718712-q1-2027",
                 "quarter": "Q1 2027",
                 "scope": "latest_published_quarter_in_stockanalysis_catalog",
-                "sourceDigest": "c643a983231e01bb5feb6952e4ba1bbc4806216223ccdf225258e0e3dbb6d7fc",
+                "sourceDigest": "48f494dfab997292b41776a96463454694631f2888d6496040ff383fe0caccc4",
                 "sourceUrl": "https://stockanalysis.com/stocks/msft/transcripts/"
               },
               "guidance": {
@@ -4721,7 +4962,7 @@
                 "unit": "billion",
                 "periodBasis": "calendar_year",
                 "clauseDigest": "ac191fd2d7ab44cfb687f5d3a357f3833954f969ffe2dbbdcae36e8b35bf7b6a",
-                "documentDigest": "8d3429dbd06c2198ed851f59601efe8e95429ad3fd5cb06612bb47c15a4aebfb",
+                "documentDigest": "b50f914ebac687c30456e2209ebce1f0d47a1a440c4613ca4ce2c23d35c9fad5",
                 "sourceRole": "secondary_attributed_call_transcript",
                 "sourceUrl": "https://stockanalysis.com/stocks/msft/transcripts/718712-q1-2027/"
               },
@@ -4729,9 +4970,9 @@
                 "eventDate": "2026-10-28",
                 "anchorAt": "2026-10-28T21:30:00Z",
                 "anchorKind": "official_scheduled_quarterly_call",
-                "primaryDigest": "2aa74bf3730822653a83832b54c5daa6f6833b9d7aaa295884a5308ea0647ff0",
-                "scheduleDigest": "a8076c2f4f486fd79d1a8f03da2830242c733188a12c2fd5eb5cebc5b41713f2",
-                "comparisonDigest": "c44fcaceaf5708a9177d54da4015d5cdc4bb6227105f79b79da12890f84a5a46",
+                "primaryDigest": "e5afd7e8b9f006fbaf715d33cd4fa414683c9b4a4b4697a9cad7e1f97ce88ffb",
+                "scheduleDigest": "13542cceee57ec42f1d3bd022368e95523f4a22ba0334b11a27a596f20f04553",
+                "comparisonDigest": "39603c02c386b09d6b06f296bbbe5fa0f755f85027213954ed1a09b4b3cbd716",
                 "firstGuidanceDisclosureVerified": false,
                 "capexCausalityEstablished": false,
                 "primaryUrl": "https://www.microsoft.com/en-us/investor/events/fy-2027/earnings-fy-2027-q1",
@@ -4768,21 +5009,21 @@
                   {
                     "date": "2026-10-28",
                     "rawClose": 725.6099853515625,
-                    "adjustedClose": 725.6099853515625,
+                    "adjustedClose": 724.3458862304688,
                     "volume": 30507400,
                     "timestamp": 1793194200
                   },
                   {
                     "date": "2026-10-29",
                     "rawClose": 715.3400268554688,
-                    "adjustedClose": 715.3400268554688,
+                    "adjustedClose": 714.0938110351562,
                     "volume": 38251600,
                     "timestamp": 1793280600
                   }
                 ],
                 "stockReturnPct": -0.16384335253418758,
-                "qqqReturnPct": -1.415355177494959,
-                "excessReturnPp": 1.2515118249607715,
+                "qqqReturnPct": -1.4153563083880827,
+                "excessReturnPp": 1.251512955853895,
                 "scoringEligible": false
               }
             },
@@ -4794,7 +5035,7 @@
                 "id": "718643-q3-2026",
                 "quarter": "Q3 2026",
                 "scope": "latest_published_quarter_in_stockanalysis_catalog",
-                "sourceDigest": "2476db11e1b29e6ea199a8d25c8f3d712bd159d90bbbbb99e7f178d48dffc740",
+                "sourceDigest": "e7999637ff1a97de4364c81cc0f597edb31fe309e0ced52a3ec180b97d0d7265",
                 "sourceUrl": "https://stockanalysis.com/stocks/meta/transcripts/"
               },
               "guidance": {
@@ -4813,7 +5054,7 @@
                 "unit": "billion",
                 "periodBasis": "calendar_year",
                 "clauseDigest": "e649fcb6f0c2cecd4b1cb2ffe7847e476d3f6720aa2c1fac34885547f0a72ae2",
-                "documentDigest": "5d73e8d5311a6f5f379bd4d7d382df6f66b940822074ec51435edc7b058f46bf",
+                "documentDigest": "2a5b60e80d04e47d80fe11de686c7e0598bfa236a8d82b291ad636bf46fe9dbd",
                 "sourceRole": "secondary_attributed_call_transcript",
                 "sourceUrl": "https://stockanalysis.com/stocks/meta/transcripts/718643-q3-2026/"
               },
@@ -4821,7 +5062,7 @@
                 "eventDate": "2026-10-21",
                 "anchorAt": "2026-10-21T20:30:00Z",
                 "anchorKind": "official_scheduled_quarterly_call",
-                "primaryDigest": "3c17f3079213db4d83cabd7eaa25954856a8ccbb8bb89a5c86c1bf235712a5e7",
+                "primaryDigest": "d5dc0ddc6760e04e447343d24e64d4882f250b438893a9efdc45fa286094eaa7",
                 "firstGuidanceDisclosureVerified": false,
                 "capexCausalityEstablished": false,
                 "primaryUrl": "https://www.prnewswire.com/news-releases/meta-reports-third-quarter-2026-results-302915964.html"
@@ -4856,21 +5097,21 @@
                   {
                     "date": "2026-10-21",
                     "rawClose": 725.2000122070312,
-                    "adjustedClose": 725.2000122070312,
+                    "adjustedClose": 723.9366455078125,
                     "volume": 32476200,
                     "timestamp": 1792589400
                   },
                   {
                     "date": "2026-10-22",
                     "rawClose": 704.469970703125,
-                    "adjustedClose": 704.469970703125,
+                    "adjustedClose": 703.24267578125,
                     "volume": 64553400,
                     "timestamp": 1792675800
                   }
                 ],
                 "stockReturnPct": -6.977584450514596,
-                "qqqReturnPct": -2.8585274620745893,
-                "excessReturnPp": -4.119056988440006,
+                "qqqReturnPct": -2.858533250799389,
+                "excessReturnPp": -4.119051199715207,
                 "scoringEligible": false
               }
             },
@@ -4882,7 +5123,7 @@
                 "id": "720308-q3-2026",
                 "quarter": "Q3 2026",
                 "scope": "latest_published_quarter_in_stockanalysis_catalog",
-                "sourceDigest": "9347f1071c1b809678b984801a021ada215ce727f43b35879bcdc61cd969a7a9",
+                "sourceDigest": "3bcf17c18b7ea99c052861bbb5ad1197eafccc67bd3949838f712667812a66b0",
                 "sourceUrl": "https://stockanalysis.com/stocks/amzn/transcripts/"
               },
               "guidance": {
@@ -4901,7 +5142,7 @@
                 "unit": "billion",
                 "periodBasis": "calendar_year",
                 "clauseDigest": "44f9c3b2614400662117bc65e92a5af5a3ad7b0bec9fff82a457d25bb027eb07",
-                "documentDigest": "3957ac6c8caca0c4c67959d59fa42a86cec1225411f343f8e9329c4759771f17",
+                "documentDigest": "046f68431ccacc7f184123a5cd3bbf4e5b8608eba060d071dd886f669197582d",
                 "sourceRole": "secondary_attributed_call_transcript",
                 "sourceUrl": "https://stockanalysis.com/stocks/amzn/transcripts/720308-q3-2026/"
               },
@@ -4909,8 +5150,8 @@
                 "eventDate": "2026-10-29",
                 "anchorAt": "2026-10-29T21:00:00Z",
                 "anchorKind": "official_scheduled_quarterly_call",
-                "primaryDigest": "d6cdaf0a2bb256dbdabcaa869fb1ab28932e592d047ad059a110c2e118e65948",
-                "scheduleDigest": "6b22eae7d7a47400947a1f8e6799431fed4db1acd0b71eace175c3b6b181d824",
+                "primaryDigest": "2aa98f28965cfa859a306bc15df7a7c21a92578737c0614ec4f98cc4c92d885b",
+                "scheduleDigest": "5185036ecddd22500a06371f7a8565ae8e3f4d81f19c28dbbbe6097d60356769",
                 "firstGuidanceDisclosureVerified": false,
                 "capexCausalityEstablished": false,
                 "primaryUrl": "https://www.aboutamazon.com/news/company-news/amazon-earnings-q3-2026-report",
@@ -4946,21 +5187,21 @@
                   {
                     "date": "2026-10-29",
                     "rawClose": 715.3400268554688,
-                    "adjustedClose": 715.3400268554688,
+                    "adjustedClose": 714.0938110351562,
                     "volume": 38251600,
                     "timestamp": 1793280600
                   },
                   {
                     "date": "2026-10-30",
                     "rawClose": 690.489990234375,
-                    "adjustedClose": 690.489990234375,
+                    "adjustedClose": 689.2870483398438,
                     "volume": 85242100,
                     "timestamp": 1793367000
                   }
                 ],
                 "stockReturnPct": -1.4110452755867309,
-                "qqqReturnPct": -3.473877553075133,
-                "excessReturnPp": 2.0628322774884023,
+                "qqqReturnPct": -3.4738800857764596,
+                "excessReturnPp": 2.0628348101897287,
                 "scoringEligible": false
               }
             },
@@ -4972,7 +5213,7 @@
                 "id": "712854-q3-2026",
                 "quarter": "Q3 2026",
                 "scope": "latest_published_quarter_in_stockanalysis_catalog",
-                "sourceDigest": "83fd547fe1b65df13e7bf616df3e53f6b3f5c69b8d24ecf2642e9599d1741279",
+                "sourceDigest": "57a2d2ff5714c6a2399750815b10beef8316d4656dcc8e618d1718cf3e201ecc",
                 "sourceUrl": "https://stockanalysis.com/stocks/googl/transcripts/"
               },
               "guidance": {
@@ -4991,7 +5232,7 @@
                 "unit": "billion",
                 "periodBasis": "calendar_year",
                 "clauseDigest": "e2aa5d9bbc29ec1ea82401278764e99a2765e602ae198338f0d4651d26d5f7b5",
-                "documentDigest": "b4e9dc3e4a5c1c974a67271fae31aedf1db4a2a495ea6be24907b8891d0053f0",
+                "documentDigest": "374d4e90e2a0b9c1180f55c2cd10350b446a57e21dbfc73a4bb57b3319f8b711",
                 "sourceRole": "secondary_attributed_call_transcript",
                 "sourceUrl": "https://stockanalysis.com/stocks/googl/transcripts/712854-q3-2026/"
               },
@@ -4999,7 +5240,7 @@
                 "eventDate": "2026-10-28",
                 "anchorAt": "2026-10-28T21:05:00Z",
                 "anchorKind": "official_call_remarks_publication",
-                "primaryDigest": "4b2fe7a44ab821f31ddefc00bd9693256d414b9d3ec4f1b9786b402ae3162e70",
+                "primaryDigest": "f3b785c5f273a80367610f50b437f10f3e667e8b7db7d070e278197a599e9e09",
                 "firstGuidanceDisclosureVerified": false,
                 "capexCausalityEstablished": false,
                 "primaryUrl": "https://blog.google/company-news/inside-google/message-ceo/alphabet-earnings-q3-2026/"
@@ -5034,21 +5275,21 @@
                   {
                     "date": "2026-10-28",
                     "rawClose": 725.6099853515625,
-                    "adjustedClose": 725.6099853515625,
+                    "adjustedClose": 724.3458862304688,
                     "volume": 30507400,
                     "timestamp": 1793194200
                   },
                   {
                     "date": "2026-10-29",
                     "rawClose": 715.3400268554688,
-                    "adjustedClose": 715.3400268554688,
+                    "adjustedClose": 714.0938110351562,
                     "volume": 38251600,
                     "timestamp": 1793280600
                   }
                 ],
                 "stockReturnPct": -12.64119827907848,
-                "qqqReturnPct": -1.415355177494959,
-                "excessReturnPp": -11.225843101583521,
+                "qqqReturnPct": -1.4153563083880827,
+                "excessReturnPp": -11.225841970690398,
                 "scoringEligible": false
               }
             }
@@ -5062,143 +5303,143 @@
           "requests": [
             {
               "url": "https://stockanalysis.com/stocks/msft/transcripts/",
-              "checkedAt": "2026-12-21T05:41:17.469Z",
+              "checkedAt": "2026-12-28T06:32:55.317Z",
               "status": "ok",
-              "bytes": 628133,
-              "sha256": "c643a983231e01bb5feb6952e4ba1bbc4806216223ccdf225258e0e3dbb6d7fc"
+              "bytes": 629799,
+              "sha256": "48f494dfab997292b41776a96463454694631f2888d6496040ff383fe0caccc4"
             },
             {
               "url": "https://stockanalysis.com/stocks/msft/transcripts/718712-q1-2027/",
-              "checkedAt": "2026-12-21T05:41:17.622Z",
+              "checkedAt": "2026-12-28T06:32:55.454Z",
               "status": "ok",
-              "bytes": 229362,
-              "sha256": "8d3429dbd06c2198ed851f59601efe8e95429ad3fd5cb06612bb47c15a4aebfb"
+              "bytes": 229626,
+              "sha256": "b50f914ebac687c30456e2209ebce1f0d47a1a440c4613ca4ce2c23d35c9fad5"
             },
             {
               "url": "https://www.microsoft.com/en-us/investor/events/fy-2027/earnings-fy-2027-q1",
-              "checkedAt": "2026-12-21T05:41:17.714Z",
+              "checkedAt": "2026-12-28T06:32:55.546Z",
               "status": "ok",
-              "bytes": 356081,
-              "sha256": "2aa74bf3730822653a83832b54c5daa6f6833b9d7aaa295884a5308ea0647ff0"
+              "bytes": 356182,
+              "sha256": "e5afd7e8b9f006fbaf715d33cd4fa414683c9b4a4b4697a9cad7e1f97ce88ffb"
             },
             {
               "url": "https://news.microsoft.com/source/2026/10/07/microsoft-announces-quarterly-earnings-release-date-69/",
-              "checkedAt": "2026-12-21T05:41:17.920Z",
+              "checkedAt": "2026-12-28T06:32:55.791Z",
               "status": "ok",
               "bytes": 138144,
-              "sha256": "a8076c2f4f486fd79d1a8f03da2830242c733188a12c2fd5eb5cebc5b41713f2"
+              "sha256": "13542cceee57ec42f1d3bd022368e95523f4a22ba0334b11a27a596f20f04553"
             },
             {
               "url": "https://www.microsoft.com/en-us/investor/events/fy-2026/earnings-fy-2026-q4",
-              "checkedAt": "2026-12-21T05:41:18.101Z",
+              "checkedAt": "2026-12-28T06:32:55.962Z",
               "status": "ok",
-              "bytes": 280722,
-              "sha256": "c44fcaceaf5708a9177d54da4015d5cdc4bb6227105f79b79da12890f84a5a46"
+              "bytes": 280710,
+              "sha256": "39603c02c386b09d6b06f296bbbe5fa0f755f85027213954ed1a09b4b3cbd716"
             },
             {
               "url": "https://stockanalysis.com/stocks/meta/transcripts/",
-              "checkedAt": "2026-12-21T05:41:18.334Z",
+              "checkedAt": "2026-12-28T06:32:56.209Z",
               "status": "ok",
-              "bytes": 395521,
-              "sha256": "2476db11e1b29e6ea199a8d25c8f3d712bd159d90bbbbb99e7f178d48dffc740"
+              "bytes": 395790,
+              "sha256": "e7999637ff1a97de4364c81cc0f597edb31fe309e0ced52a3ec180b97d0d7265"
             },
             {
               "url": "https://stockanalysis.com/stocks/meta/transcripts/718643-q3-2026/",
-              "checkedAt": "2026-12-21T05:41:18.445Z",
+              "checkedAt": "2026-12-28T06:32:56.299Z",
               "status": "ok",
-              "bytes": 237924,
-              "sha256": "5d73e8d5311a6f5f379bd4d7d382df6f66b940822074ec51435edc7b058f46bf"
+              "bytes": 238193,
+              "sha256": "2a5b60e80d04e47d80fe11de686c7e0598bfa236a8d82b291ad636bf46fe9dbd"
             },
             {
               "url": "https://www.prnewswire.com/news-releases/meta-reports-third-quarter-2026-results-302915964.html",
-              "checkedAt": "2026-12-21T05:41:18.530Z",
+              "checkedAt": "2026-12-28T06:32:56.379Z",
               "status": "ok",
               "bytes": 320355,
-              "sha256": "3c17f3079213db4d83cabd7eaa25954856a8ccbb8bb89a5c86c1bf235712a5e7"
+              "sha256": "d5dc0ddc6760e04e447343d24e64d4882f250b438893a9efdc45fa286094eaa7"
             },
             {
               "url": "https://stockanalysis.com/stocks/amzn/transcripts/",
-              "checkedAt": "2026-12-21T05:41:18.585Z",
+              "checkedAt": "2026-12-28T06:32:56.433Z",
               "status": "ok",
-              "bytes": 408713,
-              "sha256": "9347f1071c1b809678b984801a021ada215ce727f43b35879bcdc61cd969a7a9"
+              "bytes": 408976,
+              "sha256": "3bcf17c18b7ea99c052861bbb5ad1197eafccc67bd3949838f712667812a66b0"
             },
             {
               "url": "https://stockanalysis.com/stocks/amzn/transcripts/720308-q3-2026/",
-              "checkedAt": "2026-12-21T05:41:18.758Z",
+              "checkedAt": "2026-12-28T06:32:56.530Z",
               "status": "ok",
-              "bytes": 216172,
-              "sha256": "3957ac6c8caca0c4c67959d59fa42a86cec1225411f343f8e9329c4759771f17"
+              "bytes": 216435,
+              "sha256": "046f68431ccacc7f184123a5cd3bbf4e5b8608eba060d071dd886f669197582d"
             },
             {
               "url": "https://www.aboutamazon.com/news/company-news/amazon-earnings-q3-2026-report",
-              "checkedAt": "2026-12-21T05:41:18.827Z",
+              "checkedAt": "2026-12-28T06:32:56.608Z",
               "status": "ok",
-              "bytes": 205880,
-              "sha256": "d6cdaf0a2bb256dbdabcaa869fb1ab28932e592d047ad059a110c2e118e65948"
+              "bytes": 205999,
+              "sha256": "2aa98f28965cfa859a306bc15df7a7c21a92578737c0614ec4f98cc4c92d885b"
             },
             {
               "url": "https://press.aboutamazon.com/2026/10/amazon-com-to-webcast-third-quarter-2026-financial-results-conference-call",
-              "checkedAt": "2026-12-21T05:41:19.018Z",
+              "checkedAt": "2026-12-28T06:32:56.799Z",
               "status": "ok",
               "bytes": 146536,
-              "sha256": "6b22eae7d7a47400947a1f8e6799431fed4db1acd0b71eace175c3b6b181d824"
+              "sha256": "5185036ecddd22500a06371f7a8565ae8e3f4d81f19c28dbbbe6097d60356769"
             },
             {
               "url": "https://stockanalysis.com/stocks/googl/transcripts/",
-              "checkedAt": "2026-12-21T05:41:19.228Z",
+              "checkedAt": "2026-12-28T06:32:56.986Z",
               "status": "ok",
-              "bytes": 454251,
-              "sha256": "83fd547fe1b65df13e7bf616df3e53f6b3f5c69b8d24ecf2642e9599d1741279"
+              "bytes": 454515,
+              "sha256": "57a2d2ff5714c6a2399750815b10beef8316d4656dcc8e618d1718cf3e201ecc"
             },
             {
               "url": "https://stockanalysis.com/stocks/googl/transcripts/712854-q3-2026/",
-              "checkedAt": "2026-12-21T05:41:19.362Z",
+              "checkedAt": "2026-12-28T06:32:57.081Z",
               "status": "ok",
-              "bytes": 235765,
-              "sha256": "b4e9dc3e4a5c1c974a67271fae31aedf1db4a2a495ea6be24907b8891d0053f0"
+              "bytes": 236029,
+              "sha256": "374d4e90e2a0b9c1180f55c2cd10350b446a57e21dbfc73a4bb57b3319f8b711"
             },
             {
               "url": "https://blog.google/company-news/inside-google/message-ceo/alphabet-earnings-q3-2026/",
-              "checkedAt": "2026-12-21T05:41:19.446Z",
+              "checkedAt": "2026-12-28T06:32:57.179Z",
               "status": "ok",
               "bytes": 447990,
-              "sha256": "4b2fe7a44ab821f31ddefc00bd9693256d414b9d3ec4f1b9786b402ae3162e70"
+              "sha256": "f3b785c5f273a80367610f50b437f10f3e667e8b7db7d070e278197a599e9e09"
             },
             {
               "url": "https://query1.finance.yahoo.com/v8/finance/chart/QQQ?period1=1792540800&period2=1793491200&interval=1d&events=div%2Csplits",
-              "checkedAt": "2026-12-21T05:41:19.659Z",
+              "checkedAt": "2026-12-28T06:32:57.420Z",
               "status": "ok",
-              "bytes": 2065,
-              "sha256": "9ff35f4b3ef0e6173f15bce4358912642cdccbcab2d16a5abc804be6f0524adf"
+              "bytes": 2075,
+              "sha256": "8d2a54edc78b4a3accb63c30926092f4c109b30c83e4a5351a410ce926442ae0"
             },
             {
               "url": "https://query1.finance.yahoo.com/v8/finance/chart/MSFT?period1=1792540800&period2=1793491200&interval=1d&events=div%2Csplits",
-              "checkedAt": "2026-12-21T05:41:19.779Z",
+              "checkedAt": "2026-12-28T06:32:57.526Z",
               "status": "ok",
               "bytes": 2048,
-              "sha256": "7bc830fca7e706c691478024d3fc8e497fbaa0e4bb5a8dafa3aad312b93d02c2"
+              "sha256": "f6f97d11b49d673b9ef9ff7fa0c9c067d656d0dedcebe4b2717290a84741833b"
             },
             {
               "url": "https://query1.finance.yahoo.com/v8/finance/chart/META?period1=1792540800&period2=1793491200&interval=1d&events=div%2Csplits",
-              "checkedAt": "2026-12-21T05:41:19.844Z",
+              "checkedAt": "2026-12-28T06:32:57.628Z",
               "status": "ok",
               "bytes": 2072,
-              "sha256": "ae2513dce3e525eb40277b735b77cfaf254ba0aad4f4bd13184a4cbf6ac24efc"
+              "sha256": "06e6aeec3f0fa48ea57afb7b96b063775e6d46df19ccde0b5246ff5be7deac44"
             },
             {
               "url": "https://query1.finance.yahoo.com/v8/finance/chart/AMZN?period1=1792540800&period2=1793491200&interval=1d&events=div%2Csplits",
-              "checkedAt": "2026-12-21T05:41:19.902Z",
+              "checkedAt": "2026-12-28T06:32:57.716Z",
               "status": "ok",
               "bytes": 2068,
-              "sha256": "3b9c9f7ca1e00c0d13cabefcc21c21b9a5bc5bb15088520676b7630cbb0b10e9"
+              "sha256": "3d1bd77f0ea3a722043bb16630161309bfc6867cadfe6105f680dde5c9f93da2"
             },
             {
               "url": "https://query1.finance.yahoo.com/v8/finance/chart/GOOGL?period1=1792540800&period2=1793491200&interval=1d&events=div%2Csplits",
-              "checkedAt": "2026-12-21T05:41:19.957Z",
+              "checkedAt": "2026-12-28T06:32:57.810Z",
               "status": "ok",
-              "bytes": 2066,
-              "sha256": "eca66b0e2b118be402af31db3f56946551cdf7818ab62faad82835050b5f1de6"
+              "bytes": 2065,
+              "sha256": "16c31a3dea7ad412cc0921491e38048e1c7700674607fce3459081dc743f0c62"
             }
           ],
           "sourceFailures": [],
@@ -5211,7 +5452,7 @@
             "maximumRequests": 20,
             "responseMaxBytes": 2097152,
             "totalMaxBytes": 12582912,
-            "totalBytes": 4711868,
+            "totalBytes": 4715607,
             "totalBudgetExhausted": false,
             "requestTimeoutMs": 12000,
             "applicationRetries": 0,
@@ -5232,12 +5473,12 @@
       "source_name": "公开新闻与高管表态",
       "status": "green",
       "value_display": "无",
-      "note": "Tavily Search 公开源：相关报道 1 条，具名金融泡沫谨慎表态线索 0 条；Brave News Search 公开源：相关报道 10 条，具名金融泡沫谨慎表态线索 0 条。本轮可用摘要未检出合格的具名谨慎表态线索，维持绿灯；不等于所有高管均未表达担忧。转载日期不等于原始表态日期，未核验的旧引述不作为本期新表态事实。",
-      "as_of": "2026-12-21",
+      "note": "Tavily Search 公开源：相关报道 10 条，具名金融泡沫谨慎表态线索 0 条；Brave News Search 公开源：相关报道 10 条，具名金融泡沫谨慎表态线索 0 条。本轮可用摘要未检出合格的具名谨慎表态线索，维持绿灯；不等于所有高管均未表达担忧。转载日期不等于原始表态日期，未核验的旧引述不作为本期新表态事实。",
+      "as_of": "2026-12-28",
       "stale": false,
       "provenance": {
         "mode": "auto",
-        "fetchedAt": "2026-12-21T05:42:08.468Z",
+        "fetchedAt": "2026-12-28T06:33:39.013Z",
         "detail": {
           "source": "Tavily Search API + Brave News Search API fallback",
           "sourceMode": "fallback",
@@ -5245,23 +5486,51 @@
           "query": "\"AI bubble\" OR \"artificial intelligence bubble\" OR \"AI overbuild\" OR \"AI capex bubble\" CEO executive",
           "topic": "news",
           "timeRange": "month",
-          "resultCount": 2,
-          "articleCount": 1,
+          "resultCount": 10,
+          "articleCount": 10,
           "executiveHitCount": 0,
           "usage": {
             "credits": 1
           },
-          "requestId": "5f29da75-35cc-40ff-a524-10ee54efbf45",
+          "requestId": "06731744-99a9-4040-88af-8d27335bcca1",
           "topArticles": [
             {
-              "title": "ET NOW on Facebook: \"People are calling AI a bubble, but I beg to disagree. This time is different. Unlike the dot-com er…\"",
-              "url": "https://www.facebook.com/etnow/videos/people-are-calling-ai-a-bubble-but-i-beg-to-disagree-this-time-is-different-unli/990890473874598",
-              "score": 0.3348069,
-              "published_date": "Fri, 11 Dec 2026 07:10:46 GMT",
-              "snippet": "# ET NOW on Facebook: \"People are calling AI a bubble, but I beg to disagree. This time is different. Unlike the dot-com er…\" People are calling AI a bubble, but I beg to disagree…"
+              "title": "Gary Gensler Calls AI Boom A ‘Bubble,’ Sees Capex Cresting By 2028 — TradingView新聞",
+              "url": "https://tw.tradingview.com/news/stocktwits:9e1b4e570094b:0-gary-gensler-calls-ai-boom-a-bubble-sees-capex-cresting-by-2028",
+              "score": 0.69678426,
+              "published_date": "Thu, 24 Dec 2026 14:52:31 GMT",
+              "snippet": "# Gary Gensler Calls AI Boom A ‘Bubble,’ Sees Capex Cresting By 2028 Former Securities and Exchange Commission (SEC) Chair Gary Gensler on Thursday described the artificial intell…"
+            },
+            {
+              "title": "Daniel on X: \"The irony of the AI bubble narrative is incredible. Some of the smartest minds in the world, with un…\"",
+              "url": "https://x.com/danielisdizzy/status/2127548686615896393",
+              "score": 0.6906634,
+              "published_date": "Mon, 30 Nov 2026 23:41:49 GMT",
+              "snippet": "# Daniel on X: \"The irony of the AI bubble narrative is incredible. Some of the smartest minds in the world, with un…\" • AI is a bubble. • Hyperscalers will overbuild within a cou…"
+            },
+            {
+              "title": "We don’t need that many devs: Ex-Infosys CEO Vishal Sikka says routine coding deserves to be replaced by AI - India Today",
+              "url": "https://www.indiatoday.in/technology/news/story/we-dont-need-that-many-devs-ex-infosys-ceo-vishal-sikka-says-routine-coding-deserves-to-be-replaced-by-ai-3067233-2026-12-23",
+              "score": 0.66399586,
+              "published_date": "Wed, 23 Dec 2026 06:05:23 GMT",
+              "snippet": "# We don't need that many devs: Ex-Infosys CEO Vishal Sikka says routine coding deserves to be replaced by AI ## The AI bubble will eventually burst Finally, Sikka did not hold ba…"
+            },
+            {
+              "title": "Coreweave ai bubble nvidia openai data centers – Breaking News & Latest Updates 2026",
+              "url": "https://thevergetoday.pages.dev/podcast/819612/coreweave-ai-bubble-nvidia-openai-data-centers",
+              "score": 0.64857763,
+              "published_date": "Mon, 21 Dec 2026 08:58:23 GMT",
+              "snippet": "So a lot of people think AI is a bubble. That includes OpenAI CEO Sam Altman, who keeps saying AI is a bubble all while raising and spending enormous amounts of money in ways that…"
+            },
+            {
+              "title": "The AI Capex Bubble Question: What Happens If Enterprise Monetisation Lags?",
+              "url": "https://www.linkedin.com/pulse/ai-capex-bubble-question-what-happens-enterprise-lags-brackmann--t1sxe",
+              "score": 0.64556694,
+              "published_date": "Mon, 21 Dec 2026 17:39:53 GMT",
+              "snippet": "# The AI Capex Bubble Question: What Happens If Enterprise Monetisation Lags? ## The decision you can make without calling the cycle Dr. Ulf Brackmann is CEO of iKapital.eu, Strat…"
             }
           ],
-          "sourceSummary": "Tavily Search API:无(新闻1,高管0) / Brave News Search API:无(新闻10,高管0)",
+          "sourceSummary": "Tavily Search API:无(新闻10,高管0) / Brave News Search API:无(新闻10,高管0)",
           "crossConfirmations": [
             {
               "source": "Brave News Search API",
@@ -5274,44 +5543,44 @@
               "requestId": null,
               "topArticles": [
                 {
+                  "title": "Investors brace for a wild 2027 as US curbs and tumbling stocks deflate Asia's AI bubble",
+                  "url": "https://apnews.com/article/ai-markets-stocks-asia-3e174e88e48daf3d6eea18df1e387463",
+                  "age": "2 hours ago",
+                  "page_age": "2026-12-28T04:04:24",
+                  "source": "apnews.com",
+                  "snippet": "Wild swings in share prices this year have Asian investors who have bet their hard-earned nest eggs on the promise of artificial intelligence bracing for more turmoil in the year …"
+                },
+                {
+                  "title": "What if the AI bubble bursts?",
+                  "url": "https://www.washingtontimes.com/news/2026/dec/22/ai-bubble-bursts/",
+                  "age": "5 days ago",
+                  "page_age": "2026-12-22T22:57:56",
+                  "source": "www.washingtontimes.com",
+                  "snippet": "By fanning fears about artificial intelligence, Democratic politicians are courting a recession."
+                },
+                {
                   "title": "As 2027 nears, fears of an AI bubble burst have waned but not gone | Technology News | Al Jazeera",
                   "url": "https://www.aljazeera.com/economy/2026/12/14/fears-of-an-ai-bubble-have-waned-but-not-gone-away-as-2027-nears",
-                  "age": "1 week ago",
+                  "age": "2 weeks ago",
                   "page_age": "2026-12-14T00:05:46",
                   "source": "www.aljazeera.com",
                   "snippet": "US stocks are substantially less expensive than at the start of 2026, but still pricey by historical standards."
                 },
                 {
-                  "title": "How Will We Know When the AI Bubble Has Burst?",
-                  "url": "https://gizmodo.com/how-will-we-know-when-the-ai-bubble-has-burst-2000853017",
-                  "age": "4 days ago",
-                  "page_age": "2026-12-16T22:15:14",
-                  "source": "gizmodo.com",
-                  "snippet": "With fears of an AI bubble bursting reaching a fever pitch, one prediction market has come up with a surprisingly concrete definition."
+                  "title": "A highly combustible moment: Will the Fed burst the AI bubble?",
+                  "url": "https://www.smh.com.au/business/markets/a-highly-combustible-moment-will-the-fed-burst-the-ai-bubble-20261228-p61oyf.html",
+                  "age": "4 hours ago",
+                  "page_age": "2026-12-28T02:19:47",
+                  "source": "www.smh.com.au",
+                  "snippet": "The US Federal Reserve Board is determined to drive down the inflation rate. Higher interest rates will put pressure on an AI sector that’s already showing some cracks."
                 },
                 {
-                  "title": "Has the AI bubble already burst? The cracks are getting harder to ignore - CNBC TV18",
-                  "url": "https://cnbctv18.com/technology/has-the-ai-bubble-already-burst-the-cracks-are-getting-harder-to-ignore-20057514.htm",
-                  "age": "2 days ago",
-                  "page_age": "2026-12-19T12:27:12",
-                  "source": "cnbctv18.com",
-                  "snippet": "Here is your weekly dose of what is changing in technology, startups and AI."
-                },
-                {
-                  "title": "AI Stocks Have Plunged. Did the AI Bubble Already Pop? Here's What It Means for Investors.",
-                  "url": "https://finance.yahoo.com/markets/stocks/articles/ai-stocks-plunged-did-ai-124002806.html",
-                  "age": "5 days ago",
-                  "page_age": "2026-12-16T12:40:02",
-                  "source": "finance.yahoo.com",
-                  "snippet": "If AI stocks crash and no one hears a sound, did the bubble pop?"
-                },
-                {
-                  "title": "Scott Wapner Says the AI Bubble May Have Already Burst With Some Chip Stocks Down 50% to 60% - 24/7 Wall St.",
-                  "url": "https://247wallst.com/investing/2026/12/17/scott-wapner-says-the-ai-bubble-may-have-already-burst-with-some-chip-stocks-down-50-to-60/",
-                  "age": "4 days ago",
-                  "page_age": "2026-12-17T11:17:50",
-                  "source": "247wallst.com",
-                  "snippet": "CNBC's Scott Wapner thinks the AI bubble already popped and the market is quietly doing the Fed's job. One popular chip fund tells a different story, and the gap between the two c…"
+                  "title": "Massive AI Overbuild? What Happens When There Proves to Be Not Much There There for AI? | naked capitalism",
+                  "url": "https://nakedcapitalism.com/2026/12/massive-ai-overbuild-what-happens-when-there-proves-to-be-not-much-there-there-for-ai.html",
+                  "age": "1 month ago",
+                  "page_age": "2026-12-01T10:54:08",
+                  "source": "nakedcapitalism.com",
+                  "snippet": "If you look for information as opposed to hype, news on AI keeps pointing to massive overinvestment which means monster losses."
                 }
               ]
             }
@@ -5327,44 +5596,44 @@
             "requestId": null,
             "topArticles": [
               {
+                "title": "Investors brace for a wild 2027 as US curbs and tumbling stocks deflate Asia's AI bubble",
+                "url": "https://apnews.com/article/ai-markets-stocks-asia-3e174e88e48daf3d6eea18df1e387463",
+                "age": "2 hours ago",
+                "page_age": "2026-12-28T04:04:24",
+                "source": "apnews.com",
+                "snippet": "Wild swings in share prices this year have Asian investors who have bet their hard-earned nest eggs on the promise of artificial intelligence bracing for more turmoil in the year …"
+              },
+              {
+                "title": "What if the AI bubble bursts?",
+                "url": "https://www.washingtontimes.com/news/2026/dec/22/ai-bubble-bursts/",
+                "age": "5 days ago",
+                "page_age": "2026-12-22T22:57:56",
+                "source": "www.washingtontimes.com",
+                "snippet": "By fanning fears about artificial intelligence, Democratic politicians are courting a recession."
+              },
+              {
                 "title": "As 2027 nears, fears of an AI bubble burst have waned but not gone | Technology News | Al Jazeera",
                 "url": "https://www.aljazeera.com/economy/2026/12/14/fears-of-an-ai-bubble-have-waned-but-not-gone-away-as-2027-nears",
-                "age": "1 week ago",
+                "age": "2 weeks ago",
                 "page_age": "2026-12-14T00:05:46",
                 "source": "www.aljazeera.com",
                 "snippet": "US stocks are substantially less expensive than at the start of 2026, but still pricey by historical standards."
               },
               {
-                "title": "How Will We Know When the AI Bubble Has Burst?",
-                "url": "https://gizmodo.com/how-will-we-know-when-the-ai-bubble-has-burst-2000853017",
-                "age": "4 days ago",
-                "page_age": "2026-12-16T22:15:14",
-                "source": "gizmodo.com",
-                "snippet": "With fears of an AI bubble bursting reaching a fever pitch, one prediction market has come up with a surprisingly concrete definition."
+                "title": "A highly combustible moment: Will the Fed burst the AI bubble?",
+                "url": "https://www.smh.com.au/business/markets/a-highly-combustible-moment-will-the-fed-burst-the-ai-bubble-20261228-p61oyf.html",
+                "age": "4 hours ago",
+                "page_age": "2026-12-28T02:19:47",
+                "source": "www.smh.com.au",
+                "snippet": "The US Federal Reserve Board is determined to drive down the inflation rate. Higher interest rates will put pressure on an AI sector that’s already showing some cracks."
               },
               {
-                "title": "Has the AI bubble already burst? The cracks are getting harder to ignore - CNBC TV18",
-                "url": "https://cnbctv18.com/technology/has-the-ai-bubble-already-burst-the-cracks-are-getting-harder-to-ignore-20057514.htm",
-                "age": "2 days ago",
-                "page_age": "2026-12-19T12:27:12",
-                "source": "cnbctv18.com",
-                "snippet": "Here is your weekly dose of what is changing in technology, startups and AI."
-              },
-              {
-                "title": "AI Stocks Have Plunged. Did the AI Bubble Already Pop? Here's What It Means for Investors.",
-                "url": "https://finance.yahoo.com/markets/stocks/articles/ai-stocks-plunged-did-ai-124002806.html",
-                "age": "5 days ago",
-                "page_age": "2026-12-16T12:40:02",
-                "source": "finance.yahoo.com",
-                "snippet": "If AI stocks crash and no one hears a sound, did the bubble pop?"
-              },
-              {
-                "title": "Scott Wapner Says the AI Bubble May Have Already Burst With Some Chip Stocks Down 50% to 60% - 24/7 Wall St.",
-                "url": "https://247wallst.com/investing/2026/12/17/scott-wapner-says-the-ai-bubble-may-have-already-burst-with-some-chip-stocks-down-50-to-60/",
-                "age": "4 days ago",
-                "page_age": "2026-12-17T11:17:50",
-                "source": "247wallst.com",
-                "snippet": "CNBC's Scott Wapner thinks the AI bubble already popped and the market is quietly doing the Fed's job. One popular chip fund tells a different story, and the gap between the two c…"
+                "title": "Massive AI Overbuild? What Happens When There Proves to Be Not Much There There for AI? | naked capitalism",
+                "url": "https://nakedcapitalism.com/2026/12/massive-ai-overbuild-what-happens-when-there-proves-to-be-not-much-there-there-for-ai.html",
+                "age": "1 month ago",
+                "page_age": "2026-12-01T10:54:08",
+                "source": "nakedcapitalism.com",
+                "snippet": "If you look for information as opposed to hype, news on AI keeps pointing to massive overinvestment which means monster losses."
               }
             ]
           },
@@ -5387,7 +5656,7 @@
           },
           "sourceCandidateStatus": "hybrid_live",
           "sourceCandidatePrimarySignal": "CEO / senior-executive bubble-risk or overheat language frequency",
-          "curatedFallbackAsOfDate": "2026-12-20"
+          "curatedFallbackAsOfDate": "2026-12-27"
         }
       }
     }
@@ -5395,18 +5664,18 @@
   "market_technical_heat": {
     "contractVersion": "bubble-watch-market-technical-heat-v1",
     "boundary": "display-only audit panel; excluded from Bubble Watch core/shadow indicator scoring, verdict, decision, execution, and position logic",
-    "as_of_date": "2026-12-18",
-    "generated_at": "2026-12-21T05:42:09.327Z",
+    "as_of_date": "2026-12-24",
+    "generated_at": "2026-12-28T06:33:40.386Z",
     "status": "yellow",
     "label": "升温观察",
-    "heat_score": 20,
+    "heat_score": 30,
     "counts": {
       "red": 0,
-      "yellow": 2,
-      "green": 3,
+      "yellow": 3,
+      "green": 2,
       "total": 5
     },
-    "summary": "公开市场技术热度为「升温观察」:0 红 / 2 黄 / 3 绿;该面板只看上市 AI 篮子的价格与拥挤度,不能替代估值、现金流或信用条件判断。",
+    "summary": "公开市场技术热度为「升温观察」:0 红 / 3 黄 / 2 绿;该面板只看上市 AI 篮子的价格与拥挤度,不能替代估值、现金流或信用条件判断。",
     "basket": {
       "construction": "equal_weight_normalized_to_base_100",
       "symbols": [
@@ -5432,7 +5701,7 @@
       "benchmark": "QQQ",
       "betaBenchmark": "SPY",
       "observationCount": 251,
-      "latestDate": "2026-12-18",
+      "latestDate": "2026-12-24",
       "failedSymbols": []
     },
     "source_priority": [
@@ -5466,14 +5735,14 @@
         "name_zh": "AI 篮子 21 日相对动量",
         "name_en": "AI Basket 21D vs QQQ",
         "threshold_text": ">+8pct 红 / +3~+8 黄 / <+3 绿",
-        "status": "green",
-        "value_display": "-2.1pct",
-        "note": "等权 AI 篮子近 21 个交易日回报 +0.7%,QQQ +2.8%,相对超额 -2.1pct。该项只衡量公开市场短线追价热度,不进入红灯主分。",
+        "status": "yellow",
+        "value_display": "+3.6pct",
+        "note": "等权 AI 篮子近 21 个交易日回报 +10.3%,QQQ +6.7%,相对超额 +3.6pct。该项只衡量公开市场短线追价热度,不进入红灯主分。",
         "source_name": "Yahoo Chart 公开价格序列",
         "detail": {
-          "basket21": 0.6763862898921157,
-          "qqq21": 2.7884360170625606,
-          "excess21": -2.112049727170445
+          "basket21": 10.294045250827125,
+          "qqq21": 6.698018007332636,
+          "excess21": 3.596027243494489
         }
       },
       {
@@ -5481,12 +5750,12 @@
         "name_zh": "等权 AI 篮子 RSI",
         "name_en": "Equal-Weight Basket RSI",
         "threshold_text": "≥75 红 / 65-75 黄 / <65 绿",
-        "status": "green",
-        "value_display": "60",
-        "note": "按等权 AI 篮子日线合成价计算 14 日 RSI=59.6。RSI 反映短线超买温度,不能替代估值或基本面判断。",
+        "status": "yellow",
+        "value_display": "65",
+        "note": "按等权 AI 篮子日线合成价计算 14 日 RSI=65.4。RSI 反映短线超买温度,不能替代估值或基本面判断。",
         "source_name": "Yahoo Chart 公开价格序列",
         "detail": {
-          "rsi": 59.62857045892019,
+          "rsi": 65.38313061096625,
           "period": 14
         }
       },
@@ -5495,12 +5764,12 @@
         "name_zh": "Bollinger %B 位置",
         "name_en": "Bollinger %B",
         "threshold_text": "≥1.05 红 / 0.85-1.05 黄 / <0.85 绿",
-        "status": "yellow",
-        "value_display": "1.02",
-        "note": "20 日 Bollinger %B=1.02;%B 接近或高于 1 表示价格贴近/突破上轨,属于短线过热信号。",
+        "status": "green",
+        "value_display": "0.82",
+        "note": "20 日 Bollinger %B=0.82;%B 接近或高于 1 表示价格贴近/突破上轨,属于短线过热信号。",
         "source_name": "Yahoo Chart 公开价格序列",
         "detail": {
-          "pctB": 1.0235015874316018,
+          "pctB": 0.823959426220803,
           "window": 20,
           "bandStdDev": 2
         }
@@ -5511,11 +5780,11 @@
         "name_en": "Distance from 200D SMA",
         "threshold_text": ">25% 红 / 10-25% 黄 / <10% 绿",
         "status": "green",
-        "value_display": "-1.4%",
-        "note": "等权 AI 篮子较 200 日均线偏离 -1.4%。该项捕捉趋势拥挤,不判断企业现金流兑现。",
+        "value_display": "-1.8%",
+        "note": "等权 AI 篮子较 200 日均线偏离 -1.8%。该项捕捉趋势拥挤,不判断企业现金流兑现。",
         "source_name": "Yahoo Chart 公开价格序列",
         "detail": {
-          "sma200Deviation": -1.3660057076862848,
+          "sma200Deviation": -1.7504458044701996,
           "window": 200
         }
       },
@@ -5525,12 +5794,12 @@
         "name_en": "60D Correlation / Beta",
         "threshold_text": "ρ≥0.75且β≥1.35 红 / ρ≥0.55或β≥1.15 黄 / 其余绿",
         "status": "yellow",
-        "value_display": "ρ 0.49 / β 1.88",
-        "note": "最近 60 个交易日 AI 篮子平均两两相关性 ρ=0.49,相对 SPY beta=1.88。相关性和 beta 同升时,代表主题交易更容易同涨同跌。",
+        "value_display": "ρ 0.50 / β 1.87",
+        "note": "最近 60 个交易日 AI 篮子平均两两相关性 ρ=0.50,相对 SPY beta=1.87。相关性和 beta 同升时,代表主题交易更容易同涨同跌。",
         "source_name": "Yahoo Chart 公开价格序列",
         "detail": {
-          "avgCorrelation": 0.48995621993455984,
-          "beta": 1.8767912457197329,
+          "avgCorrelation": 0.4963149160154157,
+          "beta": 1.8744572492784635,
           "window": 60,
           "pairCount": 28
         }
@@ -5540,14 +5809,10 @@
   "credit_spreads": {
     "contractVersion": "bubble-credit-spreads-v1",
     "boundary": "display_only_no_score_impact",
-    "checkedAt": "2026-12-26T13:15:11.092Z",
+    "checkedAt": "2026-12-28T06:30:55.439Z",
     "windowDays": 366,
     "series": {
       "hy": [
-        {
-          "date": "2025-12-26",
-          "bps": 286
-        },
         {
           "date": "2025-12-29",
           "bps": 287
@@ -6591,10 +6856,6 @@
       ],
       "ccc": [
         {
-          "date": "2025-12-26",
-          "bps": 880
-        },
-        {
           "date": "2025-12-29",
           "bps": 878
         },
@@ -7636,10 +7897,6 @@
         }
       ],
       "ig": [
-        {
-          "date": "2025-12-26",
-          "bps": 79
-        },
         {
           "date": "2025-12-29",
           "bps": 79
@@ -8686,19 +8943,19 @@
       "hy": {
         "seriesId": "BAMLH0A0HYM2",
         "status": "fresh",
-        "fetchedAt": "2026-12-26T13:15:11.092Z",
+        "fetchedAt": "2026-12-28T06:30:55.439Z",
         "observationDate": "2026-12-23"
       },
       "ccc": {
         "seriesId": "BAMLH0A3HYC",
         "status": "fresh",
-        "fetchedAt": "2026-12-26T13:15:11.092Z",
+        "fetchedAt": "2026-12-28T06:30:55.439Z",
         "observationDate": "2026-12-23"
       },
       "ig": {
         "seriesId": "BAMLC0A0CM",
         "status": "fresh",
-        "fetchedAt": "2026-12-26T13:15:11.092Z",
+        "fetchedAt": "2026-12-28T06:30:55.439Z",
         "observationDate": "2026-12-23"
       }
     }
@@ -8706,12 +8963,24 @@
   "history_seed": [],
   "wow_changes": [
     {
-      "type": "status_downgrade",
-      "note": "「市值加权 vs 等权重」由黄转绿:当前 -4.9 个百分点。标普500市值加权与等权重ETF的6个月回报（RSP不是小盘股指数）:SPY -2.3% vs 等权重 RSP +2.6%；SPY−RSP -4.9 个百分点，等权重 RSP 领先市值加权 SPY。该差值不单独证明头部独涨或个股广度；既有灯色按差值绝对值:>10 个百分点 红 / 5–10 个百分点 黄 / <5 个百分点 绿。"
+      "type": "flat",
+      "note": "固定四家面板已核验；1家上调，0家受罚、0家获奖励。微软（MSFT，2027财年第一季度）：2026年公司报告口径资本开支由1750亿美元变为1700亿美元，因第三方产能交付延后，不计为上调，也不据此声称经济投入削减；2026-10-28至2026-10-29收盘，个股-0.16%、QQQ-1.42%，相对+1.25个百分点。Meta（META，2026年第三季度）：2026年含融资租赁本金的指引从1300–1450亿美元变为1350–1450亿美元，仅下限提高；2026-10-21至2026-10-22收盘，个股-6.98%、QQQ-2.86%，相对-4.12个百分点。亚马逊（AMZN，2026年第三季度）：2026年现金资本开支维持2200亿美元，不计为上调；2026-10-29至2026-10-30收盘，个股-1.41%、QQQ-3.47%，相对+2.06个百分点。Alphabet（GOOGL，2026年第三季度）：2026年公司报告口径资本开支维持1950–2050亿美元，不计为上调；2026-10-28至2026-10-29收盘，个股-12.64%、QQQ-1.42%，相对-11.23个百分点。微软本季金额及七月同口径基线、Meta区间和Amazon金额经公司材料核对；Alphabet金额采用具名二手电话会文本，公司文章核对事件身份和发表时段。观察最新季度财报电话会关联反应，未完整追踪季度之间的临时指引，也不证明首次披露时点或资本开支因果。个股收益还受到收入、利润和其他财报信息影响。固定四家样本，不缩减分母；价格为当前版本复权历史收盘价，不是当时可得的历史回测。"
     },
     {
-      "type": "status_upgrade",
-      "note": "「AI 行业 Token 月度环比」由绿转黄:当前 减速(+14.4%)。公开模型平台用量显示:最近 4 周合计 1062.74T tokens,较前 4 周 +14.4%;上一窗口为 +34.8%。该口径反映公开模型平台活动，不能等同全行业总量。判级:收缩=红 / 减速=黄 / 加速=绿"
+      "type": "flat",
+      "note": "发行/待发行管线不是已完成发行数；登记公司数为近6个月去重口径，S-1/A 申报不代表已定价或完成上市，申报份数不等于公司数。Crunchbase News 公开检索命中 2 条 AI IPO/exit 相关报道,涉及 OpenAI/Anthropic/Databricks/Cerebras/SpaceX；SEC EDGAR 官方申报确认 9 份 S-1/F-1/424B4,涉及 Cerebras/Anthropic;最新要点「AI Services And Robotics Lead Diverse Crop Of 29 New Ma…」(2026-06-09)。判级:洪流=红 / 升温=黄 / 平静=绿 发行热度正在升温，但已挂牌和明确待发公司数仍不足以构成 IPO 洪流，因此维持黄灯。"
+    },
+    {
+      "type": "flat",
+      "note": "本期未获得已审且可比的美国数据中心ABS债券与同日基准报价，因此保留待确认。中国通用ABS绝对收益率不替代美国数据中心信用利差，新闻、票息及旧期红灯也不补位。"
+    },
+    {
+      "type": "flat",
+      "note": "StockAnalysis 最新可得数据 NVDA 远期 PE ≈ 9.8x;远期盈利持续上修使倍数处于历史区间低位,NVDA 自身估值并非当前泡沫的主要源头。阈值:>40 红 / 30-40 黄 / <30 绿"
+    },
+    {
+      "type": "flat",
+      "note": "公开市场价格显示:S&P 500 成份股 502 只(Wikipedia 实时名单)中 262 只收于 50 日均线上方,占比 ≈52.2%。阈值:<40% 红 / 40-60% 黄 / >60% 绿"
     }
   ],
   "meta": {
@@ -8722,7 +8991,7 @@
     "fallback_count": 1,
     "hybrid_count": 9,
     "paid_wind_fallback_count": 0,
-    "proxy_confidence_calibration_count": 1,
+    "proxy_confidence_calibration_count": 2,
     "proxy_confidence_calibrations": [
       {
         "id": "ai_ipo_pipeline",
@@ -8731,14 +9000,21 @@
         "policy": "local_proxy_confidence_v1",
         "displayAnchor": {
           "source": "local_curated_snapshot",
-          "asOfDate": "2026-12-20",
+          "asOfDate": "2026-12-27",
           "ageDays": 1,
           "maxAgeDays": 21,
           "syncedFromUpstream": true
         }
+      },
+      {
+        "id": "token_revenue_ratio",
+        "rawStatus": "red",
+        "publishedStatus": "yellow",
+        "policy": "local_proxy_confidence_v1",
+        "displayAnchor": null
       }
     ],
-    "template_compatibility_calibration_count": 1,
+    "template_compatibility_calibration_count": 2,
     "template_compatibility_calibrations": [
       {
         "id": "ai_ipo_pipeline",
@@ -8747,11 +9023,18 @@
         "policy": "local_proxy_confidence_v1",
         "displayAnchor": {
           "source": "local_curated_snapshot",
-          "asOfDate": "2026-12-20",
+          "asOfDate": "2026-12-27",
           "ageDays": 1,
           "maxAgeDays": 21,
           "syncedFromUpstream": true
         }
+      },
+      {
+        "id": "token_revenue_ratio",
+        "rawStatus": "red",
+        "publishedStatus": "yellow",
+        "policy": "local_proxy_confidence_v1",
+        "displayAnchor": null
       }
     ],
     "source_candidates": {
@@ -8787,7 +9070,7 @@
       },
       {
         "id": "arr_2nd_deriv",
-        "reason": "hybrid_live_source_failed: arr_underlying_observation_stale: latest milestone 2026-05-28 is 207d old (max 45d)"
+        "reason": "hybrid_live_source_failed: arr_underlying_observation_stale: latest milestone 2026-05-28 is 214d old (max 45d)"
       }
     ],
     "fred_key_present": true,
@@ -8795,8 +9078,8 @@
     "upstream_sync": {
       "checked": true,
       "reachable": true,
-      "upstreamAsOf": "2026-12-20",
-      "upstreamIssue": 38,
+      "upstreamAsOf": "2026-12-27",
+      "upstreamIssue": 39,
       "adopted": 19,
       "sourceUrl": "https://raw.githubusercontent.com/crystal-xiaoxiao/ai-bubble-monitor/main/docs/data/latest.json",
       "sourceKind": "latest",
