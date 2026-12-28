@@ -71,6 +71,8 @@ The 2026-12-28 Bubble run paid for one response and the weekly gate refused it a
 
 - When the gate refuses a response that did arrive, both providers now attach the ordinary sanitized response diagnostics plus `gateMismatch` (one of `response_model`, `usage_detail_fields`, `reasoning_tokens`, `reasoning_content`), the names of the usage detail fields (a fixed list, anything else is `other`) and the reasoning token count.
 - `responseModel` accepts a bounded lowercase `deepseek-*` identifier instead of four literals, so an unexpected name is visible. Anything else is still dropped.
-- The two provider runners append the fixed failure category and these fields to their single failure line in the Actions log. Exception text, draft text and unlisted names never reach it. The retired private one-call route still logs nothing beyond the generic line.
+- The two provider runners append the fixed failure category, `gateMismatch`, the returned model name and the usage detail field names to their single failure line in the Actions log. Exception text and draft text never reach it. The model name is chosen by the provider, so it is printed only in the bounded form above and is otherwise `unlisted`. The retired private one-call route still logs nothing beyond the generic line.
+
+One gap remains: when a rewrite is refused by the gate, the original contract rejection is still what is reported, so the refusal is not named.
 
 No check was relaxed: the same responses are refused, with the same code, and a refused response still consumes its weekly slot. Retention stays three days.
