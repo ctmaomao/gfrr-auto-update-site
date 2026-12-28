@@ -1,4 +1,4 @@
-import { safeProviderDiagnostics } from '../lib/editorial-safe-diagnostics.mjs';
+import { gateRejectionFacts, safeProviderDiagnostics } from '../lib/editorial-safe-diagnostics.mjs';
 import { withDeepSeekBudget } from '../lib/deepseek-budget.mjs';
 import { EDITORIAL_REPAIR_CALLS_PER_RUN, buildRepairUserPrompt } from '../lib/editorial-repair.mjs';
 import {
@@ -294,6 +294,9 @@ export async function requestEditorial({ input, apiKey, fetchImpl = fetch, now =
     } catch (error) {
       if (error?.name === 'AbortError') error.category = 'provider_timeout';
       else if (!error?.category && !response) error.category = 'provider_transport_error';
+      else if (error?.budgetCode && response) {
+        error.responseDiagnostics = { ...responseDiagnostics(responseJson, response.status), ...gateRejectionFacts(error, responseJson) };
+      }
       throw error;
     } finally {
       clearTimeout(timeout);

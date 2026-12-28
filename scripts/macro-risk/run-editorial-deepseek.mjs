@@ -1,4 +1,4 @@
-import { safeProviderDiagnostics } from '../lib/editorial-safe-diagnostics.mjs';
+import { publicFailureReason, safeProviderDiagnostics } from '../lib/editorial-safe-diagnostics.mjs';
 import fs from 'node:fs/promises';
 import process from 'node:process';
 
@@ -19,6 +19,7 @@ function parseArgs(argv) {
   return options;
 }
 
+let publicReason = ''; // Fixed codes only.
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   assertManualArtifactWritePath(options.output, PREFIX);
@@ -32,15 +33,17 @@ async function main() {
     console.log(`Macro risk DeepSeek editorial PASS (apiCallCount=${result.diagnostics.apiCallCount}, retryCount=0, repairCount=${result.diagnostics.repairCount}, model=${result.diagnostics.model}, output=${options.output})`);
   } catch (error) {
     const failureClassification = classifyProviderFailure(error);
-    writeJson(options.failureOutput, {
+    const failure = {
       schemaVersion: 'macro-risk-editorial-provider-failure-v1', generatedAt: new Date().toISOString(), status: 'failed', provider: 'deepseek', model: EDITORIAL_PROVIDER_CONFIG.model,
       message: 'macro_risk_editorial_provider_failed',
       failureClassification,
       requestDiagnostics: { inputBytes: Buffer.byteLength(inputRaw), inputDigestShort: shortHash(input, 16), timeoutMs: EDITORIAL_PROVIDER_CONFIG.timeoutMs, maxTokens: EDITORIAL_PROVIDER_CONFIG.maxTokens, apiCallLimit: EDITORIAL_PROVIDER_CONFIG.maxCallsPerRun, retryCount: 0, repair: { attempted: error?.repair?.attempted === true, completed: error?.repair?.completed === true }, response: safeProviderDiagnostics(error.responseDiagnostics, input, String(process.env.DEEPSEEK_API_KEY || '').trim()) },
       productionImpact: { outputWritten: false, productionDataWritten: false, frontendChanged: false, affectsGfrrScoring: false, affectsDecisionModel: false }
-    });
+    };
+    writeJson(options.failureOutput, failure);
+    publicReason = publicFailureReason(failureClassification.category, failure.requestDiagnostics.response);
     throw new Error(`${failureClassification.category}; sanitized failure artifact=${options.failureOutput}`);
   }
 }
 
-main().catch(() => { console.error('Macro risk DeepSeek editorial failed: details withheld; see safe diagnostic receipt'); process.exitCode = 1; });
+main().catch(() => { console.error(`Macro risk DeepSeek editorial failed: details withheld; see safe diagnostic receipt${publicReason && ` [${publicReason}]`}`); process.exitCode = 1; });

@@ -8,7 +8,7 @@ import {
   createPrivateQuarantineInitializer, createPrivateBudgetRuntime, validatePrivateBudgetConfig,
   createDeepSeekBudget, createGithubLedger, createPrivateGithubLedger, verifyPrivateBudgetStatus, publicBudgetReport, DEEPSEEK_URL, digest, POLICY, POLICY_DIGEST, RETIREMENT_MARGIN_MS,
   prepareBootstrapLedger, prepareRequest, readDeepSeekBalance, summarizeLedger,
-  validateBalance, validateLedger, validateTransition, verifyBudgetStatus, withDeepSeekBudget
+  validateBalance, validateDeepSeekCompletion, validateLedger, validateTransition, verifyBudgetStatus, withDeepSeekBudget
 } from '../../scripts/lib/deepseek-budget.mjs';
 
 const NOW = Date.parse('2026-11-08T12:00:00.000Z'), DAY = 86_400_000;
@@ -431,6 +431,17 @@ test('unknown prior outcome blocks subsequent processes even when nominal cap ha
   const summary = await verifyBudgetStatus({ store, approvedReviewDigest: digest(review()), now: () => NOW });
   assert.equal(summary.admission, 'deepseek_budget_receipt_pending');
   assert.equal(summary.reservedMicroCny, POLICY.reserveMicroCny);
+});
+
+test('a changed-model refusal keeps one code and names the check that refused', () => {
+  const at = NOW, details = completion_tokens_details => ({ usage: { ...response().usage, completion_tokens_details } });
+  assert.doesNotThrow(() => validateDeepSeekCompletion({ ...response(), ...details({ reasoning_tokens: 0 }) }, at, at));
+  for (const [change, gateMismatch] of [[{ model: 'deepseek-v4-flash' }, 'response_model'], [details(null), 'usage_detail_fields'], [details({}), 'usage_detail_fields'],
+    [details({ reasoning_tokens: 0, safety_tokens: 0 }), 'usage_detail_fields'], [details({ reasoning_tokens: 1 }), 'reasoning_tokens'],
+    [{ choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: '{}', reasoning_content: 'hidden thought' } }] }, 'reasoning_content']]) {
+    assert.throws(() => validateDeepSeekCompletion({ ...response(), ...change }, at, at),
+      { message: 'deepseek_budget_model_changed', budgetCode: 'deepseek_budget_model_changed', gateMismatch });
+  }
 });
 
 test('receipt must prove a current complete nonthinking response, not just a token-like object', async () => {

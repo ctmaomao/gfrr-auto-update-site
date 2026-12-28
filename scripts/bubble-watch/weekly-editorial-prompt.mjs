@@ -1,5 +1,6 @@
 import { isUsableNews, isLimitedEvidence } from './editorial-evidence-policy.mjs';
 import { EDITORIAL_CATEGORIES, OUTPUT_SCHEMA } from './weekly-editorial-contract.mjs';
+import { DEFAULT_DEEPSEEK_MODEL } from '../external-ai/provider-adapters.mjs';
 
 export function buildWeeklyEditorialSystemPrompt(input) {
   const limited = Boolean(input) && isLimitedEvidence(input);
@@ -32,7 +33,7 @@ export function buildWeeklyEditorialSystemPrompt(input) {
       generatedAt: 'ISO timestamp supplied by the caller after generation',
       asOfDate: 'copy input.asOfDate',
       provider: 'deepseek',
-      model: 'deepseek-v4-flash',
+      model: DEFAULT_DEEPSEEK_MODEL,
       mode: 'external_ai_weekly_editorial',
       headlineZh: 'short verdict headline',
       leadZh: 'weekly lead paragraph',

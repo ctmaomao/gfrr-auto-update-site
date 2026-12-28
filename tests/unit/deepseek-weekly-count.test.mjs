@@ -1,18 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createWeeklyCountGate, WEEKLY_LIMIT, utcWeek } from '../../scripts/lib/deepseek-weekly-count.mjs';
 import { buildEditorialDiagnosticReceipt } from '../../scripts/write-editorial-diagnostic-receipt.mjs';
+import { POLICY } from '../../scripts/lib/deepseek-budget.mjs';
+import { EDITORIAL_PROVIDER_CONFIG } from '../../scripts/macro-risk/editorial-provider.mjs';
+import { WEEKLY_EDITORIAL_PROVIDER_CONFIG } from '../../scripts/bubble-watch/weekly-editorial-provider.mjs';
 import { ofrEditorialFixture } from '../fixtures/macro-editorial-ofr.mjs';
 
 const repository = 'ctmaomao/gfrr-auto-update-site';
 const sha = 'a'.repeat(40), token = 'SYNTHETIC_GITHUB_TOKEN', key = 'SYNTHETIC_PROVIDER_KEY';
 const monday = Date.parse('2026-11-30T00:00:00Z');
 const payload = {
-  model: 'deepseek-v4-flash', temperature: 0.2, max_tokens: 8000, stream: false,
+  model: 'deepseek-flash', temperature: 0.2, max_tokens: 8000, stream: false,
   thinking: { type: 'disabled' }, response_format: { type: 'json_object' },
   messages: [{ role: 'system', content: 'example' }, { role: 'user', content: 'example' }]
 };
@@ -160,6 +163,7 @@ test('the real preflight CLI emits bounded results and never reserves or contact
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+const diagnostics = new URL('../../scripts/lib/editorial-safe-diagnostics.mjs', import.meta.url).href;
 test('both real provider entry points use the same count-only runtime, not a monetary or third route', () => {
   const macro = ofrEditorialFixture();
   const bubble = name => JSON.parse(readFileSync(new URL(`../../docs/fixtures/bubble-watch-weekly-editorial/sample-${name}-v1.json`, import.meta.url), 'utf8'));
@@ -187,7 +191,8 @@ test('both real provider entry points use the same count-only runtime, not a mon
           methods.push('provider');
           if (mode === 'transport') throw Error('synthetic provider transport failure');
           return new Response(JSON.stringify({id:'synthetic-completion',object:'chat.completion',
-            created:Math.floor(Date.now()/1000),model:mode==='good'?'deepseek-flash':'other-model',
+            created:Math.floor(Date.now()/1000),model:mode==='wrong-model'?'deepseek-v4-flash':'deepseek-flash',
+            ...(mode==='extra-usage'?{usage:{prompt_tokens:1,completion_tokens:1,total_tokens:2,completion_tokens_details:{reasoning_tokens:0,safety_tokens:0,PRIVATE_FIELD:1}}}:{}),
             choices:[{finish_reason:'stop',message:{role:'assistant',content:${JSON.stringify(JSON.stringify(output))}}}]}));
         }
         assert.fail('unexpected request');
@@ -199,11 +204,85 @@ test('both real provider entry points use the same count-only runtime, not a mon
       await assert.rejects(${fn}(args));
       mode = 'good';
       assert.ok((await ${fn}(args)).output);
-      mode = 'wrong-model';
-      await assert.rejects(${fn}(args), /model_changed/);
-      assert.deepEqual(methods,Array.from({length:3},()=>['lookup','claim','provider']).flat());
+      // Both refusals keep one code; the diagnostics say which check refused.
+      const { safeProviderDiagnostics, publicFailureReason } = await import(${JSON.stringify(diagnostics)});
+      const refusal = async (name, expected, line) => {
+        mode = name;
+        await assert.rejects(${fn}(args), error => {
+          assert.equal(classifyProviderFailure(error).category, 'deepseek_budget_model_changed');
+          const once = safeProviderDiagnostics(error.responseDiagnostics, null, '${key}');
+          // The runner sanitizes it, then the receipt sanitizes it again.
+          const safe = safeProviderDiagnostics(JSON.parse(JSON.stringify(once)), null);
+          assert.deepEqual(safe, once);
+          for (const [field, value] of Object.entries(expected)) assert.deepEqual(safe[field], value, field);
+          assert.equal(publicFailureReason('deepseek_budget_model_changed', safe), line);
+          assert.doesNotMatch(JSON.stringify(safe), /PRIVATE_FIELD/u);
+          return true;
+        });
+      };
+      await refusal('wrong-model', { gateMismatch: 'response_model', responseModel: 'deepseek-v4-flash', usageDetailFields: null, reasoningTokens: null, httpStatus: 200 },
+        'deepseek_budget_model_changed; response_model; model=deepseek-v4-flash');
+      await refusal('extra-usage', { gateMismatch: 'usage_detail_fields', responseModel: 'deepseek-flash', usageDetailFields: ['reasoning_tokens', 'safety_tokens', 'other'], reasoningTokens: 0 },
+        'deepseek_budget_model_changed; usage_detail_fields; model=deepseek-flash; usage_details=reasoning_tokens+safety_tokens+other');
+      assert.deepEqual(methods,Array.from({length:4},()=>['lookup','claim','provider']).flat());
     `], { env: { ...process.env, ...env(kind, 'workflow_dispatch') }, encoding: 'utf8', timeout: 15000 });
     assert.equal(child.status, 0, kind + ': ' + child.stdout + child.stderr);
+  }
+});
+
+test('the weekly gate asks for the model by the exact name the response must carry', async () => {
+  assert.equal(EDITORIAL_PROVIDER_CONFIG.model, POLICY.responseModel);
+  assert.equal(WEEKLY_EDITORIAL_PROVIDER_CONFIG.model, POLICY.responseModel);
+  for (const model of ['deepseek-v4-flash', 'deepseek-v4-pro', undefined]) {
+    const { gate, refs } = fixture();
+    await assert.rejects(gate().send({ ...requestFor(), payload: { ...payload, model } }, () => assert.fail('paid send')), /invalid_request/);
+    assert.equal(refs.size, 0, 'a refused request takes no weekly slot');
+  }
+});
+
+// 2026-12-24 and 2026-12-28: the gate refused the response and neither the log
+// nor the receipt could say which of its checks did.
+test('a refused response is named in the Actions log and the receipt, without any response text', () => {
+  const macro = ofrEditorialFixture();
+  const bubble = JSON.parse(readFileSync(new URL('../../docs/fixtures/bubble-watch-weekly-editorial/sample-input-v1.json', import.meta.url), 'utf8'));
+  for (const [kind, prefix, runner, input] of [
+    ['macro', 'macro-risk-editorial', 'macro-risk/run-editorial-deepseek.mjs', macro.input],
+    ['bubble', 'bubble-watch-weekly-editorial', 'bubble-watch/run-weekly-editorial-deepseek.mjs', bubble]
+  ]) {
+    const root = mkdtempSync(join(tmpdir(), 'gfrr-gate-reason-'));
+    try {
+      const directory = join(root, 'manual-artifacts', prefix);
+      mkdirSync(directory, { recursive: true });
+      writeFileSync(join(directory, 'editorial-input-latest.json'), JSON.stringify(input));
+      const file = new URL(`../../scripts/${runner}`, import.meta.url);
+      const child = spawnSync(process.execPath, ['--input-type=module', '-e', `
+        Date.now = () => ${monday + 3600000};
+        const date = new Date(Date.now()).toUTCString();
+        let paid = 0;
+        globalThis.fetch = async (url, opts) => {
+          if (url === 'https://api.deepseek.com/chat/completions') {
+            if (++paid > 1) throw new Error('SECOND_PAID_CALL');
+            return new Response(JSON.stringify({ id: 'PRIVATE_REQUEST', object: 'chat.completion', created: Date.now() / 1000, model: 'PRIVATE MODEL TEXT',
+              choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'PRIVATE_BODY' } }] }));
+          }
+          if (opts.method === 'GET') return new Response('[]', { headers: { date } });
+          const { ref, sha } = JSON.parse(opts.body);
+          return new Response(JSON.stringify({ ref, object: { sha, type: 'commit' } }), { status: 201, headers: { date } });
+        };
+        process.on('exit', () => console.log('paid=' + paid));
+        process.argv = [process.execPath, ${JSON.stringify(file.pathname)}, '--allow-network'];
+        await import(${JSON.stringify(file.href)});
+      `], { cwd: root, env: { ...process.env, ...env(kind), DEEPSEEK_API_KEY: key }, encoding: 'utf8', timeout: 15000 });
+      const log = child.stdout + child.stderr;
+      assert.equal(child.status, 1, log);
+      assert.match(log, /paid=1\n/u);
+      assert.match(log, /see safe diagnostic receipt \[deepseek_budget_model_changed; response_model; model=unlisted\]\n/u);
+      const receipt = buildEditorialDiagnosticReceipt({ consumer: kind, root, budgetSelection: 'weekly-count-v1' });
+      assert.equal(receipt.failureCategory, 'deepseek_budget_model_changed');
+      assert.equal(receipt.providerDiagnostics.gateMismatch, 'response_model');
+      assert.equal(receipt.providerDiagnostics.finishReason, 'stop');
+      for (const text of [log, JSON.stringify(receipt)]) assert.doesNotMatch(text, /PRIVATE|SYNTHETIC_PROVIDER_KEY/u);
+    } finally { rmSync(root, { recursive: true, force: true }); }
   }
 });
 

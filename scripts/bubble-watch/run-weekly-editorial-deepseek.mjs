@@ -1,5 +1,5 @@
 import { RECEIPT_GRANT } from '../lib/deepseek-receipt-grant.mjs';
-import { safeProviderDiagnostics } from '../lib/editorial-safe-diagnostics.mjs';
+import { publicFailureReason, safeProviderDiagnostics } from '../lib/editorial-safe-diagnostics.mjs';
 import fs from 'node:fs/promises';
 import process from 'node:process';
 
@@ -38,6 +38,8 @@ function parseArgs(argv) {
 }
 
 function safeMessage() { return 'weekly_editorial_provider_failed'; }
+// Fixed codes only; stays empty for the retired private one-call route.
+let publicReason = '';
 
 async function main() {
   const options = parseArgs(process.argv.slice(2));
@@ -86,11 +88,14 @@ async function main() {
       }
     };
     writeJson(options.failureOutput, failureArtifact);
+    if (process.env.DEEPSEEK_BUDGET_SELECTION !== RECEIPT_GRANT.id) {
+      publicReason = publicFailureReason(classification.category, failureArtifact.requestDiagnostics.response);
+    }
     throw new Error(`${classification.category}; sanitized failure artifact=${options.failureOutput}`);
   }
 }
 
 main().catch(() => {
-  console.error('Bubble Watch DeepSeek weekly editorial failed: details withheld; see safe diagnostic receipt');
+  console.error(`Bubble Watch DeepSeek weekly editorial failed: details withheld; see safe diagnostic receipt${publicReason && ` [${publicReason}]`}`);
   process.exitCode = 1;
 });

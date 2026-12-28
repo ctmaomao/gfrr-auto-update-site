@@ -3,7 +3,7 @@ import { buildLimitedBubbleEditorialPack as pack } from '../helpers/bubble-limit
 import { ofrEditorialFixture } from '../fixtures/macro-editorial-ofr.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareRequest } from '../../scripts/lib/deepseek-budget.mjs';
+import { POLICY, prepareRequest } from '../../scripts/lib/deepseek-budget.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -40,7 +40,7 @@ test('a rejected Macro draft is rewritten once, judged by the same contract, and
   assert.ok(task.startsWith(first.messages[1].content));
   for (const part of ['改稿任务', 'pressureSynthesis.assessmentZh：pressure_numeric_prose', 'OFR原值为999', '不得出现任何数字']) assert.ok(task.includes(part), part);
   // The real gate accepts the rewrite request unchanged: same shape, same limits.
-  assert.doesNotThrow(() => prepareRequest({ key: 'fixture-not-secret', payload: second, consumer: 'macro-editorial' }));
+  assert.doesNotThrow(() => prepareRequest({ key: 'fixture-not-secret', payload: second, consumer: 'macro-editorial' }, POLICY.responseModel));
 });
 
 test('a rewrite that is still rejected fails closed after exactly two calls', async () => {
@@ -98,7 +98,7 @@ test('an over-long Bubble draft is sent back once with its measured length', asy
     fetchImpl: async (_url, request) => { bodies.push(JSON.parse(request.body)); return reply(bodies.length === 1 ? long : p.output); } });
   assert.equal(bodies.length, 2); assert.equal(result.diagnostics.apiCallCount, 2); assert.equal(result.diagnostics.repairCount, 1);
   assert.match(bodies[1].messages[1].content, /共 \d{4,5} 字，上限 6500：请删减到 5800 字以内/u);
-  assert.doesNotThrow(() => prepareRequest({ key: 'offline-only', payload: bodies[1], consumer: 'bubble-editorial' }));
+  assert.doesNotThrow(() => prepareRequest({ key: 'offline-only', payload: bodies[1], consumer: 'bubble-editorial' }, POLICY.responseModel));
   let calls = 0;
   await assert.rejects(requestWeeklyEditorial({ budget: fixtureDeepSeekBudget, input: p.input, apiKey: 'offline-only', now: () => new Date(p.output.generatedAt),
     fetchImpl: async () => { calls++; return reply(long); } }), error =>
@@ -246,7 +246,7 @@ test('a draft rejected for a missing OFR source is told which sub-rule hit which
   // The instruction that blocked this fix is gone, and this draft gets no advice about direction words it does not contain.
   assert.ok(!task.slice(task.indexOf('改稿任务')).includes('sourceRefIds 保持不变'));
   assert.ok(hintsOf(task).length > 0 && !hintsOf(task).includes('受检词'));
-  assert.doesNotThrow(() => prepareRequest({ key: 'fixture-not-secret', payload: bodies[1], consumer: 'macro-editorial' }));
+  assert.doesNotThrow(() => prepareRequest({ key: 'fixture-not-secret', payload: bodies[1], consumer: 'macro-editorial' }, POLICY.responseModel));
 });
 
 test('an unbased comparison in an object that cites only news: the request states the source rule, and following it passes', async () => {
@@ -302,7 +302,6 @@ test('the safe receipt names the failure category, including failures with no pr
       assert.equal(buildEditorialDiagnosticReceipt({ consumer, root }).failureCategory, null);
       for (const [category, expected] of [['provider_timeout', 'provider_timeout'], ['provider_transport_error', 'provider_transport_error'],
         ['provider_output_contract_invalid', 'provider_output_contract_invalid'], ['deepseek_count_weekly_limit', 'deepseek_count_weekly_limit'],
-        // A gate rejecting the provider's response leaves no provider diagnostics either.
         ['deepseek_budget_model_changed', 'deepseek_budget_model_changed'], ['deepseek_budget_receipt_unknown', 'deepseek_budget_receipt_unknown'],
         ['provider_made_up', 'other'], ['deepseek_budget_Has_Upper', 'other'], ['deepseek_count_x1', 'other'], ['deepseek_budget_压力偏低', 'other'],
         [`deepseek_budget_${'a'.repeat(49)}`, 'other'], ['deepseek_budget_', 'other'], ['PRIVATE-PROSE 压力偏低', 'other'],

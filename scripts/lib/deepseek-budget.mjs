@@ -34,6 +34,10 @@ export const RETIREMENT_MARGIN_MS = 2 * (POLICY.maxClockSkewMs + POLICY.metadata
 const RETIREMENT_WINDOW = WINDOW + RETIREMENT_MARGIN_MS;
 const HEX = /^[a-f0-9]{64}$/u, SHA = /^[a-f0-9]{40}$/u;
 const fail = code => { throw Object.assign(new Error(`deepseek_budget_${code}`), { budgetCode: `deepseek_budget_${code}` }); };
+// Same refusal and same code; gateMismatch only names which check refused.
+const failModel = gateMismatch => {
+  throw Object.assign(new Error('deepseek_budget_model_changed'), { budgetCode: 'deepseek_budget_model_changed', gateMismatch });
+};
 const integer = n => Number.isSafeInteger(n) && n >= 0;
 const iso = s => typeof s === 'string' && Number.isFinite(Date.parse(s)) && new Date(s).toISOString() === s;
 const exact = (v, keys) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).sort().join(',') === keys.split(',').sort().join(',');
@@ -265,7 +269,7 @@ export function appendVerifiedSettlement(ledger, record, approvedRecordDigest, n
   return validateTransition(ledger, { ...ledger, entries: [...ledger.entries, record] }, now);
 }
 
-export function prepareRequest({ key, payload, consumer, mode = 'manual', runId = 'local' }) {
+export function prepareRequest({ key, payload, consumer, mode = 'manual', runId = 'local' }, requestModel = POLICY.model) {
   if (typeof key !== 'string' || !key || /[\r\n]/u.test(key) || !CONSUMERS.includes(consumer)
     || !['manual', 'automated'].includes(mode) || !/^(local|[0-9]+)$/u.test(runId)) fail('invalid_request');
   // Only plain JSON with data properties: getters/toJSON would change the body
@@ -282,7 +286,7 @@ export function prepareRequest({ key, payload, consumer, mode = 'manual', runId 
   }
   try { plain(payload); } catch { fail('invalid_request'); }
   if (!exact(payload, 'model,temperature,max_tokens,stream,thinking,response_format,messages')
-    || payload.model !== POLICY.model || payload.temperature !== 0.2 || payload.max_tokens !== POLICY.maxOutputTokens
+    || payload.model !== requestModel || payload.temperature !== 0.2 || payload.max_tokens !== POLICY.maxOutputTokens
     || payload.stream !== false || !same(payload.thinking, { type: 'disabled' })
     || !same(payload.response_format, { type: 'json_object' }) || !Array.isArray(payload.messages) || payload.messages.length !== 2
     || payload.messages.some((m, i) => !exact(m, 'role,content') || m.role !== ['system', 'user'][i] || typeof m.content !== 'string' || !m.content)) fail('invalid_request');
@@ -325,19 +329,21 @@ export function validateTokenUsage(usage) {
 export function validateDeepSeekCompletion(result, startedAt, completedAt) {
   // Three audited 2026-11-02 Bubble responses use deepseek-flash for the exact
   // request alias. The generic API identifier does NOT pin the model-card version.
-  if (!result || result.model !== POLICY.responseModel) fail('model_changed');
+  if (!result || result.model !== POLICY.responseModel) failModel('response_model');
   if (typeof result.id !== 'string' || !result.id || result.id.length > 256
     || result.object !== 'chat.completion' || !integer(result.created)
     || result.created * 1000 < startedAt - 60_000 || result.created * 1000 > completedAt + 60_000) fail('receipt_unknown');
   const u = result.usage;
-  if (u?.completion_tokens_details !== undefined
-    && (!exact(u.completion_tokens_details, 'reasoning_tokens') || u.completion_tokens_details.reasoning_tokens !== 0)) fail('model_changed');
+  if (u?.completion_tokens_details !== undefined) {
+    if (!exact(u.completion_tokens_details, 'reasoning_tokens')) failModel('usage_detail_fields');
+    if (u.completion_tokens_details.reasoning_tokens !== 0) failModel('reasoning_tokens');
+  }
   if (!Array.isArray(result.choices) || result.choices.length !== 1
     || !['stop', 'length', 'content_filter'].includes(result.choices[0]?.finish_reason)
     || result.choices[0]?.message?.role !== 'assistant'
     || !(typeof result.choices[0].message.content === 'string'
       || (result.choices[0].finish_reason === 'content_filter' && result.choices[0].message.content === null))) fail('receipt_unknown');
-  if (result.choices[0].message.reasoning_content) fail('model_changed');
+  if (result.choices[0].message.reasoning_content) failModel('reasoning_content');
 }
 
 export function receipt(result, startedAt, completedAt) {

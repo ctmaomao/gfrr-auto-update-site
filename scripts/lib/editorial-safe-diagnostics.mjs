@@ -49,6 +49,24 @@ function safeError(message) {
   if (String(message).includes('unknown source') || String(message).includes('unknown/retired')) return 'unknown_source_or_field';
   return 'contract_invalid';
 }
+// A gate can refuse a response the provider did return. These say which check
+// refused it and what that check saw; never the draft. Unlisted usage field
+// names collapse to 'other'.
+const GATE_MISMATCHES = new Set(['response_model', 'usage_detail_fields', 'reasoning_tokens', 'reasoning_content']);
+const USAGE_DETAIL_FIELDS = new Set(['reasoning_tokens', 'safety_tokens', 'accepted_prediction_tokens', 'rejected_prediction_tokens',
+  'audio_tokens', 'image_tokens', 'text_tokens', 'cached_tokens']);
+const MODEL_ID = /^deepseek-[a-z0-9][a-z0-9.-]{0,39}$/u;
+export function gateRejectionFacts(error, responseJson) {
+  const details = responseJson?.usage?.completion_tokens_details;
+  const isObject = details !== null && typeof details === 'object' && !Array.isArray(details);
+  return { gateMismatch: error?.gateMismatch,
+    usageDetailFields: isObject ? Object.keys(details) : null, reasoningTokens: isObject ? details.reasoning_tokens : null };
+}
+// One fixed line for the Actions log, which outlives the three-day receipt.
+export function publicFailureReason(category, response) {
+  return [category, response?.gateMismatch, response?.gateMismatch && `model=${response.responseModel || 'unlisted'}`,
+    response?.usageDetailFields?.length && `usage_details=${response.usageDetailFields.join('+')}`].filter(Boolean).join('; ');
+}
 export function safeProviderDiagnostics(value, input, secret = '') {
   if (!value || typeof value !== 'object') return null;
   const finiteCount = value => count(value) !== null && !(secret && String(value) === secret) ? value : null;
@@ -56,7 +74,13 @@ export function safeProviderDiagnostics(value, input, secret = '') {
   for (const key of ['httpStatus','choicesCount','contentLength','reasoningContentLength']) result[key] = finiteCount(value[key]);
   for (const key of ['hasContent','contentStartsWithObject','contentEndsWithObject','contentHasSingleJsonFence','hasReasoningContent','requestIdPresent']) if (typeof value[key] === 'boolean') result[key] = value[key];
   result.finishReason = ['stop','length','content_filter','tool_calls'].includes(value.finishReason) ? value.finishReason : null;
-  result.responseModel = ['deepseek-chat','deepseek-reasoner','deepseek-flash','deepseek-v4-flash'].includes(value.responseModel) ? value.responseModel : null;
+  result.responseModel = typeof value.responseModel === 'string' && MODEL_ID.test(value.responseModel) && !(secret && value.responseModel.includes(secret)) ? value.responseModel : null;
+  if (GATE_MISMATCHES.has(value.gateMismatch)) {
+    result.gateMismatch = value.gateMismatch;
+    result.usageDetailFields = Array.isArray(value.usageDetailFields)
+      ? [...new Set(value.usageDetailFields.slice(0, 12).map(field => USAGE_DETAIL_FIELDS.has(field) ? field : 'other'))] : null;
+    result.reasoningTokens = finiteCount(value.reasoningTokens);
+  }
   for (const key of ['errorType','errorCode','transportErrorName','transportErrorCode']) result[key] = value[key] ? 'provider_error' : null;
   result.usage = value.usage ? Object.fromEntries(['prompt_tokens','completion_tokens','total_tokens','prompt_cache_hit_tokens','prompt_cache_miss_tokens'].filter(k=>finiteCount(value.usage[k])!==null).map(k=>[k,value.usage[k]])) : null;
   if (value.contract) {

@@ -78,6 +78,14 @@ test('mocked rejection exposes paths and safe atoms but never arbitrary keys, te
   });assert.equal(calls,2); // first draft plus the one bounded rewrite
 });
 
+test('a returned model name leaves only as a short plain identifier that does not contain the key', () => {
+  const model = (responseModel, secret) => safeProviderDiagnostics({ responseModel }, null, secret).responseModel;
+  for (const ok of ['deepseek-flash', 'deepseek-v4-flash', 'deepseek-v4.1-flash-1214', `deepseek-${'a'.repeat(40)}`]) assert.equal(model(ok), ok);
+  for (const bad of ['deepseek-', 'deepseek-flash\n::error::x', 'deepseek-flash\n', 'deepseek-压力', 'deepseek-a b', 'deepseek-Flash', 'x-deepseek-flash',
+    `deepseek-${'a'.repeat(41)}`, ['deepseek-flash'], null]) assert.equal(model(bad), null, JSON.stringify(bad));
+  assert.equal(model('deepseek-abc123', 'abc123'), null);
+});
+
 test('both ordinary failure writers use the safe projection and Bubble never serializes a replay candidate', () => {
   for(const path of ['scripts/macro-risk/run-editorial-deepseek.mjs','scripts/bubble-watch/run-weekly-editorial-deepseek.mjs']) {
     const code=fs.readFileSync(path,'utf8');assert.ok(code.includes('response: safeProviderDiagnostics('));assert.equal(code.includes('replayCandidate:'),false);assert.equal(code.includes('? error.message'),false);
