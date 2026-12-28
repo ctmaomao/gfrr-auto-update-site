@@ -41,7 +41,7 @@ npm run check:changed
 
 **发布前的检查（ADR-0122 第 2 节）**：Pages 和 EdgeOne 两个发布 workflow 在检出 main 后先算「代码树标识」（`node scripts/check-data-tier.mjs --print-code-tree-key`）：全部已跟踪文件的路径、模式和内容的哈希，只有登记数据文件的内容不计入。然后查 GitHub Actions 缓存里有没有这个标识的「全量检查通过」记录（键 `full-check-pages-v1-<标识>` / `full-check-edgeone-v1-<标识>`，两个 workflow 各记各的）：
 
-- 没有记录：跑全量 `check:all:parallel`，通过后写入记录。代码合并后的第一次发布、以及任何改了登记数据文件以外内容的提交（页面、周报、`realtime/market.json`、配置、文档）之后的第一次发布都是这种情况。
+- 没有记录：跑全量 `check:all:parallel`，通过后写入记录。代码合并后的第一次发布、以及任何改了登记数据文件以外内容的提交（页面、周报、`realtime/market.json`、配置、文档）之后的第一次发布都是这种情况。例外：触发发布的那个 workflow 本身也是被另一个 workflow 触发的（例如周一的 Bubble 跟进），GitHub 只给这次发布只读缓存，所以跑完全量也不写记录，留给之后能写缓存的发布来写。
 - 有记录：步骤「Run data tier for an already checked code tree」运行 `npm run check:data-tier -- --code-tree-key=<标识>`。脚本重新计算标识，一致才走数据层，不一致或检出不干净就跑全量。日志第一行写明走的是哪一层。发布时的数据层比刷新提交前多跑 `check:weekly-reports`：它读 Git 历史，保护已发布的周报不被删改，而标识不包含历史。
 
 标识算不出、缓存查询失败或记录被平台清理时都跑全量，不需要人工处理。记录没有有效期，不要指望平台清理来让它过期。标识不包含 runner 镜像和 Node 小版本。想强制跑一次全量：在仓库的 Actions → Caches 里删掉对应的 `full-check-` 条目。

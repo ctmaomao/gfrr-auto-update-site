@@ -163,8 +163,10 @@ jobs:
           CODE_TREE_KEY: ${{ steps.code_tree.outputs.key }}
         run: npm run check:data-tier -- --code-tree-key="$CODE_TREE_KEY"
 
+      # A run started by a workflow_run that was itself started by one gets a read-only cache token
+      # from GitHub, so saving there only prints a warning. Skip it; the next publish saves the record.
       - name: Record full-check pass
-        if: steps.code_tree.outputs.key != '' && steps.full_check_record.outputs.cache-hit != 'true'
+        if: steps.code_tree.outputs.key != '' && steps.full_check_record.outputs.cache-hit != 'true' && github.event.workflow_run.event != 'workflow_run'
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0, Node 24
         with:

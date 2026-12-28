@@ -275,7 +275,8 @@ test('the two publishers run the data tier only after finding a full-check recor
     const save = step('Record full-check pass');
     assert.ok(save.includes('uses: actions/cache/save@') && save.includes(keyLine), name);
     // The record is written only by a run whose full list ran, and only if the job is still green.
-    assert.ok(save.includes(`        if: steps.code_tree.outputs.key != '' && ${miss}\n`), name);
+    // A twice-chained workflow_run has no cache write access, so it does not try.
+    assert.ok(save.includes(`        if: steps.code_tree.outputs.key != '' && ${miss} && github.event.workflow_run.event != 'workflow_run'\n`), name);
     assert.equal(/always\(\)|failure\(\)|cancelled\(\)/u.test(save), false, name);
     assert.ok(step('Identify code tree').includes('node scripts/check-data-tier.mjs --print-code-tree-key'), name);
   }
