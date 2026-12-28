@@ -132,6 +132,8 @@ test('live adapter binds five bounded requests and never forwards auth to signed
   for (const call of mock.calls) { assert.equal(call.options.redirect, 'manual'); assert.equal(call.options.credentials, 'omit'); assert.equal(call.options.method, 'GET'); }
   assert.ok(mock.calls.slice(0, 4).every(c => c.url.startsWith('https://api.github.com/repos/ctmaomao/gfrr-auto-update-site/') && c.options.headers.Authorization === 'Bearer PRIVATE_TOKEN'));
   assert.deepEqual(mock.calls[4].options.headers, { Accept: 'application/zip' });
+  // Page 1 of a comparison lists every changed file and can pass the metadata limit; page 2 never does.
+  assert.ok(mock.calls[2].url.endsWith(`/compare/${sha}...main?per_page=1&page=2`));
 });
 
 test('reject invalid ancestry, byte digests and even correctly digested forged bundles', async () => {

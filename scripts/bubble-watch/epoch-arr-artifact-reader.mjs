@@ -74,7 +74,9 @@ export async function retrieveEpochArrArtifact({ runId, artifactId: selectedId, 
     try { producer = validateEpochArtifactMetadata(run, artifact, { runId, artifactId: selectedId, now }); }
     catch { fail('artifact_metadata_invalid'); }
     // Branch labels alone do not prove reachability from the current main.
-    const ancestry = await request(`${API}/compare/${producer.headSha}...main?per_page=1`);
+    // The first page also carries every changed file, which passes the size limit in a busy week.
+    // Later pages leave the files out and keep the status and both commits checked below.
+    const ancestry = await request(`${API}/compare/${producer.headSha}...main?per_page=1&page=2`);
     if (!['ahead', 'identical'].includes(ancestry.status) || ancestry.merge_base_commit?.sha !== producer.headSha
       || ancestry.base_commit?.sha !== producer.headSha) fail('artifact_main_ancestry_invalid');
     const location = await request(`${API}/actions/artifacts/${selectedId}/zip`, { redirectOnly: true });
