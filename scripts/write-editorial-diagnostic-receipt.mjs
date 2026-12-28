@@ -9,12 +9,11 @@ const PREFIXES = { macro: 'manual-artifacts/macro-risk-editorial', bubble: 'manu
 const FILES = { news: 'news-discovery-latest.json', input: 'editorial-input-latest.json', output: 'deepseek-output-latest.json', failure: 'deepseek-failure-latest.json', projection: 'production-projection-latest.json' };
 const OUTCOMES = new Set(['success', 'failure', 'cancelled', 'skipped']);
 const MAX_BYTES = 2 * 1024 * 1024;
-// The runner's own classification of a failed provider step. A failure that
-// never got a judged provider response (timeout, transport, a gate refusal or
-// a gate rejecting the response) leaves providerDiagnostics empty for Macro.
-// Bubble leaves it empty for timeout and a gate rejecting the response, and
-// attaches the same fixed transport marker for a transport error and a gate
-// refusal. Either way this field is what tells the four apart. Provider
+// The runner's own classification of a failed provider step. A timeout, a
+// transport error or a gate refusing to send leaves providerDiagnostics empty
+// for Macro; Bubble attaches the same fixed transport marker for the last two.
+// This field is what tells them apart. A gate rejecting a response that did
+// arrive has diagnostics, and gateMismatch there names the check. Provider
 // categories are a fixed list. Gate refusals are
 // named by the gates' own constants (fail() in deepseek-budget.mjs and
 // deepseek-weekly-count.mjs, several dozen of them), so instead of a copied

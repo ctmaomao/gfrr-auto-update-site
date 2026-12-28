@@ -64,3 +64,13 @@ Owner decision 2026-12-25 ("按此修", on the proposal to have the receipt reco
 The owner's approval named the sub-rule and the rewrite instructions. `failureCategory` was not in that proposal: the implementing session added it in the same change because one of the three receipts still readable that week (2026-12-24) carried no diagnostics at all, and told the owner so in the working session before merge.
 
 Neither value can be written by the model: one is a validator constant from a fixed list, the other a runner or gate constant in a fixed list or a fixed ASCII shape. The rule of this ADR is unchanged: no provider text, no arbitrary keys. Retention stays three days.
+
+## 2026-12-29 amendment: name the check that refused a returned response
+
+The 2026-12-28 Bubble run paid for one response and the weekly gate refused it as `deepseek_budget_model_changed`. Four checks share that code and neither the receipt nor the log said which one refused, so the cause cannot be recovered. The Macro failure of 2026-12-24 (14 seconds, no provider diagnostics) fits the same pattern but is not proven. The owner asked on 2026-12-28 for the recurring Actions errors to be fixed for good and had asked to keep the cost protection unchanged.
+
+- When the gate refuses a response that did arrive, both providers now attach the ordinary sanitized response diagnostics plus `gateMismatch` (one of `response_model`, `usage_detail_fields`, `reasoning_tokens`, `reasoning_content`), the names of the usage detail fields (a fixed list, anything else is `other`) and the reasoning token count.
+- `responseModel` accepts a bounded lowercase `deepseek-*` identifier instead of four literals, so an unexpected name is visible. Anything else is still dropped.
+- The two provider runners append the fixed failure category and these fields to their single failure line in the Actions log. Exception text, draft text and unlisted names never reach it. The retired private one-call route still logs nothing beyond the generic line.
+
+No check was relaxed: the same responses are refused, with the same code, and a refused response still consumes its weekly slot. Retention stays three days.

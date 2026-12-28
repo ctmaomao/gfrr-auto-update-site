@@ -139,7 +139,7 @@ const fakeFetch = async (url, request) => {
     ok: true,
     status: 200,
     async json() {
-      return { id: 'fixture-response', model: 'deepseek-v4-flash', choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(providerOutput) } }], usage: { prompt_tokens: 100, completion_tokens: 200 } };
+      return { id: 'fixture-response', model: 'deepseek-flash', choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(providerOutput) } }], usage: { prompt_tokens: 100, completion_tokens: 200 } };
     }
   };
 };
@@ -152,7 +152,7 @@ const providerResult = await requestWeeklyEditorial({ budget: fixtureDeepSeekBud
 assert(apiCallCount === 1, `DeepSeek path must call provider exactly once, got ${apiCallCount}`);
 const requestBody = JSON.parse(capturedRequest.request.body);
 assert(capturedRequest.url === 'https://api.deepseek.com/chat/completions', 'DeepSeek endpoint drifted');
-assert(requestBody.model === 'deepseek-v4-flash', 'DeepSeek model drifted');
+assert(requestBody.model === 'deepseek-flash', 'DeepSeek model drifted');
 assert(requestBody.max_tokens === 8000, 'DeepSeek max_tokens must remain 8000');
 assert(requestBody.response_format?.type === 'json_object', 'DeepSeek response_format must remain json_object');
 assert(requestBody.thinking?.type === 'disabled', 'DeepSeek thinking must remain disabled for bounded editorial call');

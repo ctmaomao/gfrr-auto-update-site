@@ -1,4 +1,4 @@
-import { BUDGET_REPOSITORY, prepareRequest } from './deepseek-budget.mjs';
+import { BUDGET_REPOSITORY, POLICY, prepareRequest } from './deepseek-budget.mjs';
 
 export const WEEKLY_SELECTION = 'weekly-count-v1';
 export const WEEKLY_LIMIT = 5;
@@ -100,7 +100,8 @@ export function createWeeklyCountGate({ env = process.env, fetchImpl = fetch, no
     async send({ key, payload, consumer }, request) {
       const context = weeklyContext(env, consumer);
       if (!enabled(context)) fail('deepseek_count_automatic_disabled');
-      const prepared = prepareRequest({ key, payload, ...context });
+      // Ask for the model by the same name the response must carry.
+      const prepared = prepareRequest({ key, payload, ...context }, POLICY.responseModel);
       const week = stableWeek();
       const ref = await firstOpen(context, week);
       if (!ref) fail('deepseek_count_weekly_limit');

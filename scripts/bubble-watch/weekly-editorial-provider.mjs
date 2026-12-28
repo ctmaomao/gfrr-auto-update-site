@@ -8,6 +8,7 @@ import { assertValid, validateWeeklyEditorialInput, validateWeeklyEditorialOutpu
 import { normalizeMediaClaimNames, diagnoseMediaClaims } from './weekly-editorial-claim-diagnostics.mjs';
 import { completeClaimIndicatorReferences } from './weekly-editorial-reference-consistency.mjs';
 import { shortHash } from '../lib/check-script-helpers.mjs';
+import { gateRejectionFacts } from '../lib/editorial-safe-diagnostics.mjs';
 import {
   buildWeeklyEditorialSystemPrompt,
   buildWeeklyEditorialUserPrompt,
@@ -267,6 +268,8 @@ export async function requestWeeklyEditorial({ input, apiKey, fetchImpl = fetch,
       else if (!error?.category && !response) {
         error.category = 'provider_transport_error';
         error.responseDiagnostics = transportDiagnostics(error);
+      } else if (error?.budgetCode && response) {
+        error.responseDiagnostics = { ...responseDiagnostics(responseJson, response.status), ...gateRejectionFacts(error, responseJson) };
       }
       throw error;
     } finally {
