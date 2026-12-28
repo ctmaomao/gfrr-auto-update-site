@@ -190,6 +190,11 @@ jobs:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: _site
 
+      # deploy-pages looks the artifact up a fraction of a second after the upload, and GitHub sometimes
+      # does not list it yet (3 of 75 publishes, 2026-12-19 to 27). The retries below stay for real failures.
+      - name: Let GitHub register the uploaded artifact
+        run: sleep 15
+
       - name: Deploy to GitHub Pages
         id: deployment
         continue-on-error: true
