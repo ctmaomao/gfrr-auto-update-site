@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { validateMarketInputProvenance } from './world-order/market-input-provenance.mjs';
 import { EVENTS_MODEL, validateEventsSource } from './world-order/gdelt-events-score.mjs';
+import { validateStructuralChannels } from './world-order/structural-channels.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -126,6 +127,8 @@ if (payload.scoringModel?.version === EVENTS_MODEL.version || payload.externalSo
   validateEventsSource(payload.externalSources.gdeltEvents, Date.parse(payload.updatedAt));
   if (payload.confidence > payload.externalSources.gdeltEvents.confidence) fail('Events confidence cap exceeded');
 }
+// Absent in snapshots written before ADR-0132 and when no channel has been read yet.
+if (payload.externalSources?.structuralChannels) validateStructuralChannels(payload.externalSources.structuralChannels, Date.parse(payload.updatedAt));
 assertScore(payload.score, 'score');
 assertConfidence(payload.confidence, 'confidence');
 if (!allowedStates.has(payload.state)) fail(`invalid state: ${payload.state}`);

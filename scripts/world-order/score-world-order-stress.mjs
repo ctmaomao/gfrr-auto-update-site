@@ -2,6 +2,7 @@ import { EVENTS_MODEL, validateEventsSource } from './gdelt-events-score.mjs';
 import { classifyWorldOrderState } from './classify-world-order-state.mjs';
 import { acledFreshnessWeight } from './acled-freshness.mjs';
 import { scoreGdeltPressure, GDELT_SCORING_MODEL } from './gdelt-score.mjs';
+import { STRUCTURAL_KEYS, validateStructuralChannels } from './structural-channels.mjs';
 import {
   DIMENSION_KEYS,
   DIMENSION_LABELS_ZH,
@@ -195,8 +196,27 @@ function confidenceFromSources(externalSources, marketConfirmation) {
   return Math.min(availableFraction, clampConfidence(base + freshnessBonus + marketBonus - missingPenalty));
 }
 
-export function scoreWorldOrderStress({ externalSources, marketConfirmation, dataPayload, rules, gdeltEvents, nowMs = Date.now() }) {
+// Plain-language record of what each daily channel read, over which dates, against its five-year median.
+function buildStructuralEvidence(channels) {
+  const line = (key, labelZh, source, describe) => {
+    const item = channels[key];
+    if (!item) return [];
+    const late = item.status === 'stale' ? '来源本轮没有更新，沿用这一读数。' : '';
+    return [buildEvidence(labelZh, source, `${item.windowStart} 至 ${item.windowEnd}：${describe(item)}${late}`, item.score, item.status === 'ok' ? 0.55 : 0.25)];
+  };
+  return {
+    blocFormation: line('blocFormation', '两大阵营之间的摩擦', 'gdeltDaily', item => `每千条跨国新闻事件记录里有 ${item.value.toFixed(1)} 条是两大阵营之间的指责、威胁、制裁、断交等非暴力摩擦，五年中位数为 ${item.reference.toFixed(1)} 条。新闻编码记录，不是人工核实的事件数。`),
+    economicWeaponization: line('economicWeaponization', '贸易政策不确定性', 'tradePolicy', item => `美国报纸贸易政策不确定性指数 30 日平均为 ${Math.round(item.value)}，五年中位数为 ${Math.round(item.reference)}。`),
+    capitalControlRisk: line('capitalControlRisk', '英国新增冻结资产对象', 'ukSanctions', item => `90 天内英国政府新增冻结资产 ${item.value} 个对象，五年中位数为 ${item.reference} 个。只反映跨境资金限制的一种，不含各国外汇管制。`)
+  };
+}
+
+export function scoreWorldOrderStress({ externalSources, marketConfirmation, dataPayload, rules, gdeltEvents, structuralChannels, nowMs = Date.now() }) {
   const gdeltScore = sourceScore('gdelt', externalSources.gdelt);
+  const channels = rules.structuralChannels?.enabled === true && structuralChannels ? validateStructuralChannels(structuralChannels, nowMs) : {};
+  const channelEvidence = buildStructuralEvidence(channels);
+  const channelScore = key => channels[key]?.score ?? gdeltScore;
+  const channelsComplete = STRUCTURAL_KEYS.every(key => channels[key]);
   const eventsEnabled = rules.gdeltEvents?.enabled === true;
   const conflictScore = eventsEnabled ? validateEventsSource(gdeltEvents, nowMs) : gdeltScore;
   const eventsEvidence = eventsEnabled ? buildEvidence('免费新闻编码暴力记录', 'gdeltEvents',
@@ -218,12 +238,12 @@ export function scoreWorldOrderStress({ externalSources, marketConfirmation, dat
       ])
     },
     blocFormation: {
-      score: clampScore((gdeltScore * 0.45) + (ofacScore * 0.35) + (moduleScore * 0.2)),
+      score: clampScore((channelScore('blocFormation') * 0.45) + (ofacScore * 0.35) + (moduleScore * 0.2)),
       labelZh: DIMENSION_LABELS_ZH.blocFormation,
       trend: 'watching',
-      evidence: sanitizeEvidence([
-        buildEvidence('阵营化与关键通道压力', 'GDELT/OFAC', '由关键区域报道、制裁清单更新与高风险项目共同估算。', Math.max(gdeltScore, ofacScore), 0.55)
-      ])
+      evidence: sanitizeEvidence(channels.blocFormation
+        ? [...channelEvidence.blocFormation, buildEvidence('美国制裁活动', 'OFAC', '由 OFAC 近期行动与高风险项目估算。', ofacScore, 0.6)]
+        : [buildEvidence('阵营化与关键通道压力', 'GDELT/OFAC', '由关键区域报道、制裁清单更新与高风险项目共同估算。', Math.max(gdeltScore, ofacScore), 0.55)])
     },
     multiTheaterConflict: {
       score: clampScore((conflictScore * 0.7) + (moduleScore * 0.3)),
@@ -234,20 +254,20 @@ export function scoreWorldOrderStress({ externalSources, marketConfirmation, dat
       ])
     },
     economicWeaponization: {
-      score: clampScore((ofacScore * 0.62) + (gdeltScore * 0.25) + (moduleScore * 0.13)),
+      score: clampScore((ofacScore * 0.62) + (channelScore('economicWeaponization') * 0.25) + (moduleScore * 0.13)),
       labelZh: DIMENSION_LABELS_ZH.economicWeaponization,
       trend: 'watching',
-      evidence: sanitizeEvidence([
-        buildEvidence('制裁与金融限制活动', 'OFAC/GDELT', '由 OFAC 近期行动与 GDELT 制裁主题共同估算。', ofacScore, 0.6)
-      ])
+      evidence: sanitizeEvidence(channels.economicWeaponization
+        ? [buildEvidence('美国制裁活动', 'OFAC', '由 OFAC 近期行动与高风险项目估算。', ofacScore, 0.6), ...channelEvidence.economicWeaponization]
+        : [buildEvidence('制裁与金融限制活动', 'OFAC/GDELT', '由 OFAC 近期行动与 GDELT 制裁主题共同估算。', ofacScore, 0.6)])
     },
     capitalControlRisk: {
-      score: clampScore((ofacScore * 0.35) + (gdeltScore * 0.25) + (moduleScore * 0.4)),
+      score: clampScore((ofacScore * 0.35) + (channelScore('capitalControlRisk') * 0.25) + (moduleScore * 0.4)),
       labelZh: DIMENSION_LABELS_ZH.capitalControlRisk,
       trend: 'watching',
-      evidence: sanitizeEvidence([
-        buildEvidence('金融限制与流动性压力组合', 'OFAC/GDELT/modules', '用于识别资本管制、金融抑制或跨境限制风险的代理信号。', Math.max(ofacScore, moduleScore), 0.5)
-      ])
+      evidence: sanitizeEvidence(channels.capitalControlRisk
+        ? [buildEvidence('金融限制与流动性压力组合', 'OFAC/modules', '用于识别资本管制、金融抑制或跨境限制风险的代理信号。', Math.max(ofacScore, moduleScore), 0.5), ...channelEvidence.capitalControlRisk]
+        : [buildEvidence('金融限制与流动性压力组合', 'OFAC/GDELT/modules', '用于识别资本管制、金融抑制或跨境限制风险的代理信号。', Math.max(ofacScore, moduleScore), 0.5)])
     }
   };
 
@@ -300,7 +320,8 @@ export function scoreWorldOrderStress({ externalSources, marketConfirmation, dat
   }
 
   return {
-    scoringModel: eventsEnabled ? EVENTS_MODEL : GDELT_SCORING_MODEL,
+    scoringModel: { ...(eventsEnabled ? EVENTS_MODEL : GDELT_SCORING_MODEL),
+      ...(channelsComplete ? { legacyFinancialChannelsRetained: false, structuralCalibrationId: channels.blocFormation.calibrationId } : {}) },
     score: finalScore,
     state: classification.state,
     labelZh: classification.labelZh,
@@ -311,6 +332,6 @@ export function scoreWorldOrderStress({ externalSources, marketConfirmation, dat
       ? `世界秩序压力主要来自：${dominantDrivers.map((item) => item.labelZh).join('、')}。该层仅用于结构性风险识别。`
       : '世界秩序压力处于低位或证据不足，当前仅作为观察层保留。',
     decisionModifier,
-    warnings: eventsEnabled ? [`${WORLD_ORDER_WARNING} 免费 Events 已进入和平红利退潮与多战区冲突统计；统计的是全球新闻编码记录，不等于真实冲突次数。新旧分数不可直接比较；其余三个维度仍保留注明时效的历史 Cloud 代理，置信度受限。`, ...gdeltEvents.warnings] : [`${WORLD_ORDER_WARNING} GDELT 压力已采用固定历史参考尺度；本版世界秩序分数与旧版不可直接比较，分数下降不代表现实风险下降。`]
+    warnings: eventsEnabled ? [`${WORLD_ORDER_WARNING} 免费 Events 已进入和平红利退潮与多战区冲突统计；统计的是全球新闻编码记录，不等于真实冲突次数。新旧分数不可直接比较；${channelsComplete ? '阵营化、经济武器化、资本管制三个维度已改用每日核对的新来源，总分比旧算法约高 3 至 5 分，不代表现实风险上升。' : '其余三个维度仍保留注明时效的历史 Cloud 代理，置信度受限。'}`, ...gdeltEvents.warnings] : [`${WORLD_ORDER_WARNING} GDELT 压力已采用固定历史参考尺度；本版世界秩序分数与旧版不可直接比较，分数下降不代表现实风险下降。`]
   };
 }

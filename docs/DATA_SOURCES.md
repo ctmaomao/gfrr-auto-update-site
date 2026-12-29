@@ -777,7 +777,7 @@ CEO 新闻证据修复（2026-10-13）：一般泡沫报道数量和通用高管
 `diagnose:gdelt-events` 归属 artifact_sanitizer_layer，默认无网络/无写入，显式
 `--allow-network` 仅抓公开文件并写 ignored 七日候选报告；全周需 672 时段齐全。
 国家使用 ActionGeo FIPS、按事件编号去重，区分物质/言语冲突及采集/发生日期；
-计数不是人工核实的实际冲突次数。10 月 8 日的诊断工具本身不负责生产写入。自 10 月 10 日起，独立的 `gdeltEvents` 已接入构建及生产 JSON，仅参与和平红利退潮、多战区冲突两个维度的评分。其余三维仍用历史 Cloud 摘要，见 ADR-0064。
+计数不是人工核实的实际冲突次数。10 月 8 日的诊断工具本身不负责生产写入。自 10 月 10 日起，独立的 `gdeltEvents` 已接入构建及生产 JSON，仅参与和平红利退潮、多战区冲突两个维度的评分。其余三维当时仍用历史 Cloud 摘要，见 ADR-0064，后由 ADR-0132 替换。
 来源注册、预算、校准与晋升条件见
 [Events 候选审阅](GDELT_EVENTS_CANDIDATE_REVIEW_2026_10_08.md)。
 
@@ -794,6 +794,18 @@ Oil News / Bubble Watch 的免费 DOC、Web NGrams 路径保持原有隔离与�
 P35 起,新增 [`GDELT_SOURCE_POLICY.md`](GDELT_SOURCE_POLICY.md) 与 `npm run check:gdelt-source-policy`。GDELT 在本项目中统一定义为低频、可缓存、需退避的全球新闻代理源,不得被新增模块当作高频实时 API 直接调用。P36 起,ODP oil-news GDELT DOC 请求已迁入共享 wrapper `scripts/gdelt/fetch-gdelt.mjs`,由 wrapper 统一处理串行请求、`Retry-After`、bounded retry、timeout 与 sanitized diagnostics;ODP diagnosis helper 不再持有直接 GDELT endpoint。P37 起,ODP GDELT 改为单条 broad query + 本地 bucket 分类,并落地 `data/gdelt-news-cache.json` compact cache。P39a 起,Oil News GDELT DOC 增加 24 小时 fresh cache、72 小时 stale fallback、24 小时 error cooldown、429/error `lastUsableCache` 审计保留与 single-attempt live policy,降低 429 风险且不让旧 GDELT 文章增强当前信号。P41/P42/P43/P44/P45/P48/P49/P50/P51/P52/P53/P54/P55 起,ODP Oil News 增加 Web NGrams manual-only live smoke、latest-file discovery、sample review、sample archive、fallback source-review、artifact sanitizer、sample gate review、`gdelt-web-ngrams-display-fallback-projection-p50` dry-run projection、`gdelt-web-ngrams-display-fallback-projection-review-p51`、`gdelt-web-ngrams-display-fallback-writer-contract-design-p52`、`gdelt-web-ngrams-display-fallback-disabled-writer-p53`、`gdelt-web-ngrams-display-fallback-disabled-writer-review-p54` 与 `gdelt-web-ngrams-display-fallback-production-write-readiness-p55`,用于评估下载型 ngram 文件能否在 DOC API 受限时提供候选叙事热度来源;P55 本身仍不写 production data,但对 P56 授权单字段 display-only cache write,且不批准 frontend/workflow/current signal/scoring,下一步仅允许 `p56_display_only_fallback_production_display_write`。P38 起,Bubble Watch `ceo_hedging` 也迁入共享 wrapper,并新增 `data/gdelt-bubble-watch-cache.json` compact cache;Refresh Bubble Watch 周一提交该 cache,source-health audit 只读运行后恢复该文件。P39 曾引入 World Order Cloud 缓存及共享请求封装。自 2026-10-02 起，`free_only` 在实时请求前返回，沿用有原始日期的过期证据，既不发出 Cloud 请求，也不生成新 Cloud 缓存。工作流仍将旧缓存路径列入暂存范围。P40 起,`npm run review:gdelt-cache-health` / `check:gdelt-cache-health` 只读复核 Oil News、Bubble Watch 与 World Order 三个 GDELT cache 及对应 production artifact,用于识别 schema/policy failure、旧 query cache、placeholder/seed cache、rate-limit 与 post-migration refresh lag;默认不联网、不写 production data,`WATCH`/`WARN` 不阻断 `check:all`,但 schema/policy/placeholder-threshold `FAIL` 会阻断。当前登记的 GDELT endpoint 引用只允许存在于共享 wrapper、GDELT 相关 checker 和手动 API secret diagnostic workflow。新增 GDELT endpoint 字符串或 runtime 直连必须先更新 source policy 并通过 checker。P39/P40/P41/P42/P43/P44/P45/P48/P49/P50/P51/P52/P53/P54/P55 不改变 World Order/ODP/Bubble Watch scoring 或 frontend display behavior。
 
 2026-07-26 P40 post-refresh context hardening 后,每行增加 `refreshContext`:Oil News 依据 cache age、24h error cooldown 与 production watch 的实际生成时点区分 `expected_error_cooldown_after_refresh` / `degraded_awaiting_post_cooldown_refresh_evidence` / `persistent_error_after_cooldown_expiry`;只有 watch 本身在 cooldown 到期后刷新且仍 degraded 才允许判为 persistent。Bubble Watch 依据 132h fresh TTL、168h 周一 cadence 与 12h grace 区分 `expected_pre_refresh_schedule_gap` / `scheduled_refresh_overdue`。这些字段只改善 operator triage,不得用来放宽 cache policy、修改 writer 或改变 workflow cadence。
+
+---
+
+### World Order 每日来源（ADR-0132）
+
+| 来源 | 条款 | 每日请求 | 用途 |
+|---|---|---|---|
+| GDELT 1.0 每日事件文件 `data.gdeltproject.org/events/YYYYMMDD.export.CSV.zip` | 开放使用，注明 GDELT | 1 份（首次 7 份），3–13 MB，次日 07:00 UTC 左右发布 | 阵营化的 45% |
+| 贸易政策不确定性日度指数 `policyuncertainty.com/media/All_Daily_TPU_Data.csv` | CC BY 4.0，须署名并注明改动 | 1 次，约 0.25 MB | 经济武器化的 25% |
+| 英国制裁名单 `sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml` | 开放政府许可证 3.0，须署名 | 1 次，约 22 MB | 资本管制的 25% |
+
+三者都不需要账号或密钥。**影响 scoring?** overlay only，只进入 World Order，不进入主评分、决策或执行。只在内存里读取，仓库里只保存汇总数字。取不到时保留上次读数和原日期，见 [ADR-0132](ADR/0132-world-order-daily-channels.md)。
 
 ---
 
@@ -1190,7 +1202,7 @@ ignored research-v2。研究候选进入和平红利退潮/多战区冲突两个
 
 [ADR-0082](ADR/0082-gdelt-index-wait-and-day-checkpoints.md) 仅修复采集运行链：略提前的索引在原总预算内等待真实时钟合格；原 v1 专用缓存可保留完整验证日的检查点，失败后无需重下已完成日。整日缓存不等于合格生产源；672 文件、原时间/来源/计分门槛与免费 Cloud policy 不变。
 
-2026-10-10 本地接线见 [ADR-0064](ADR/0064-gdelt-events-conflict-interval-runtime.md)：独立 gdeltEvents 从公开原始 Events 文件取得完整七日 roots 18–20 全球新闻编码记录及未知行上下界，仅进入 World Order 两个冲突维度。固定尺度 49,529～49,529.5，端点须得到相同整数通道分数；覆盖/ID/时间失败 hold。DOC/Web NGrams 不填充计数；其余三维仍含历史 Cloud 代理。独立生产缓存不得复制研究缓存，免费来源不需要凭据，原 Cloud free_only 不变；本地代码通过不代表已部署。
+2026-10-10 本地接线见 [ADR-0064](ADR/0064-gdelt-events-conflict-interval-runtime.md)：独立 gdeltEvents 从公开原始 Events 文件取得完整七日 roots 18–20 全球新闻编码记录及未知行上下界，仅进入 World Order 两个冲突维度。固定尺度 49,529～49,529.5，端点须得到相同整数通道分数；覆盖/ID/时间失败 hold。DOC/Web NGrams 不填充计数；其余三维当时仍含历史 Cloud 代理，后由 ADR-0132 替换。独立生产缓存不得复制研究缓存，免费来源不需要凭据，原 Cloud free_only 不变；本地代码通过不代表已部署。
 
 
 ## Bubble capex manual event inspection

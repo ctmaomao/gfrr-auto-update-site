@@ -33,7 +33,7 @@
 
 ### GDELT
 
-Cloud 只保留历史国家冲突汇总。自 2026-10-10 起，免费 Events 七日统计进入和平红利退潮和多战区冲突。阵营对立、经济武器化、资本管制仍分别有 45%、25%、25% 来自采集于 2026-09-23 的过期摘要。
+Cloud 只保留历史国家冲突汇总。自 2026-10-10 起，免费 Events 七日统计进入和平红利退潮和多战区冲突。阵营化、经济武器化、资本管制原有 45%、25%、25% 来自采集于 2026-09-23 的过期摘要，[ADR-0132](ADR/0132-world-order-daily-channels.md) 起分别改用 GDELT 每日事件文件、贸易政策不确定性日度指数和英国制裁名单（`scripts/world-order/structural-channels.mjs`）。读不到时保留上次读数和原日期，标 `stale`。
 
 ### GDELT 稳定性与缓存策略
 
@@ -95,7 +95,7 @@ sanitizer 读取 `manual-artifacts/world-order/acled-input/weekly/` 下的本地
 
 ## 构建与检查
 
-`npm run build:world-order` 会写入 `data/world-order-stress.json`。常规构建可访问免费 Events 和 OFAC，并读取 SIPRI、ACLED 本地派生文件。`free_only` 下不请求 Cloud，也不改写 Cloud 缓存。build:world-order is manual / explicit：它会取外部数据并写文件，不属于检查。
+`npm run build:world-order` 会写入 `data/world-order-stress.json`。常规构建可访问免费 Events、ADR-0132 的三个每日来源和 OFAC，并读取 SIPRI、ACLED 本地派生文件。`free_only` 下不请求 Cloud，也不改写 Cloud 缓存。build:world-order is manual / explicit：它会取外部数据并写文件，不属于检查。
 
 `npm run check:world-order` 只验证现有 `data/world-order-stress.json` 的结构、枚举、分数范围、证据字段和禁止文案，不抓取外部数据，不重写数据文件。
 

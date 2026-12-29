@@ -1,6 +1,6 @@
 # 世界秩序三个维度里的旧数据怎么办（2026-12-29）
 
-[任务书](codex-tasks-2026-12-29.md)任务 7。只评估，没有改评分、页面或来源。由 Codex 调查和重放，Claude 重跑脚本并手工复算关键数字。进度只记在[工作表](../../docs/PROJECT_BACKLOG.md#active-worktable)。
+[任务书](codex-tasks-2026-12-29.md)任务 7。只评估，没有改评分、页面或来源。**同日 owner 要求继续找来源，已找到三个合格的并接入，见 [ADR-0132](../../docs/ADR/0132-world-order-daily-channels.md)；下面的建议 C 不再适用。**由 Codex 调查和重放，Claude 重跑脚本并手工复算关键数字。进度只记在[工作表](../../docs/PROJECT_BACKLOG.md#active-worktable)。
 
 ## 结论
 

@@ -211,3 +211,5 @@
 - [ADR-0130 — 同日现货裂解价差](0130-dated-crack-spread.md)（Proposed）仅供两页展示，保留旧字段与方向隔离。
 
 - [ADR-0131 — 移除过期的 DeepSeek 一次性授权代码](0131-retire-expired-deepseek-grants.md)（Proposed）替代 0094、0096、0097、0105、0110、0112、0113 中保留旧实现的要求。远端记录、历史预留和每周次数上限不变。
+
+- [ADR-0132 — 世界秩序三个维度改用每日更新的来源](0132-world-order-daily-channels.md)（Proposed）阵营化、经济武器化、资本管制不再用停在 2026-09-23 的摘要；权重不变，总分约高 3 至 5 分。

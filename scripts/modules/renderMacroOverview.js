@@ -5,22 +5,22 @@
 
 import {
   $,
-} from './config.js?v=dated-crack-20261229b';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=dated-crack-20261229b';
+} from './config.js?v=wo-channels-20261229a';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=wo-channels-20261229a';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=dated-crack-20261229b';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=dated-crack-20261229b';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=dated-crack-20261229b';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=dated-crack-20261229b';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=dated-crack-20261229b';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=dated-crack-20261229b';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=dated-crack-20261229b';
-import { resolveCrackSpread, crackChangeText } from './oilEvidenceQuality.js?v=dated-crack-20261229b';
+} from './macroOverviewDisplayHelpers.js?v=wo-channels-20261229a';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=wo-channels-20261229a';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=wo-channels-20261229a';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=wo-channels-20261229a';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=wo-channels-20261229a';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=wo-channels-20261229a';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=wo-channels-20261229a';
+import { resolveCrackSpread, crackChangeText } from './oilEvidenceQuality.js?v=wo-channels-20261229a';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 
@@ -2390,7 +2390,7 @@ function renderWorldOrderStress({ worldOrderStressData }) {
       if (!tone) document.getElementById(`wo-dim-${slug}`)?.classList.remove('low', 'med', 'high', 'severe');
       updateToneClass(`wo-dim-${slug}`, ['low', 'med', 'high', 'severe'], tone);
       setLeafText(`wo-dim-${slug}-score`, scoreText(dim.score));
-      const sourceLabels = { gdeltevents: '免费 Events', gdelt: 'GDELT', ofac: 'OFAC', sipri: 'SIPRI', acled: 'ACLED', modules: '既有模块代理', market: '市场代理' };
+      const sourceLabels = { gdeltevents: '免费 Events', gdeltdaily: '跨国新闻事件', tradepolicy: '贸易政策指数', uksanctions: '英国制裁名单', gdelt: 'GDELT', ofac: 'OFAC', sipri: 'SIPRI', acled: 'ACLED', modules: '既有模块代理', market: '市场代理' };
       const evidence = Array.isArray(dim.evidence) ? dim.evidence : [];
       const sources = [...new Set(evidence.flatMap((item) => String(item?.source || '').toLowerCase().split('/').map((source) => sourceLabels[source.split(':')[0]] || '来源待确认')))];
       // Upstream trendFromScore buckets a current score; it is not a time delta.

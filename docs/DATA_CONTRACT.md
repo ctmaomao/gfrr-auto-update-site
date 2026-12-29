@@ -1107,6 +1107,17 @@ v28.0H-2C 起，`externalSources.gdelt.summary` 必须明确记录 query throttl
 - 当 `externalSources.gdelt.status="stale"` 时，`usedCachedSummary=true` 且 `cacheReason` 非空。
 - 当 `externalSources.gdelt.status="error"` 时，`successCount=0`。
 
+#### structuralChannels（ADR-0132）
+
+`externalSources.structuralChannels` 可缺省；旧快照和三个来源都没读到过时没有这一项。键只能是 `blocFormation`、`economicWeaponization`、`capitalControlRisk`，每项包含：
+
+- `status`：`ok` 或 `stale`；`stale` 必须带 `reason`，并保留原来的读数和日期。
+- `value`、`reference`、`score`：`score` 必须等于 `round(100 × value ÷ (value + reference))`，`reference` 和 `calibrationId` 必须与 `config/world-order-structural-channels.json` 一致。
+- `windowStart`、`windowEnd`（`YYYY-MM-DD`）和 `lastFetchedAt`：结束日不得晚于读取时间，读取时间不得晚于 `updatedAt`。
+- `blocFormation.days` 保存每日汇总数，供次日复用；`capitalControlRisk.listDate` 是名单自己标注的日期。
+
+三项齐全时 `scoringModel.legacyFinancialChannelsRetained=false`，并带 `structuralCalibrationId`。
+
 #### GDELT source policy guard
 
 P35 起,`docs/GDELT_SOURCE_POLICY.md` 是全站 GDELT 使用边界。`check:gdelt-source-policy` 必须在 `check:all` 中运行,并扫描 `scripts/`、`.github/workflows/` 与 `workers/` 下的 runtime/check 文件。除 policy allowlist 中登记的现有 endpoint-reference 文件外,不得新增 `api.gdeltproject.org/api/v2`、`gdeltcloud.com/api/v2` 或等价 GDELT endpoint marker。P35 是 guard-only:不改变 World Order、ODP oil-news 或 Bubble Watch runtime,不新增 production schema,不写 `data/*.json` / `realtime`,也不把 GDELT 信号接入 scoring / decision / execution / position / Brent promotion / ODP `finalBias` / Global Risk Heatmap / cross-validation。

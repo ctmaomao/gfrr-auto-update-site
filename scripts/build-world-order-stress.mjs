@@ -1,4 +1,5 @@
 import { fetchGdeltEvents } from './world-order/fetch-gdelt-events.mjs';
+import { fetchStructuralChannels } from './world-order/structural-channels.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -122,6 +123,9 @@ function printBuildSummary(output) {
   }
   const events = output.externalSources?.gdeltEvents;
   if (events) console.log(`GDELT Events: ${events.status} requests=${events.diagnostics?.requests ?? 0} window=${events.summary.windowEndDay} quarantined=${events.summary.quarantinedRows}`);
+  for (const [key, item] of Object.entries(output.externalSources?.structuralChannels || {})) {
+    console.log(`${key}: ${item.status} ${item.windowStart}..${item.windowEnd} value=${fmtValue(item.value)} score=${item.score}`);
+  }
   console.log(`OFAC: ${fmtText(ofac.status)} recentActions=${fmtValue(ofacSummary.recentActionsCount)} listUpdates=${fmtValue(ofacSummary.listUpdatesCount)}`);
   console.log(`SIPRI: ${fmtText(sipri.status)} updatedYear=${fmtValue(sipriSummary.updatedYear)} note=${shortNote(sipriSummary.noteZh)}`);
   console.log(`ACLED: ${fmtText(acled.status)} enabled=${acled.enabled === true}`);
@@ -169,9 +173,11 @@ async function main() {
   if (gdeltEvents) console.log(`GDELT Events refresh: ${JSON.stringify(gdeltEvents.diagnostics)}`);
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT,
     `events_cache_updated=${Boolean(gdeltEvents?.diagnostics?.cacheWrites)}\n`);
+  const structuralChannels = await fetchStructuralChannels({ config: rules.structuralChannels,
+    previous: previous?.externalSources?.structuralChannels, allowNetwork: !sourceFreeRefresh });
   const marketConfirmationInput = await selectMarketConfirmationInput({ dataPayload, realtimePayload });
   const marketConfirmation = buildMarketConfirmation({ marketConfirmationInput, rules });
-  const scored = scoreWorldOrderStress({ externalSources, marketConfirmation, dataPayload, rules, gdeltEvents });
+  const scored = scoreWorldOrderStress({ externalSources, marketConfirmation, dataPayload, rules, gdeltEvents, structuralChannels });
   const freshness = freshnessFromSources(externalSources);
   const sourceMode = freshness === 'fresh'
     ? 'computed_with_external_sources'
@@ -216,6 +222,7 @@ async function main() {
   });
 
   if (gdeltEvents) output.externalSources.gdeltEvents = gdeltEvents;
+  if (structuralChannels && Object.keys(structuralChannels).length) output.externalSources.structuralChannels = structuralChannels;
   // Scoring validates the Events source before any production artifact is written.
   fs.writeFileSync(outputPath, `${JSON.stringify(output, null, 2)}\n`);
   if (gdeltCacheArtifact) {

@@ -1,5 +1,5 @@
-import { renderOilDirectional } from './renderOilDirectional.js?v=dated-crack-20261229b';
-import { buildOilMarketView } from './oilMarketModel.js?v=dated-crack-20261229b';
+import { renderOilDirectional } from './renderOilDirectional.js?v=wo-channels-20261229a';
+import { buildOilMarketView } from './oilMarketModel.js?v=wo-channels-20261229a';
 const $=id=>document.getElementById(id);
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
 const fmt=value=>typeof value==='number'&&Number.isFinite(value)?value.toLocaleString('zh-CN',{maximumFractionDigits:2}):'—';
