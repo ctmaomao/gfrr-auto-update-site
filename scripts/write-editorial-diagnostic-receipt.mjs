@@ -43,12 +43,13 @@ function inspect(file) {
 }
 export function buildEditorialDiagnosticReceipt({ consumer, root = process.cwd(), outcomes = {}, budget = {}, budgetSelection = null }) {
   if (!Object.hasOwn(PREFIXES, consumer)) throw new Error('unknown_editorial_consumer');
+  // Refuse retired or unrecognized routes before inspecting any private artifact.
+  if (budgetSelection !== null && !['weekly-count-v1', 'monthly'].includes(budgetSelection)) throw new Error('unknown_budget_selection');
   const directory = safeDirectory(root, PREFIXES[consumer]);
   const files = { ...FILES, review: consumer === 'macro' ? 'review-latest.json' : 'quality-review-latest.json' };
   const inspected = Object.fromEntries(Object.entries(files).map(([key, name]) => [key, inspect(path.join(directory, name))]));
   const states = Object.fromEntries(['provider', 'review', 'writer', 'save'].map(key => [key, OUTCOMES.has(outcomes[key]) ? outcomes[key] : 'unknown']));
   const review = inspected.review.parsed;
-  const privateClaim = consumer === 'bubble' && budgetSelection === 'editorial-bubble-receipt-20261112-v1';
   const expectedReasons = budgetSelection === 'weekly-count-v1'
     ? ['deepseek_count_weekly_limit', 'deepseek_count_automatic_disabled']
     : consumer === 'macro' ? ['deepseek_budget_uninitialized'] : [];
@@ -71,8 +72,7 @@ export function buildEditorialDiagnosticReceipt({ consumer, root = process.cwd()
         && budget.skipVerification === 'success' && Object.values(inspected).every(file => file.metadata.state === 'missing')
         && Object.values(states).every(value => value === 'skipped')
     },
-    files: Object.fromEntries(Object.entries(inspected).map(([key, value]) => [key, privateClaim
-      ? { state: value.metadata.state, bytes: null, sha256: null } : value.metadata])),
+    files: Object.fromEntries(Object.entries(inspected).map(([key, value]) => [key, value.metadata])),
     qualityReview: {
       status: ['pass', 'warn', 'fail'].includes(review?.status) ? review.status : 'unknown',
       blockerCount: Array.isArray(review?.blockers) ? Math.min(review.blockers.length, 1000) : null,
@@ -81,13 +81,13 @@ export function buildEditorialDiagnosticReceipt({ consumer, root = process.cwd()
     // Booleans only: whether the one bounded rewrite request was sent to the
     // provider, and whether it came back to be judged. A rewrite the weekly gate
     // refused was never sent, so both stay false.
-    repair: privateClaim ? null : { attempted: inspected.failure.parsed?.requestDiagnostics?.repair?.attempted === true,
+    repair: { attempted: inspected.failure.parsed?.requestDiagnostics?.repair?.attempted === true,
       completed: inspected.failure.parsed?.requestDiagnostics?.repair?.completed === true },
-    providerDiagnostics: privateClaim ? null : safeProviderDiagnostics(inspected.failure.parsed?.requestDiagnostics?.response, null),
+    providerDiagnostics: safeProviderDiagnostics(inspected.failure.parsed?.requestDiagnostics?.response, null),
     // null when no failure file was read or its content is not an object
     // (files.failure.state says whether one was present); 'other' for anything
     // outside the two forms above, which includes a JSON array.
-    failureCategory: privateClaim || !inspected.failure.parsed || typeof inspected.failure.parsed !== 'object' ? null
+    failureCategory: !inspected.failure.parsed || typeof inspected.failure.parsed !== 'object' ? null
       : safeFailureCategory(inspected.failure.parsed.failureClassification?.category)
   };
 }

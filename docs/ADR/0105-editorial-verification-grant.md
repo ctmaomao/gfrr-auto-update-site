@@ -23,7 +23,7 @@ The existing reviewed model/request/price policy is reused without modification.
 
 ## Activation and verification
 
-Follow [the one-shot runbook](../OPERATIONS.md#one-shot-verification-editorial-grant). Deploying the code and preparing a ledger do not call the provider or activate the grant. Independently review new authorization and current official-price evidence, create the separate genesis only if absent, verify its parent/tree and pin the exact approved digests through existing authorized access. Never copy old pins or recreate a grant that exists.
+The original procedure is retired. See [ADR-0131 and the pre-removal archive](0131-retire-expired-deepseek-grants.md). Deploying the code and preparing a ledger do not call the provider or activate the grant. Independently review new authorization and current official-price evidence, create the separate genesis only if absent, verify its parent/tree and pin the exact approved digests through existing authorized access. Never copy old pins or recreate a grant that exists.
 
 At the initial 2026-11-11 inspection, Macro's 2026-11-10 Daily input was already claimed. Wait for a legitimate fresh unclaimed Daily input; do not delete tags, edit clocks or rerun a consumed input. Inspect the current state again before each dispatch. If UI/variable/dispatch access remains unavailable, stop that action and report it; code publication is not live validation.
 

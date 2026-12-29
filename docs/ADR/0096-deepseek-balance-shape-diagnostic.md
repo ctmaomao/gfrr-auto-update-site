@@ -38,7 +38,7 @@ Tests enforce those subscriber and history constraints for success, failure and 
 
 All implementation tests use synthetic responses and injected transports. They cover amount/availability non-disclosure, malformed/accessor/proxy inputs, immutable paid admission, bounded transport and no retry, first-run/attempt/expiry refusal before key access, no-network CLI defaults and full downstream isolation. All existing assertions remain unchanged. Full checks, coverage and independent review are required before coordinated publication/execution.
 
-See [operations](../OPERATIONS.md#deepseek-balance-shape-diagnostic). A structural report cannot authorize generation, alter credentials, initialize a ledger or establish which currency a mixed account would debit.
+The original procedure is retired. See [ADR-0131 and the pre-removal archive](0131-retire-expired-deepseek-grants.md). A structural report cannot authorize generation, alter credentials, initialize a ledger or establish which currency a mixed account would debit.
 
 ## Retirement and sanitized execution record
 

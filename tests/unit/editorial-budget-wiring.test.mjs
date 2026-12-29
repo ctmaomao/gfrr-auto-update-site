@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { ofrEditorialFixture } from '../fixtures/macro-editorial-ofr.mjs';
 import { validateEditorialInput } from '../../scripts/macro-risk/editorial-contract.mjs';
@@ -100,6 +100,44 @@ test('both budget plans are offline and status commands fail closed with no cred
   }
 });
 
+const retiredSelections = [
+  'editorial-additional-20261109-cny433-v1',
+  'editorial-verification-20261111-cny433-v1',
+  'editorial-bubble-receipt-20261112-v1'
+];
+
+test('legacy and unknown selections cannot dispatch through the shared runtime', () => {
+  for (const selection of ['', 'monthly', ...retiredSelections, 'unknown']) {
+    const result = offlineChild(`
+      const assert = (await import('node:assert/strict')).default;
+      const { withDeepSeekBudget } = await import('./scripts/lib/deepseek-budget.mjs');
+      let sends = 0;
+      await assert.rejects(withDeepSeekBudget({}, () => { sends++; }), { budgetCode: 'deepseek_budget_invalid_request' });
+      assert.equal(sends, 0);
+    `, { DEEPSEEK_BUDGET_SELECTION: selection });
+    assertZeroNetwork(result);
+  }
+});
+
+test('retired and unknown CLI options fail before any monthly lookup', () => {
+  // Supply plausible monthly pins so a fall-through would actually try the transport.
+  const monthly = { DEEPSEEK_BUDGET_GITHUB_TOKEN: key, DEEPSEEK_BUDGET_GENESIS_SHA: 'a'.repeat(40),
+    DEEPSEEK_BUDGET_PRICE_REVIEW_SHA256: 'b'.repeat(64) };
+  for (const [selection, args] of [
+    ...[...retiredSelections, 'unknown'].map(id => [id, ['--require-eligible']]),
+    ['monthly', ['--unknown']], ['monthly', ['--one-shot-plan']],
+    ...retiredSelections.map(id => ['monthly', ['--one-shot-plan', id]]),
+    ...['--prepare-one-shot', '--prepare-receipt-grant'].map(op => ['monthly', [op, 'missing', '--approved-grant-digest', 'c'.repeat(64)]])
+  ]) {
+    const result = offlineChild(`
+      process.argv = [process.execPath, 'scripts/review-deepseek-budget.mjs', ...${JSON.stringify(args)}];
+      await import('./scripts/review-deepseek-budget.mjs');
+    `, { ...monthly, DEEPSEEK_BUDGET_SELECTION: selection });
+    assertZeroNetwork(result, 1);
+    assert.match(result.stderr, /DeepSeek budget HOLD: deepseek_budget_invalid_request/u);
+  }
+});
+
 function steps(source) {
   return source.split(/(?=^      - (?:name:|uses:))/mu).slice(1);
 }
@@ -123,6 +161,18 @@ test('each article workflow checks the shared cap before discovery and scopes bu
       assert.match(paid, new RegExp(`^          ${name}:`, 'mu'));
     }
     assert.doesNotMatch(source, /DEEPSEEK_(?:ONE_SHOT|VERIFY_|RECEIPT_|BUDGET_GENESIS|BUDGET_PRICE)|inputs\.budget_selection/u);
+    const consumer = name.startsWith('macro') ? 'macro-editorial' : 'bubble-editorial';
+    assert.equal(source.split(`DEEPSEEK_BUDGET_CONSUMER: ${consumer}`).length - 1, 2);
+    for (const step of [preflight, paid]) assert.ok(step.includes(`DEEPSEEK_BUDGET_CONSUMER: ${consumer}`));
+    assert.match(preflight, /name: Check weekly DeepSeek allowance before discovery/u);
+    assert.ok(source.indexOf(preflight) < source.indexOf('TAVILY_API_KEYS:'));
+    assert.match(source, /--data-only/u);
+    for (const id of retiredSelections) assert.ok(!source.includes(id));
+    if (consumer === 'bubble-editorial') {
+      assert.doesNotMatch(source, /receipt-review-candidate|prepare-bubble-receipt-candidate/u);
+      assert.match(source, /path: manual-artifacts\/bubble-watch-weekly-editorial\/safe-diagnostic-receipt\.json/u);
+      assert.ok(text('scripts/bubble-watch/run-weekly-editorial-deepseek.mjs').includes('apiCallCount=${result.diagnostics.apiCallCount}'));
+    }
     assert.match(preflight, /DEEPSEEK_BUDGET_SELECTION: weekly-count-v1/u);
     assert.match(paid, /DEEPSEEK_BUDGET_SELECTION: weekly-count-v1/u);
     for (const step of [preflight, paid]) {
@@ -135,6 +185,26 @@ test('each article workflow checks the shared cap before discovery and scopes bu
     assert.ok(source.includes('cancel-in-progress: false'));
     assert.ok(source.includes('environment: external-ai-production-refresh'));
   }
+});
+
+test('retired diagnostic has no workflow entrypoint or copied credential-access invocation', () => {
+  const file = '.github/workflows/deepseek-balance-shape-once-20261110.yml';
+  assert.equal(existsSync(file), false, 'the single-use credential entrypoint must remain deleted');
+  for (const candidate of readdirSync('.github/workflows').filter(name => /\.ya?ml$/u.test(name))) {
+    const workflow = readFileSync(`.github/workflows/${candidate}`, 'utf8');
+    assert.doesNotMatch(workflow, /DeepSeek Balance Shape Once|deepseek-balance-shape-once|diagnose-deepseek-balance|deepseek-balance-diagnostics|--allow-balance-read|BALANCE_DIAGNOSTIC|acknowledge_single_read|(?:diagnose|inspect|run)Balance|diagnosticContext|api\.deepseek\.com\/user\/balance/u,
+      `${candidate} must not copy, rename, invoke or inline the retired diagnostic`);
+    if (!workflow.includes('workflow_run:')) continue;
+    const trigger = workflow.split('workflow_run:')[1].split(/^  [a-z_]+:/mu)[0];
+    assert.match(trigger, /workflows:/u, `${candidate} must have an explicit upstream allowlist`);
+    assert.doesNotMatch(trigger, /DeepSeek Balance Shape Once|deepseek-balance-shape-once|\*/u, candidate);
+  }
+  const history = readFileSync('scripts/bubble-watch/run-editorial-followup.mjs', 'utf8');
+  const policy = readFileSync('scripts/bubble-watch/editorial-followup.mjs', 'utf8');
+  assert.match(policy, /WORKFLOW = 'bubble-watch-weekly-editorial-refresh.yml'/u);
+  assert.ok(history.includes('actions/workflows/${WORKFLOW}/runs?'));
+  assert.ok(history.includes('run.path !== `.github/workflows/${WORKFLOW}`'));
+  assert.doesNotMatch(history, /actions\/runs\?/u, 'history must remain scoped to original article workflow');
 });
 
 test('existing Tavily status workflow remains read-only and cannot probe, initialize, search, or generate', () => {

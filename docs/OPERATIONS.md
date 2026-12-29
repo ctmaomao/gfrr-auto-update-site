@@ -163,6 +163,8 @@ Brave 项目账本已退役（2026-12-06）：`brave-usage-ledger` 账本的代�
 
 默认只接受明确确认的一次手动 dispatch；合并和测试不主动调用 DeepSeek。确认旧任务已结束且当前 UTC 周没有未计入的旧请求后，可在获授权时将仓库变量 `DEEPSEEK_WEEKLY_AUTOMATIC=true` 启用原有自动触发（含已保留的 Bubble 补检）；停用变量不会重置次数或恢复旧路径。月度与旧单次记录保留供审计，不能用于在此额度之外调用。
 
+11 月的额外授权、验证授权、Bubble 回执授权和临时余额诊断均已退役，见 [ADR-0131](ADR/0131-retire-expired-deepseek-grants.md)。不得恢复诊断、重用旧预留或发布历史候选。周评预检固定使用 `weekly-count-v1`。旧的按月状态查询保留，未知模式或参数报错退出，不转入月查询。
+
 以下旧 DeepSeek 金额、初始化和人工恢复说明为历史审计记录，不是当前生产操作指引；其中 Tavily 规则仍适用；Brave 账本的内容（下文第 5 项及搜索摘要里的 Brave 部分）自 2026-12-06 账本代码删除起仅为历史，现行 Brave 准入见上文。旧金额设计见 [ADR-0090](ADR/0090-shared-editorial-budget-and-free-search.md) 与 [ADR-0110](ADR/0110-monthly-cny-ten-and-balance.md)。
 
 先运行零网络、零写入的计划检查：
@@ -1111,78 +1113,11 @@ After integration, dispatch **Tavily Budget Status** on `main` for read-only liv
 本地候选接线见 [ADR-0064](ADR/0064-gdelt-events-conflict-interval-runtime.md)。现有每日 World Order workflow 恢复专用 Actions cache，首次 672 exports，正常后续 96 exports/日；不复制 manual-artifacts。失败保留原日期最多 72h，未取得合格源即写前暂停，不手改生产 JSON。任意 ACLED receipt 输入会禁止新 Events 网络/缓存写入；冷启动时此路径暂停。回滚 gdeltEvents.enabled=false 恢复旧 free_only 路径，不恢复付费调用、不删除数据。生产发布后须核对 source 672、窗口最近完整 UTC 日、计数上下界/未知数、两维变化及另外三维不被替换；随后验证增量 requests 与失败缓存日期不续期。
 
 
-<a id="one-shot-additional-editorial-grant"></a>
-
-### One-shot additional editorial grant
-
-[ADR-0094](ADR/0094-editorial-one-shot-additional-grant.md) defines a separate owner-authorized additional CNY 4.33 total, one Macro and one Bubble attempt, no retry, expiring 2026-11-30T00:00:00.000Z. Historical project spending stays unknown and is not charged as zero against the old CNY 5 authorization. Ordinary automatic/monthly calls remain held when their original configuration is missing.
-
-Offline only (zero provider calls, zero remote writes):
-
-```sh
-node scripts/review-deepseek-budget.mjs --one-shot-plan
-node scripts/review-deepseek-budget.mjs --prepare-one-shot /path/to/reviewed-input.json --approved-grant-digest APPROVED_SHA256
-```
-
-Preparation input contains `grant={policy: GRANT, authorizedAt: canonical UTC time, authorizationEvidenceSha256: independently reviewed evidence digest, initializationParentSha: exact independently reviewed existing commit SHA}` and `review={policyDigest: POLICY_DIGEST, verifiedAt: actual UTC verification time, expiresAt: no more than 24 hours later, evidenceSha256: reviewed official-pricing evidence digest}`. Read `GRANT`/`POLICY_DIGEST` from the checked-in modules, not invented values. Independently review `digest(grant)` using the module's canonical digest. Do not put private conversation text, message IDs, credentials, or raw account evidence in public documentation or ledger. The prepare command validates and prints the ledger; it does not write it anywhere. Do not use filesystem timestamps as verification time.
-
-Activation is a separate coordinator-controlled action after independent review, required exact-head CI and normal publication. It must use existing authorized credentials only, without creating/configuring credentials or expanding access:
-
-1. Recheck current official [pricing](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) and exact model/request policy. Any changed rate/model/limit requires a reviewed policy change, not arbitrary runtime values. Prepare the approved ledger offline. Stop if any prerequisite is unknown.
-2. Check the fixed branch does not already exist. Existing history must be inspected and retained, never replaced. If absent, create one commit containing only `usage.json` with this prepared ledger and exactly the `grant.initializationParentSha` parent bound in the approved grant digest, then create the fixed ref without force. Verify the genesis has exactly that approved parent, empty entries and one review; the monthly ledger remains strictly parentless. Record and independently verify its exact genesis SHA, canonical grant digest and current price-review digest. A lost/uncertain creation acknowledgement requires inspection, never a blind creation retry.
-3. Set only the non-secret variables `DEEPSEEK_ONE_SHOT_GENESIS_SHA`, `DEEPSEEK_ONE_SHOT_GRANT_SHA256`, and `DEEPSEEK_ONE_SHOT_PRICE_REVIEW_SHA256` in the existing production environment. They identify evidence/anchors, not credentials or broader access. Never alter ordinary monthly genesis/history to make this grant work. Price revalidation may append exactly one new review through a non-force CAS transition, preserving grant and all entries; pin its reviewed digest only after verifying the append. It cannot reset a consumed slot.
-4. Verify preflight in the matching existing workflow context before discovery. Explicitly dispatch only the eligible existing production workflow with `budget_selection=editorial-additional-20261109-cny433-v1` and its normal cost/network acknowledgement. Never use rerun, another workflow, direct provider calls or manual artifact promotion. Each run rechecks the consumer and price before reserving and sending. Bubble still requires its separate source/freshness/CI blockers resolved; this grant cannot clear them.
-5. Inspect durable reserve/outcome and existing publication/quality checks. Report actual provider attempts and publication separately. Failed/unknown reservations remain permanently consumed; an unresolved outcome holds the other consumer. Preserve ledger/anchors after completion or expiry. Leave subsequent dispatches on `monthly`; never recreate this grant under another branch or date.
-
-The original monthly ledger, free-search controls, Macro day/input tags, provider timeouts, output/fact/quality/freshness rules and data-only writer are unchanged. Never delete deduplication tags or edit timestamps to force availability. Initialization and dispatch are not performed by offline preparation or by merely deploying this code.
-
-<a id="deepseek-balance-shape-diagnostic"></a>
-
-### DeepSeek balance-shape diagnostic
-
-[ADR-0096](ADR/0096-deepseek-balance-shape-diagnostic.md) records the completed single authorized read, run `42738568668` (number 1, attempt 1). Its sanitized HOLD report showed an object response, boolean availability field type without its value, and two balance rows labeled CNY and USD. Each row's three amount fields were decimal-format strings; no amounts are retained here. This does not establish available funds or debit precedence.
-
-The temporary `deepseek-balance-shape-once-20261110.yml` credential-bearing entrypoint is retired and deleted. Do not dispatch, rerun, rename, recreate or copy it, extend its expiry, or invoke the retained CLI with a real key. No further standalone diagnostic balance read is authorized. Offline pure helpers and privacy/deadline/no-retry/context tests remain; wiring tests require the entrypoint to stay absent and reject copied diagnostic invocation in all active workflows. Ordinary production workflows, follow-up history selectors, paid currency gates and ledgers are unchanged. No Actions write permission or security-setting change is needed for this removal.
-
-### CNY-only one-shot balance admission
-
-[ADR-0097](ADR/0097-one-shot-cny-balance-admission.md) narrows the additional grant's balance check to a unique sufficiently funded CNY row and optional all-zero USD row. Nonzero USD, duplicates, unknown currency, malformed/inconsistent amounts, insufficient CNY or unavailable account still HOLD before reservation and POST. A structural diagnosis never proves a zero USD balance; the normal authorized one-shot attempt performs its existing bounded balance read. Do not call the retired diagnostic or make a separate probe. No conversion or USD budget is allowed. The original CNY 4.33 grant, one attempt per article, permanent reservations and price/quality gates remain unchanged; [ADR-0110](ADR/0110-monthly-cny-ten-and-balance.md) applies this same exact CNY funding validator to monthly admission, retaining fail-closed initialization and the immutable legacy one-shot grants.
-
-<a id="one-shot-verification-editorial-grant"></a>
-
-### New two-page verification grant (2026-11-11)
-
-[ADR-0105](ADR/0105-editorial-verification-grant.md) adds a separately authorized, manual-only CNY 4.33 total grant: one Macro and one Bubble attempt, no retries, expiring 2026-11-13T00:00:00.000Z. It does not revive the spent ADR-0094 allowance. Follow the existing activation/receipt procedure above with these exact substitutions:
-
-- Selection: `editorial-verification-20261111-cny433-v1`.
-- Fixed create-only ledger branch: `deepseek-editorial-verification-20261111`.
-- Policy export: `VERIFICATION_GRANT`; old `GRANT` is unchanged.
-- Non-secret production-environment pins: `DEEPSEEK_VERIFY_20261111_GENESIS_SHA`, `DEEPSEEK_VERIFY_20261111_GRANT_SHA256`, `DEEPSEEK_VERIFY_20261111_PRICE_REVIEW_SHA256`. Never alter the old or monthly pins/history.
-
-Offline planning and preparation only:
-
-```sh
-node scripts/review-deepseek-budget.mjs --one-shot-plan editorial-verification-20261111-cny433-v1
-node scripts/review-deepseek-budget.mjs --prepare-one-shot /path/to/reviewed-input.json --approved-grant-digest APPROVED_SHA256 --selection editorial-verification-20261111-cny433-v1
-```
-
-Use fresh, independently reviewed authorization and official-price evidence, not a reused old authorization hash. The policy reserves CNY 2.161152 per attempt, CNY 4.322304 combined; actual cost remains unverified until authoritative billing is available. The existing provider receipt records token usage, not a settled bill. Currency/funding is checked by the normal authorized attempt before reservation, without printing balances or making a separate probe.
-
-Before dispatch, verify the matching unconsumed grant slot and fresh price approval, Macro's natural current input/day tags, current eligible evidence and other source/quality gates. Dispatch each existing workflow at most once using this explicit selection and normal acknowledgements. If a slot is spent, an outcome is uncertain, an input is already claimed, or access is unavailable, stop the affected action. Never rerun, reset tags, modify data dates, substitute a manual artifact, activate another grant or silently use monthly budget. Report calls, permanent reserves, receipt/quality outcomes and actual two-site publication separately.
-
 ### DeepSeek offline key identity diagnostic
 
 On main, manually run the dedicated DeepSeek Key Identity workflow. The existing Tavily Budget Status workflow remains isolated and unchanged. Its two isolated matrix jobs bind the exact `external-ai-production-refresh` and `external-ai-manual` environments, label their results, and read only that environment’s `DEEPSEEK_API_KEY`, performs no network/provider or ledger operation, and prints SHA-256 of the complete key plus SHA-256 of `first8:last4` (the canonical projection is first eight characters, colon, last four characters). No key fragments are printed. Locally, set `DEEPSEEK_KEY_SCOPE` to one of those two exact labels; `node scripts/review-deepseek-key.mjs` diagnoses the environment variable without reading a credential file.
 
 Compare the full hash privately against authenticated receipt key IDs and the projection hash against the provider export's masked keys. Require exactly one observed account-key match; collisions or missing matches remain unknown. Matching a mask is practical identification among the observed keys, not proof of global uniqueness or authority for spending. This diagnostic does not initialize a budget, authorize a call, or establish website spend from an account-wide total.
-
-### Transitional Bubble receipt grant
-
-[ADR-0112](ADR/0112-bubble-receipt-one-call.md) defines a separate once-only gate, not recurring monthly activation. Offline preparation uses `node scripts/review-deepseek-budget.mjs --prepare-receipt-grant <private-json> --approved-grant-digest <reviewed-sha256>` and never initializes remotely. The JSON contains the reviewed grant/snapshot and current price review. All evidence must be independently checked; unreviewed known local/manual project callers remain HOLD; hypothetical copied-code activity is a disclosed boundary, not proof we claim to have. Account-wide evidence is a once-only conservative ceiling, never website actual spending or a long-term budget.
-
-After independent approval, coordinator initialization must first recheck the branch is absent, create only a genesis on `deepseek-bubble-receipt-20261112` with its declared parent, and read it back. Existing ref, partial creation or uncertain outcome must be investigated, never overwritten/recreated. Pin `DEEPSEEK_RECEIPT_20261112_GENESIS_SHA`, `DEEPSEEK_RECEIPT_20261112_GRANT_SHA256` and `DEEPSEEK_RECEIPT_20261112_PRICE_REVIEW_SHA256`. Only explicit Bubble manual selection `editorial-bubble-receipt-20261112-v1` can use them. Never change monthly variables or old grants to make this pass. Preflight and dispatch require authenticated unchanged historical heads, absent monthly ledger and no concurrent editorial run; the current secret must match historical receipt identity. Failure consumes any already-written reservation. No second call or automatic refresh is allowed.
-
-For the new receipt grant only, the workflow retains a successful validated review bundle for at most three days and skips production writer/commit. The bundle contains the exact compact public-source evidence needed for final-writer replay, not prompts/provider envelopes/account evidence. Independent factual review and a separately reviewed coordinator admission authenticating the original GitHub run/artifact/source commit and candidate-digest approval are required before calling the unchanged final-writer function. Do not forge the original run environment or invoke its CLI in a different run; source drift or stale inputs hold publication without another DeepSeek call. Ordinary generation and failure receipt retention remain unchanged. See ADR-0112 for the narrow successful-candidate exception to ADR-0103.
 
 ### Brent observation metadata in Daily/Worker audit (2026-11-14)
 

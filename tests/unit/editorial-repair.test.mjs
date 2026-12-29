@@ -316,6 +316,6 @@ test('the safe receipt names the failure category, including failures with no pr
       for (const raw of ['"provider_timeout"', '7', 'not json']) { fs.writeFileSync(failure, raw); assert.equal(buildEditorialDiagnosticReceipt({ consumer, root }).failureCategory, null, raw); }
       fs.writeFileSync(failure, '[]'); assert.equal(buildEditorialDiagnosticReceipt({ consumer, root }).failureCategory, 'other');
     }
-    assert.equal(buildEditorialDiagnosticReceipt({ consumer: 'bubble', root, budgetSelection: 'editorial-bubble-receipt-20261112-v1' }).failureCategory, null);
+    assert.throws(() => buildEditorialDiagnosticReceipt({ consumer: 'bubble', root, budgetSelection: 'editorial-bubble-receipt-20261112-v1' }), /unknown_budget_selection/u);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

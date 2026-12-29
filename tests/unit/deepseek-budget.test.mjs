@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
 import {
-  appendPriceReview, appendVerifiedSettlement, BUDGET_BRANCH, BUDGET_REPOSITORY,
+  LEGACY_POLICY, LEGACY_POLICY_DIGEST, appendPriceReview, appendVerifiedSettlement, BUDGET_BRANCH, BUDGET_REPOSITORY,
   createPrivateQuarantineInitializer, createPrivateBudgetRuntime, validatePrivateBudgetConfig,
   createDeepSeekBudget, createGithubLedger, createPrivateGithubLedger, verifyPrivateBudgetStatus, publicBudgetReport, DEEPSEEK_URL, digest, POLICY, POLICY_DIGEST, RETIREMENT_MARGIN_MS,
   prepareBootstrapLedger, prepareRequest, readDeepSeekBalance, summarizeLedger,
@@ -43,6 +43,12 @@ function settlement(reservation, changes = {}) {
   return { id: randomUUID(), kind: 'settlement', time: new Date(NOW).toISOString(), reservationId: reservation.id,
     currency: 'CNY', billedMicroCny: 2000, billingEvidenceSha256: 'c'.repeat(64), requestIdDigest: 'd'.repeat(64), model: POLICY.responseModel, ...changes };
 }
+
+// Independent pre-monthly-v2 digest from a9f6cab6 (ADR-0110).
+test('legacy policy retains its original digest', () => {
+  assert.equal(LEGACY_POLICY_DIGEST, 'e5d89e09ba8bb0906bf0efeded3d185087809c9bf56aff44e048b083afee7518');
+  assert.equal(digest(LEGACY_POLICY), LEGACY_POLICY_DIGEST);
+});
 
 test('fixed integer cap and full-context reserve are CNY10 and CNY2.161152, with no float estimates', () => {
   assert.equal(POLICY.capMicroCny, 10_000_000);
@@ -393,6 +399,19 @@ test('read-only status never reserves, contacts provider or treats missing price
   assert.equal(status.admission, 'eligible_snapshot_only'); assert.equal(status.writes, 0); assert.equal(status.providerCalls, 0);
   const hold = await verifyBudgetStatus({ store, now: () => NOW }); assert.equal(hold.admission, 'deepseek_budget_price_review_required');
   assert.ok(!JSON.stringify(status).includes('PRIVATE_'));
+});
+
+test('monthly balance reader returns the validated rows from one bodyless GET', async () => {
+  const value = { is_available: true, balance_infos: ['CNY', 'USD'].map(currency => ({
+    currency, total_balance: currency === 'CNY' ? '5' : '0', granted_balance: '0', topped_up_balance: currency === 'CNY' ? '5' : '0'
+  })) };
+  const calls = [];
+  const result = await readDeepSeekBalance(key, async (url, init) => {
+    calls.push([url, init.method, init.body, init.redirect]);
+    return Response.json(value);
+  });
+  assert.deepEqual(calls, [['https://api.deepseek.com/user/balance', undefined, undefined, 'error']]);
+  assert.deepEqual(result, value);
 });
 
 test('read balance is one bounded read, refuses redirect and malformed data without leaking keys', async () => {
