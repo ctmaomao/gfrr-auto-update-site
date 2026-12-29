@@ -6,7 +6,7 @@
 
 **建议选 C：保留现有算法，在分数旁写明哪一部分停在 9 月 23 日。** 选 A 或 B 都是改评分，由 owner 决定。
 
-阵营对立、经济武器化、资本管制三个维度，各有 45%、25%、25% 用的是 GDELT Cloud 2026-09-23 采集的摘要。9 月 26 日最后一次尝试被拒绝（HTTP 403）；owner 10-02 选择不付费后，代码不再请求它。等待、重跑都补不回来。
+阵营对立、经济武器化、资本管制三个维度，各有 45%、25%、25% 用的是 GDELT Cloud 2026-09-23 采集的摘要。9 月 24 日到 10 月 2 日一直被拒绝（HTTP 403）；owner 10-02 选择不付费，10 月 3 日起代码不再请求它。等待、重跑都补不回来。
 
 | 12-29 的读数 | 阵营对立 | 经济武器化 | 资本管制 | 总分 | 等级 |
 |---|---:|---:|---:|---:|---|
@@ -26,8 +26,8 @@
 
 | 来源 | 量的是什么 | 不合格的原因 |
 |---|---|---|
-| [WTO 贸易监测](https://data.wto.org/dataset/wto_tmdb)、[关税跟踪](https://ttd.wto.org/en/news-blog/wto-imf-tariff-tracker) | 成员的贸易措施、关税行动 | 措施库标为每年 7 月、12 月更新；关税跟踪较快，但[接口要免费注册](https://ttd.wto.org/en/download-api)，[批量下载须事前获准](https://ttd.wto.org/download-static/terms-of-use)。不含跨境资金限制 |
-| [Global Trade Alert](https://globaltradealert.org/data-access) | 各国政策干预，含出口限制和特定制裁，每日更新 | 内容最接近经济武器化，但[接口每次都要密钥](https://globaltradealert.org/api-access/quickstart)，也没有能还原「当时看得到什么」的历史和强度校准 |
+| [WTO 贸易监测](https://data.wto.org/dataset/wto_tmdb)、[关税跟踪](https://ttd.wto.org/en/news-blog/wto-imf-tariff-tracker) | 成员的贸易措施、关税行动 | 措施库标为每年 7 月、12 月更新；关税跟踪较快，但[接口要免费注册](https://ttd.wto.org/en/download-api)，[批量下载须事前获准，转载也要先获许可](https://ttd.wto.org/download-static/terms-of-use)。不含跨境资金限制 |
+| [Global Trade Alert](https://globaltradealert.org/data-access) | 各国政策干预，含出口限制和特定制裁，每日更新 | 内容最接近经济武器化，但[接口每次都要密钥](https://globaltradealert.org/api-access/quickstart)，记录虽带发布日期，但没查到逐版修订历史，也没有强度校准 |
 | [UN Comtrade](https://uncomtrade.org/docs/un-comtrade-api/) | 按产品和伙伴国的贸易额 | 有[免注册预览](https://uncomtrade.org/docs/what-is-data-preview/)，但最多 500 条。价格、需求、运输都会改变贸易额，看不出限制何时出台 |
 | [IMF 分伙伴国贸易](https://data.imf.org/Datasets/IMTS) | 按伙伴国的货物贸易额 | 与经济武器化只有间接关系，不含资金流动限制；估算和事后修订不能还原当时已知的信息；没查到免注册取数的明确保证 |
 

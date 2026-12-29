@@ -90,7 +90,7 @@ sanitizer 读取 `manual-artifacts/world-order/acled-input/weekly/` 下的本地
 - 自 2026-10-02 起，定时和手动构建均按 `free_only` 跳过 Cloud，不检查密钥或走实时刷新流程。P39 引入的 `data/gdelt-world-order-cache.json` 只作历史证据，超过 12 或 72 小时也不会触发请求。
 - 先选上次 World Order 结果中可复用的 GDELT 摘要，其次才选本地 Cloud 缓存。采集时间须可解析且不晚于本次构建。沿用时保留原时间、标 `stale`、按既有规则折扣且不写新缓存。无合格摘要则标 `not_configured`。
 - 如果没有旧缓存，则输出明确 empty summary，并标记 `error` / `manual_required` / `not_configured`。
-- 外部源失败会降低 `confidence`，但不会阻止最终 JSON 生成。
+- 外部源失败会降低 `confidence`，但一般不会阻止最终 JSON 生成。例外是免费 Events：72 小时内没有合格的历史窗口可沿用时，构建在写文件之前停止。
 - 不允许输出 `NaN`、`undefined` 或空白字段。
 
 ## 构建与检查
@@ -140,8 +140,9 @@ npm run review:world-order
 
 GDELT stale / partial 可接受条件：
 
-- `partial` 只会出现在 2026-10-02 之前的旧记录里。
-- `stale` 是现在的正常状态：检查 `usedCachedSummary=true`、`cacheReason=gdelt-cloud-free-only-hold`、`requestsUsed=0` 和原 `lastFetchedAt`。保留置信度限制。不要据 `attemptedAt` 推断本轮访问了 Cloud。
+- Cloud 的 `partial` 只会出现在 2026-10-02 之前的旧记录里。
+- Cloud 的 `stale` 是现在的正常状态：检查 `usedCachedSummary=true`、`cacheReason=gdelt-cloud-free-only-hold`、`requestsUsed=0` 和原 `lastFetchedAt`。保留置信度限制。不要据 `attemptedAt` 推断本轮访问了 Cloud。
+- 免费 Events 的 `partial` 表示有隔离行，`stale` 表示沿用上一窗口，另按 [ADR-0064](ADR/0064-gdelt-events-conflict-interval-runtime.md) 判断。
 
 SIPRI `manual_required` 可接受：真实 normalized 数据未导入时，不伪造慢变量。ACLED `manual_required` 可接受：weekly xlsx 尚未由 operator 手动下载并 sanitize 时，GDELT 作为代理冲突事件层。`not_configured` 仅保留为 pre-M-63a 历史 JSON 兼容状态。
 
