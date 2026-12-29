@@ -159,7 +159,7 @@ P38, current phase:
 - Keep Tavily / Brave / Wind fallback behavior and the red-requires-two-sources
   rule unchanged.
 
-P39, historical implementation before the 2026-10-02 free-only decision (inactive live path):
+P39, current phase (its live Cloud path has been inactive since the 2026-10-02 free-only decision):
 
 - P39 moved the legacy Cloud transport to the shared wrapper. The active free-only branch returns before that transport.
 - Add `data/gdelt-world-order-cache.json` as a compact cache artifact for the

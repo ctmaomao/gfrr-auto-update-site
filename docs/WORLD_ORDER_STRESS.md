@@ -37,7 +37,7 @@ Cloud 只保留历史国家冲突汇总。自 2026-10-10 起，免费 Events 七
 
 ### GDELT 稳定性与缓存策略
 
-H-2C 的组合查询、限速和请求失败回退属于历史实现。当前 Cloud 策略固定跳过请求，免费 Events 另有独立的数据完整性和时效校验。
+H-2C 的 GDELT query throttle / partial success / 429 handling 是历史实现，只对旧的实时请求路径有意义。当前 Cloud 策略固定跳过请求，免费 Events 另有独立的数据完整性和时效校验。
 
 当前 Cloud 状态规则（旧记录中可能出现以往请求状态）
 
@@ -87,7 +87,7 @@ sanitizer 读取 `manual-artifacts/world-order/acled-input/weekly/` 下的本地
 ## 缓存与失败策略
 
 - 单源失败不覆盖旧成功缓存为空。
-- 自 2026-10-02 起，定时和手动构建均按 `free_only` 跳过 Cloud，不检查密钥或走实时刷新流程。旧缓存超过 12 或 72 小时也不会触发请求。
+- 自 2026-10-02 起，定时和手动构建均按 `free_only` 跳过 Cloud，不检查密钥或走实时刷新流程。P39 引入的 `data/gdelt-world-order-cache.json` 只作历史证据，超过 12 或 72 小时也不会触发请求。
 - 先选上次 World Order 结果中可复用的 GDELT 摘要，其次才选本地 Cloud 缓存。采集时间须可解析且不晚于本次构建。沿用时保留原时间、标 `stale`、按既有规则折扣且不写新缓存。无合格摘要则标 `not_configured`。
 - 如果没有旧缓存，则输出明确 empty summary，并标记 `error` / `manual_required` / `not_configured`。
 - 外部源失败会降低 `confidence`，但不会阻止最终 JSON 生成。
@@ -95,7 +95,7 @@ sanitizer 读取 `manual-artifacts/world-order/acled-input/weekly/` 下的本地
 
 ## 构建与检查
 
-`npm run build:world-order` 会写入 `data/world-order-stress.json`。常规构建可访问免费 Events 和 OFAC，并读取 SIPRI、ACLED 本地派生文件。`free_only` 下不请求 Cloud，也不改写 Cloud 缓存。
+`npm run build:world-order` 会写入 `data/world-order-stress.json`。常规构建可访问免费 Events 和 OFAC，并读取 SIPRI、ACLED 本地派生文件。`free_only` 下不请求 Cloud，也不改写 Cloud 缓存。build:world-order is manual / explicit：它会取外部数据并写文件，不属于检查。
 
 `npm run check:world-order` 只验证现有 `data/world-order-stress.json` 的结构、枚举、分数范围、证据字段和禁止文案，不抓取外部数据，不重写数据文件。
 
@@ -138,9 +138,10 @@ npm run review:world-order
 
 `review:world-order` 是只读 helper，不替代 `check:world-order`。它输出 PASS / WARN / FAIL 和建议动作，用于人工判断是否需要再次手动刷新、提供 SIPRI normalized data 或导入 ACLED weekly xlsx。
 
-当前 Cloud 过期证据的核对方法
+GDELT stale / partial 可接受条件：
 
-- 检查 `usedCachedSummary=true`、`cacheReason=gdelt-cloud-free-only-hold`、`requestsUsed=0` 和原 `lastFetchedAt`。保留置信度限制。不要据 `attemptedAt` 推断本轮访问了 Cloud。
+- `partial` 只会出现在 2026-10-02 之前的旧记录里。
+- `stale` 是现在的正常状态：检查 `usedCachedSummary=true`、`cacheReason=gdelt-cloud-free-only-hold`、`requestsUsed=0` 和原 `lastFetchedAt`。保留置信度限制。不要据 `attemptedAt` 推断本轮访问了 Cloud。
 
 SIPRI `manual_required` 可接受：真实 normalized 数据未导入时，不伪造慢变量。ACLED `manual_required` 可接受：weekly xlsx 尚未由 operator 手动下载并 sanitize 时，GDELT 作为代理冲突事件层。`not_configured` 仅保留为 pre-M-63a 历史 JSON 兼容状态。
 
