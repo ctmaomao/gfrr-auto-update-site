@@ -31,7 +31,7 @@ export async function downloadDailyEvents(day, { fetchImpl = globalThis.fetch } 
   return downloadCapped(`https://data.gdeltproject.org/events/${day}.export.CSV.zip`, { fetchImpl, maxBytes: DAILY_EVENTS_LIMITS.maxInput });
 }
 // Shared size-capped download for the once-a-day World Order files. Redirects are refused: every address is fixed.
-export async function downloadCapped(url, { fetchImpl = globalThis.fetch, maxBytes, timeoutMs = 60000 }) {
+export async function downloadCapped(url, { fetchImpl = globalThis.fetch, maxBytes, timeoutMs = 30000 }) {
   const response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs), redirect: 'error',
     headers: { 'User-Agent': 'gfrr-world-order-stress/1.0' } });
   if (!response.ok) { await response.body?.cancel(); throw new Error(`HTTP ${response.status}`); }

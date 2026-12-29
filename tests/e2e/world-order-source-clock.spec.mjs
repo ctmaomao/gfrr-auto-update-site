@@ -7,6 +7,8 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.clock.install({ time: new Date('2026-11-13T12:00:00Z') });
     const wo = JSON.parse(readFileSync('data/world-order-stress.json', 'utf8'));
+    // This test covers the older wording; the daily channels are covered in world-order-events.spec.mjs.
+    delete wo.externalSources.structuralChannels;
     wo.updatedAt = '2026-11-13T07:00:00Z';
     wo.externalSources.gdelt.lastFetchedAt = '2026-09-23T01:14:09Z';
     await page.route('**/data/world-order-stress.json*', route => route.fulfill({ json: wo }));
