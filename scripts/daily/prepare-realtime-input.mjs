@@ -22,8 +22,13 @@ export function assessDailyInput(payload, nowMs = Date.now()) {
   return { ok: false, reason: status === 'untrusted' ? 'input_trust_gate_failed' : 'input_timestamp_unusable' };
 }
 
+const POLL_INTERVAL_MS = 15000;
+// 40 minutes. GitHub normally starts the refresh within seconds, but on 2026-12-29 it took 37 minutes and
+// the scheduled Daily failed. Keep the workflow step limit above this wait plus the time the reads take.
+export const MAX_POLLS = 160;
+
 // A single free realtime dispatch, with bounded polling; never retries Daily or calls a paid provider.
-export async function prepareDailyInput({ read, recover, wait, now = Date.now, maxPolls = 8, onReceipt }) {
+export async function prepareDailyInput({ read, recover, wait, now = Date.now, maxPolls = MAX_POLLS, onReceipt }) {
   let reads = 0;
   let polls = 0;
   let dispatchAttempts = 0;
@@ -108,7 +113,7 @@ async function main() {
       console.log('Daily preflight: requesting one free realtime recovery.');
       await run('gh', ['workflow', 'run', 'build-realtime-market.yml', '--repo', process.env.GITHUB_REPOSITORY, '--ref', 'main']);
     },
-    wait: () => new Promise(resolve => setTimeout(resolve, 15000)),
+    wait: () => new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS)),
     onReceipt: receipt => console.log(`Daily preflight input receipt: ${JSON.stringify(receipt)}`)
   });
   fs.mkdirSync('realtime', { recursive: true });

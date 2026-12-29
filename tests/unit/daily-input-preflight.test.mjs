@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { assessDailyInput, prepareDailyInput } from '../../scripts/daily/prepare-realtime-input.mjs';
+import { assessDailyInput, MAX_POLLS, prepareDailyInput } from '../../scripts/daily/prepare-realtime-input.mjs';
 const now = Date.parse('2026-09-10T06:00:00Z');
 const payload = { updatedAt: '2026-09-10T05:40:00Z', sourceMode: 'live', values: { brent: 100 }, healthScore: 100 };
 const candidate = { sha: 'a'.repeat(40), payload };
@@ -35,6 +35,27 @@ test('failed recovery and exhausted polling fail closed without repeated dispatc
   await assert.rejects(prepareDailyInput({read:async()=>{reads++;return {...candidate,sha:'bad'};},recover:async()=>calls++,wait:async()=>{},now:()=>now,maxPolls:2}),/generation must not start/);
   assert.equal(calls,1); assert.equal(reads,3);
   await assert.rejects(prepareDailyInput({read:async()=>null,recover:async()=>{throw Error('dispatch failed');},wait:async()=>{throw Error('must not poll');}}),/dispatch failed/);
+});
+
+test('a refresh that GitHub starts 37 minutes late is still used, inside the workflow time limits', async () => {
+  let clock = now, dispatches = 0;
+  const started = now;
+  const late = { ...candidate, payload: { ...payload, updatedAt: new Date(started + 37 * 60000).toISOString() } };
+  const stale = { ...candidate, payload: { ...payload, updatedAt: '2026-09-10T01:00:00Z' } };
+  assert.equal(await prepareDailyInput({
+    read: async () => clock > started + 37 * 60000 ? late : stale,
+    recover: async () => { dispatches++; },
+    wait: async () => { clock += 15000; },
+    now: () => clock
+  }), late);
+  assert.equal(dispatches, 1);
+
+  const workflow = fs.readFileSync(new URL('../../.github/workflows/build-daily-radar-data.yml', import.meta.url), 'utf8');
+  const jobLimit = Number(workflow.match(/^    timeout-minutes: (\d+)$/m)?.[1]);
+  const stepLimit = Number(workflow.match(/- name: Prepare trusted Daily input before generation\n        timeout-minutes: (\d+)/)?.[1]);
+  const waitMinutes = MAX_POLLS * 15 / 60;
+  assert.ok(stepLimit > waitMinutes, 'the step must outlive the polling so its receipt is written');
+  assert.ok(jobLimit >= stepLimit + 30, 'the job must leave time to build and publish after a late refresh');
 });
 
 test('one terminal receipt reports fresh selection before or after recovery', async () => {
