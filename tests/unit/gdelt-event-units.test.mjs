@@ -65,7 +65,7 @@ test('real World Order validator accepts the explicit unit migration and rejects
     fs.cpSync(new URL('../../scripts/world-order',import.meta.url),path.join(fixture,'scripts/world-order'),{recursive:true});
     fs.cpSync(new URL('../../scripts/gdelt',import.meta.url),path.join(fixture,'scripts/gdelt'),{recursive:true});
     fs.mkdirSync(path.join(fixture,'config'));
-    for(const name of ['gdelt-score-calibration.json','gdelt-events-conflict-calibration.json'])fs.copyFileSync(new URL(`../../config/${name}`,import.meta.url),path.join(fixture,'config',name));
+    for(const name of ['gdelt-score-calibration.json','gdelt-events-conflict-calibration.json','world-order-structural-channels.json'])fs.copyFileSync(new URL(`../../config/${name}`,import.meta.url),path.join(fixture,'config',name));
     fs.mkdirSync(path.join(fixture,'data'));
     fs.copyFileSync(new URL('../../data/radar-data.json',import.meta.url),path.join(fixture,'data/radar-data.json'));
     fs.copyFileSync(new URL('../../config/world-order-rules.json',import.meta.url),path.join(fixture,'config/world-order-rules.json'));

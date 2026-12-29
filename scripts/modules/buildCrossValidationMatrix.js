@@ -1,4 +1,4 @@
-import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=wo-channels-20261229a';
+import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=wo-channels-20261229b';
 
 const ASSESSMENT_LABELS = {
   strong_confirmation: '强确认',

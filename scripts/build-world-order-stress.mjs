@@ -156,25 +156,25 @@ async function main() {
   const dataPayload = readJsonIfExists(radarDataPath, {});
   const realtimePayload = readJsonIfExists(realtimePath, {});
 
-  const [gdeltRaw, ofac, sipri, acled] = await Promise.all([
+  const sourceFreeRefresh = ['ACLED_CONFIG_COMMIT', 'ACLED_WEEKLY_SHA256', 'ACLED_MONTHLY_SHA256'].some(key => Boolean(process.env[key]?.trim()));
+
+  const [gdeltRaw, ofac, sipri, acled, structuralChannels] = await Promise.all([
     fetchGdeltCloudSummary({ config: rules.gdelt, previousSource: previous?.externalSources?.gdelt }),
     fetchOfacSummary({ config: rules.ofac, previousSource: previous?.externalSources?.ofac }),
     importSipriSummary({ config: rules.sipri, previousSource: previous?.externalSources?.sipri }),
-    fetchAcledSummary({ config: rules.acled, previousSource: previous?.externalSources?.acled })
+    fetchAcledSummary({ config: rules.acled, previousSource: previous?.externalSources?.acled }),
+    fetchStructuralChannels({ config: rules.structuralChannels, previous: previous?.externalSources?.structuralChannels, allowNetwork: !sourceFreeRefresh })
   ]);
   const gdeltCacheArtifact = gdeltRaw?.cacheArtifact || null;
   const gdelt = stripBuildOnlyFields(gdeltRaw);
 
   const externalSources = normalizeSourceMap({ gdelt, ofac, sipri, acled });
-  const sourceFreeRefresh = ['ACLED_CONFIG_COMMIT', 'ACLED_WEEKLY_SHA256', 'ACLED_MONTHLY_SHA256'].some(key => Boolean(process.env[key]?.trim()));
   const gdeltEvents = await fetchGdeltEvents({ config: rules.gdeltEvents,
     previousSource: previous?.externalSources?.gdeltEvents, allowNetwork: !sourceFreeRefresh, root });
   // Report safe producer diagnostics before scoring can reject an unavailable source.
   if (gdeltEvents) console.log(`GDELT Events refresh: ${JSON.stringify(gdeltEvents.diagnostics)}`);
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT,
     `events_cache_updated=${Boolean(gdeltEvents?.diagnostics?.cacheWrites)}\n`);
-  const structuralChannels = await fetchStructuralChannels({ config: rules.structuralChannels,
-    previous: previous?.externalSources?.structuralChannels, allowNetwork: !sourceFreeRefresh });
   const marketConfirmationInput = await selectMarketConfirmationInput({ dataPayload, realtimePayload });
   const marketConfirmation = buildMarketConfirmation({ marketConfirmationInput, rules });
   const scored = scoreWorldOrderStress({ externalSources, marketConfirmation, dataPayload, rules, gdeltEvents, structuralChannels });

@@ -67,6 +67,10 @@ export function inspectContent(target, text, now) {
       const source = data.externalSources?.[id];
       add(id, source?.status, source?.lastFetchedAt, 'collection_not_observation');
     }
+    for (const [id, key] of [['bloc_friction', 'blocFormation'], ['trade_policy', 'economicWeaponization'], ['uk_asset_freezes', 'capitalControlRisk']]) {
+      const channel = data.externalSources?.structuralChannels?.[key];
+      if (channel) add(id, channel.status, channel.windowEnd, 'source_observation');
+    }
     add('acled_weekly', data.externalSources?.acled?.summary?.sourceFreshness,
       data.externalSources?.acled?.summary?.latestWeek, 'source_week');
     add('acled_monthly', data.externalSources?.acled?.summary?.monthlySourceFreshness,

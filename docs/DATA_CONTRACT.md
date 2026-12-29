@@ -1113,8 +1113,9 @@ v28.0H-2C 起，`externalSources.gdelt.summary` 必须明确记录 query throttl
 
 - `status`：`ok` 或 `stale`；`stale` 必须带 `reason`，并保留原来的读数和日期。
 - `value`、`reference`、`score`：`score` 必须等于 `round(100 × value ÷ (value + reference))`，`reference` 和 `calibrationId` 必须与 `config/world-order-structural-channels.json` 一致。
-- `windowStart`、`windowEnd`（`YYYY-MM-DD`）和 `lastFetchedAt`：结束日不得晚于读取时间，读取时间不得晚于 `updatedAt`。
-- `blocFormation.days` 保存每日汇总数，供次日复用；`capitalControlRisk.listDate` 是名单自己标注的日期。
+- `windowStart`、`windowEnd`（`YYYY-MM-DD`）和 `lastFetchedAt`：结束日不得晚于读取时间，读取时间不得晚于 `updatedAt`。结束日最多比读取日早 3 天（`blocFormation`）、10 天（`economicWeaponization`）、60 天（`capitalControlRisk`，结束日就是名单自己的日期）。
+- `blocFormation.days` 是 5 至 7 天的每日汇总数，新的在前，供次日复用，必须能算出 `value`。
+- 有某项读数时，对应维度的 `evidence` 必须有同一得分的来源条目；没有读数时不得有。
 
 三项齐全时 `scoringModel.legacyFinancialChannelsRetained=false`，并带 `structuralCalibrationId`。
 
