@@ -21,7 +21,7 @@ jobs:
   build:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
@@ -54,7 +54,7 @@ jobs:
           echo "GFRR_REALTIME_COMMIT_SHA=$REALTIME_SHA" >> "$GITHUB_ENV"
 
       - name: Prepare trusted Daily input before generation
-        timeout-minutes: 5
+        timeout-minutes: 50
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/daily/prepare-realtime-input.mjs --recover
