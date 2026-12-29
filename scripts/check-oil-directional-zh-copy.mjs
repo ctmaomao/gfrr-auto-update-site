@@ -139,7 +139,7 @@ for (const marker of [
   'qualifyOdpDisplay(oilData, radarData)', 'const ev = qualified.evidence',
   'const finalBias = qualified.displayBias', 'priceContext: qualified.priceContext',
   '不独立确认、不提高置信', '仅供参考,不参与平台的风险打分与决策',
-  '缺少同日同口径两腿报价与 ULSD 观察日，不判断收窄',
+  'spread.value === null ? spread.note', '取暖油裂解价差', '不参与方向判断', 'crackChangeText(spread)',
 ]) {
   if (!src.includes(marker)) fail(`qualified ODP observation boundary missing: ${marker}`);
 }

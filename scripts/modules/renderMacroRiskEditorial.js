@@ -1,4 +1,4 @@
-import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=heatmap-bands-20261227f';
+import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=dated-crack-20261229a';
 
 const MAX_AGE_HOURS = 30;
 

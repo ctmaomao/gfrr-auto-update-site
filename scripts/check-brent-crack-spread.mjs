@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { datedCrackSpreadError } from './modules/datedCrackSpread.js';
 
 const errors = [];
 
@@ -17,6 +18,10 @@ const { buildCrossValidationMatrix } = await import('./modules/buildCrossValidat
 const dataContractText = readText('docs/DATA_CONTRACT.md');
 
 const brentLayer = radarData?.brentPricingLayer;
+if (brentLayer && Object.hasOwn(brentLayer, 'datedCrackSpread')) {
+  const error = datedCrackSpreadError(brentLayer.datedCrackSpread, Date.parse(radarData.updatedAt));
+  if (error) fail(`brentPricingLayer.datedCrackSpread: ${error}`);
+}
 if (!brentLayer || typeof brentLayer !== 'object') {
   fail('brentPricingLayer is missing or not an object');
 } else {
@@ -111,6 +116,8 @@ if (!brentLayer || typeof brentLayer !== 'object') {
 }
 
 const runDailyMarkers = [
+  "fetchFredSeries('DCOILBRENTEU', 60)",
+  'datedCrackSpread: buildDatedCrackSpread(',
   "fetchFredSeries('DHOILNYH', 60)",
   'async function resolveUlsd(prevBrentPricingLayer)',
   'function classifyCrackSpreadRegime(crackSpread)',
@@ -151,6 +158,8 @@ for (const crackSpread of [null, 0, 30, 59.53, -10]) {
 }
 
 const contractMarkers = [
+  'datedCrackSpread',
+  'FRED:DCOILBRENTEU',
   'FRED:DHOILNYH',
   'DHOILNYH × 42',
   'crackSpread4wChange',

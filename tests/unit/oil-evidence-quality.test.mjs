@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { buildBrentPricingLayer } from '../../scripts/run-daily-pipeline.mjs';
+import { buildDatedCrackSpread, datedCrackSpreadError } from '../../scripts/modules/datedCrackSpread.js';
+import { buildCrossValidationMatrix } from '../../scripts/modules/buildCrossValidationMatrix.js';
 import { ODP_PHYSICAL_KEYS, oilEvidenceNumber, oilObservationMillis, oilObservation, resolveOdpPriceEvidence, qualifiedBrentHistory, qualifyOdpDisplay } from '../../scripts/modules/oilEvidenceQuality.js';
 import { EIA_SERIES, reuseFromRadar, priceContextFromReuse, globalEnergyContextFromRadar, monthlyBackgroundOverlay, buildAttribution } from '../../scripts/oil-directional/build-oil-directional-pressure.mjs';
 import { finalizeBias, evaluateGlobalOverlay, GLOBAL_OVERLAY_EFFECT_VALUES, GLOBAL_OVERLAY_STATUS_VALUES } from '../../scripts/oil-directional/odp-classifier.mjs';
@@ -147,10 +150,12 @@ test('old pressure output cannot borrow revised quotes or observations after its
   o.builtAt='2026-11-01T10:00:00Z';assert.equal(qualifyOdpDisplay(o,radarFixture(),NOW).priceUsable,false);
 });
 
-test('new reuse evidence passes the unchanged production shape, freshness and degradation contracts',()=>{
+test('reuse evidence passes the production shape, freshness and degradation contracts',()=>{
   for(const mutate of [()=>{},r=>r.brentPricingLayer.publicSpotProxy.status=undefined,r=>r.brentPricingLayer.futuresPriceCurve.curveStatus='fallback',r=>r.brentPricingLayer.futuresPriceCurve.updatedAt='invalid',r=>r.brentPricingLayer.futuresPriceCurve.frontPrice=null,r=>r.brentPricingLayer.publicSpotProxy.observedAt='2026-10-01']) {
-    const r=radarFixture();mutate(r);const reuse=reuseFromRadar(NOW,r);
+    const r=radarFixture();mutate(r);r.brentPricingLayer.datedCrackSpread = matchedSpread();
+    const reuse=reuseFromRadar(NOW,r);
     const snapshot=JSON.parse(readFileSync(new URL('../../data/oil-directional-pressure.json',import.meta.url),'utf8'));
+    snapshot.builtAt = new Date(NOW).toISOString();
     for(const [key,value] of Object.entries(reuse)) if(key!=='globalEnergyContext')snapshot.evidence[key]=value;
     for(const name of ['contract','freshness','degradation']) {
       const code=readFileSync(new URL('../../scripts/check-oil-directional-'+name+'.mjs',import.meta.url),'utf8').replace(/^import .*;$/gm,'');
@@ -200,4 +205,86 @@ test('a newer endpoint cannot qualify a divergence built before that observation
   assert.equal(resolveOdpPriceEvidence(r,NOW).curve.sourceStatus,'live');
   assert.equal(resolveOdpPriceEvidence(r,NOW).curve.asOfDate,oilFixture().evidence.curve.asOfDate);
   assert.equal(qualifyOdpDisplay(oilFixture(),r,NOW).priceUsable,false);
+});
+
+const product = [{date:'2026-10-06',value:3}, {date:'2026-11-03',value:3.33}];
+const spot = [{date:'2026-10-06',value:83}, {date:'2026-11-03',value:93.05}];
+function matchedSpread() {
+  return buildDatedCrackSpread(product, spot, NOW);
+}
+
+test('same-day spot pairs survive a futures promotion and never enter directional evidence', () => {
+  const radar = radarFixture();
+  radar.brentPricingLayer = buildBrentPricingLayer({
+    realtimePayload: {sourceDetails:{brent:{source:'yahoo:BZ=F'}}},
+    displayInputsBaseline: {brent:115},
+    ulsdData: {ulsdPrice:4, ulsd4wChange:1, sourceStatus:'live', productRows:[...product,{date:'2026-11-04',value:4}]},
+    brentSpotRows: [...spot,{date:'2026-11-05',value:120}],
+  });
+  assert.equal(radar.brentPricingLayer.selectedBrent.value,115);
+  assert.equal(radar.brentPricingLayer.crackSpread,53);
+  assert.equal(radar.brentPricingLayer.crackSpread4wChange,42);
+  const record = radar.brentPricingLayer.datedCrackSpread;
+  assert.equal(datedCrackSpreadError(record, NOW), null);
+  assert.equal(record.current.date, '2026-11-03');
+  assert.equal(record.current.brent.value, 93.05);
+  assert.equal(record.prior.value, 43);
+  const reuse = reuseFromRadar(NOW, radar);
+  assert.equal(reuse.crackSpread.value, 46.81);
+  assert.equal(reuse.crackSpread.change4w, 3.81);
+  assert.equal(reuse.crackSpread.startObservedAt, '2026-10-06');
+  assert.equal(qualifyOdpDisplay(oilFixture(),radar,NOW).priceContext.crackChange4w, null);
+  const energy = buildCrossValidationMatrix(radar).narratives.find(n => n.id === 'energy_shock');
+  assert.equal(energy.missingEvidence.find(e => e.source === 'crack_spread').value, null);
+  assert.ok([...energy.supportingEvidence,...energy.contradictingEvidence].every(e => e.source !== 'crack_spread'));
+});
+
+test('disjoint days, missing legs, conflicts and nonpositive or future quotes cannot form a pair', () => {
+  const p = product[1], s = spot[1];
+  for (const [a,b] of [[[p],[spot[0]]], [[],spot], [product,[]], [[p,{...p,value:4}],[s]],
+    [[p],[{...s,value:0}]], ...[0,-1,null,'3',NaN].map(value => [[{...p,value}],[s]]),
+    ...['2026-11-07','2026-11-31'].map(date => [[{...p,date}],[{...s,date}]])]) {
+    const record = buildDatedCrackSpread(a,b,NOW);
+    assert.equal(datedCrackSpreadError(record,NOW), null);
+    assert.equal(record.current,null);
+    assert.equal(record.prior,null);
+    assert.equal(record.change4w,null);
+  }
+});
+
+test('only a paired prior within 28 ± 10 days yields a change, nearest date wins, zero is valid', () => {
+  const pair = [{date:'2026-11-03',value:2}];
+  for (const days of [17,18,38,39]) {
+    const date = new Date(Date.parse(pair[0].date)-days*DAY).toISOString().slice(0,10);
+    const record = buildDatedCrackSpread([...pair,{date,value:2}], [{date,value:84},{date:pair[0].date,value:84}],NOW);
+    assert.equal(record.current.value,0);
+    assert.equal(record.change4w, [18,38].includes(days) ? 0 : null);
+  }
+  assert.equal(buildDatedCrackSpread(product,spot.slice(1),NOW).change4w,null);
+  const date = '2026-10-07';
+  assert.equal(buildDatedCrackSpread([...product,{date,value:4}], [...spot,{date,value:100}],NOW).prior.date,'2026-10-06');
+});
+
+test('reject incomplete, mismatched or tampered published records and hide after ten days', () => {
+  const radar = radarFixture();
+  for (const mutate of [
+    r=>delete r.current, r=>delete r.prior, r=>delete r.change4w, r=>delete r.current.product.value,
+    r=>delete r.brentUnit, r=>r.productSource='unknown', r=>r.gallonsPerBarrel=41,
+    r=>r.prior.brent.date='2026-10-05', r=>r.current.product.date='2026-11-02',
+    r=>r.current.brent.value=90, r=>r.prior.value=0, r=>r.change4w=0,
+    r=>r.prior=null, r=>r.current=null,
+  ]) {
+    const record = matchedSpread();
+    mutate(record);
+    assert.ok(datedCrackSpreadError(record,NOW));
+    radar.brentPricingLayer.datedCrackSpread = record;
+    assert.equal(resolveOdpPriceEvidence(radar,NOW).crackSpread.value,null);
+  }
+  radar.brentPricingLayer.datedCrackSpread = matchedSpread();
+  const limit = Date.parse('2026-11-13');
+  assert.equal(resolveOdpPriceEvidence(radar,limit).crackSpread.value,46.81);
+  const expired = resolveOdpPriceEvidence(radar,limit+1).crackSpread;
+  assert.equal(expired.value,null);
+  assert.equal(expired.change4w,null);
+  assert.match(expired.note,/超过 10 天/);
 });

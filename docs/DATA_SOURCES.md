@@ -83,7 +83,7 @@ Daily 的 ON RRP 保留 FRED `RRPONTSYD` 首选；API 仅返回一条可用水�
 
 | Series ID | 含义 | 消费层 | Milestone |
 |---|---|---|---|
-| `DCOILBRENTEU` | Brent crude oil spot (USD/bbl) | Brent main value (anchor) | 长期 |
+| `DCOILBRENTEU` | Brent crude oil spot (USD/bbl) | Brent main value (anchor)；另取日线配对现货价差 | 长期 |
 | `DTWEXBGS` | Trade Weighted U.S. Dollar Index: Broad, Goods and Services | `values.dxy` / `displayInputsBaseline.dxy`;主分数 `dollarRisk` 采用 2006-2026 历史分位校准 | 长期 / 2026-06-16 calibration |
 | `DGS10` / `DGS2` / `T10Y2Y` | US Treasury yields + 10y2y spread | macroDrivers.fedLiquidity | 长期 |
 | `BAMLH0A0HYM2` | HY OAS (high-yield bond spread) | macroDrivers.credit, macroDrivers.privateCreditProxy, cross-validation | 长期 / M-74 |
@@ -94,7 +94,7 @@ Daily 的 ON RRP 保留 FRED `RRPONTSYD` 首选；API 仅返回一条可用水�
 | NY Fed secured rates API `BGCR` / `TGCR` | NY Fed reference repo rates,派生 BGCR-SOFR / TGCR-SOFR spread | macroDrivers.fedLiquidity, repo_stress narrative | M-50 / M-73 |
 | `DRTSCILM` / `DRTSCIS` | SLOOS C&I loan tightening (large/medium + small firms, quarterly) | macroDrivers.credit, liquidity_tightening narrative | M-46 |
 | `NFCI` | Chicago Fed National Financial Conditions Index (weekly) | macroDrivers.credit, credit_spread_warning narrative | M-48 |
-| `DHOILNYH` | NY Harbor ULSD spot (daily);派生 diesel crack spread = ULSD×42 − Brent | brentPricingLayer, energy_shock narrative | M-49 |
+| `DHOILNYH` | 纽约港 2 号取暖油现货（日频），与布伦特现货同日配对 | brentPricingLayer，仅展示 | M-49 |
 | `UMCSENT` | U Michigan consumer sentiment (monthly observation, source-requested one-month publication delay) | macroDrivers.consumer | 长期 |
 | `ICSA` | Initial Jobless Claims (SA, weekly) | macroDrivers.employment | M-68 |
 | `CCSA` | Continuing Claims (SA, weekly, 1w lag) | macroDrivers.employment | M-68 |
@@ -136,6 +136,17 @@ NFCI 四周变化仅比较相隔整 28 日的观测；SLOOS 季环比仅比较�
 **M-70/M-81/M-83/M-84 注意**: `macroDrivers.commercialRealEstate` M-84 起可读取 FRED `CREACBW027SBOG` public aggregate CRE loan balance proxy,但仍不接 non-public CRE loan tape / private CRE marks,不代表 CDX 或 私募信贷数据。M-81 起 `macroDrivers.privateCreditProxy` 可读取 ICE Clear Credit public CDX index EOD settlement price,但不得写成 private credit marks 或完整 licensed Markit history database。M-83 起可读取 Yahoo `CCLFX` public interval-fund NAV proxy,但不得写成 private credit marks、fundraising data、Cliffwater Direct Lending Index licensed dataset 或非公开私募贷款估值。
 
 **M-74/M-77/M-78/M-79/M-80/M-81/M-82/M-83/M-84/M-85/Energy Stress Phase 2/P6A 注意**: `macroDrivers.policyExpectations` 直接读取 FRED target range / DFF、Federal Reserve SEP accessible table + FOMC statement/minutes、Yahoo `ZQ=F` front Fed funds futures proxy、Yahoo ZQ monthly futures proxy curve、Yahoo SR3 monthly SOFR futures proxy curve 与 CheckMySwap USD OIS public curve；`macroDrivers.shippingFreight` 读取 StockQ `BDTI` / `BCTI` / `BDI` 公开页面；`macroDrivers.energySpareCapacity` 读取 EIA STEO `COPS_OPEC` OPEC surplus crude oil production capacity monthly estimate/forecast；`macroDrivers.energyInventoryBalance` 读取 EIA STEO `PASC_OECD_T3` OECD commercial inventory、`T3_STCHANGE_WORLD` global net inventory withdrawals 与 `PATC_WORLD` global consumption monthly estimate/forecast；`macroDrivers.energyTransport` 读取 IMF PortWatch `Daily_Chokepoints_Data` public ArcGIS FeatureServer,只保存 AIS-derived chokepoint compact 派生摘要；`macroDrivers.privateCreditProxy` 读取 Yahoo `BIZD` / `PBDC` / `SRLN` / `CCLFX`、FRED HY/IG OAS cash-bond proxies 与 ICE public CDX index settlement；`macroDrivers.commercialRealEstate` 读取 Yahoo `VNQ` / `REM` / `CMBS` 与 FRED `CREACBW027SBOG` public aggregate exposure proxy；`brentPricingLayer.iceFuturesPriceCurve` 读取 ICE Brent public delayed last-price curve；`brentPricingLayer.eiaBrentSpotProxy` 读取 EIA Europe Brent Spot Price FOB public HTML。CheckMySwap 是 public OIS curve,不得写成 proprietary dealer forward curve；EIA STEO `COPS_OPEC` 不得写成实时物理闲置桶数、OPEC 官方配额执行或油价预测；P6A `PASC_OECD_T3` / `T3_STCHANGE_WORLD` 不得写成实时全球商业库存总量、Kpler/AIS oil-on-water 确认、OPEC 月报或油价预测；PortWatch 不得写成官方贸易统计、封锁确认、战争概率或油价预测;2026-06-09 TOS pin review 已把 exact ArcGIS item `licenseInfo` pin 到 IMF Data Terms,TOS pin Phase A writer emits `usageTermsPinned=imf_data_terms_pinned` while validator temporarily accepts legacy `partial` until Daily proof;`redistributionCaveat=true` 必须保留；ICE CDX public settlement 与 CCLFX NAV proxy 不得写成 private credit marks；FRED `CREACBW027SBOG` 不得写成 non-public CRE loan tape；ICE Brent public delayed curve 不得写成 official settlement curve 或 Platts；EIA Brent spot proxy 不得写成 Platts Dated Brent 或正式 Dated Brent。
+
+#### 取暖油裂解价差的来源与使用条款（2026-12-29 核对）
+
+两条序列均为 U.S. Energy Information Administration（EIA）Spot Prices 日频、未经季调数据，经 Federal Reserve Bank of St. Louis 的 FRED 提供。按两页 Suggested Citation 记录如下。
+
+- [No. 2 Heating Oil Prices: New York Harbor [DHOILNYH]](https://fred.stlouisfed.org/series/DHOILNYH)，美元/美制加仑。历史字段名 `ulsd` 沿用，不据此把取暖油称为超低硫柴油。
+- [Crude Oil Prices: Brent - Europe [DCOILBRENTEU]](https://fred.stlouisfed.org/series/DCOILBRENTEU)，美元/桶。这里仅用现货，不使用主报价晋升后的期货。
+
+两页图表区有通用版权提示，要求分享前查阅序列说明。两页的序列标签均为 **Public Domain: Citation Requested**，Notes 未列额外限制。[EIA 转载规则](https://www.eia.gov/about/copyrights_reuse.php)允许使用及分发其数据，要求注明出处、建议附发布日期。核对时两页均于 2026-12-23 更新，最新观测为 12-22。本站注明 EIA 经 FRED 和观测日，价差由本站计算，不转载图表、标识或第三方受保护内容。
+
+日报复用现有 FRED 通道和 60 天窗口，仅增加布伦特现货历史请求。按 [ADR-0130](ADR/0130-dated-crack-spread.md) 只保留配对端点，失败不拼接旧缓存。两页复核时效，不改变布伦特主值或评分。
 
 ### GFRR 主雷达核心分数 Wind paid fallback 源策略
 
@@ -448,7 +459,7 @@ See [`CHINA_MACRO_LIQUIDITY_PROPERTY_SOURCE_REVIEW.md`](CHINA_MACRO_LIQUIDITY_PR
 | `PET.WGFUPUS2.W` | 成品汽油 product supplied | 千桶/日 | demandDestructionRisk |
 | `PET.WDIUPUS2.W` | 馏分油 product supplied | 千桶/日 | demandDestructionRisk |
 
-WTI / Brent / 裂解价差 / 期限结构由 `oil-directional-pressure.json` **复用** `data/radar-data.json`(`macroDrivers.inflationEnergy.wtiMarketProxy` 优先,回退 `macroDrivers.inflationEnergy.wti` / `brentPricingLayer.selectedBrent` / `.crackSpread` / `.futuresPriceCurve`),不重抓。`Refresh Oil Directional Pressure` 每日 23:45 UTC 在 Daily 后重建 ODP,以刷新这些 T1 市场代理与 evidence `ageDays`;EIA WPSR 仍是周频物理锚。`wtiMarketProxy` 为 Yahoo `CL=F` WTI futures 快速市场代理,用于降低 ODP 的 WTI T1 证据滞后;FRED `DCOILWTICO` 官方 WTI spot 保留为低噪声滞后校准 fallback。P6B 起,ODP build 还会复用 `radar-data.macroDrivers.energyInventoryBalance` / `energySpareCapacity` / `energyTransport` 生成 `interpretation.globalOverlay` 慢变量确认层;该层仍 display-only,不改变 `finalBias` 枚举、不进入 scoring/decision/Heatmap。`macro-overview-narrative-v1` 可在首页 Macro Risk Overview 只读引用 ODP 作为油价方向证据,但不得把 ODP 并入 `values.*`、六大模块、cross-validation 或 Global Risk Heatmap。EIA = 美国政府公共领域数据,标注 source URL 即可。详见 [`OIL_DIRECTIONAL_PRESSURE_SOURCE_REVIEW.md`](OIL_DIRECTIONAL_PRESSURE_SOURCE_REVIEW.md)。
+WTI / Brent / 裂解价差 / 期限结构由 `oil-directional-pressure.json` **复用** `data/radar-data.json`(`macroDrivers.inflationEnergy.wtiMarketProxy` 优先,回退 `macroDrivers.inflationEnergy.wti` / `brentPricingLayer.selectedBrent` / `.datedCrackSpread` / `.futuresPriceCurve`),不重抓。`Refresh Oil Directional Pressure` 每日 23:45 UTC 在 Daily 后重建 ODP,以刷新这些 T1 市场代理与 evidence `ageDays`;EIA WPSR 仍是周频物理锚。`wtiMarketProxy` 为 Yahoo `CL=F` WTI futures 快速市场代理,用于降低 ODP 的 WTI T1 证据滞后;FRED `DCOILWTICO` 官方 WTI spot 保留为低噪声滞后校准 fallback。P6B 起,ODP build 还会复用 `radar-data.macroDrivers.energyInventoryBalance` / `energySpareCapacity` / `energyTransport` 生成 `interpretation.globalOverlay` 慢变量确认层;该层仍 display-only,不改变 `finalBias` 枚举、不进入 scoring/decision/Heatmap。`macro-overview-narrative-v1` 可在首页 Macro Risk Overview 只读引用 ODP 作为油价方向证据,但不得把 ODP 并入 `values.*`、六大模块、cross-validation 或 Global Risk Heatmap。EIA = 美国政府公共领域数据,标注 source URL 即可。详见 [`OIL_DIRECTIONAL_PRESSURE_SOURCE_REVIEW.md`](OIL_DIRECTIONAL_PRESSURE_SOURCE_REVIEW.md)。
 
 P9 起,ODP 每条 evidence 均携带时点分级 metadata:`T2_weekly_official_anchor` 用于 EIA WPSR 8 个周度官方锚,`T1_daily_market_proxy` 用于复用的 WTI / Brent / crack / curve 日频市场代理。P40a 起,每条 evidence 还必须携带 `directionalRole`:当前 EIA 8 源为 `core_physical_anchor`,复用的 WTI / Brent / crack / curve 为 `market_confirmation`;该字段只为后续 ODP Decision Ladder UI 提供只读展示分层依据,不得被解释为新模型权重、方向 call 或预测分数。该 metadata 只解释“快信号 vs 慢锚点”和“核心物理锚 vs 市场确认”的证据节奏/校准关系;不代表已接入新闻 API、FIRMS/VIIRS 热异常、Kpler/Vortexa、API 周报、或任何新实时源,也不得被用于 scoring/decision/execution/position。
 
@@ -1125,7 +1136,8 @@ candidate v2 / classification v3 / telemetry v5。文件时间为 `datasetObserv
 | `macroDrivers.policyExpectations` | FRED: DFEDTARL/DFEDTARU/DFF + Yahoo: ZQ=F / ZQ monthly futures curve / SR3 monthly SOFR futures curve + CheckMySwap USD OIS public curve + Federal Reserve SEP/FOMC statement/minutes |
 | `macroDrivers.commercialRealEstate` | FRED: DRCRELEXFACBS, CORCREXFACBS, SUBLPDRCSN, SUBLPDRCSC, SUBLPDRCSM, CREACBW027SBOG + Yahoo: VNQ, REM, CMBS |
 | `macroDrivers.privateCreditProxy` | Yahoo: BIZD, PBDC, SRLN, CCLFX + FRED: BAMLH0A0HYM2 / BAMLC0A0CM + ICE public CDX index settlement; private marks = manual_required |
-| `brentPricingLayer.crackSpread` | FRED `DHOILNYH` × 42 − Brent |
+| `brentPricingLayer.crackSpread` | 历史存档，FRED `DHOILNYH` × 42 − 当期选用的 Brent 主值 |
+| `brentPricingLayer.datedCrackSpread` | EIA 经 FRED，`DHOILNYH` × 42 − 同日 `DCOILBRENTEU` |
 | `brentPricingLayer.eiaBrentSpotProxy` | EIA `RBRTE` Europe Brent Spot Price FOB public HTML; not Platts/formal Dated Brent |
 | `brentPricingLayer.futuresCurve` | ICE Brent futures public product page structure-only contracts |
 | `brentPricingLayer.iceFuturesPriceCurve` | ICE Brent futures public delayed last-price curve; Platts/official ICE settlement = not connected |

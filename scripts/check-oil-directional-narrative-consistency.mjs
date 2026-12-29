@@ -191,7 +191,7 @@ requireAll('qualified current display', renderer, [
   '油价方向暂不足判断',
   '快照生成时间不代表报价观察时间',
   '不独立确认、不提高置信',
-  '缺少同日同口径两腿报价与 ULSD 观察日，不判断收窄',
+  'spread.value === null ? spread.note', 'crackChangeText(spread)', '不参与方向判断',
 ]);
 const currentEntry = sectionBetween(renderer, 'export function renderOilDirectional(', '__end_of_file__');
 const addendumEntry = sectionBetween(renderer, 'function renderEnergyAddendum(', 'function reasonInventory(');

@@ -542,19 +542,14 @@ function reuseFromRadar(builtMs, radarInput) {
         marketProxyFallbackReason: 'wtiMarketProxy missing or stale',
         limitationZh: 'WTI 快速市场代理不可用或过期,回退到 FRED 官方 WTI spot;该 spot 可能有数日发布滞后。'
       };
-  const crackAge = qualified.crackSpread.ageDays;
 
   return {
     wtiPrice,
     brentPrice: { ...priceField(qualified.brentPrice.value, qualified.brentPrice.asOfDate, 5, qualified.brentPrice.source), ...qualified.brentPrice },
     crackSpread: withTimingFields({
-      value: null, unit: '$/bbl', asOfDate: null,
-      frequency: 'daily', ageDays: crackAge, maxAgeDays: 10,
-      sourceStatus: 'missing',
-      change4w: null, regime: null,
-      note: qualified.crackSpread.note,
-      source: 'radar-data:brentPricingLayer.crackSpread',
-    }, TIMING_TIERS.dailyMarketProxy, 'daily_downstream_margin_proxy', '观察成品油链条是否确认库存与炼厂压力', DIRECTIONAL_ROLES.marketConfirmation),
+      ...qualified.crackSpread, frequency: 'daily',
+    }, { ...TIMING_TIERS.dailyMarketProxy, calibrationNoteZh: '未校准方向阈值，不参与方向判断。' },
+    'daily_downstream_margin_proxy', '只展示同日现货价差，不用于确认库存或炼厂压力', DIRECTIONAL_ROLES.marketConfirmation),
     curve: withTimingFields({
       ...qualified.curve,
       confidence: 'low', frequency: 'daily',

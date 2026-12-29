@@ -1,4 +1,5 @@
 // Existing ODP evidence only: observation clocks and qualifications, never a new score.
+import { datedCrackSpreadError } from './datedCrackSpread.js?v=dated-crack-20261229a';
 const DAY_MS = 86400000;
 export const ODP_PHYSICAL_KEYS = Object.freeze(['crudeStocksExSpr','sprStocks','distillateStocks','gasolineStocks','refineryUtilization','refinerCrudeInputs','demandGasolineSupplied','demandDistillateSupplied']);
 export function oilEvidenceNumber(value) {
@@ -24,6 +25,28 @@ export function oilObservation(value, asOfDate, maxAgeDays, nowMs = Date.now(), 
   return { value:number, asOfDate:Number.isFinite(observedMs) ? asOfDate : null, ageDays, maxAgeDays,
     sourceStatus:number === null ? 'missing' : age === null || age > maxAgeDays || !['live','ok'].includes(status) ? 'stale' : 'live' };
 }
+export function resolveCrackSpread(radar, nowMs = Date.now()) {
+  const record = radar?.brentPricingLayer?.datedCrackSpread;
+  const current = datedCrackSpreadError(record, nowMs) ? null : record.current;
+  const observation = oilObservation(current?.value, current?.date, 10, nowMs, 'live');
+  const live = observation.sourceStatus === 'live';
+  return {
+    ...(live ? observation : oilObservation(null, null, 10, nowMs)),
+    change4w: live ? record.change4w : null,
+    startObservedAt: live ? record.prior?.date ?? null : null,
+    regime: null, unit: '$/bbl', source: 'radar-data:brentPricingLayer.datedCrackSpread',
+    note: live ? '纽约港 2 号取暖油与布伦特同日现货，仅供观察。'
+      : current ? '同日现货报价已超过 10 天，裂解价差待核验。' : '缺少同日可比报价，裂解价差待核验。',
+  };
+}
+
+export function crackChangeText(spread) {
+  const delta = spread.change4w;
+  return Number.isFinite(delta)
+    ? `4 周变化 ${delta > 0 ? '+' : ''}${delta.toFixed(2)} 美元/桶（较 ${spread.startObservedAt}）`
+    : '4 周变化待核验';
+}
+
 export function resolveOdpPriceEvidence(radar, nowMs = Date.now()) {
   const bp = radar?.brentPricingLayer || {};
   const selected = bp.selectedBrent || {};
@@ -42,9 +65,7 @@ export function resolveOdpPriceEvidence(radar, nowMs = Date.now()) {
   const brent = oilObservation(value, observedAt, 5, nowMs, sourceStatus);
   const brentAvailable = brent.asOfDate && ['live','ok'].includes(sourceStatus);
   const brentPrice = { ...brent, value:brentAvailable ? brent.value : null, sourceStatus:brentAvailable ? brent.sourceStatus : 'missing', source:'radar-data:brentPricingLayer.selectedBrent', quoteSource:source, unit:'$/bbl' };
-  // This legacy field is ULSD change * 42, not the change of a matched two-leg spread.
-  // No dated ULSD leg is retained by the current producer, so neither level nor change is qualified.
-  const crackSpread = { ...oilObservation(null, null, 10, nowMs), change4w:null, regime:null, unit:'$/bbl', source:'radar-data:brentPricingLayer.crackSpread', note:'未保存同日同口径的两腿报价与ULSD观察日，价差及变化不作论据。' };
+  const crackSpread = resolveCrackSpread(radar, nowMs);
   const curveInput = bp.futuresPriceCurve || {};
   const curveHasLegs = [curveInput.frontMinusBack,curveInput.frontPrice,curveInput.backPrice].every(v=>oilEvidenceNumber(v)!==null);
   // The producer's aggregate updatedAt is the newest contract, not both endpoints.

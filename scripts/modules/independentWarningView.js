@@ -1,5 +1,5 @@
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=heatmap-bands-20261227f';
-import { strictEvidenceDate } from './evidenceAge.js?v=heatmap-bands-20261227f';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=dated-crack-20261229a';
+import { strictEvidenceDate } from './evidenceAge.js?v=dated-crack-20261229a';
 
 // Qualification of independent published records; no contribution to OFR.
 export function worldOrderWarningView(data, nowMs = Date.now()) {

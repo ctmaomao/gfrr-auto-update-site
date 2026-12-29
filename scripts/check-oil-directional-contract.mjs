@@ -58,6 +58,8 @@ function validateAttributionItem(item, path) {
   }
   if (!Array.isArray(item.evidenceKeys) || !item.evidenceKeys.every((v) => typeof v === 'string' && v)) {
     fail(`${path}.evidenceKeys must be a non-empty string array`);
+  } else if (item.evidenceKeys.includes('crackSpread')) {
+    fail(`${path} must not use crackSpread for attribution`);
   }
 }
 
@@ -141,6 +143,21 @@ if (!ev || typeof ev !== 'object') {
     validateTimingFields(e, `evidence.${k}`, 'T1_daily_market_proxy', 'market_confirmation');
     if (!numOrNull(e.value)) fail(`evidence.${k}.value must be number|null`);
     if (e.unit !== '$/bbl') fail(`evidence.${k}.unit must be '$/bbl'`);
+    if (k === 'crackSpread') {
+      const dated = e.source === 'radar-data:brentPricingLayer.datedCrackSpread';
+      if (e.regime !== null || e.maxAgeDays !== 10 || !numOrNull(e.change4w)) fail('invalid crack spread metadata');
+      if (e.value === null) {
+        if (e.asOfDate !== null || e.change4w !== null || (dated && e.startObservedAt !== null)) fail('missing spread must have no dates or change');
+      } else {
+        const day = date => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
+          && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().startsWith(date);
+        const age = (Date.parse(data.builtAt) - Date.parse(e.asOfDate)) / 86400000;
+        if (!dated || !day(e.asOfDate) || e.sourceStatus !== 'live' || !(age >= 0 && age <= 10)
+          || e.ageDays !== Math.ceil(age * 1000) / 1000 || e.value < -30 || e.value > 120) fail('invalid dated spread observation');
+        const days = (Date.parse(e.asOfDate) - Date.parse(e.startObservedAt)) / 86400000;
+        if (e.change4w === null ? e.startObservedAt !== null : !day(e.startObservedAt) || days < 18 || days > 38) fail('invalid spread comparison window');
+      }
+    }
     if (typeof e.source !== 'string' || !e.source.startsWith('radar-data:')) {
       fail(`evidence.${k}.source must start with 'radar-data:' (reuse, not re-fetch)`);
     }
@@ -172,6 +189,7 @@ if (data.signals && typeof data.signals === 'object') {
     fail('signals.priceContext must be an object');
   } else {
     if (!numOrNull(pc.brentChangePct4w)) fail('signals.priceContext.brentChangePct4w must be number|null');
+    if (pc.crackChange4w !== null) fail('signals.priceContext.crackChange4w must stay null');
     if (!(pc.curveSlopeRegime === null || typeof pc.curveSlopeRegime === 'string')) fail('signals.priceContext.curveSlopeRegime must be string|null');
     if (typeof pc.priceDirectionSource !== 'string') fail('signals.priceContext.priceDirectionSource must be a string');
   }

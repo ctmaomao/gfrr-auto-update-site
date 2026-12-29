@@ -1,4 +1,5 @@
 import { isFreightSource } from './daily/freight-source-contract.mjs';
+import { datedCrackSpreadError } from './modules/datedCrackSpread.js';
 import { validateOfrPublicationIfPresent } from './daily/ofr-publication-contract.mjs';
 ﻿import fs from 'fs';
 import path from 'path';
@@ -2310,6 +2311,10 @@ function validateBrentPricingLayer(dataPayload) {
     return;
   }
   assertPlainObject(layer, 'brentPricingLayer');
+  if (Object.hasOwn(layer, 'datedCrackSpread')) {
+    const error = datedCrackSpreadError(layer.datedCrackSpread, Date.parse(dataPayload.updatedAt));
+    assert(!error, `brentPricingLayer.datedCrackSpread: ${error}`);
+  }
   for (const key of [
     'contractVersion',
     'generatedAt',

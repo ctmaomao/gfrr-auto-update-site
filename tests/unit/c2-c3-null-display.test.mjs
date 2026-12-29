@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { buildDatedCrackSpread } from '../../scripts/modules/datedCrackSpread.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -376,4 +377,21 @@ test('C1 withholds the legacy spread; other C1, private-credit and employment le
   assert.equal(elementFor('c3-private-number').textContent, '100.00');
   api.renderC3CreditCorporate({ radarData: { macroDrivers: { privateCreditProxy: { intervalFundNavPrice: null } } } });
   for (const leaf of ['number', 'aux', 'bdc', 'pbdc', 'srln', 'regime']) assert.equal(elementFor(`c3-private-${leaf}`).textContent, '—');
+});
+
+test('C1 distinguishes zero spread from missing change and clears the reading on expiry', t => {
+  const date = '2026-12-22';
+  const now = Date.parse(date);
+  let clock = now;
+  t.mock.method(Date, 'now', () => clock);
+  const datedCrackSpread = buildDatedCrackSpread([{date,value:2}],[{date,value:84}],now);
+  const radarData = {brentPricingLayer:{datedCrackSpread}};
+  api.renderC1InflationEnergy({radarData});
+  assert.equal(elementFor('c1-crack-number').textContent,'0.00');
+  assert.match(elementFor('c1-crack-aux').textContent,/2026-12-22.*4 周变化待核验/);
+  clock += 11 * 86400000;
+  api.renderC1InflationEnergy({radarData});
+  assert.equal(elementFor('c1-crack-number').textContent,'—');
+  assert.equal(elementFor('c1-crack-aux').textContent,'—');
+  assert.equal(elementFor('c1-crack-badge').textContent,'待核验');
 });
