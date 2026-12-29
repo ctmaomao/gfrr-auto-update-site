@@ -4,6 +4,8 @@
 
 ## 当前结论
 
+下表最后一行的四家贸易来源已在 2026-12-29 逐个评估，都不能替代停在 9 月 23 日的那部分，见[评估](../deliverables/engineering-assurance/world-order-stale-dimensions-2026-12-29.md)。
+
 GDELT DOC 2.0 仍是 World Order Stress 第一版主代理源，但应先用 `npm run diagnose:gdelt` 判断 stale 的主要原因：query 太重、GDELT / 网络可用性、rate limit，还是本地 runtime 网络问题。诊断结果再决定后续是否继续优化 GDELT query、改为更轻 query、增加备用公开源或暂缓 scheduled workflow。
 
 ## 候选源评审

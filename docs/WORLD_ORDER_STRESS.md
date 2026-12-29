@@ -33,18 +33,16 @@
 
 ### GDELT
 
-GDELT Cloud v2 提供新闻报道代理指标。H-1 查询战争、冲突、制裁、封锁、台湾、乌克兰、俄罗斯、伊朗、中东、红海、南海和朝鲜等主题，并输出压缩后的摘要。ACLED weekly xlsx 未手动导入时，冲突事件层由 GDELT 代理估算。
+Cloud 只保留历史国家冲突汇总。自 2026-10-10 起，免费 Events 七日统计进入和平红利退潮和多战区冲突。阵营对立、经济武器化、资本管制仍分别有 45%、25%、25% 来自采集于 2026-09-23 的过期摘要。
 
 ### GDELT 稳定性与缓存策略
 
-v28.0H-2C 加入 GDELT query throttle / partial success / stale cache fallback / 429 handling。GDELT 是 ACLED 未导入时的冲突事件代理数据源，因此构建脚本使用少量组合 query、串行请求和轻量 throttle，降低 GDELT 429 风险。
+H-2C 的组合查询、限速和请求失败回退属于历史实现。当前 Cloud 策略固定跳过请求，免费 Events 另有独立的数据完整性和时效校验。
 
-GDELT status 规则：
+当前 Cloud 状态规则（旧记录中可能出现以往请求状态）
 
-- `ok`：核心 query 多数成功，并生成非空摘要。
-- `partial`：至少一个 query 成功，即使其它 query 失败或出现 429，也使用成功数据生成当前摘要。
-- `stale`：本轮 Cloud live query 不可用，但 `data/gdelt-world-order-cache.json` 的 72 小时 stale cache 或旧 `data/world-order-stress.json` 中有可复用 GDELT summary；此时使用缓存并记录 cache reason。
-- `error`：本轮 query 全部失败且没有旧 summary 可用。
+- `stale` 表示沿用带原始日期的历史摘要，`requestsUsed=0`，不表示本轮请求失败。
+- `not_configured` 表示没有可用的带日期摘要。
 
 `partial` / `stale` 会降低 confidence，但不会让模块崩溃，也不会把单个 429 伪装成成功。
 
@@ -89,15 +87,15 @@ sanitizer 读取 `manual-artifacts/world-order/acled-input/weekly/` 下的本地
 ## 缓存与失败策略
 
 - 单源失败不覆盖旧成功缓存为空。
-- P39 起,GDELT Cloud 优先使用 `data/gdelt-world-order-cache.json`:12 小时内 fresh cache 直接读取;cache 超窗后最多单次 live Cloud attempt;live 失败但 72 小时内有 cache 时标记 `stale`;近期 error cache 6 小时内不重复硬打。
-- 如果 GDELT cache 不可用但旧 `data/world-order-stress.json` 中有该源摘要，本轮可沿用旧摘要并标记 `stale`。
+- 自 2026-10-02 起，定时和手动构建均按 `free_only` 跳过 Cloud，不检查密钥或走实时刷新流程。旧缓存超过 12 或 72 小时也不会触发请求。
+- 先选上次 World Order 结果中可复用的 GDELT 摘要，其次才选本地 Cloud 缓存。采集时间须可解析且不晚于本次构建。沿用时保留原时间、标 `stale`、按既有规则折扣且不写新缓存。无合格摘要则标 `not_configured`。
 - 如果没有旧缓存，则输出明确 empty summary，并标记 `error` / `manual_required` / `not_configured`。
 - 外部源失败会降低 `confidence`，但不会阻止最终 JSON 生成。
 - 不允许输出 `NaN`、`undefined` 或空白字段。
 
 ## 构建与检查
 
-`npm run build:world-order` 用于显式刷新 World Order Stress 数据。它会访问 GDELT / OFAC,读取 SIPRI / ACLED 本地派生文件,并写入 `data/world-order-stress.json`;P39 起,GDELT Cloud 成功或缓存命中时也会写入 `data/gdelt-world-order-cache.json`。因此 build:world-order is manual / explicit because it fetches external data and writes data/world-order-stress.json plus the GDELT cache artifact。
+`npm run build:world-order` 会写入 `data/world-order-stress.json`。常规构建可访问免费 Events 和 OFAC，并读取 SIPRI、ACLED 本地派生文件。`free_only` 下不请求 Cloud，也不改写 Cloud 缓存。
 
 `npm run check:world-order` 只验证现有 `data/world-order-stress.json` 的结构、枚举、分数范围、证据字段和禁止文案，不抓取外部数据，不重写数据文件。
 
@@ -105,7 +103,7 @@ sanitizer 读取 `manual-artifacts/world-order/acled-input/weekly/` 下的本地
 
 ### 当前自动刷新与 history 交互
 
-当前仓库已经存在 `refresh-world-order-stress.yml` daily workflow (`0 23 * * *`)。它会运行 `npm run build:world-order` 并提交 `data/world-order-stress.json` 与 `data/gdelt-world-order-cache.json`;build 或 check 失败会阻止提交，不使用 `continue-on-error`。`build-daily-radar-data.yml` 在 `30 22 * * *` 先运行，写入 `data/radar-data.json`、`data/radar-history.json` 与 `data/radar-history-full.json`。
+当前仓库已经存在 `refresh-world-order-stress.yml` daily workflow (`0 23 * * *`)。它会运行 `npm run build:world-order`，将结果和历史 Cloud 缓存路径纳入暂存，只有实际改动才进入提交。`free_only` 不生成新的 Cloud 缓存。build 或 check 失败会阻止提交，不使用 `continue-on-error`。`build-daily-radar-data.yml` 在 `30 22 * * *` 先运行，写入 `data/radar-data.json`、`data/radar-history.json` 与 `data/radar-history-full.json`。
 
 因此 Daily history 注入 World Order overlay 时，读取到的通常是上一轮已经提交的 `data/world-order-stress.json`，而不是 23:00 当轮尚未生成的文件。history snapshot 必须记录 `worldOrderStress.observedAt = data/world-order-stress.json.updatedAt`，并由前端用 observedAt 判断 insufficient history 与 stale tail。
 
@@ -113,7 +111,7 @@ Overlay history accumulation 只用于 `#macro-risk-overview` 的趋势展示。
 
 ## v28.0H-4 手动刷新与工作流准备
 
-历史 H-4 阶段使用手动刷新;当前已存在 scheduled workflow。P39 后,GDELT Cloud 仍按低频代理源处理,通过 `data/gdelt-world-order-cache.json` 限制 manual rerun 与 scheduled rerun 对 Cloud API 的重复请求。
+定时和手动构建均跳过 Cloud。旧缓存只用于保留历史证据，构建时间不能当作采集时间。
 
 手动刷新：
 
@@ -121,7 +119,7 @@ Overlay history accumulation 只用于 `#macro-risk-overview` 的趋势展示。
 npm run build:world-order
 ```
 
-`build:world-order` 会访问 GDELT / OFAC,读取 SIPRI / ACLED 本地派生文件,并写入 `data/world-order-stress.json`;GDELT Cloud 分支会优先读/写 `data/gdelt-world-order-cache.json`。构建完成后会输出 World Order Stress Build Summary，包含 score、state、confidence、freshness、GDELT / OFAC / SIPRI / ACLED 状态、marketConfirmation 输入源和 warnings。
+常规构建可读取免费 Events、OFAC 及 SIPRI、ACLED 本地派生文件，写入 `data/world-order-stress.json`。Cloud 仅沿用历史证据。构建完成后会输出 World Order Stress Build Summary，包含 score、state、confidence、freshness、GDELT / OFAC / SIPRI / ACLED 状态、marketConfirmation 输入源和 warnings。
 
 本地检查：
 
@@ -140,10 +138,9 @@ npm run review:world-order
 
 `review:world-order` 是只读 helper，不替代 `check:world-order`。它输出 PASS / WARN / FAIL 和建议动作，用于人工判断是否需要再次手动刷新、提供 SIPRI normalized data 或导入 ACLED weekly xlsx。
 
-GDELT stale / partial 可接受条件：
+当前 Cloud 过期证据的核对方法
 
-- `partial`：至少一个 query 成功，status 明确，使用成功 query 生成当前摘要，confidence 降低。
-- `stale`：当前全部 query 失败，但 `usedCachedSummary=true`，使用旧 summary，记录 cache reason，confidence 降低。
+- 检查 `usedCachedSummary=true`、`cacheReason=gdelt-cloud-free-only-hold`、`requestsUsed=0` 和原 `lastFetchedAt`。保留置信度限制。不要据 `attemptedAt` 推断本轮访问了 Cloud。
 
 SIPRI `manual_required` 可接受：真实 normalized 数据未导入时，不伪造慢变量。ACLED `manual_required` 可接受：weekly xlsx 尚未由 operator 手动下载并 sanitize 时，GDELT 作为代理冲突事件层。`not_configured` 仅保留为 pre-M-63a 历史 JSON 兼容状态。
 
