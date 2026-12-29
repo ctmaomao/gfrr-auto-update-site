@@ -5,21 +5,22 @@
 
 import {
   $,
-} from './config.js?v=heatmap-bands-20261227f';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=heatmap-bands-20261227f';
+} from './config.js?v=dated-crack-20261229b';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=dated-crack-20261229b';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=heatmap-bands-20261227f';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=heatmap-bands-20261227f';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=heatmap-bands-20261227f';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=heatmap-bands-20261227f';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=heatmap-bands-20261227f';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=heatmap-bands-20261227f';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=heatmap-bands-20261227f';
+} from './macroOverviewDisplayHelpers.js?v=dated-crack-20261229b';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=dated-crack-20261229b';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=dated-crack-20261229b';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=dated-crack-20261229b';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=dated-crack-20261229b';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=dated-crack-20261229b';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=dated-crack-20261229b';
+import { resolveCrackSpread, crackChangeText } from './oilEvidenceQuality.js?v=dated-crack-20261229b';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 
@@ -336,10 +337,10 @@ function weeklyClaimsChange(employment) {
 function renderWowSection({ radarData, worldOrderStressData }) {
   try {
     if (!radarData) return;
-    // The product leg has no observation date and the 4-week change covers only that leg, so the
-    // legacy spread is not usable evidence (same rule as resolveOdpPriceEvidence on the oil page).
-    setLeafText('wow-item-1-text', '缺少同日可比报价，暂不判断裂解价差变化。');
-    setLeafText('wow-item-1-source', '能源价差 · 待核验');
+    const spread = resolveCrackSpread(radarData);
+    setLeafText('wow-item-1-text', spread.value === null ? spread.note
+      : `取暖油裂解价差 ${spread.value.toFixed(2)} 美元/桶，${crackChangeText(spread)}。`);
+    setLeafText('wow-item-1-source', spread.value === null ? '能源价差 · 待核验' : `EIA 经 FRED · 观测日 ${spread.asOfDate}`);
     const hyOas = asNumber(radarData.macroDrivers?.credit?.hyOas);
     const hyWeek = radarData.historyWindowFields?.hyOasWoW;
     const hyWeekRaw = hyWeek?.windowStatus === 'ready' ? asNumber(hyWeek.changeBp) : null;
@@ -477,7 +478,7 @@ function deriveNarratives({ radarData, worldOrderStressData, marketPricingMetric
       name: '能源冲击',
       score: n1Score,
       isActive: n1Active,
-      description: `布伦特原油(Brent) ${brent !== null ? brent.toFixed(2) : '—'}。裂解价差待核验，不作为能源冲击的证据。`,
+      description: `布伦特原油(Brent) ${brent !== null ? brent.toFixed(2) : '—'}。${resolveCrackSpread(radarData).value === null ? '裂解价差待核验' : '裂解价差仅供观察'}，不作为能源冲击的证据。`,
     },
     {
       shortName: '滞胀压力',
@@ -1158,7 +1159,13 @@ function renderC1InflationEnergy({ radarData }) {
       setPendingIndicator(`c1-${slug}-status`, `c1-${slug}-badge`);
       for (const leaf of ['number', 'aux', 'note']) setLeafText(`c1-${slug}-${leaf}`, '—');
     }
-    setLeafText('c1-crack-note', '缺少同日可比报价，暂不判断裂解价差变化。');
+    const spread = resolveCrackSpread(radarData);
+    if (spread.value !== null) {
+      setBadge('c1-crack-badge', 'pending', '仅供观察');
+      setLeafText('c1-crack-number', spread.value.toFixed(2));
+      setLeafText('c1-crack-aux', `观测日 ${spread.asOfDate} · ${crackChangeText(spread)}`);
+    }
+    setLeafText('c1-crack-note', spread.note);
 
     const ismRegime = consumer.ismPmiRegime;
     const ismTone = ismToneFromRegime(ismRegime);

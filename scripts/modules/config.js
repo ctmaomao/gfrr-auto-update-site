@@ -1,4 +1,4 @@
-﻿import { formatFiniteNumber } from './format.js?v=heatmap-bands-20261227f';
+﻿import { formatFiniteNumber } from './format.js?v=dated-crack-20261229b';
 
 export const dataUrl = './data/radar-data.json';
 export const historyUrl = './data/radar-history.json';

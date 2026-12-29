@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { buildOilMarketView } from '../../scripts/modules/oilMarketModel.js';
 import { renderOilDirectional } from '../../scripts/modules/renderOilDirectional.js';
-import { ODP_PHYSICAL_KEYS } from '../../scripts/modules/oilEvidenceQuality.js';
+import { ODP_PHYSICAL_KEYS, qualifyOdpDisplay, resolveCrackSpread } from '../../scripts/modules/oilEvidenceQuality.js';
+import { buildDatedCrackSpread } from '../../scripts/modules/datedCrackSpread.js';
 
 const NOW = Date.parse('2026-11-06T12:00:00Z');
 const html = readFileSync(new URL('../../oil-market.html', import.meta.url), 'utf8');
@@ -103,7 +104,7 @@ test('legacy artifact cannot supply price direction, crack counterevidence or ol
   assert.equal(dom.text('odp-verdict'), '油价方向暂不足判断');
   assert.equal(dom.text('odp-physical-bias'), '偏紧');
   assert.match(dom.text('odp-headline'), /缺少同源、带真实观察日的可比价格历史/);
-  assert.match(dom.text('odp-reason-refinery'), /裂解价差未知.*ULSD 观察日，不判断收窄/);
+  assert.match(dom.text('odp-reason-refinery'), /缺少同日可比报价，裂解价差待核验/);
   assert.doesNotMatch(dom.visible(), FORBIDDEN);
   assert.doesNotMatch(dom.text('odp-evidence-list'), /WTI|777/);
 });
@@ -221,7 +222,22 @@ test('committed JSON replay is read-only and cannot restore retired conclusions'
   assert.ok(Number.isFinite(now)); const dom = harness(t, now); const before = JSON.stringify({ oil, radar });
   dom.render(oil, radar, { worldOrderStressData: readData('world-order-stress.json'), oilNewsEventWatchData: readData('oil-news-event-watch.json') });
   assert.doesNotMatch(dom.visible(), FORBIDDEN);
-  assert.match(dom.text('odp-reason-refinery'), /裂解价差未知|暂不判断/);
+  const spread = resolveCrackSpread(radar, now);
+  const refinery = dom.text('odp-reason-refinery');
+  const evidence = dom.text('odp-evidence-list');
+  const hasWeeklyReasons = oil.signals && qualifyOdpDisplay(oil, radar, now).physicalUsable;
+  if (!hasWeeklyReasons) assert.equal(refinery, '暂不判断');
+  if (spread.value === null) {
+    assert.match(evidence, /裂解价差待核验/);
+    if (hasWeeklyReasons) assert.ok(refinery.includes(spread.note));
+  } else {
+    assert.ok(evidence.includes(`$${spread.value.toFixed(2)}/桶`));
+    assert.ok(evidence.includes(spread.asOfDate));
+    if (hasWeeklyReasons) {
+      assert.ok(refinery.includes(`取暖油裂解价差 ${spread.value.toFixed(2)} 美元/桶（${spread.asOfDate}）`));
+      assert.match(refinery, /不参与方向判断/);
+    }
+  }
   assert.equal(dom.elements.has('odp-global-overlay-supply'), false);
   assert.equal(dom.elements.has('odp-cross-confirmation-status'), false);
   assert.equal(JSON.stringify({ oil, radar }), before);
@@ -338,4 +354,20 @@ test('DOM guard enforces radar, oil-detail and shared conclusion ownership', () 
       assert.ok(result.stderr.includes(`${page} #${id}`), result.stderr);
     }
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('oil rows show both dates and exact cents, then withhold stale readings regardless of legacy artifacts', t => {
+  const dom = harness(t);
+  const radar = radarFixture();
+  const oil = oilFixture();
+  const rows = (value, prior) => [{date:'2026-11-03',value},{date:'2026-10-06',value:prior}];
+  radar.brentPricingLayer.datedCrackSpread = buildDatedCrackSpread(rows(3.33,3),rows(93.05,83),NOW);
+  dom.render(oil,radar);
+  assert.match(dom.text('odp-evidence-list'), /46\.81.*2026-11-03.*\+3\.81.*2026-10-06/s);
+  assert.match(dom.text('odp-reason-refinery'), /46\.81.*不参与方向判断/);
+  assert.doesNotMatch(dom.visible(), /供应紧张|80\.71/);
+  radar.brentPricingLayer.datedCrackSpread = buildDatedCrackSpread(rows(3.33,3).slice(1),rows(93.05,83),NOW);
+  dom.render(oil,radar);
+  assert.match(dom.text('odp-evidence-list'), /超过 10 天，裂解价差待核验/);
+  assert.doesNotMatch(dom.text('odp-evidence-list'), /46\.81|3\.81/);
 });

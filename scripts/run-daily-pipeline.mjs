@@ -8,6 +8,7 @@ import { calculatePayrollBasket, verifiedPayrollBasketFallback } from './daily/p
 import { goldQuoteRows } from './realtime/gold-quote.mjs';
 import { normalizeWorldOrderStressHistorySnapshot, mergeWorldOrderStress } from './daily/world-order-history.mjs';
 import { parseFredCsv, parseFredApiObservations } from './lib/fred-observations.mjs';
+import { buildDatedCrackSpread } from './modules/datedCrackSpread.js';
 import { fetchBalticFreight } from './daily/baltic-freight.mjs';
 import { freightSourceString, freightProvidersFromSource, isFreightSource } from './daily/freight-source-contract.mjs';
 import { preserveEditorialPreviousIssue } from './macro-risk/editorial-history.mjs';
@@ -1443,10 +1444,11 @@ export function selectedBrentObservation(sourceDetails, selectedSource, selected
     .find((value) => parseObservationDate(value, reference) !== null) ?? null;
 }
 
-function buildBrentPricingLayer({
+export function buildBrentPricingLayer({
   realtimePayload,
   displayInputsBaseline,
   ulsdData = null,
+  brentSpotRows = [],
   futuresCurveData = null,
   futuresPriceCurveData = null,
   iceFuturesPriceCurveData = null,
@@ -1576,6 +1578,7 @@ function buildBrentPricingLayer({
     crackSpread4wChange,
     crackSpreadRegime,
     ulsdSourceStatus,
+    datedCrackSpread: buildDatedCrackSpread(ulsdData?.productRows ?? [], brentSpotRows, Date.parse(isoNow)),
     proxySpread: {
       spotMinusFutures,
       selectedMinusFutures,
@@ -6362,9 +6365,9 @@ async function resolveCredit(prevCredit, hyOasLive) {
   };
 }
 
-// M-49: NY Harbor ULSD Spot Price (FRED:DHOILNYH, daily, $/gallon)
-// Used to compute diesel crack spread = DHOILNYH x 42 - Brent ($/barrel).
+// M-49 kept the ULSD field names for DHOILNYH (New York Harbor No. 2 heating oil).
 async function resolveUlsd(prevBrentPricingLayer) {
+  let productRows = [];
   let ulsdPrice = null;
   let ulsd4wChange = null;
   let status = 'missing';
@@ -6372,6 +6375,7 @@ async function resolveUlsd(prevBrentPricingLayer) {
   try {
     // 60-day lookback covers about 43 trading days for 4-week change calculation.
     const rows = await fetchFredSeries('DHOILNYH', 60);
+    productRows = rows;
     ulsdPrice = latestValue(rows);
     const ago = findValueAgo(rows, 28);
     if (Number.isFinite(ulsdPrice) && Number.isFinite(ago)) {
@@ -6389,6 +6393,7 @@ async function resolveUlsd(prevBrentPricingLayer) {
   }
 
   return {
+    productRows,
     ulsdPrice: Number.isFinite(ulsdPrice) ? ulsdPrice : null,
     ulsd4wChange: Number.isFinite(ulsd4wChange) ? ulsd4wChange : null,
     sourceStatus: status
@@ -10438,8 +10443,12 @@ async function build() {
     confidenceScore,
     generatedAt: isoNow
   });
-  const [ulsdData, brentFuturesCurve, brentFuturesPriceCurve, iceBrentFuturesPriceCurve, eiaBrentSpotProxy] = await Promise.all([
+  const [ulsdData, brentSpotRows, brentFuturesCurve, brentFuturesPriceCurve, iceBrentFuturesPriceCurve, eiaBrentSpotProxy] = await Promise.all([
     resolveUlsd(prevData?.brentPricingLayer),
+    fetchFredSeries('DCOILBRENTEU', 60).catch(() => {
+      console.warn('[dated-crack-spread] FRED Brent spot history unavailable');
+      return [];
+    }),
     resolveBrentFuturesCurve(prevData?.brentPricingLayer),
     resolveBrentFuturesPriceCurve(prevData?.brentPricingLayer),
     resolveIceBrentFuturesPriceCurve(prevData?.brentPricingLayer),
@@ -10450,6 +10459,7 @@ async function build() {
     displayInputsBaseline,
     dailyRealtimeInput: buildDailyRealtimeInput(scoringRealtime),
     ulsdData,
+    brentSpotRows,
     futuresCurveData: brentFuturesCurve,
     futuresPriceCurveData: brentFuturesPriceCurve,
     iceFuturesPriceCurveData: iceBrentFuturesPriceCurve,

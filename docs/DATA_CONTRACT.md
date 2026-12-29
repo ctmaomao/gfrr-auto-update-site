@@ -747,27 +747,40 @@ M-78 在 brentPricingLayer 新增 Yahoo `BZ` 月度 Brent futures priced proxy�
 
 ### brentPricingLayer Crack Spread 扩展 (v28.0M-49)
 
-M-49 在 brentPricingLayer 新增柴油裂解价差字段，扩展能源链条下游证据。
+M-49 旧字段保留审计。历史名称 ULSD 指代码里的字段，实际序列是纽约港 2 号取暖油。
 
 字段 contract：
 
 | 字段 | 类型 | 单位 | 来源 | 含义 |
 |---|---|---|---|---|
-| `ulsdPrice` | number \| null (optional) | $/gallon | FRED:DHOILNYH（日频） | NY Harbor ULSD 现货价（内部计算中间量）（v28.0M-49 起） |
+| `ulsdPrice` | number \| null (optional) | $/gallon | FRED:DHOILNYH（日频） | 纽约港 2 号取暖油现货价（内部计算中间量）（v28.0M-49 起） |
 | `ulsd4wChange` | number \| null (optional) | $/gallon | 派生 | ULSD 4 周变化（v28.0M-49 起） |
-| `crackSpread` | number \| null (optional) | $/barrel | 派生 | ULSD × 42 - Brent，柴油炼制裂解价差（v28.0M-49 起） |
-| `crackSpread4wChange` | number \| null (optional) | $/barrel | 派生 | Crack Spread 4 周变化（v28.0M-49 起） |
+| `crackSpread` | number \| null (optional) | $/barrel | 派生 | 取暖油 × 42 − 当期选用的 Brent 主值（v28.0M-49 起） |
+| `crackSpread4wChange` | number \| null (optional) | $/barrel | 派生 | 仅取暖油 4 周变化 × 42（v28.0M-49 起） |
 | `crackSpreadRegime` | string enum (optional) | n/a | 派生 | `供应紧张` \| `偏高` \| `正常` \| `需求疲软` \| `未知`（v28.0M-49 起） |
 | `ulsdSourceStatus` | 'live'\|'fallback'\|'missing' | n/a | 管道 | DHOILNYH fetch 状态（v28.0M-49 起） |
 
 边界：
 - 本字段层不改变 `values.brent`、scoring、`decisionModel`、`executionLock`、`positionGuidance`
 - 不等同于实物供应数据
-- crackSpread 计算公式：`DHOILNYH × 42 − DCOILBRENTEU = $/barrel`
+- 旧 crackSpread 使用 `DHOILNYH × 42 − selectedBrent.value`，主值可能为期货。
 - 防御性检查：若计算结果 < -30 或 > 120，视为单位换算异常，crackSpread 设为 null
 - crackSpread4wChange 为近似派生（基于 ULSD 4 周变化 × 42，未考虑 Brent 同步 4 周变化）
-- DHOILNYH 为日度数据（EIA 工作日发布，T+1 滞后）
-- crackSpread 只存档，不作证据：成品油一腿没有观测日期，4 周变化也只含这一腿。油市页和雷达页都显示为待核验，cross-validation 的 `energy_shock` narrative 固定把它列为缺失证据（2026-12-26 起；此前按数值分档支持或反驳）
+- 旧分档与价差只存档，两页不读取这些字段。交叉验证的 `energy_shock` 始终把价差列为缺失证据。
+
+#### 同日现货价差（[ADR-0130](ADR/0130-dated-crack-spread.md)）
+
+`brentPricingLayer.datedCrackSpread` 为对象。过渡期允许旧快照整项缺省。存在时必须包含以下全部字段，不能用 null 代替整个对象。
+
+| 字段 | 约束 |
+|---|---|
+| `productSource`、`productUnit` | 固定为 `FRED:DHOILNYH`、`$/gal` |
+| `brentSource`、`brentUnit` | 固定为 `FRED:DCOILBRENTEU`、`$/bbl` |
+| `gallonsPerBarrel`、`unit` | 固定为数字 42、`$/bbl` |
+| `current`、`prior` | 各为 null 或 `{date, product:{date,value}, brent:{date,value}, value}`。三处日期为同一有效 YYYY-MM-DD，不晚于日报生成日。两腿均为正有限数。端点 value 为取暖油价 × 42 减布伦特现货价，保留两位小数，范围为 −30 至 120 美元/桶 |
+| `change4w` | 两端点 value 之差（当期减前期，保留两位小数）。任一端点缺失时必须为 null |
+
+只取最近的有效共同观测日。没有配对时两端均为 null。前期取当期之前 18 至 38 天内最接近 28 天的共同日，等距取较早日。没有前期时仍可展示当期。两页和油市构建器从该对象读取，按 UTC 零时起算超过 10 天或校验失败时隐藏数值。油市 `evidence.crackSpread` 保留日频分组，仅供观察，`asOfDate`、`startObservedAt` 分别对应两端日期，无合格读数时为 missing。`regime` 和 `signals.priceContext.crackChange4w` 固定为 null。
 
 ### oil-directional-pressure.json — Oil Directional Pressure (ODP) 独立文件 contract
 

@@ -1,4 +1,4 @@
-import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=heatmap-bands-20261227f';
+import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=dated-crack-20261229b';
 
 const ASSESSMENT_LABELS = {
   strong_confirmation: '强确认',
@@ -151,7 +151,7 @@ function buildEnergyShockNarrative(data) {
   const missingEvidence = [
     evidence('dated_brent', null, 'Platts Dated Brent 尚未接入'),
     evidence('term_structure', null, 'Brent 期限结构、库存和航运压力等待接入'),
-    evidence('crack_spread', null, '缺少同日可比报价，裂解价差待核验'),
+    evidence('crack_spread', null, '裂解价差仅供观察，不作交叉验证证据'),
   ];
   const contradictingEvidence = [];
 

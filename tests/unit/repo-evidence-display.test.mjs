@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { buildDatedCrackSpread } from '../../scripts/modules/datedCrackSpread.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -351,4 +352,24 @@ test('the legacy crack spread stays unverified in static and runtime radar copy'
   const [energy] = api.deriveNarratives({ radarData });
   assert.match(energy.description, /裂解价差待核验/u);
   assert.doesNotMatch(energy.description, /59\.53|走阔|供应紧张/u);
+});
+
+test('radar reports dated spot levels without assigning a regime or changing the energy score', async t => {
+  const { api, elementFor } = await buildRenderApi();
+  const radarData = clone(FIXTURE);
+  const now = Date.parse('2026-12-29');
+  t.mock.method(Date, 'now', () => now);
+  const before = api.deriveNarratives({ radarData })[0];
+  const rows = (value, prior) => [{date:'2026-12-22',value},{date:'2026-11-24',value:prior}];
+  radarData.brentPricingLayer.datedCrackSpread = buildDatedCrackSpread(rows(3.33,3),rows(93.05,83),now);
+  api.renderWowSection({ radarData });
+  api.renderC1InflationEnergy({ radarData });
+  assert.match(elementFor('wow-item-1-text').textContent,/46\.81.*\+3\.81/);
+  assert.match(elementFor('wow-item-1-source').textContent,/2026-12-22/);
+  assert.equal(elementFor('c1-crack-number').textContent,'46.81');
+  assert.match(elementFor('c1-crack-aux').textContent,/2026-12-22.*\+3\.81.*2026-11-24/);
+  assert.doesNotMatch(elementFor('c1-crack-status').className,/red|yellow|green/);
+  const [energy] = api.deriveNarratives({ radarData });
+  assert.equal(energy.score,before.score);
+  assert.match(energy.description,/仅供观察，不作为能源冲击的证据/);
 });

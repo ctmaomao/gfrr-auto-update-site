@@ -7,8 +7,8 @@
   <title>全球金融风险雷达 · Global Financial Risk Radar</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Noto+Serif+SC:wght@400;500;600;700;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
-  <link rel="stylesheet" href="assets/styles.css?v=heatmap-bands-20261227f" />
-  <script src="scripts/modules/weekly-homepage.js?v=heatmap-bands-20261227f"></script>
+  <link rel="stylesheet" href="assets/styles.css?v=dated-crack-20261229b" />
+  <script src="scripts/modules/weekly-homepage.js?v=dated-crack-20261229b"></script>
 </head>
 <body class="gfrr-data-loading">
   <nav class="page-bookmarks" aria-label="站内页面切换">
@@ -279,7 +279,7 @@
           <p class="cat-intro">能源是当前主线第一环。布伦特原油(Brent)的现货代理和各月份期货须核对观察日，跨口径差值不能直接解释为现货溢价；裂解价差(Crack Spread)需配对同日的原油和成品油报价；美国制造业景气(ISM PMI)看美国制造业能否消化能源成本；消费者物价(CPI) / 美国油价(WTI)提供通胀与油价基准的直接读数；运输冲击确认因子把咽喉流量、路线级运费与市场确认拆开观察,并显示 owner-approved free-proxy 旧模型低权重主分影响（不计入OFR）。</p>
           <div class="card-grid">
             <article class="indicator-card" id="card-c1-brent"><div class="status-bar pending" id="c1-brent-status"></div><div class="head"><div><div class="name-en">Brent</div><div class="name-zh">布伦特原油</div></div><span class="badge pending" id="c1-brent-badge">待核验</span></div><div class="number"><span id="c1-brent-number">—</span><span class="unit" id="c1-brent-unit">USD/bbl</span></div><div class="aux" id="c1-brent-aux">来源口径与观察日待核验</div><div class="agg-rows"><div><span class="k">公开现货代理 EIA</span> · <span class="v" id="c1-brent-eia">—</span></div><div><span class="k">期货／市场代理</span> · <span class="v" id="c1-brent-futures">—</span></div><div><span class="k">ICE 延迟期货</span> · <span class="v" id="c1-brent-ice">—</span></div><div><span class="k">同日代理差</span> · <span class="v" id="c1-brent-spread">—</span></div><div><span class="k">比较边界</span> · <span class="v" id="c1-brent-divergence">—</span></div></div><p class="note" id="c1-brent-note">现货代理、连续近月与指定月份期货分别阅读；观察日或合约月份未核实，不直接比较价差。</p><div class="meta"><span>阈值 &gt;100 红</span><span>能源价格证据链</span></div></article>
-            <article class="indicator-card" id="card-c1-crack"><div class="status-bar pending" id="c1-crack-status"></div><div class="head"><div><div class="name-en">Crack spread</div><div class="name-zh">炼油价差(Crack Spread)</div></div><span class="badge pending" id="c1-crack-badge">待核验</span></div><div class="number"><span id="c1-crack-number">—</span><span class="unit" id="c1-crack-unit">USD/bbl</span></div><div class="aux" id="c1-crack-aux">—</div><p class="note" id="c1-crack-note">缺少同日可比报价，暂不判断裂解价差变化。</p><div class="meta"><span>同日成品油与原油报价</span></div></article>
+            <article class="indicator-card" id="card-c1-crack"><div class="status-bar pending" id="c1-crack-status"></div><div class="head"><div><div class="name-en">Crack spread</div><div class="name-zh">取暖油裂解价差</div></div><span class="badge pending" id="c1-crack-badge">待核验</span></div><div class="number"><span id="c1-crack-number">—</span><span class="unit" id="c1-crack-unit">USD/bbl</span></div><div class="aux" id="c1-crack-aux">—</div><p class="note" id="c1-crack-note">缺少同日可比报价，暂不判断裂解价差变化。</p><div class="meta"><span>同日现货 · 美国能源信息署（EIA）经 FRED</span></div></article>
             <article class="indicator-card" id="card-c1-ism"><div class="status-bar pending" id="c1-ism-status"></div><div class="head"><div><div class="name-en">ISM PMI</div><div class="name-zh">美国制造业景气(ISM PMI)</div></div><span class="badge pending" id="c1-ism-badge">待核验</span></div><div class="number" id="c1-ism-number">—</div><div class="aux" id="c1-ism-aux">读数待核验</div><p class="note" id="c1-ism-note">制造业景气读数待核验。</p><div class="meta"><span>阈值 &lt;45 红</span><span>制造业景气(PMI)</span></div></article>
             <article class="indicator-card" id="card-c1-cpi"><div class="status-bar pending" id="c1-cpi-status"></div><div class="head"><div><div class="name-en">CPI</div><div class="name-zh">美国消费者物价(CPI)</div></div><span class="badge pending" id="c1-cpi-badge">待核验</span></div><div class="number"><span id="c1-cpi-number">—</span><span class="unit" id="c1-cpi-unit">% YoY</span></div><div class="aux" id="c1-cpi-aux">读数待核验</div><p class="note" id="c1-cpi-note">圣路易斯联储(FRED)总体与核心消费者物价(CPI)月频公开数据。主显同比(YoY)。</p><div class="meta"><span>每日采集</span><span>FRED CPIAUCSL + CPILFESL</span></div></article>
             <article class="indicator-card" id="card-c1-wti"><div class="status-bar pending" id="c1-wti-status"></div><div class="head"><div><div class="name-en">WTI</div><div class="name-zh">美国油价基准</div></div><span class="badge pending" id="c1-wti-badge">待核验</span></div><div class="number"><span id="c1-wti-number">—</span><span class="unit" id="c1-wti-unit">USD/bbl</span></div><div class="aux" id="c1-wti-aux">近5日 —</div><p class="note" id="c1-wti-note">配 Brent 看美欧能源分化。FRED daily WTI 可能滞后,近5日为相对最新 FRED 点。</p><div class="meta"><span>每日采集</span><span>FRED DCOILWTICO</span></div></article>
@@ -605,6 +605,6 @@
       </div>
     </footer>
   </div>
-  <script type="module" src="scripts/app.js?v=heatmap-bands-20261227f"></script>
+  <script type="module" src="scripts/app.js?v=dated-crack-20261229b"></script>
 </body>
 </html>

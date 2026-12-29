@@ -11,7 +11,7 @@
 // (guarded by check:oil-directional-zh-copy) — these are observational assessments,
 // not instructions.
 
-import { qualifyOdpDisplay, oilObservationMillis, oilEvidenceNumber } from './oilEvidenceQuality.js?v=heatmap-bands-20261227f';
+import { qualifyOdpDisplay, oilObservationMillis, oilEvidenceNumber, crackChangeText } from './oilEvidenceQuality.js?v=dated-crack-20261229b';
 
 const $ = (id) => document.getElementById(id);
 
@@ -171,7 +171,7 @@ const EVIDENCE_ROLE_ORDER = [
 ];
 const EVIDENCE_ROW_DEFS = [
   ['Brent 主显示', 'brentPrice'],
-  ['柴油裂解价差', 'crackSpread'],
+  ['取暖油裂解价差', 'crackSpread'],
   ['期限结构', 'curve'],
   ['原油库存(ex-SPR)', 'crudeStocksExSpr'],
   ['SPR 库存', 'sprStocks'],
@@ -787,7 +787,10 @@ function reasonCurve(sig, ev) {
 function reasonRefinery(sig, ev) {
   const r = sig.refineryConfirmation || {};
   const level = ev.refineryUtilization || {};
-  return `美国炼厂开工率 ${fixed(level.value, 1)}%，4 周均 ${fixed(r.utilAvg4w, 1)}%；裂解价差未知：缺少同日同口径两腿报价与 ULSD 观察日，不判断收窄。`;
+  const spread = ev.crackSpread;
+  const reading = spread.value === null ? spread.note
+    : `取暖油裂解价差 ${spread.value.toFixed(2)} 美元/桶（${spread.asOfDate}），${crackChangeText(spread)}，不参与方向判断。`;
+  return `美国炼厂开工率 ${fixed(level.value, 1)}%，4 周均 ${fixed(r.utilAvg4w, 1)}%。${reading}`;
 }
 function reasonSpr(sig) {
   const s = sig.sprBufferEffectiveness || {};
@@ -845,6 +848,7 @@ function evidenceValueText(e) {
 }
 function evidenceChangeText(e) {
   if (!e || typeof e !== 'object') return '—';
+  if (e.source === 'radar-data:brentPricingLayer.datedCrackSpread') return e.value === null ? e.note : crackChangeText(e);
   if (Number.isFinite(e.change4w)) return `近 4 周 ${signed(e.change4w, e.unit === 'percent' ? 1 : 0)}`;
   if (Number.isFinite(e.frontMinusBack)) return `状态 ${e.slopeRegime || '—'}`;
   return sourceStatusShort(e.sourceStatus);
@@ -857,6 +861,7 @@ function evidenceFreshnessText(e) {
 }
 function evidenceRoleText(e) {
   if (!e || typeof e !== 'object') return '—';
+  if (e.source === 'radar-data:brentPricingLayer.datedCrackSpread') return '纽约港 2 号取暖油与布伦特现货 · EIA 经 FRED · 仅供观察';
   if (e.directionalRole === 'core_physical_anchor') return '美国周度统计 · 同一 EIA 来源体系';
   if (e.directionalRole === 'market_confirmation') return '市场读数 · 须核对真实观察日';
   return '背景资料 · 用途待核';
