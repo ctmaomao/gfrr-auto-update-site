@@ -209,3 +209,5 @@
 - [ADR-0129: Stop the transport uplift](0129-stop-transport-uplift.md) — owner reply of 2026-12-27: the PortWatch chokepoint candidate stays published for audit but is no longer eligible for the legacy model score, so its contribution is 0. The P-score-50 authorization record, the 3-point cap and the scoring function stay unchanged; re-enabling needs a new owner decision. Supersedes the "live scoring path" row of ADR-0125 for the candidate only.
 
 - [ADR-0130 — 同日现货裂解价差](0130-dated-crack-spread.md)（Proposed）仅供两页展示，保留旧字段与方向隔离。
+
+- [ADR-0131 — 移除过期的 DeepSeek 一次性授权代码](0131-retire-expired-deepseek-grants.md)（Proposed）替代 0094、0096、0097、0105、0110、0112、0113 中保留旧实现的要求。远端记录、历史预留和每周次数上限不变。

@@ -26,4 +26,4 @@ Free-only Tavily/Brave admission, Macro day/input deduplication, Bubble input re
 
 Offline tests are included in `check:deepseek-budget`, which remains reachable from the full suite. They cover separate accounting, per-consumer limits, races, lost writes, failures, expiry, invalid configuration and request/receipt protection. The original monthly tests remain intact. Local passes do not authorize a live call or prove production configuration.
 
-See the [activation runbook](../OPERATIONS.md#one-shot-additional-editorial-grant) for offline preparation and the separately controlled activation sequence. This implementation does not initialize a remote ledger, configure credentials, trigger searches/provider calls, run CI, or change production data.
+The original procedure is retired. See [ADR-0131 and the pre-removal archive](0131-retire-expired-deepseek-grants.md). This implementation does not initialize a remote ledger, configure credentials, trigger searches/provider calls, run CI, or change production data.

@@ -135,15 +135,17 @@ test('the real preflight CLI emits bounded results and never reserves or contact
     for (const [kind, mode, reason, count] of [
       ['macro', 'disabled', 'deepseek_count_automatic_disabled', 0],
       ['bubble', 'exhausted', 'deepseek_count_weekly_limit', 1],
+      ['macro', 'open', 'eligible_snapshot_only', 1],
       ['bubble', 'open', 'eligible_snapshot_only', 1]
     ]) {
-      const output = join(root, mode);
-      const options = { ...process.env, ...env(kind), GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: '',
+      const output = join(root, kind + mode);
+      const options = { ...env(kind), DEEPSEEK_WEEKLY_RECHECK: 'false', GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: '',
         DEEPSEEK_WEEKLY_AUTOMATIC: mode === 'disabled' ? '' : 'true' };
       const child = spawnSync(process.execPath, ['--input-type=module', '-e', `
         Date.now = () => ${monday + 3600000};
-        let gets = 0;
+        let gets = 0, attempts = 0;
         globalThis.fetch = async (url, params) => {
+          attempts++;
           if (params.method !== 'GET' || url !== '${'https://api.github.com/repos/' + repository}/git/matching-refs/tags/gfrr-deepseek-count-v1/${kind}-editorial/2026-11-30/')
             throw new Error('NETWORK_FORBIDDEN');
           gets++;
@@ -152,12 +154,13 @@ test('the real preflight CLI emits bounded results and never reserves or contact
             ({ref: prefix + (i+1), object: {sha: '${sha}',type:'commit'}}));
           return new Response(JSON.stringify(rows), {headers:{date: new Date(Date.now()).toUTCString()}});
         };
-        process.on('exit', () => console.log('gets=' + gets));
+        process.on('exit', () => console.log('attempts=' + attempts + ' gets=' + gets));
         process.argv = [process.execPath, ${JSON.stringify(cli)}, '--require-eligible'];
         await import(${JSON.stringify(cli)});
       `], { env: options, encoding: 'utf8', timeout: 15000 });
       assert.equal(child.status, 0, child.stdout + child.stderr);
-      assert.match(child.stdout, new RegExp(`gets=${count}\\n$`));
+      assert.match(child.stdout, new RegExp(`attempts=${count} gets=${count}\\n$`));
+      if (mode === 'open') assert.match(readFileSync(output, 'utf8'), /budget_eligible=true\nbudget_disposition=eligible\n/u);
       assert.match(readFileSync(output, 'utf8'), new RegExp(`budget_reason=${reason}`));
     }
   } finally { rmSync(root, { recursive: true, force: true }); }
