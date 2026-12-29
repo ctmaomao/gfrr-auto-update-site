@@ -2,7 +2,7 @@
 
 ## Status
 
-2026-12-29 · Proposed，按[任务 2](../../deliverables/engineering-assurance/codex-tasks-2026-12-29.md)实施，待 Claude 独立审核。
+2026-12-29 · Proposed，按[任务 2](../../deliverables/engineering-assurance/codex-tasks-2026-12-29.md)实施。随所在 PR 经独立 AI 审阅并合并进 main 后即为 Accepted，是否已合并以 main 为准。
 
 ## Context
 

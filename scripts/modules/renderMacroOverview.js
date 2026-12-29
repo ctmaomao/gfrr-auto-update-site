@@ -5,22 +5,22 @@
 
 import {
   $,
-} from './config.js?v=dated-crack-20261229a';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=dated-crack-20261229a';
+} from './config.js?v=dated-crack-20261229b';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=dated-crack-20261229b';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=dated-crack-20261229a';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=dated-crack-20261229a';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=dated-crack-20261229a';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=dated-crack-20261229a';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=dated-crack-20261229a';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=dated-crack-20261229a';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=dated-crack-20261229a';
-import { resolveCrackSpread, crackChangeText } from './oilEvidenceQuality.js?v=dated-crack-20261229a';
+} from './macroOverviewDisplayHelpers.js?v=dated-crack-20261229b';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=dated-crack-20261229b';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=dated-crack-20261229b';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=dated-crack-20261229b';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=dated-crack-20261229b';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=dated-crack-20261229b';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=dated-crack-20261229b';
+import { resolveCrackSpread, crackChangeText } from './oilEvidenceQuality.js?v=dated-crack-20261229b';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 

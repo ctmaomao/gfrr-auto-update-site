@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { buildOilMarketView } from '../../scripts/modules/oilMarketModel.js';
 import { renderOilDirectional } from '../../scripts/modules/renderOilDirectional.js';
-import { ODP_PHYSICAL_KEYS } from '../../scripts/modules/oilEvidenceQuality.js';
+import { ODP_PHYSICAL_KEYS, qualifyOdpDisplay, resolveCrackSpread } from '../../scripts/modules/oilEvidenceQuality.js';
 import { buildDatedCrackSpread } from '../../scripts/modules/datedCrackSpread.js';
 
 const NOW = Date.parse('2026-11-06T12:00:00Z');
@@ -222,7 +222,22 @@ test('committed JSON replay is read-only and cannot restore retired conclusions'
   assert.ok(Number.isFinite(now)); const dom = harness(t, now); const before = JSON.stringify({ oil, radar });
   dom.render(oil, radar, { worldOrderStressData: readData('world-order-stress.json'), oilNewsEventWatchData: readData('oil-news-event-watch.json') });
   assert.doesNotMatch(dom.visible(), FORBIDDEN);
-  assert.match(dom.text('odp-reason-refinery'), /裂解价差待核验|暂不判断/);
+  const spread = resolveCrackSpread(radar, now);
+  const refinery = dom.text('odp-reason-refinery');
+  const evidence = dom.text('odp-evidence-list');
+  const hasWeeklyReasons = oil.signals && qualifyOdpDisplay(oil, radar, now).physicalUsable;
+  if (!hasWeeklyReasons) assert.equal(refinery, '暂不判断');
+  if (spread.value === null) {
+    assert.match(evidence, /裂解价差待核验/);
+    if (hasWeeklyReasons) assert.ok(refinery.includes(spread.note));
+  } else {
+    assert.ok(evidence.includes(`$${spread.value.toFixed(2)}/桶`));
+    assert.ok(evidence.includes(spread.asOfDate));
+    if (hasWeeklyReasons) {
+      assert.ok(refinery.includes(`取暖油裂解价差 ${spread.value.toFixed(2)} 美元/桶（${spread.asOfDate}）`));
+      assert.match(refinery, /不参与方向判断/);
+    }
+  }
   assert.equal(dom.elements.has('odp-global-overlay-supply'), false);
   assert.equal(dom.elements.has('odp-cross-confirmation-status'), false);
   assert.equal(JSON.stringify({ oil, radar }), before);
