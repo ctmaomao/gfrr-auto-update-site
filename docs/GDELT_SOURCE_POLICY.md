@@ -21,7 +21,7 @@ Official GDELT references:
 
 | Consumer | Current source | Runtime path | Cadence | Current fallback |
 |---|---|---|---|---|
-| World Order Stress | GDELT Cloud v2 `events/summary` low-frequency cache | `scripts/world-order/fetch-gdelt-cloud.mjs` calls shared wrapper `scripts/gdelt/fetch-gdelt.mjs`; production writer also writes `data/gdelt-world-order-cache.json` | daily workflow / explicit build; manual reruns use 12h fresh cache before any live Cloud attempt | fresh/stale GDELT cache first; previous `data/world-order-stress.json` GDELT summary remains final fallback |
+| World Order Stress | GDELT Cloud v2 historical country/conflict summary | `scripts/world-order/fetch-gdelt-cloud.mjs` under `free_only` retains dated evidence without issuing a Cloud request or emitting a cache artifact | Scheduled and manual builds both skip Cloud before credential and fresh-cache checks | Prefer a usable dated previous World Order summary, then a usable dated local cache. Mark retained evidence `stale` with its original time, otherwise `not_configured`. |
 | ODP Oil News Event Watch | GDELT DOC 2.0 broad cache query plus Tavily / Brave | `scripts/oil-directional/diagnose-oil-news-events.mjs` calls shared wrapper `scripts/gdelt/fetch-gdelt.mjs`; production writer also writes `data/gdelt-news-cache.json` | daily workflow (21:37 UTC, since 2026-12-06) / manual dispatch; GDELT DOC live attempt only after the 24h fresh-cache or classified error-cooldown window expires; one bounded retry with `Retry-After` + jitter | Tavily / Brave source health remains visible; 429 cools down 24h, timeout/network 4h, 5xx 6h, other errors 12h; stale cache may remain current only for non-rate-limit failures, while 429 keeps `lastUsableCache` for audit only |
 | ODP Oil News Web NGrams fallback | GDELT Web NGrams v5 legacy `ngrams.txt.gz` files | integrated Oil News build performs one shared pair fetch and derives `sourceCaches.gdeltWebNgramsFallback` from its sanitized diagnosis | existing sample collector remains artifact-only every 3h; `Refresh Oil News Event Watch` writes `gdelt-web-ngrams-display-fallback-cache-v2` from the integrated fetch | automated display-only aggregate source health; not a current Oil News signal, no headlines/URLs, no scoring |
 | ODP Oil News Web NGrams article-discovery shadow | Timestamp-matched GDELT Web NGrams v5 legacy `ngrams.txt.gz` + `toc.json.gz` pair plus existing Tavily/Brave results | integrated Oil News build joins/dedupes/classifies in memory, writes aggregate-only `sourceCaches.gdeltWebNgramsArticleShadow`, and uploads a sanitized ignored observation | same Oil News refresh; no second Web download and no additional Tavily/Brave calls | 30-day shadow observation only; frontend/current signal/event confirmation/scoring all disabled |
@@ -159,13 +159,12 @@ P38, current phase:
 - Keep Tavily / Brave / Wind fallback behavior and the red-requires-two-sources
   rule unchanged.
 
-P39, current phase:
+P39, current phase (its live Cloud path has been inactive since the 2026-10-02 free-only decision):
 
-- Move World Order GDELT Cloud fetcher to the shared GDELT wrapper.
+- P39 moved the legacy Cloud transport to the shared wrapper. The active free-only branch returns before that transport.
 - Add `data/gdelt-world-order-cache.json` as a compact cache artifact for the
   Cloud `events/summary` country/conflict query.
-- Keep World Order Cloud low-frequency: 12h fresh cache, 72h stale fallback,
-  6h error cooldown, and a single live attempt after cache expiry.
+- The legacy 12h/72h cache windows, 6h error cooldown and single live attempt apply only to the inactive legacy path. Under `free_only`, there are no Cloud requests or cache renewals.
 - Keep the public `data/world-order-stress.json` contract unchanged except for
   the normal source summary values; build-only `cacheArtifact` must be stripped
   before writing the public World Order artifact.
