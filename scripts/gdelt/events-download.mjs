@@ -24,3 +24,22 @@ export function parseLatestEventsTimestamp(text) {
   if (!match) throw new Error('events_latest_invalid');
   return match[1];
 }
+// Once-a-day file of the same public dataset (GDELT 1.0 layout), published around 07:00 UTC the next day.
+export const DAILY_EVENTS_LIMITS = Object.freeze({ maxInput: 32 * 1024 * 1024, maxOutput: 192 * 1024 * 1024 });
+export async function downloadDailyEvents(day, { fetchImpl = globalThis.fetch } = {}) {
+  if (!/^\d{8}$/u.test(day)) throw new Error('events_day_invalid');
+  return downloadCapped(`https://data.gdeltproject.org/events/${day}.export.CSV.zip`, { fetchImpl, maxBytes: DAILY_EVENTS_LIMITS.maxInput });
+}
+// Shared size-capped download for the once-a-day World Order files. Redirects are refused: every address is fixed.
+export async function downloadCapped(url, { fetchImpl = globalThis.fetch, maxBytes, timeoutMs = 30000 }) {
+  const response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs), redirect: 'error',
+    headers: { 'User-Agent': 'gfrr-world-order-stress/1.0' } });
+  if (!response.ok) { await response.body?.cancel(); throw new Error(`HTTP ${response.status}`); }
+  const parts = []; let size = 0;
+  for await (const chunk of response.body) {
+    size += chunk.length;
+    if (size > maxBytes) throw new Error('response too large');
+    parts.push(chunk);
+  }
+  return Buffer.concat(parts);
+}

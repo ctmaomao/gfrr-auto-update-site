@@ -241,10 +241,12 @@ test('runtime statistics change only the two conflict dimensions and hold before
   const builder = fs.readFileSync('scripts/build-world-order-stress.mjs', 'utf8');
   assert.ok(builder.indexOf('const scored = scoreWorldOrderStress') < builder.indexOf('fs.writeFileSync(outputPath'));
   assert.match(builder, /ACLED_CONFIG_COMMIT.*ACLED_WEEKLY_SHA256.*ACLED_MONTHLY_SHA256/);
-  assert.match(builder, /allowNetwork: !sourceFreeRefresh/);
+  assert.equal(builder.match(/allowNetwork: !sourceFreeRefresh/gu).length, 2, 'Events and the daily channels');
 });
 test('published Events contract accepts certified source and rejects missing source or count tampering without writing data', () => {
   const bytes = fs.readFileSync('data/world-order-stress.json'), payload = JSON.parse(bytes);
+  // The clock here is fixed in October, so later daily channel readings must not come along.
+  delete payload.externalSources.structuralChannels;
   const source = makeSource();
   const result = scoreWorldOrderStress({ externalSources: payload.externalSources, marketConfirmation: payload.dimensions.marketConfirmation,
     dataPayload: JSON.parse(fs.readFileSync('data/radar-data.json')), rules: JSON.parse(fs.readFileSync('config/world-order-rules.json')),

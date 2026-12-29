@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { validateMarketInputProvenance } from './world-order/market-input-provenance.mjs';
 import { EVENTS_MODEL, validateEventsSource } from './world-order/gdelt-events-score.mjs';
+import { CHANNEL_EVIDENCE_SOURCES, validateStructuralChannels } from './world-order/structural-channels.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -125,6 +126,14 @@ if (payload.scoringModel?.version === EVENTS_MODEL.version || payload.externalSo
   if (payload.scoringModel?.calibrationId !== EVENTS_MODEL.calibrationId || payload.scoringModel?.version !== EVENTS_MODEL.version) fail('Events model/source mismatch');
   validateEventsSource(payload.externalSources.gdeltEvents, Date.parse(payload.updatedAt));
   if (payload.confidence > payload.externalSources.gdeltEvents.confidence) fail('Events confidence cap exceeded');
+}
+// Absent in snapshots written before ADR-0132 and when no channel has been read yet.
+const channels = payload.externalSources?.structuralChannels;
+if (channels) validateStructuralChannels(channels, Date.parse(payload.updatedAt));
+// A published reading must be the one that was scored, and the other way round.
+for (const [key, source] of Object.entries(CHANNEL_EVIDENCE_SOURCES)) {
+  const scored = payload.dimensions?.[key]?.evidence?.find(item => item.source === source);
+  if (scored?.value !== channels?.[key]?.score) fail(`${key} reading and its scored evidence disagree`);
 }
 assertScore(payload.score, 'score');
 assertConfidence(payload.confidence, 'confidence');
