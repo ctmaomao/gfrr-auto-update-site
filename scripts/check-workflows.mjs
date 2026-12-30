@@ -316,11 +316,9 @@ const contracts = [
       'actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e',
       'node-version: 24',
       'package-manager-cache: false',
-      'GDELT_CLOUD_API_KEY: ${{ secrets.GDELT_CLOUD_API_KEY }}',
       'npm run build:world-order',
       'npm run check:world-order',
       'data/world-order-stress.json',
-      'data/gdelt-world-order-cache.json',
       'chore: refresh world order stress'
     ],
     forbidden: [
@@ -708,7 +706,6 @@ const worldOrderSourceReviewFile = 'docs/WORLD_ORDER_SOURCE_REVIEW.md';
 const worldOrderRequiredFiles = [
   'scripts/build-world-order-stress.mjs',
   'scripts/check-world-order-stress.mjs',
-  'scripts/world-order/fetch-gdelt-cloud.mjs',
   'scripts/world-order/fetch-ofac.mjs',
   'scripts/world-order/import-sipri.mjs',
   'scripts/world-order/fetch-acled.mjs',
@@ -1278,7 +1275,7 @@ if (fs.existsSync(worldOrderCheckScriptFile)) {
     'World Order Stress Check',
     'Result: PASS',
     'marketConfirmationSource',
-    'gdeltStatus',
+    'eventsStatus',
     'sipriStatus',
     'acledStatus',
   ]) {
@@ -1395,26 +1392,6 @@ if (fs.existsSync(worldOrderMarketConfirmationFile)) {
 } else {
   addRuntimeFailure(worldOrderMarketConfirmationFile, 'world order market confirmation script missing');
 }
-const worldOrderGdeltFile = 'scripts/world-order/fetch-gdelt-cloud.mjs';
-if (fs.existsSync(worldOrderGdeltFile)) {
-  const text = fs.readFileSync(worldOrderGdeltFile, 'utf8');
-  for (const needle of [
-    'GDELT_CLOUD_API_KEY',
-    '../gdelt/fetch-gdelt.mjs',
-    'fetchGdeltCloudJson',
-    'DEFAULT_GDELT_WORLD_ORDER_CACHE_OUTPUT',
-    'KEY_CONFLICT_REGIONS',
-    'successCount',
-    'usedCachedSummary',
-    'cacheReason',
-  ]) {
-    if (!text.includes(needle)) {
-      addRuntimeFailure(worldOrderGdeltFile, `missing GDELT throttle/cache marker "${needle}"`);
-    }
-  }
-} else {
-  addRuntimeFailure(worldOrderGdeltFile, 'world order GDELT fetcher missing');
-}
 if (fs.existsSync(worldOrderOfacFile)) {
   const text = fs.readFileSync(worldOrderOfacFile, 'utf8');
   for (const needle of [
@@ -1496,10 +1473,6 @@ if (!fs.existsSync(worldOrderDocFile)) {
     'marketConfirmation 优先使用 Worker-generated preview',
     'fallback 到 local realtime',
     'fallback 到 Daily baseline',
-    'GDELT query throttle',
-    'partial success',
-    'stale cache fallback',
-    '429 handling',
     'world-order-sipri-normalized.example.json',
     'quality.isRealData',
     '手动导入',
@@ -1507,8 +1480,6 @@ if (!fs.existsSync(worldOrderDocFile)) {
     'v28.0H-4',
     '手动刷新',
     'scheduled workflow',
-    'data/gdelt-world-order-cache.json',
-    'P39',
     'GDELT stale / partial 可接受条件',
     'v28.0H-4A',
     'diagnose:gdelt',

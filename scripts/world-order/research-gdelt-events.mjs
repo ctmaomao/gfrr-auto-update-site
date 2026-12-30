@@ -72,13 +72,12 @@ if (network) for (let offset = count - 1; offset >= 0 && !stop; offset--) {
     console.log(JSON.stringify({ archivedDay: day, rows: a.payload.totalRows, quarantinedRows: a.payload.quarantinedRows }));
   }
 }
-const cloud = JSON.parse(fs.readFileSync(path.join(root, 'config/gdelt-score-calibration.json'), 'utf8'));
-const report = prepareResearchCalibration(days, end, cloud.samples || []);
+const report = prepareResearchCalibration(days, end);
 report.diagnostics = { ...diagnostics, elapsedMs: Date.now() - started, stoppedEarly: stop };
 if (network) {
   fs.mkdirSync(dir, { recursive: true });
   // Unique reports preserve previous probes; no production/output-path option exists.
   fs.writeFileSync(path.join(dir, `review-${end}-${Date.now()}.json`), `${JSON.stringify(report, null, 2)}\n`, { flag: 'wx' });
 }
-console.log(JSON.stringify({ ...report, windows: undefined, cloudPairs: undefined }, null, 2));
+console.log(JSON.stringify({ ...report, windows: undefined }, null, 2));
 if (diagnostics.failures.length || stop) process.exitCode = 1;

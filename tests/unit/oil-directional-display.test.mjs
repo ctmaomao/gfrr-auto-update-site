@@ -270,6 +270,23 @@ test('invalid endpoint clocks remove standalone contango counterevidence after r
   }
 });
 
+test('a news file that did not load says so in every news field and borrows no other figures', (t) => {
+  const dom = harness(t);
+  const worldOrderStressData = { marketConfirmationInput: { brent: 101, updatedAt: '2026-11-05T12:00:00Z' },
+    externalSources: { gdeltEvents: { status: 'ok', summary: { violenceLower: 51817 } } } };
+  for (const missing of [undefined, null, 'broken']) {
+    dom.render(oilFixture(), radarFixture(), { oilNewsEventWatchData: missing, worldOrderStressData });
+    const leaves = [...dom.elements].filter(([id]) => id.startsWith('odp-news-event-')).map(([id, el]) => [id, el.textContent]);
+    assert.ok(leaves.length > 10);
+    for (const [id, value] of leaves) {
+      if (id === 'odp-news-event-market') assert.match(value, /背景快照.*101/);
+      else if (id === 'odp-news-event-note') assert.match(value, /没有加载成功.*不代表没有相关事件/);
+      else assert.equal(value, '未加载', id);
+    }
+    assert.equal(dom.elements.get('odp-news-event-status').className, 'odp-news-event-status yellow');
+  }
+});
+
 test('news separates collection time from article age and aggregate market clocks', (t) => {
   const dom = harness(t);
   const news = { schemaVersion: 'oil-news-event-watch-1', generatedAt: '2026-11-06T10:00:00Z',

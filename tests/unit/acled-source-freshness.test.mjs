@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { acledFreshness, acledExpiryBlocks, applyAcledFreshness } from '../../scripts/world-order/acled-freshness.mjs';
+import { readFileSync } from 'node:fs';
 import { scoreWorldOrderStress } from '../../scripts/world-order/score-world-order-stress.mjs';
+import { dailyChannels } from '../helpers/world-order-channels.mjs';
+const world=JSON.parse(readFileSync('data/world-order-stress.json')), at=Date.parse(world.updatedAt);
 const source={status:'ok',confidence:0.9,summary:{latestWeek:'2026-08-28',monthlyAsOfDate:'2026-08-21',eventsDelta4Vs12:0.1,fatalitiesLast4Weeks:1000,civilianTargetingShareLast4Weeks:0.1},warnings:[],evidence:[{confidence:0.9}]};
-const score=acled=>scoreWorldOrderStress({externalSources:{acled,gdelt:{status:'ok',confidence:0.75,summary:{}},ofac:{status:'ok',confidence:0.8,summary:{}},sipri:{status:'ok',confidence:0.85,summary:{}}},marketConfirmation:{score:0,confidence:1,evidence:[]},dataPayload:{modules:{}},rules:{}});
+const score=acled=>scoreWorldOrderStress({externalSources:{acled,ofac:{status:'ok',confidence:0.8,summary:{}},sipri:{status:'ok',confidence:0.85,summary:{}}},marketConfirmation:{score:0,confidence:1,evidence:[]},dataPayload:{modules:{}},rules:{},gdeltEvents:world.externalSources.gdeltEvents,structuralChannels:dailyChannels(at),nowMs:at});
 test('source aging reaches status, confidence, warnings and actual overlay contribution',()=>{
   const before=structuredClone(source);
   const fresh=applyAcledFreshness(source,Date.parse('2026-09-10T00:00:00Z'));
@@ -14,7 +17,7 @@ test('source aging reaches status, confidence, warnings and actual overlay contr
   assert.equal(expired.status,'partial'); assert.equal(expired.confidence,0); assert.equal(expired.warnings.length,2);
   const value=s=>score(s).dimensions.peaceDividendRetreat.evidence[1].value;
   assert.ok(value(stale)<value(fresh)); assert.equal(value(expired),0);
-  assert.ok(score(expired).confidence<=0.75);
+  assert.ok(score(expired).confidence<=0.55);
   assert.equal(expired.summary.latestWeek,source.summary.latestWeek); assert.deepEqual(source,before);
 });
 test('cadence boundaries reject future and invalid dates',()=>{

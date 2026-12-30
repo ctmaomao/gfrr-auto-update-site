@@ -67,7 +67,7 @@ test('successful Daily completion uses normal admission without Macro budget evi
 
 test('completion listeners cannot request collection or broaden data push publication', () => {
   const pushPaths = workflow.slice(workflow.indexOf('  push:'), workflow.indexOf('\npermissions:'));
-  assert.doesNotMatch(pushPaths, /data\/\*\*|data\/oil-(?:news-event|thermal)-watch\.json|data\/radar-(?:data|history(?:-full)?)\.json|data\/(?:world-order-stress|gdelt-world-order-cache)\.json/u);
+  assert.doesNotMatch(pushPaths, /data\/\*\*|data\/oil-(?:news-event|thermal)-watch\.json|data\/radar-(?:data|history(?:-full)?)\.json|data\/world-order-stress\.json/u);
   assert.doesNotMatch(workflow, /workflow run |workflow_dispatch.*refresh|build:oil-(?:news|thermal)|build:data|publish-daily-candidate|build:world-order|actions\/download-artifact|TAVILY|BRAVE_API|DEEPSEEK|FIRMS_MAP_KEY/u);
 });
 

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { validateMarketInputProvenance } from './world-order/market-input-provenance.mjs';
 import { EVENTS_MODEL, validateEventsSource } from './world-order/gdelt-events-score.mjs';
-import { CHANNEL_EVIDENCE_SOURCES, validateStructuralChannels } from './world-order/structural-channels.mjs';
+import { CHANNEL_EVIDENCE_SOURCES, requireStructuralChannels } from './world-order/structural-channels.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,11 +41,10 @@ const allowedStates = new Set([
 const allowedFreshness = new Set(['fresh', 'stale', 'partial', 'error']);
 const allowedMarketStates = new Set(['not_confirmed', 'weak', 'partial_confirmed', 'high_confirmed']);
 const allowedMarketInputSources = new Set(['worker-generated-preview', 'local-realtime', 'daily-baseline', 'unavailable']);
-const allowedGdeltQueryStatuses = new Set(['ok', 'partial', 'error', 'rate_limited', 'skipped']);
 const allowedSipriStatuses = new Set(['ok', 'stale', 'error', 'manual_required']);
 const allowedAcledStatuses = new Set(['ok', 'manual_required', 'error', 'partial', 'not_configured']);
 const marketInputNumberFields = ['brent', 'gold', 'vix', 'dxy', 'hyOas', 'us10y', 'real10y', 'spx'];
-const sourceKeys = ['gdelt', 'ofac', 'sipri', 'acled'];
+const sourceKeys = ['ofac', 'sipri', 'acled'];
 const dimensionKeys = [
   'peaceDividendRetreat',
   'blocFormation',
@@ -122,18 +121,14 @@ if (payload && typeof payload === 'object' && Object.hasOwn(payload, 'contractVe
 for (const key of ['version', 'updatedAt', 'sourceMode', 'score', 'state', 'labelZh', 'confidence', 'freshness', 'marketConfirmationInput', 'externalSources', 'dimensions', 'dominantDrivers', 'systemInterpretationZh', 'decisionModifier', 'warnings']) {
   if (!(key in payload)) fail(`${key} missing`);
 }
-if (payload.scoringModel?.version === EVENTS_MODEL.version || payload.externalSources?.gdeltEvents) {
-  if (payload.scoringModel?.calibrationId !== EVENTS_MODEL.calibrationId || payload.scoringModel?.version !== EVENTS_MODEL.version) fail('Events model/source mismatch');
-  validateEventsSource(payload.externalSources.gdeltEvents, Date.parse(payload.updatedAt));
-  if (payload.confidence > payload.externalSources.gdeltEvents.confidence) fail('Events confidence cap exceeded');
-}
-// Absent in snapshots written before ADR-0132 and when no channel has been read yet.
-const channels = payload.externalSources?.structuralChannels;
-if (channels) validateStructuralChannels(channels, Date.parse(payload.updatedAt));
+if (payload.scoringModel?.calibrationId !== EVENTS_MODEL.calibrationId || payload.scoringModel?.version !== EVENTS_MODEL.version) fail('Events model/source mismatch');
+validateEventsSource(payload.externalSources?.gdeltEvents, Date.parse(payload.updatedAt));
+if (payload.confidence > payload.externalSources.gdeltEvents.confidence) fail('Events confidence cap exceeded');
+const channels = requireStructuralChannels(payload.externalSources.structuralChannels, Date.parse(payload.updatedAt));
 // A published reading must be the one that was scored, and the other way round.
 for (const [key, source] of Object.entries(CHANNEL_EVIDENCE_SOURCES)) {
   const scored = payload.dimensions?.[key]?.evidence?.find(item => item.source === source);
-  if (scored?.value !== channels?.[key]?.score) fail(`${key} reading and its scored evidence disagree`);
+  if (scored?.value !== channels[key].score) fail(`${key} reading and its scored evidence disagree`);
 }
 assertScore(payload.score, 'score');
 assertConfidence(payload.confidence, 'confidence');
@@ -179,54 +174,6 @@ for (const sourceKey of sourceKeys) {
   if (typeof source.enabled !== 'boolean') fail(`externalSources.${sourceKey}.enabled must be boolean`);
   if (typeof source.status !== 'string' || source.status.length === 0) fail(`externalSources.${sourceKey}.status invalid`);
   if (!isObject(source.summary)) fail(`externalSources.${sourceKey}.summary must be object`);
-}
-
-const gdelt = payload.externalSources.gdelt;
-const gdeltSummary = gdelt.summary;
-const eventUnits = gdeltSummary.countUnit === 'country_event_aggregate';
-if (eventUnits) {
-  if (gdeltSummary.totalArticles !== null) fail('GDELT event-unit totalArticles must be null');
-  if (typeof gdeltSummary.articleCountReasonZh !== 'string' || !gdeltSummary.articleCountReasonZh.trim()) fail('GDELT event-unit articleCountReasonZh required');
-  if (gdeltSummary.totalEvents !== null && (!Number.isSafeInteger(gdeltSummary.totalEvents) || gdeltSummary.totalEvents < 0)) fail('GDELT event-unit totalEvents must be non-negative integer or null');
-}
-for (const key of ['successCount', 'failureCount', 'rateLimitedCount']) {
-  if (!Number.isFinite(gdeltSummary[key])) fail(`externalSources.gdelt.summary.${key} must be finite number`);
-}
-if (typeof gdeltSummary.usedCachedSummary !== 'boolean') {
-  fail('externalSources.gdelt.summary.usedCachedSummary must be boolean');
-}
-if (!('cacheReason' in gdeltSummary)) fail('externalSources.gdelt.summary.cacheReason missing');
-if (gdeltSummary.cacheReason !== null && typeof gdeltSummary.cacheReason !== 'string') {
-  fail('externalSources.gdelt.summary.cacheReason must be string or null');
-}
-if (!Array.isArray(gdeltSummary.queriesRun)) fail('externalSources.gdelt.summary.queriesRun must be array');
-for (const [index, queryRun] of gdeltSummary.queriesRun.entries()) {
-  if (!isObject(queryRun)) fail(`externalSources.gdelt.summary.queriesRun[${index}] must be object`);
-  for (const key of ['label', 'status', 'articleCount', 'error']) {
-    if (!(key in queryRun)) fail(`externalSources.gdelt.summary.queriesRun[${index}].${key} missing`);
-  }
-  if (!allowedGdeltQueryStatuses.has(queryRun.status)) {
-    fail(`externalSources.gdelt.summary.queriesRun[${index}].status invalid`);
-  }
-  if (eventUnits) {
-    if (queryRun.articleCount !== null) fail(`externalSources.gdelt.summary.queriesRun[${index}].articleCount must be null for event units`);
-    if (!('eventCount' in queryRun) || (queryRun.eventCount !== null && (!Number.isSafeInteger(queryRun.eventCount) || queryRun.eventCount < 0))) fail(`externalSources.gdelt.summary.queriesRun[${index}].eventCount must be non-negative integer or null`);
-    if (queryRun.status === 'ok' && (!Number.isSafeInteger(queryRun.eventCount) || queryRun.eventCount < 0)) fail('GDELT successful event query requires observed eventCount');
-  } else if (!Number.isFinite(queryRun.articleCount)) {
-    fail(`externalSources.gdelt.summary.queriesRun[${index}].articleCount must be finite number`);
-  }
-}
-if (gdelt.status === 'partial' && gdeltSummary.successCount < 1) {
-  fail('externalSources.gdelt partial status requires successCount >= 1');
-}
-if (gdelt.status === 'stale') {
-  if (gdeltSummary.usedCachedSummary !== true) fail('externalSources.gdelt stale status requires usedCachedSummary=true');
-  if (typeof gdeltSummary.cacheReason !== 'string' || gdeltSummary.cacheReason.length === 0) {
-    fail('externalSources.gdelt stale status requires cacheReason');
-  }
-}
-if (gdelt.status === 'error' && gdeltSummary.successCount !== 0) {
-  fail('externalSources.gdelt error status requires successCount=0');
 }
 
 const sipri = payload.externalSources.sipri;
@@ -325,7 +272,7 @@ console.log(`state: ${payload.state}`);
 console.log(`freshness: ${payload.freshness}`);
 console.log(`confidence: ${fmtPercent(payload.confidence)}`);
 console.log(`marketConfirmationSource: ${payload.marketConfirmationInput.source}`);
-console.log(`gdeltStatus: ${payload.externalSources.gdelt.status}`);
+console.log(`eventsStatus: ${payload.externalSources.gdeltEvents.status}`);
 console.log(`ofacStatus: ${payload.externalSources.ofac.status}`);
 console.log(`sipriStatus: ${payload.externalSources.sipri.status}`);
 console.log(`acledStatus: ${payload.externalSources.acled.status}`);

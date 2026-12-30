@@ -63,7 +63,7 @@ export function inspectContent(target, text, now) {
       currentSourceAt: date(data.macroRiskEditorialLayer?.sourceDataUpdatedAt),
       previousGeneratedAt: date(data.macroRiskEditorialPreviousIssue?.generatedAt) };
   } else if (target.kind === 'world') {
-    for (const id of ['gdelt', 'ofac', 'sipri', 'acled']) {
+    for (const id of ['ofac', 'sipri', 'acled']) {
       const source = data.externalSources?.[id];
       add(id, source?.status, source?.lastFetchedAt, 'collection_not_observation');
     }

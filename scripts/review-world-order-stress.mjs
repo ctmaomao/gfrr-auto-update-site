@@ -5,13 +5,14 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import { safeRelativePath } from './lib/check-script-helpers.mjs';
+import { SOURCE_KEYS, freshnessFromSources as expectedFreshnessFromSources } from './world-order/normalize-world-order-inputs.mjs';
+
+export { SOURCE_KEYS, expectedFreshnessFromSources };
 
 export const REVIEW_SCHEMA = 'world-order-source-health-consistency-review-v1';
-export const SOURCE_KEYS = ['gdelt', 'ofac', 'sipri', 'acled'];
 
 const DEFAULT_INPUT = 'data/world-order-stress.json';
 const ALLOWED_SOURCE_STATUSES = Object.freeze({
-  gdelt: new Set(['ok', 'partial', 'stale', 'error', 'not_configured', 'disabled']),
   ofac: new Set(['ok', 'error', 'disabled']),
   sipri: new Set(['ok', 'stale', 'error', 'manual_required', 'disabled']),
   acled: new Set(['ok', 'partial', 'error', 'manual_required', 'not_configured', 'disabled'])
@@ -105,15 +106,6 @@ function addFinding(findings, severity, code, message, action) {
   findings.push({ severity, code, message, action });
 }
 
-export function expectedFreshnessFromSources(externalSources) {
-  const statuses = SOURCE_KEYS.map((key) => externalSources?.[key]?.status);
-  if (statuses.every((status) => status === 'ok')) return 'fresh';
-  const usableCount = statuses.filter((status) => ['ok', 'partial'].includes(status)).length;
-  if (usableCount >= 1) return 'partial';
-  if (statuses.includes('stale')) return 'stale';
-  return 'error';
-}
-
 export function expectedSourceMode(freshness) {
   if (freshness === 'fresh') return 'computed_with_external_sources';
   if (freshness === 'partial' || freshness === 'stale') {
@@ -161,9 +153,6 @@ function sourceAction(sourceKey, status) {
   }
   if (sourceKey === 'sipri' && status === 'manual_required') {
     return 'import_real_sipri_normalized_data';
-  }
-  if (sourceKey === 'gdelt' && status === 'not_configured') {
-    return 'review_gdelt_configuration_and_cache_state';
   }
   if (status === 'disabled') return `confirm_${sourceKey}_disabled_intentionally`;
   return `inspect_${sourceKey}_source_health`;

@@ -33,18 +33,17 @@
 
 ### GDELT
 
-Cloud 只保留历史国家冲突汇总。自 2026-10-10 起，免费 Events 七日统计进入和平红利退潮和多战区冲突。阵营化、经济武器化、资本管制原有 45%、25%、25% 来自采集于 2026-09-23 的过期摘要，[ADR-0132](ADR/0132-world-order-daily-channels.md) 起分别改用 GDELT 每日事件文件、贸易政策不确定性日度指数和英国制裁名单（`scripts/world-order/structural-channels.mjs`）。读不到时保留上次读数和原日期，标 `stale`。
+自 2026-10-10 起，免费 Events 七日统计进入和平红利退潮和多战区冲突。阵营化、经济武器化、资本管制的 45%、25%、25% 自 [ADR-0132](ADR/0132-world-order-daily-channels.md) 起来自 GDELT 每日事件文件、贸易政策不确定性日度指数和英国制裁名单（`scripts/world-order/structural-channels.mjs`）。读不到时保留上次读数和原日期，标 `stale`。
 
 ### GDELT 稳定性与缓存策略
 
-H-2C 的 GDELT query throttle / partial success / 429 handling 是历史实现，只对旧的实时请求路径有意义。当前 Cloud 策略固定跳过请求，免费 Events 另有独立的数据完整性和时效校验。
+早期 GDELT Cloud 的限流处理和旧摘要已于 2026-12-30 随旧代码删除。免费 Events 按窗口完整性和 72 小时时效校验，三个每日来源按各自日期校验。
 
-当前 Cloud 状态规则（旧记录中可能出现以往请求状态）
+- `partial`：Events 窗口完整，但有隔离行。
+- `stale`：来源本轮没有更新，沿用上次读数和原日期。
+- Events 或任一每日来源没有可用读数时，构建在写文件前停止，网站保留上一份。
 
-- `stale` 表示沿用带原始日期的历史摘要，`requestsUsed=0`，不表示本轮请求失败。
-- `not_configured` 表示没有可用的带日期摘要。
-
-`partial` / `stale` 会降低 confidence，但不会让模块崩溃，也不会把单个 429 伪装成成功。
+`partial` / `stale` 会写进页面说明，不会把失败伪装成成功。
 
 ### OFAC
 
@@ -87,15 +86,13 @@ sanitizer 读取 `manual-artifacts/world-order/acled-input/weekly/` 下的本地
 ## 缓存与失败策略
 
 - 单源失败不覆盖旧成功缓存为空。
-- 自 2026-10-02 起，定时和手动构建均按 `free_only` 跳过 Cloud，不检查密钥或走实时刷新流程。P39 引入的 `data/gdelt-world-order-cache.json` 只作历史证据，超过 12 或 72 小时也不会触发请求。
-- 先选上次 World Order 结果中可复用的 GDELT 摘要，其次才选本地 Cloud 缓存。采集时间须可解析且不晚于本次构建。沿用时保留原时间、标 `stale`、按既有规则折扣且不写新缓存。无合格摘要则标 `not_configured`。
 - 如果没有旧缓存，则输出明确 empty summary，并标记 `error` / `manual_required` / `not_configured`。
-- 外部源失败会降低 `confidence`，但一般不会阻止最终 JSON 生成。例外是免费 Events：72 小时内没有合格的历史窗口可沿用时，构建在写文件之前停止。
+- 外部源失败会降低 `confidence`，但一般不会阻止最终 JSON 生成。例外是免费 Events 和 ADR-0132 的三个每日来源：没有合格的读数可用时，构建在写文件之前停止。
 - 不允许输出 `NaN`、`undefined` 或空白字段。
 
 ## 构建与检查
 
-`npm run build:world-order` 会写入 `data/world-order-stress.json`。常规构建可访问免费 Events、ADR-0132 的三个每日来源和 OFAC，并读取 SIPRI、ACLED 本地派生文件。`free_only` 下不请求 Cloud，也不改写 Cloud 缓存。build:world-order is manual / explicit：它会取外部数据并写文件，不属于检查。
+`npm run build:world-order` 会写入 `data/world-order-stress.json`。常规构建可访问免费 Events、ADR-0132 的三个每日来源和 OFAC，并读取 SIPRI、ACLED 本地派生文件。build:world-order is manual / explicit：它会取外部数据并写文件，不属于检查。
 
 `npm run check:world-order` 只验证现有 `data/world-order-stress.json` 的结构、枚举、分数范围、证据字段和禁止文案，不抓取外部数据，不重写数据文件。
 
@@ -103,7 +100,7 @@ sanitizer 读取 `manual-artifacts/world-order/acled-input/weekly/` 下的本地
 
 ### 当前自动刷新与 history 交互
 
-当前仓库已经存在 `refresh-world-order-stress.yml` daily workflow (`0 23 * * *`)。它会运行 `npm run build:world-order`，将结果和历史 Cloud 缓存路径纳入暂存，只有实际改动才进入提交。`free_only` 不生成新的 Cloud 缓存。build 或 check 失败会阻止提交，不使用 `continue-on-error`。`build-daily-radar-data.yml` 在 `30 22 * * *` 先运行，写入 `data/radar-data.json`、`data/radar-history.json` 与 `data/radar-history-full.json`。
+当前仓库已经存在 `refresh-world-order-stress.yml` daily workflow (`0 23 * * *`)。它会运行 `npm run build:world-order`，只提交 `data/world-order-stress.json`，有实际改动才提交。build 或 check 失败会阻止提交，不使用 `continue-on-error`。`build-daily-radar-data.yml` 在 `30 22 * * *` 先运行，写入 `data/radar-data.json`、`data/radar-history.json` 与 `data/radar-history-full.json`。
 
 因此 Daily history 注入 World Order overlay 时，读取到的通常是上一轮已经提交的 `data/world-order-stress.json`，而不是 23:00 当轮尚未生成的文件。history snapshot 必须记录 `worldOrderStress.observedAt = data/world-order-stress.json.updatedAt`，并由前端用 observedAt 判断 insufficient history 与 stale tail。
 
@@ -111,7 +108,7 @@ Overlay history accumulation 只用于 `#macro-risk-overview` 的趋势展示。
 
 ## v28.0H-4 手动刷新与工作流准备
 
-定时和手动构建均跳过 Cloud。旧缓存只用于保留历史证据，构建时间不能当作采集时间。
+构建时间不能当作采集时间，各来源以自己的日期为准。
 
 手动刷新：
 
@@ -119,7 +116,7 @@ Overlay history accumulation 只用于 `#macro-risk-overview` 的趋势展示。
 npm run build:world-order
 ```
 
-常规构建可读取免费 Events、OFAC 及 SIPRI、ACLED 本地派生文件，写入 `data/world-order-stress.json`。Cloud 仅沿用历史证据。构建完成后会输出 World Order Stress Build Summary，包含 score、state、confidence、freshness、GDELT / OFAC / SIPRI / ACLED 状态、marketConfirmation 输入源和 warnings。
+常规构建读取免费 Events、三个每日来源、OFAC 及 SIPRI、ACLED 本地派生文件，写入 `data/world-order-stress.json`。构建完成后会输出 World Order Stress Build Summary，包含 score、state、confidence、freshness、各来源状态、marketConfirmation 输入源和 warnings。
 
 本地检查：
 
@@ -128,7 +125,7 @@ npm run check:world-order
 npm run check:all
 ```
 
-`check:world-order` 只验证本地 JSON，不访问外部源，不写文件。H-4 起检查通过时会输出 PASS summary，便于确认 freshness、marketConfirmation source 和四个外部源状态。
+`check:world-order` 只验证本地 JSON，不访问外部源，不写文件。H-4 起检查通过时会输出 PASS summary，便于确认 freshness、marketConfirmation source 和各来源状态。
 
 人工审阅：
 
@@ -140,9 +137,8 @@ npm run review:world-order
 
 GDELT stale / partial 可接受条件：
 
-- Cloud 的 `partial` 只会出现在 2026-10-02 之前的旧记录里。
-- Cloud 的 `stale` 是现在的正常状态：检查 `usedCachedSummary=true`、`cacheReason=gdelt-cloud-free-only-hold`、`requestsUsed=0` 和原 `lastFetchedAt`。保留置信度限制。不要据 `attemptedAt` 推断本轮访问了 Cloud。
 - 免费 Events 的 `partial` 表示有隔离行，`stale` 表示沿用上一窗口，另按 [ADR-0064](ADR/0064-gdelt-events-conflict-interval-runtime.md) 判断。
+- 每日来源的 `stale` 表示沿用上次读数，按 [ADR-0132](ADR/0132-world-order-daily-channels.md) 判断；超过 14 天运行记录会出警告。
 
 SIPRI `manual_required` 可接受：真实 normalized 数据未导入时，不伪造慢变量。ACLED `manual_required` 可接受：weekly xlsx 尚未由 operator 手动下载并 sanitize 时，GDELT 作为代理冲突事件层。`not_configured` 仅保留为 pre-M-63a 历史 JSON 兼容状态。
 
@@ -156,7 +152,7 @@ H-4A 是 GDELT timeout diagnosis / source alternatives review，不改变 produc
 npm run diagnose:gdelt
 ```
 
-`diagnose:gdelt` 会用少量轻量 query 串行访问 GDELT，输出 success / failure / timeout / rate limit 统计、diagnosis 和 recommendation。诊断结果用于决定后续是继续优化 GDELT query、改为更轻 query、增加备用公开源，还是继续暂缓 scheduled workflow。GDELT stale 目前仍可接受，因为 H-2C 已有 stale cache fallback。
+`diagnose:gdelt` 会用少量轻量 query 串行访问 GDELT，输出 success / failure / timeout / rate limit 统计、diagnosis 和 recommendation。它只测试新闻检索接口，与 World Order 现在用的来源和 scheduled workflow 无关。
 
 Source alternatives review 见 `docs/WORLD_ORDER_SOURCE_REVIEW.md`。scheduled refresh 后续再评估。
 
@@ -170,7 +166,7 @@ H-4B 增加 ReliefWeb public fallback feasibility probe。它是只读诊断，�
 npm run diagnose:reliefweb
 ```
 
-当前正式 World Order 数据仍来自 GDELT / OFAC / SIPRI / ACLED local importer / marketConfirmation。ReliefWeb 只用于评估未来是否适合作为公开备用冲突 / 人道事件 proxy。
+当前正式 World Order 数据来自免费 Events、ADR-0132 的三个每日来源、OFAC、SIPRI、ACLED local importer 和 marketConfirmation。ReliefWeb 只用于评估未来是否适合作为公开备用冲突 / 人道事件 proxy。
 
 ## v28.0H-5 UI 证据透明度与置信度解释
 

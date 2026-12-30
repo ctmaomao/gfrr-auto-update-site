@@ -17,7 +17,7 @@ import { readCheckAllSegments, runSegments } from './check-all-parallel.mjs';
 // needs `npm run review:data-tier-readers` to be re-run (see that script).
 export const DATA_SETS = Object.freeze({
   'daily-radar': ['data/radar-data.json', 'data/radar-history.json', 'data/radar-history-full.json'],
-  'world-order': ['data/world-order-stress.json', 'data/gdelt-world-order-cache.json'],
+  'world-order': ['data/world-order-stress.json'],
   'oil-directional': ['data/oil-directional-pressure.json', 'data/oil-directional-history.json'],
   'oil-news': ['data/oil-news-event-watch.json', 'data/gdelt-news-cache.json'],
   'oil-thermal': ['data/oil-thermal-watch.json'],

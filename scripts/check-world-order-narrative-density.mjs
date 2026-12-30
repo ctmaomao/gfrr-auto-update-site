@@ -23,13 +23,11 @@ const requiredStaticMarkers = [
   'blocFormation',
   'multiTheaterConflict',
   'marketConfirmation',
-  'gdeltToneProxy',
   'ofacRecentActionsCount',
   'decisionModifier',
   'riskBias',
   'world_order_state',
   'dominant_driver',
-  'gdelt_tone_proxy',
   'ofac_recent_actions',
 ];
 
@@ -98,42 +96,11 @@ if (!narrative) {
     }
   }
   const missingSources = new Set(narrative.missingEvidence.map((item) => item.source));
-  const gdeltStatus = worldOrder?.externalSources?.gdelt?.status;
-  const gdeltTone = worldOrder?.externalSources?.gdelt?.summary?.toneProxy;
-
-  // M-51 fix-up: gdelt_tone_proxy is conditional on healthy GDELT data.
-  // Stale GDELT should only appear as missingEvidence, not supportingEvidence.
-  if (gdeltStatus === 'ok') {
-    if (typeof gdeltTone === 'number' && gdeltTone <= -0.3 && !supportingSources.has('gdelt_tone_proxy')) {
-      fail('gdelt_tone_proxy expected in supportingEvidence (GDELT ok + toneProxy <= -0.3)');
-    }
-    if (missingSources.has('gdelt')) {
-      fail("'gdelt' should NOT be in missingEvidence when status === 'ok'");
-    }
-
-    // M-59: when GDELT Cloud is healthy, four density branches in
-    // buildWorldOrderNarrative may fire based on summary thresholds.
-    // Track each independently against the actual summary values to ensure
-    // the supporting branches are wired correctly.
-    const gdeltSummary = worldOrder?.externalSources?.gdelt?.summary ?? {};
-    const m59Gates = [
-      ['gdelt_event_density', Number(gdeltSummary.totalEvents) >= 200],
-      ['gdelt_multi_country', Number(gdeltSummary.countryCount) >= 30],
-      ['gdelt_fatalities', Number(gdeltSummary.fatalities) >= 100],
-      ['gdelt_key_regions', Array.isArray(gdeltSummary.keyConflictRegions) && gdeltSummary.keyConflictRegions.length >= 3],
-    ];
-    for (const [source, shouldFire] of m59Gates) {
-      if (shouldFire && !supportingSources.has(source)) {
-        fail(`${source} expected in supportingEvidence (GDELT ok + threshold met)`);
-      }
-    }
-  } else if (gdeltStatus === 'stale') {
-    if (supportingSources.has('gdelt_tone_proxy')) {
-      fail("gdelt_tone_proxy should NOT be in supportingEvidence when GDELT status === 'stale'");
-    }
-    if (!missingSources.has('gdelt')) {
-      fail("'gdelt' expected in missingEvidence when status === 'stale'");
-    }
+  // A source that stopped updating keeps its last reading and must be named as missing evidence.
+  const { gdeltEvents, structuralChannels = {} } = worldOrder?.externalSources ?? {};
+  for (const [source, item] of [['gdelt_events', gdeltEvents], ['bloc_friction', structuralChannels.blocFormation],
+    ['trade_policy', structuralChannels.economicWeaponization], ['uk_asset_freezes', structuralChannels.capitalControlRisk]]) {
+    if (missingSources.has(source) !== (item?.status === 'stale')) fail(`${source} missing evidence must match its stale status`);
   }
 
   // M-63a fix-up: when ACLED status is 'ok', evidence appears as 'acled' in
@@ -156,7 +123,7 @@ if (!narrative) {
   }
 
   // M-59 fix-up: decisionModifier.riskBias is conditional on upstream evidence
-  // density. When GDELT/OFAC/world-order dimensions cross thresholds, the
+  // density. When OFAC/world-order dimensions cross thresholds, the
   // modifier flips to 'upward' and the helper emits it as supportingEvidence;
   // otherwise it stays as missingEvidence boundary. This mirrors assertion B's
   // state-conditional pattern (M-51 fix-up).

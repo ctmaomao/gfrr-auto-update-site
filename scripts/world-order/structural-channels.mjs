@@ -1,4 +1,4 @@
-// Three free daily inputs for the World Order dimensions that used to share one frozen news summary (ADR-0132):
+// Three free daily inputs, one for each World Order dimension below (ADR-0132):
 //   blocFormation         how much of the day's cross-country news events is friction between the two blocs
 //   economicWeaponization how often US newspapers report trade-policy uncertainty
 //   capitalControlRisk    how many people and companies the UK government newly froze out of its financial system
@@ -130,8 +130,15 @@ export function validateStructuralChannels(channels, nowMs = Date.now()) {
   return channels;
 }
 
+// Scoring and publication need all three. A missing one stops the refresh, so the last published snapshot stays up.
+export function requireStructuralChannels(channels, nowMs = Date.now()) {
+  const missing = STRUCTURAL_KEYS.filter(key => !channels?.[key]);
+  if (missing.length) throw new Error(`structural_channel_missing:${missing.join(',')}`);
+  return validateStructuralChannels(channels, nowMs);
+}
+
 // A channel that cannot be read keeps its last reading and its own dates, and says so. One that has
-// never been read is left out, and scoring falls back to the old summary for that dimension only.
+// never been read is left out.
 export async function fetchStructuralChannels({ config, previous, allowNetwork = true, fetchImpl = globalThis.fetch, now = Date.now } = {}) {
   if (!config?.enabled) return null;
   let kept = {};

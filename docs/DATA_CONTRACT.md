@@ -847,7 +847,7 @@ P7 新增 `scripts/oil-directional/replay-global-overlay.mjs` + `check:oil-direc
 
 P9 新增证据时点分级:ODP artifact 仍只含现有 12 条 evidence,但每条 evidence 都必须声明其时间节奏与校准角色。前端在 `#oil-directional-pressure` 折叠详情中按 `T1 日频市场代理` 与 `T2 周频官方锚` 分组显示,用于解释“快信号 vs 慢锚点”的权衡。P40a 在此基础上新增 `directionalRole`,把 evidence 的展示职责明确为 `core_physical_anchor` 或 `market_confirmation`,为后续 ODP Decision Ladder UI 提供只读分组依据;该字段不得在前端被解释为新模型权重、方向 call 或预测分数。P9/P40a 不接入新闻、FIRMS/VIIRS、Kpler/Vortexa 或任何新外部源;不新增方向枚举;不改变 `finalizeBias()`、`evaluateGlobalOverlay()`、Brent promotion、scoring、decision、execution、position、Heatmap 或 cross-validation。
 
-P10 新增前端只读 `NEWS EVENT WATCH / 新闻事件观察`:该区不改变 `data/oil-directional-pressure.json` schema,不新增 ODP build 输入,只在浏览器端复用既有 `data/world-order-stress.json.externalSources.gdelt.summary` 与 `marketConfirmationInput.brent` 做广义新闻事件代理展示。它用于标注近实时事件背景与市场确认是否需要观察,不是 ODP 专用新闻 API、不是 FIRMS/VIIRS、不是 Kpler/Vortexa、不是船舶级 AIS 流向确认,也不得写成霍尔木兹通道中断、断供或油价方向的独立确认。它不进入 `finalBias` / classifier / `interpretation.globalOverlay` / `values.*` / scoring / `decisionModel` / `executionLock` / `positionGuidance` / `displayInputsBaseline` / `effectiveDisplayInputs` / Global Risk Heatmap / cross-validation。
+P10 新增前端只读 `NEWS EVENT WATCH / 新闻事件观察`:该区不改变 `data/oil-directional-pressure.json` schema,不新增 ODP build 输入,只在浏览器端复用既有 `data/world-order-stress.json.externalSources.gdelt.summary` 与 `marketConfirmationInput.brent` 做广义新闻事件代理展示。它用于标注近实时事件背景与市场确认是否需要观察,不是 ODP 专用新闻 API、不是 FIRMS/VIIRS、不是 Kpler/Vortexa、不是船舶级 AIS 流向确认,也不得写成霍尔木兹通道中断、断供或油价方向的独立确认。它不进入 `finalBias` / classifier / `interpretation.globalOverlay` / `values.*` / scoring / `decisionModel` / `executionLock` / `positionGuidance` / `displayInputsBaseline` / `effectiveDisplayInputs` / Global Risk Heatmap / cross-validation。2026-12-30 起不再读取上述 World Order 旧摘要：`data/oil-news-event-watch.json` 没有加载成功时，各项显示「未加载」。
 
 P28 新增 manual/local `scripts/oil-directional/diagnose-oil-news-events.mjs` + `npm run diagnose:oil-news-events`。diagnosis artifact schema 为 `oil-news-events-diagnosis-p28`,默认 dry-run/no-network;只有显式 `--allow-network` 才访问 GDELT DOC 2.0 public search、Tavily Search API 与 Brave News Search API。Tavily/Brave key 可来自 `TAVILY_API_KEYS` / `BRAVE_API_KEYS` 或 ignored local key files under `manual-artifacts/oil-news/` / `manual-artifacts/local-secrets/`;artifact 只记录 key configured/sourceCount,不得记录 secret 值。输出只能写 ignored `manual-artifacts/oil-news/oil-news-events-diagnosis-latest.json`,包含 sourceResults、queryRuns、bucket summaries、topArticles、productionImpact false map、`promotionEligible=false` 与 `productionDisplayApproved=false`。该 helper 不新增 production schema、不写 `data/*.json` / `realtime/*.json`、不加 workflow、不修改 frontend,不得确认通道关闭、断供、油轮流向、炼厂事故、制裁影响或油价方向,也不得进入 ODP build / classifier / `finalBias` / globalOverlay / `values.*` / scoring / decision / execution / position / Brent promotion / Global Risk Heatmap / cross-validation。
 
@@ -1091,33 +1091,23 @@ unavailable
 - `brentPromotionApplied` 为 boolean。
 - 当 `source="worker-generated-preview"` 时，`updatedAt`、`healthScore`、`criticalMissing` 必须有效，且 `brent` 必须为正数。
 
-#### GDELT summary
+#### 已删除的 `externalSources.gdelt`
 
-v28.0H-2C 起，`externalSources.gdelt.summary` 必须明确记录 query throttle / partial success / stale cache fallback 状态。
-
-字段 contract：
-
-- `totalArticles`、`conflictEvents`、`sanctionsEvents`、`blockadeOrChokepointEvents`、`successCount`、`failureCount`、`rateLimitedCount` 必须为 finite number。
-- `regionsCovered`、`topThemes`、`errors` 必须为数组。
-- `queriesRun` 必须为数组，每项至少包含 `label`、`status`、`articleCount`、`error`。
-- `queriesRun[].status` 只能为 `ok` / `partial` / `error` / `rate_limited` / `skipped`。
-- `usedCachedSummary` 必须为 boolean。
-- `cacheReason` 必须为字符串或 `null`。
-- 当 `externalSources.gdelt.status="partial"` 时，`successCount >= 1`。
-- 当 `externalSources.gdelt.status="stale"` 时，`usedCachedSummary=true` 且 `cacheReason` 非空。
-- 当 `externalSources.gdelt.status="error"` 时，`successCount=0`。
+2026-12-30 起不再写这一项（见 [ADR-0132](ADR/0132-world-order-daily-channels.md)）。更早的快照里可能还有，读取方忽略即可。
 
 #### structuralChannels（ADR-0132）
 
-`externalSources.structuralChannels` 可缺省；旧快照和三个来源都没读到过时没有这一项。键只能是 `blocFormation`、`economicWeaponization`、`capitalControlRisk`，每项包含：
+`externalSources.structuralChannels` 必须有且只有 `blocFormation`、`economicWeaponization`、`capitalControlRisk` 三项；缺一项时构建在写文件前停止，检查也不通过。每项包含：
 
 - `status`：`ok` 或 `stale`；`stale` 必须带 `reason`，并保留原来的读数和日期。
 - `value`、`reference`、`score`：`score` 必须等于 `round(100 × value ÷ (value + reference))`，`reference` 和 `calibrationId` 必须与 `config/world-order-structural-channels.json` 一致。
 - `windowStart`、`windowEnd`（`YYYY-MM-DD`）和 `lastFetchedAt`：结束日不得晚于读取时间，读取时间不得晚于 `updatedAt`。结束日最多比读取日早 3 天（`blocFormation`）、10 天（`economicWeaponization`）、60 天（`capitalControlRisk`，结束日就是名单自己的日期）。
 - `blocFormation.days` 是 5 至 7 天的每日汇总数，新的在前，供次日复用，必须能算出 `value`。
-- 有某项读数时，对应维度的 `evidence` 必须有同一得分的来源条目；没有读数时不得有。
+- 对应维度的 `evidence` 必须有同一得分的来源条目。
 
-三项齐全时 `scoringModel.legacyFinancialChannelsRetained=false`，并带 `structuralCalibrationId`。
+`scoringModel` 带 `structuralCalibrationId`，`legacyFinancialChannelsRetained` 固定为 `false`。
+
+`freshness` 按 `ofac`、`sipri`、`acled`、`gdeltEvents` 和这三项的 `status` 计算：全部 `ok` 才是 `fresh`，只要有一个 `ok` 或 `partial` 就是 `partial`。
 
 #### GDELT source policy guard
 
@@ -1129,9 +1119,9 @@ P37 起,`data/gdelt-news-cache.json` 是 GDELT DOC compact cache artifact,`schem
 
 P38 起,`data/gdelt-bubble-watch-cache.json` 是 Bubble Watch `ceo_hedging` 专用 GDELT DOC compact cache artifact,`schemaVersion="gdelt-bubble-watch-cache-p38"`、`module="gdelt-bubble-watch-cache"`、`cacheScope="bubble_watch_ceo_hedging"`。`scripts/build-bubble-watch.mjs` 不得再包含直接 GDELT endpoint marker,必须通过 `scripts/gdelt/fetch-gdelt.mjs` 共享 wrapper 执行串行请求/退避/timeout/脱敏 diagnostics。Bubble Watch build 优先读取 132 小时内 fresh cache,cache 超过该窗口才尝试 live GDELT;live 失败但 21 天内有 cache 时可读取 stale cache;无可用 cache 时才沿用既有 Tavily / Brave / Wind fallback 路径。`Refresh Bubble Watch` workflow 必须提交该 cache;`audit-bubble-watch-sources` 必须 snapshot/restore 该 cache,保持 source-health audit 只读。cache 只允许保存 compact title/url/domain/seendate、脱敏 diagnostics、cache policy、query metadata、productionImpact false map 与边界声明;不得保存正文、snippet、raw response、Authorization header、API key、cookie 或 bearer token。P38 不改变 Bubble Watch 打分公式、红灯多源确认规则、GFRR values、scoring、decision、execution、position、ODP finalBias、Brent promotion、Global Risk Heatmap 或 cross-validation。
 
-P39 起,`data/gdelt-world-order-cache.json` 是 World Order Stress 的 GDELT Cloud v2 `events/summary` compact cache artifact,`schemaVersion="gdelt-world-order-cache-p39"`、`module="gdelt-world-order-cache"`、`cacheScope="world_order_gdelt_cloud"`。`scripts/world-order/fetch-gdelt-cloud.mjs` 不得再包含直接 `gdeltcloud.com/api/v2` endpoint marker 或直接 `fetch(`,必须通过 `scripts/gdelt/fetch-gdelt.mjs` 的 `fetchGdeltCloudJson` 共享 wrapper 执行串行请求/退避/timeout/脱敏 diagnostics。2026-10-02 起，`free_only` 优先于 P39 的时限与实时请求分支。只沿用带有效原采集时间的过期摘要，优先选上一份 World Order 结果，其次选兼容本地缓存，均无可用证据则标 `not_configured`。工作流暂存两个路径，但该策略下构建不产出新 Cloud 缓存，缓存文件无需随日报变化。cache 只允许保存 normalized summary、脱敏 diagnostics、cache policy、query metadata、productionImpact false map 与边界声明;不得保存 raw provider response、Authorization header、API key、cookie 或 bearer token。P39 不改变 World Order overlay-only 评分边界,不进入 `values.*`、main scoring、`decisionModel`、`executionLock`、`positionGuidance`、Action Queue、Trigger Monitor、Invalidation Rules、ODP `finalBias`、Brent promotion、Global Risk Heatmap 或 cross-validation;也不得把 GDELT Cloud 单源摘要写成战争、封锁、断供、油价方向或交易动作确认。
+P39 曾为 World Order 保留 GDELT Cloud 缓存 `data/gdelt-world-order-cache.json`；该文件及其读取代码已于 2026-12-30 删除（[ADR-0132](ADR/0132-world-order-daily-channels.md)）。
 
-P40 新增 read-only post-migration cache health review:`scripts/review-gdelt-cache-health.mjs` + `npm run review:gdelt-cache-health` + `check:gdelt-cache-health`。该 helper 只读取 `data/gdelt-news-cache.json`、`data/oil-news-event-watch.json`、`data/gdelt-bubble-watch-cache.json`、`data/gdelt-world-order-cache.json` 与 `data/world-order-stress.json`,用于复核 Oil News / Bubble Watch / World Order 三条 GDELT 路径是否已经进入 shared-wrapper + compact-cache 纪律,并区分 post-migration placeholder/seed/old-query state 与真实 schema/policy failure。默认只写 ignored `manual-artifacts/gdelt-cache-health/gdelt-cache-health-latest.json`;`--no-output` 完全不写 artifact;默认非严格模式下 `WATCH`/`WARN` 不使 `check:all` 失败,但 `FAIL` 会使 `check:all` 失败,`--strict` 仅供人工在 scheduled refresh 后做硬复核。P40 不访问网络、不请求 GDELT、不写 production `data/*.json` / `realtime/*.json`,不改变 Oil News/Bubble Watch/World Order production schema 或 workflow cadence,不得进入 `values.*`、scoring、decision、execution、position、ODP `finalBias`、Brent promotion、Global Risk Heatmap 或 cross-validation。
+P40 新增 read-only post-migration cache health review:`scripts/review-gdelt-cache-health.mjs` + `npm run review:gdelt-cache-health` + `check:gdelt-cache-health`。该 helper 只读取 `data/gdelt-news-cache.json`、`data/oil-news-event-watch.json`、与 `data/gdelt-bubble-watch-cache.json`,用于复核 Oil News / Bubble Watch 两条 GDELT 路径是否已经进入 shared-wrapper + compact-cache 纪律,并区分 post-migration placeholder/seed/old-query state 与真实 schema/policy failure。默认只写 ignored `manual-artifacts/gdelt-cache-health/gdelt-cache-health-latest.json`;`--no-output` 完全不写 artifact;默认非严格模式下 `WATCH`/`WARN` 不使 `check:all` 失败,但 `FAIL` 会使 `check:all` 失败,`--strict` 仅供人工在 scheduled refresh 后做硬复核。P40 不访问网络、不请求 GDELT、不写 production `data/*.json` / `realtime/*.json`,不改变 Oil News/Bubble Watch production schema 或 workflow cadence,不得进入 `values.*`、scoring、decision、execution、position、ODP `finalBias`、Brent promotion、Global Risk Heatmap 或 cross-validation。
 
 2026-07-26 P40 post-refresh context hardening 在既有 review row 上增加 `refreshContext`,并在 `summary.postRefresh` 聚合 `expectedErrorCooldownCount`、`awaitingPostCooldownRefreshCount`、`persistentAfterCooldownCount`、`expectedScheduleGapCount`、`scheduledRefreshOverdueCount` 与 bounded `nextActions`。Oil News 只有在 production watch 本身生成于 `cache.generatedAt + errorCooldownHours` 之后且仍 degraded 时,才标为 `persistent_error_after_cooldown_expiry`;cooldown 内保持 `expected_error_cooldown_after_refresh`,仅 wall-clock 已过 cooldown 但尚无 post-cooldown production refresh 证据时必须保持 `degraded_awaiting_post_cooldown_refresh_evidence`。Bubble Watch 的 132h fresh TTL 不等于 workflow 逾期:在周一 168h cadence + 12h grace 内标为 `expected_pre_refresh_schedule_gap`,越界才标 `scheduled_refresh_overdue`。这些状态不改变 row severity、strict exit 语义、cache TTL/backoff、workflow cadence、fallback authority 或任何 production/scoring 边界。
 
@@ -2275,10 +2265,6 @@ New World Order artifacts carry additive `scoringModel` metadata (`version`, `ca
 ### ACLED common weekly windows
 
 Weekly sanitizer outputs add `quality.weeklyWindow` with a shared `latestWeek`, exact `weeks4`/`weeks12` and six canonical regions. Source-file ranges remain provenance. Legacy aggregates without this proof remain readable history; source summaries set `weeklyWindowAligned=false`, retain `reportedLatestWeek`, expose null weekly metrics and zero weekly scoring contribution. [ADR-0040](ADR/0040-acled-common-week-window.md) defines eligibility and migration.
-
-### GDELT Cloud quantity units
-
-`totalEvents` is a country event aggregation; query diagnostics use `eventCount`. `totalArticles` / query `articleCount` are retained as null because no deduplicated global article count has been verified. `countUnit=country_event_aggregate` records scope. The legacy ODP reader never substitutes articles for events, and future source/cache output normalizes old mislabeled fields. [ADR-0041](ADR/0041-gdelt-event-and-article-units.md).
 
 ### Bubble editorial follow-up status (ADR-0050)
 

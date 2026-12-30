@@ -152,7 +152,7 @@ const median = values => {
   const sorted = [...values].sort((a, b) => a - b), n = sorted.length;
   return n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
 };
-export function prepareResearchCalibration(days, endDay, cloudSamples = []) {
+export function prepareResearchCalibration(days, endDay) {
   const end = parseTimestamp(`${endDay}000000`);
   const sourceDays = Array.from({ length: 49 }, (_, i) => formatTimestamp(end - (48 - i) * DAY).slice(0, 8));
   const available = sourceDays.map(day => days.get(day)?.payload).filter(Boolean);
@@ -168,11 +168,6 @@ export function prepareResearchCalibration(days, endDay, cloudSamples = []) {
   const holdoutReplay = holdout.map(w => ({ endDay: w.endDay, statisticallyQualified: w.statisticallyQualified,
     violenceCount: w.qualifiedViolenceCount, candidateNormalizedPressure: scale !== null && w.statisticallyQualified
       ? Math.round(100 * w.qualifiedViolenceCount / (w.qualifiedViolenceCount + scale)) : null }));
-  const cloudPairs = windows.filter(w => cloudSamples.some(s => s.day.replaceAll('-', '') === w.endDay)).map(w => {
-    const c = cloudSamples.find(s => s.day.replaceAll('-', '') === w.endDay);
-    return { endDay: w.endDay, cloudConflictCount: c.conflictEvents, eventsValidSubsetViolence: w.validSubsetCounts.violence,
-      statisticallyQualified: w.statisticallyQualified, sameCountUnit: false, exactWindowParityVerified: false };
-  });
   return { schemaVersion: 'gdelt-events-calibration-research-v2', definitionId: RESEARCH_DEFINITION,
     productionEligible: false, calibrationApproved: false, scoringConnected: false,
     sourceCoverage: { firstDay: sourceDays[0], lastDay: endDay, expectedDays: 49,
@@ -187,10 +182,9 @@ export function prepareResearchCalibration(days, endDay, cloudSamples = []) {
       sourcePeriodsDisjoint: training.at(-1).endDay < holdout[0].startDay,
       qualifiedTrainingWindows: usableTraining.length, qualifiedHoldoutWindows: usableHoldout.length },
     readiness: scale === null ? 'hold_missing_or_quarantined_source_data' : 'offline_candidate_ready_for_independent_model_review',
-    descriptiveValidSubsetMedian: descriptiveMedian, proposedReferenceScale: scale, holdoutReplay, cloudPairs,
+    descriptiveValidSubsetMedian: descriptiveMedian, proposedReferenceScale: scale, holdoutReplay,
     windows, embargoEndDates: embargo.map(w => w.endDay),
     limitations: ['训练窗口内部重叠，30 个窗口不是 30 个独立样本；六日隔离使训练/检验底层日期不重叠。',
       '18–20 类新闻编码不等于战争或已核实冲突，包含国内暴力事件；跨演员国家仅作敏感性对照。',
-      '隔离坏行不构成合格完整统计；有坏行的窗口不能拟合/冻结评分尺度。',
-      'Cloud 配对只证明日期重合，不证明分类、七日窗口或国家聚合口径等价。'] };
+      '隔离坏行不构成合格完整统计；有坏行的窗口不能拟合/冻结评分尺度。'] };
 }

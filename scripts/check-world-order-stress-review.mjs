@@ -54,13 +54,13 @@ assert(
 );
 
 const degraded = clone(currentPayload);
-degraded.externalSources.gdelt.status = 'stale';
+degraded.externalSources.sipri.status = 'stale';
 degraded.freshness = expectedFreshnessFromSources(degraded.externalSources);
 degraded.sourceMode = expectedSourceMode(degraded.freshness);
 degraded.confidence = 0.95;
 const degradedReport = review(degraded);
 assert(degradedReport.review.status === 'WARN', 'degraded but coherent source state must WARN');
-assert(hasCode(degradedReport, 'gdelt_source_stale'), 'degraded GDELT source watch code is missing');
+assert(hasCode(degradedReport, 'sipri_source_stale'), 'degraded SIPRI source watch code is missing');
 assert(hasCode(degradedReport, 'degraded_sources_high_confidence'), 'degraded high-confidence watch is missing');
 
 const freshnessMismatch = clone(degraded);
@@ -116,8 +116,10 @@ const weakMarketScored = scoreWorldOrderStress({
   externalSources: currentPayload.externalSources,
   marketConfirmation: { state: 'weak', score: 36 },
   dataPayload: JSON.parse(readText('data/radar-data.json')),
-  // This fixture tests the legacy market modifier, independent of Events availability.
-  rules: { ...JSON.parse(readText('config/world-order-rules.json')), gdeltEvents: { enabled: false } }
+  rules: JSON.parse(readText('config/world-order-rules.json')),
+  gdeltEvents: currentPayload.externalSources.gdeltEvents,
+  structuralChannels: currentPayload.externalSources.structuralChannels,
+  nowMs: Date.parse(currentPayload.updatedAt)
 });
 assert(weakMarketScored.decisionModifier.riskBias === 'neutral', 'weak market must keep neutral risk bias');
 assert(weakMarketScored.decisionModifier.maxStateBoost === 0, 'weak market must keep zero state boost');

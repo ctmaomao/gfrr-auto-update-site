@@ -2,6 +2,8 @@
 
 状态：2026-10-10 owner 在既有设计后要求“请继续下一步”，批准本地实施与验证；独立审阅、远端集成和生产验收待执行。
 
+> 2026-12-30 更新：下文保留的历史 Cloud 代理已由 [ADR-0132](0132-world-order-daily-channels.md) 替换并删除。缺少 Events 或任一每日来源时，这次刷新不发布；不再有旧路径可以退回。
+
 ## 方案与边界
 
 在现有 World Order 独立 overlay 内新增 gdeltEvents，替换和平红利退潮的 GDELT 0.20 和多战区冲突的 GDELT 0.70 输入。其他权重不变；阵营化、经济金融武器化、资本管制保留历史 Cloud 代理及其时效折扣。新源不进入主风险打分、决策、执行、仓位或交叉验证的源证据。Cloud 的 free_only 和旧严格 parser/qualification 保留。

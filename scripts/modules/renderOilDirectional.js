@@ -11,7 +11,7 @@
 // (guarded by check:oil-directional-zh-copy) — these are observational assessments,
 // not instructions.
 
-import { qualifyOdpDisplay, oilObservationMillis, oilEvidenceNumber, crackChangeText } from './oilEvidenceQuality.js?v=wo-channels-20261229b';
+import { qualifyOdpDisplay, oilObservationMillis, oilEvidenceNumber, crackChangeText } from './oilEvidenceQuality.js?v=cloud-removed-20261230a';
 
 const $ = (id) => document.getElementById(id);
 
@@ -100,48 +100,15 @@ const ENERGY_TEXT_IDS = [
   'odp-news-event-note',
   'odp-energy-source-boundary',
 ];
-const EVENT_REGION_ZH = {
-  india: '印度',
-  ukraine: '乌克兰',
-  indonesia: '印度尼西亚',
-  palestine: '巴勒斯坦',
-  mexico: '墨西哥',
-  russia: '俄罗斯',
-  lebanon: '黎巴嫩',
-  nigeria: '尼日利亚',
-  spain: '西班牙',
-  colombia: '哥伦比亚',
-  iran: '伊朗',
-  iraq: '伊拉克',
-  israel: '以色列',
-  yemen: '也门',
-  sudan: '苏丹',
-  taiwan: '台湾',
-  syria: '叙利亚',
-  oman: '阿曼',
-  kuwait: '科威特',
-  qatar: '卡塔尔',
-  'saudi arabia': '沙特',
-  'united arab emirates': '阿联酋',
-  'korea, north': '朝鲜',
-};
-const OIL_EVENT_WATCH_REGIONS = new Set([
-  'iran',
-  'iraq',
-  'kuwait',
-  'qatar',
-  'saudi arabia',
-  'united arab emirates',
-  'oman',
-  'yemen',
-  'israel',
-  'palestine',
-  'lebanon',
-  'syria',
-  'russia',
-  'ukraine',
-  'nigeria',
-]);
+const NEWS_TONE_LEAVES = [
+  ['odp-news-event-status', 'odp-news-event-status'],
+  ['odp-news-event-headline-gate', 'odp-news-headline-gate'],
+  ['odp-news-event-source-health', 'odp-news-source-health'],
+  ['odp-news-event-web-ngrams-health', 'odp-news-web-ngrams-health'],
+  ['odp-news-event-web-ngrams-age', 'odp-news-web-ngrams-health'],
+  ['odp-news-event-claim-polarity', 'odp-news-claim-polarity'],
+  ['odp-news-event-claim-quality', 'odp-news-claim-quality'],
+];
 const EVIDENCE_ROLE_ORDER = [
   {
     role: 'core_physical_anchor',
@@ -229,13 +196,7 @@ function clearEnergyAddendum() {
   for (const id of ENERGY_TEXT_IDS) setLeafText(id, '—');
   setToneClass('odp-brent-basis-alert', 'odp-brent-basis-alert', '');
   setToneClass('odp-global-forecast-status', 'odp-global-forecast-status', '');
-  setToneClass('odp-news-event-status', 'odp-news-event-status', '');
-  setToneClass('odp-news-event-headline-gate', 'odp-news-headline-gate', '');
-  setToneClass('odp-news-event-source-health', 'odp-news-source-health', '');
-  setToneClass('odp-news-event-web-ngrams-health', 'odp-news-web-ngrams-health', '');
-  setToneClass('odp-news-event-web-ngrams-age', 'odp-news-web-ngrams-health', '');
-  setToneClass('odp-news-event-claim-polarity', 'odp-news-claim-polarity', '');
-  setToneClass('odp-news-event-claim-quality', 'odp-news-claim-quality', '');
+  for (const [id, base] of NEWS_TONE_LEAVES) setToneClass(id, base, '');
 }
 function renderGlobalForecastGap(oilData, radarData) {
   const macro = radarData?.macroDrivers || {};
@@ -261,107 +222,12 @@ function renderGlobalForecastGap(oilData, radarData) {
   setLeafText('odp-global-forecast-note', 'EIA STEO 预测/估算背景，同一 EIA 体系，不独立确认、不提高置信。月期不是实时观察日，也不是实时全球库存或已发生的供应变化。');
 }
 
-function eventSourceStatusZh(status) {
-  return ({
-    ok: '已接入',
-    stale: '沿用缓存',
-    error: '源不可用',
-    manual_required: '等待手动源',
-    not_configured: '未配置',
-    disabled: '未启用',
-  })[status] || '源不可用';
-}
-function eventRegionName(value) {
-  if (typeof value === 'string') return value.trim();
-  if (value && typeof value.key === 'string') return value.key.trim();
-  return '';
-}
-function eventRegionZh(value) {
-  const key = eventRegionName(value);
-  if (!key) return '';
-  return EVENT_REGION_ZH[key.toLowerCase()] || key;
-}
-function uniqueEventRegions(values) {
-  const out = [];
-  const seen = new Set();
-  for (const value of values || []) {
-    const key = eventRegionName(value);
-    const normalized = key.toLowerCase();
-    if (!key || seen.has(normalized)) continue;
-    seen.add(normalized);
-    out.push(key);
-  }
-  return out;
-}
-export function renderLegacyOilEventNewsLayer(worldOrderStressData) {
-  const gdelt = worldOrderStressData?.externalSources?.gdelt || {};
-  const summary = gdelt.summary && typeof gdelt.summary === 'object' ? gdelt.summary : {};
-  const status = typeof gdelt.status === 'string' ? gdelt.status : '';
-  const count = (...values) => {
-    const value = values.find(value => typeof value === 'number' && Number.isFinite(value) && value >= 0);
-    return value === undefined ? null : Math.round(value);
-  };
-  const conflictEvents = count(summary.conflictEvents, summary.totalEvents);
-  const sanctionsEvents = count(summary.sanctionsEvents);
-  const chokepointEvents = count(summary.blockadeOrChokepointEvents);
-  const totalEvents = count(summary.totalEvents);
-  const keyConflictRegions = uniqueEventRegions(summary.keyConflictRegions);
-  const visibleRegions = uniqueEventRegions([
-    ...keyConflictRegions,
-    ...(Array.isArray(summary.regionsCovered) ? summary.regionsCovered : []),
-    ...(Array.isArray(summary.topCountries) ? summary.topCountries : []),
-  ]);
-  const oilWatchRegions = visibleRegions.filter((region) => OIL_EVENT_WATCH_REGIONS.has(region.toLowerCase()));
-  const regionText = visibleRegions.slice(0, 4).map(eventRegionZh).filter(Boolean).join(' / ') || '—';
-  const oilRegionText = oilWatchRegions.slice(0, 4).map(eventRegionZh).filter(Boolean).join(' / ');
-  const fetchedAt = formatUtcMinute(gdelt.lastFetchedAt || summary.attemptedAt);
-  const cached = summary.usedCachedSummary === true ? ' · 缓存' : '';
-  const marketInput = worldOrderStressData?.marketConfirmationInput || {};
-  const marketText = newsMarketSnapshotText(marketInput);
-
-  let statusText = eventSourceStatusZh(status);
-  let tone = '';
-  if (status === 'ok' && (chokepointEvents > 0 || sanctionsEvents > 0 || oilWatchRegions.length > 0 || conflictEvents > 0)) {
-    statusText = '广义事件观察';
-    tone = 'yellow';
-  } else if (status === 'ok' && [conflictEvents, sanctionsEvents, chokepointEvents].every(value => value !== null)) {
-    statusText = '未见事件压力';
-    tone = 'green';
-  } else if (status === 'ok') {
-    statusText = conflictEvents === null ? '事件计数缺失' : '事件计数不完整';
-  } else if (status === 'stale') {
-    tone = 'yellow';
-  }
-
-  const eventContext = oilRegionText
-    ? `重点地区含 ${oilRegionText},作为能源事件背景观察。`
-    : '未从广义摘要中识别出重点能源地区。';
-  const directContext = chokepointEvents > 0 || sanctionsEvents > 0
-    ? `制裁 ${sanctionsEvents ?? '—'} / 通道 ${chokepointEvents ?? '—'} 起需人工核验。`
-    : '当前摘要未给出制裁或通道中断的直接计数。';
-
-  setLeafText('odp-news-event-status', statusText);
-  setToneClass('odp-news-event-status', 'odp-news-event-status', tone);
-  const eventWindowText = totalEvents === null ? '事件数未知' : `${totalEvents} 起事件（按国家汇总）`;
-  const conflictText = conflictEvents === null ? '事件数未知' : `${conflictEvents} 起事件`;
-  setLeafText('odp-news-event-window', `${fetchedAt || '—'}${cached} · ${eventWindowText} · 去重报道数未知`);
-  setLeafText('odp-news-event-conflict', `${conflictText} · ${regionText}`);
-  setLeafText('odp-news-event-sanctions', `制裁 ${sanctionsEvents ?? '—'} / 通道 ${chokepointEvents ?? '—'}`);
-  setLeafText('odp-news-event-headline-gate', '专用闸门未接入');
-  setToneClass('odp-news-event-headline-gate', 'odp-news-headline-gate', 'yellow');
-  setLeafText('odp-news-event-source-health', '广义 GDELT 摘要 · 专用三源未接入');
-  setToneClass('odp-news-event-source-health', 'odp-news-source-health', 'yellow');
-  setLeafText('odp-news-event-web-ngrams-health', '聚合背景未批准或未加载 · 不用于当前新闻信号');
-  setToneClass('odp-news-event-web-ngrams-health', 'odp-news-web-ngrams-health', 'yellow');
-  setLeafText('odp-news-event-web-ngrams-age', '历史审阅样本日期待核 · 不用于当前新闻信号');
-  setToneClass('odp-news-event-web-ngrams-age', 'odp-news-web-ngrams-health', 'yellow');
-  setLeafText('odp-news-event-market', marketText);
-  setLeafText('odp-news-event-claim-polarity', '专用主张聚合未接入 · 不展示标题原文');
-  setToneClass('odp-news-event-claim-polarity', 'odp-news-claim-polarity', 'yellow');
-  setLeafText('odp-news-event-claim-quality', '专用主张质量未接入 · 不展示标题原文');
-  setToneClass('odp-news-event-claim-quality', 'odp-news-claim-quality', 'yellow');
-  setLeafText('odp-news-event-title-risk', '缺专用标题风险字段 · 不展示标题原文');
-  setLeafText('odp-news-event-note', `本层复用已有 GDELT 广义新闻事件摘要,用于提示油价相关地缘背景是否需要观察;它不是 ODP 专用新闻 API,也不确认霍尔木兹通道中断、断供或船舶级流向。${eventContext}${directContext}后续只有与价格结构、咽喉转运、库存/供需锚点和卫星/设施事件同时印证时,才提高事件观察置信度。`);
+// The dedicated news file did not load. Say so; do not fall back to another module's figures.
+function renderMissingOilEventNews(worldOrderStressData) {
+  for (const id of ENERGY_TEXT_IDS) if (id.startsWith('odp-news-event-')) setLeafText(id, '未加载');
+  for (const [id, base] of NEWS_TONE_LEAVES) setToneClass(id, base, 'yellow');
+  setLeafText('odp-news-event-market', newsMarketSnapshotText(worldOrderStressData?.marketConfirmationInput || {}));
+  setLeafText('odp-news-event-note', '油价新闻事件数据本次没有加载成功，因此不显示新闻信号。这不代表没有相关事件。');
 }
 function newsEventTone(data) {
   if (!data || typeof data !== 'object') return '';
@@ -724,7 +590,7 @@ function renderOilEventNewsLayer(oilNewsEventWatchData, worldOrderStressData) {
     ? oilNewsEventWatchData
     : null;
   if (!data) {
-    renderLegacyOilEventNewsLayer(worldOrderStressData);
+    renderMissingOilEventNews(worldOrderStressData);
     return;
   }
 

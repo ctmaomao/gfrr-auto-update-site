@@ -2,7 +2,7 @@ import calibration from '../../config/gdelt-events-conflict-calibration.json' wi
 import { parseTimestamp } from '../gdelt/events-candidate.mjs';
 
 export const EVENTS_MODEL = Object.freeze({ version: calibration.modelVersion, calibrationId: calibration.id,
-  comparableToLegacy: false, legacyFinancialChannelsRetained: true });
+  comparableToLegacy: false, legacyFinancialChannelsRetained: false });
 export const EVENTS_SOURCE_SCHEMA = 'gdelt-events-conflict-source-v1';
 if (!(Number.isFinite(calibration.scaleLower) && Number.isFinite(calibration.scaleUpper) && calibration.scaleLower > 0 && calibration.scaleUpper >= calibration.scaleLower)) throw new Error('events_calibration_invalid');
 export function intervalConflictScore(lower, upper) {

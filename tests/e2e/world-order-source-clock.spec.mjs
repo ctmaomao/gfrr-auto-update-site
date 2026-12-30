@@ -7,10 +7,9 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.clock.install({ time: new Date('2026-11-13T12:00:00Z') });
     const wo = JSON.parse(readFileSync('data/world-order-stress.json', 'utf8'));
-    // This test covers the older wording; the daily channels are covered in world-order-events.spec.mjs.
-    delete wo.externalSources.structuralChannels;
+    const { blocFormation } = wo.externalSources.structuralChannels;
     wo.updatedAt = '2026-11-13T07:00:00Z';
-    wo.externalSources.gdelt.lastFetchedAt = '2026-09-23T01:14:09Z';
+    blocFormation.windowEnd = '2026-11-11';
     await page.route('**/data/world-order-stress.json*', route => route.fulfill({ json: wo }));
     await page.goto('/index.html?view=radar');
     await expect(page.locator('body')).toHaveClass(/gfrr-data-ready/);
@@ -18,7 +17,7 @@ for (const width of [1440, 390]) {
     const clock = page.locator('#wo-detail-source-clock');
     await expect(clock).toContainText('已过5小时');
     await expect(page.locator('.wo-freshness')).toContainText('以下源时效为采集时评级');
-    await expect(clock).toContainText('2026-09-23 01:14 UTC');
+    await expect(clock).toContainText('阵营摩擦截至 2026-11-11');
     await expect(page.locator('#world-order-stress-section')).not.toContainText('需手动下载并导入');
     const capture = async name => {
       await page.evaluate(() => document.fonts.ready);
@@ -36,12 +35,12 @@ for (const width of [1440, 390]) {
     await expect(clock).toContainText('已过29小时');
     await expect(page.locator('#wo-detail-score')).toHaveText(score);
     wo.updatedAt = '2026-11-15T00:00:00Z';
-    wo.externalSources.gdelt.lastFetchedAt = '2026-02-30';
+    blocFormation.windowEnd = '2026-02-30';
     await page.reload();
     await expect(page.locator('body')).toHaveClass(/gfrr-data-ready/);
     await page.locator('#world-order-stress-section > summary').click();
     await expect(clock).toContainText('生成时间待核验');
-    await expect(clock).toContainText('获取时间待核验');
+    await expect(clock).toContainText('阵营摩擦截至 日期待核验');
     await capture('world-order-invalid-clocks');
   });
 }

@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { ACLED_WEEKLY_REGIONS } from '../../scripts/world-order/acled-weekly-coverage.mjs';
 import { buildCommonWeeklyWindow, weeklyWindowProblem, applyAcledWeeklyWindowGuard } from '../../scripts/world-order/acled-weekly-window.mjs';
 import { scoreWorldOrderStress } from '../../scripts/world-order/score-world-order-stress.mjs';
+import { dailyChannels } from '../helpers/world-order-channels.mjs';
 
 const endMs=Math.floor(Date.now()/86400000)*86400000-7*86400000;
 const week=n=>new Date(endMs+n*7*86400000).toISOString().slice(0,10);
@@ -61,7 +62,8 @@ test('actual sanitizer output aligns global, regional and hotspots and preserves
     assert.equal(guarded.status,'partial');assert.equal(guarded.summary.eventsLast4Weeks,null);
     assert.equal(guarded.summary.reportedLatestWeek,result.latestWeek);assert.equal(guarded.summary.sourceFreshness,'expired');
     assert.equal(guarded.evidence.length,0);
-    const scored=scoreWorldOrderStress({externalSources:{acled:guarded,gdelt:{status:'error'},ofac:{status:'error'},sipri:{status:'error'}},marketConfirmation:{score:0,evidence:[]},dataPayload:{modules:{}},rules:{}});
+    const world=JSON.parse(fs.readFileSync('data/world-order-stress.json')), nowMs=Date.parse(world.updatedAt);
+    const scored=scoreWorldOrderStress({gdeltEvents:world.externalSources.gdeltEvents,structuralChannels:dailyChannels(nowMs),nowMs,externalSources:{acled:guarded,ofac:{status:'error'},sipri:{status:'error'}},marketConfirmation:{score:0,evidence:[]},dataPayload:{modules:{}},rules:{}});
     assert.equal(scored.dimensions.peaceDividendRetreat.evidence[1].value,0);
     assert.equal(source.summary.eventsLast4Weeks,999);
   } finally { fs.rmSync(fixture,{recursive:true,force:true}); }
