@@ -5,22 +5,22 @@
 
 import {
   $,
-} from './config.js?v=cloud-removed-20261230a';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=cloud-removed-20261230a';
+} from './config.js?v=cloud-removed-20261230b';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=cloud-removed-20261230b';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=cloud-removed-20261230a';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=cloud-removed-20261230a';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=cloud-removed-20261230a';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=cloud-removed-20261230a';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=cloud-removed-20261230a';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=cloud-removed-20261230a';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=cloud-removed-20261230a';
-import { resolveCrackSpread, crackChangeText } from './oilEvidenceQuality.js?v=cloud-removed-20261230a';
+} from './macroOverviewDisplayHelpers.js?v=cloud-removed-20261230b';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=cloud-removed-20261230b';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=cloud-removed-20261230b';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=cloud-removed-20261230b';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=cloud-removed-20261230b';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=cloud-removed-20261230b';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=cloud-removed-20261230b';
+import { resolveCrackSpread, crackChangeText } from './oilEvidenceQuality.js?v=cloud-removed-20261230b';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 

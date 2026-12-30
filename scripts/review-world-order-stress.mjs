@@ -197,6 +197,14 @@ function validateSources(payload, findings) {
       );
     }
   }
+  // check:world-order validates these in full; here a source that is not ok is only named.
+  const { gdeltEvents, structuralChannels } = payload.externalSources ?? {};
+  for (const [name, source] of [['gdeltEvents', gdeltEvents], ...Object.entries(structuralChannels ?? {})]) {
+    const status = source?.status ?? 'missing';
+    if (status !== 'ok') {
+      addFinding(findings, 'watch', `${name}_source_${status}`, `${name} source status is ${status}.`, `inspect_${name}_source_health`);
+    }
+  }
 }
 
 function validateAggregateState(payload, findings) {

@@ -10,6 +10,7 @@ import { readEventsZip } from '../../scripts/gdelt/events-zip.mjs';
 import { scoreWorldOrderStress } from '../../scripts/world-order/score-world-order-stress.mjs';
 import { STRUCTURAL_KEYS, averageTradePolicy, countAssetFreezes, countBlocFriction, fetchStructuralChannels, structuralScore, validateStructuralChannels }
   from '../../scripts/world-order/structural-channels.mjs';
+import { freshnessFromSources } from '../../scripts/world-order/normalize-world-order-inputs.mjs';
 import { worldOrderSourceClock, worldOrderSourceDisclosure } from '../../scripts/modules/worldOrderSourceDisplay.js';
 
 const nowMs = Date.parse('2026-12-29T23:20:00Z'), DAY = 86400000;
@@ -158,6 +159,17 @@ test('each reading moves only its own dimension; without all three nothing is sc
     const run = spawnSync(process.execPath, ['--input-type=module', '-e', child], { input: JSON.stringify(output), encoding: 'utf8', windowsHide: true });
     assert.equal(run.status, refusal ? 1 : 0, run.stdout + run.stderr);
     if (refusal) assert.match(run.stderr, refusal);
+  }
+});
+test('freshness is judged on every scored source and ignores the removed summary', () => {
+  const all = status => ({ gdelt: { status: 'stale' }, ofac: { status }, sipri: { status }, acled: { status }, gdeltEvents: { status },
+    structuralChannels: Object.fromEntries(STRUCTURAL_KEYS.map(key => [key, { status }])) });
+  assert.equal(freshnessFromSources(all('ok')), 'fresh');
+  assert.equal(freshnessFromSources(all('stale')), 'stale');
+  assert.equal(freshnessFromSources(all('error')), 'error');
+  for (const change of [x => { x.gdeltEvents.status = 'stale'; }, x => { delete x.gdeltEvents; }, ...STRUCTURAL_KEYS.map(key => x => { x.structuralChannels[key].status = 'stale'; })]) {
+    const sources = all('ok'); change(sources);
+    assert.equal(freshnessFromSources(sources), 'partial');
   }
 });
 test('the page names each reading date and says when a source stopped or has no date', async () => {

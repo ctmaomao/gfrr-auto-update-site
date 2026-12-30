@@ -174,7 +174,7 @@ npm run check:data:strict-live-alignment
 - `confidence` 必须为 `0-1`。
 - `freshness` 只能为 `fresh` / `stale` / `partial` / `error`。
 - `state` 只能为 `normal_globalization` / `friction_rising` / `bloc_fragmentation` / `multi_theater_stress` / `war_economy_stress`。
-- `externalSources` 必须包含 `gdelt` / `ofac` / `sipri` / `acled`。
+- `externalSources` 必须包含 `ofac` / `sipri` / `acled` / `gdeltEvents` / `structuralChannels`。
 - `marketConfirmationInput` 必须记录市场确认使用的输入源、时间和关键市场值。
 - `dimensions` 必须包含和平红利退潮、阵营化与联盟硬化、多战区冲突、经济金融武器化、资本管制与金融抑制风险和市场确认。
 - `decisionModifier` 只用于解释未来潜在状态修正，不在 H-1 接入现有决策状态机。
@@ -197,7 +197,7 @@ H-5A 的 UI source / trend / direction labels 也是 presentation-only derivatio
 
 H-4 的 build summary / check summary / review helper 只改变 stdout 可读性，不改变 JSON contract。`check:world-order` 已纳入 `check:all`，但 `build:world-order` 仍需显式运行，不得加入默认完整检查。
 
-2026-07-26 起，`review:world-order` 升级为 `world-order-source-health-consistency-review-v1` 只读复核：按 GDELT / OFAC / SIPRI / ACLED 四源状态重算 `freshness` 与 `sourceMode`，覆盖单源降级、聚合状态错配、异常高置信度提示、source timestamp、结构性风险文案及 `decisionModifier` 的 future-reference-only 边界。`check:world-order` 通过 synthetic replay 锁定这些规则；默认 `WARN` 不阻断，`FAIL` 阻断，人工硬复核可加 `--strict`。该复核不联网、不写 artifact/production data，不改变 overlay score、权重、前端、workflow、`values.*`、main scoring、decision、execution、position、Worker 或 cross-validation。
+2026-07-26 起，`review:world-order` 升级为 `world-order-source-health-consistency-review-v1` 只读复核：按 OFAC / SIPRI / ACLED、免费 Events 和三个每日来源的状态重算 `freshness` 与 `sourceMode`，覆盖单源降级、聚合状态错配、异常高置信度提示、source timestamp、结构性风险文案及 `decisionModifier` 的 future-reference-only 边界。`check:world-order` 通过 synthetic replay 锁定这些规则；默认 `WARN` 不阻断，`FAIL` 阻断，人工硬复核可加 `--strict`。该复核不联网、不写 artifact/production data，不改变 overlay score、权重、前端、workflow、`values.*`、main scoring、decision、execution、position、Worker 或 cross-validation。
 
 ### divergenceLayer 背离解释层 contract
 
@@ -859,7 +859,7 @@ P31 扩展 `data/oil-news-event-watch.json` production schema:新增 `titleRisk`
 
 P32 前端只读消费 P31 的 `titleRisk` / `headlineDisplayReadiness` 聚合字段,在 ODP `NEWS EVENT WATCH` 中展示标题闸门与标题风险计数。该展示只能使用 readiness state、high-claim count、evaluated count、source-domain count 与"不展示标题原文"提示;不得读取或渲染 `topArticles` 标题列表。`check:oil-directional-zh-copy` 必须阻止 `renderOilDirectional.js` 引用 `topArticles`,并要求保留 headline readiness / title-risk 聚合 guard copy。P32 不改变 production artifact schema、不写 `data/*.json` / `realtime/*.json`、不新增抓取源、不改变 P29 workflow,不得进入 ODP build / classifier / `finalBias` / globalOverlay / `values.*` / scoring / decision / execution / position / Brent promotion / Global Risk Heatmap / cross-validation。
 
-P33 前端只读消费 P29 artifact 既有 `sourceStatus` / `queryCoverage` / `aggregate.liveSourceCount`,在 ODP `NEWS EVENT WATCH` 中展示 `来源健康` 聚合文案:三源可用性、查询成功率、降级来源和失败关闭语义。该展示不得增加 artifact 字段,不得读取或渲染 `topArticles`,不得把 GDELT/Tavily/Brave 单一路径新闻报道写成事件确认;legacy World Order GDELT fallback 必须标明专用三源未接入。`check:oil-directional-zh-copy` 必须要求 source-health/fallback copy 保留"失败关闭"与"不把单一路径报道写成确认事件"边界。P33 不写 `data/*.json` / `realtime/*.json`、不新增抓取源、不改变 P29 workflow,不得进入 ODP build / classifier / `finalBias` / globalOverlay / `values.*` / scoring / decision / execution / position / Brent promotion / Global Risk Heatmap / cross-validation。
+P33 前端只读消费 P29 artifact 既有 `sourceStatus` / `queryCoverage` / `aggregate.liveSourceCount`,在 ODP `NEWS EVENT WATCH` 中展示 `来源健康` 聚合文案:三源可用性、查询成功率、降级来源和失败关闭语义。该展示不得增加 artifact 字段,不得读取或渲染 `topArticles`,不得把 GDELT/Tavily/Brave 单一路径新闻报道写成事件确认;`check:oil-directional-zh-copy` 必须要求 source-health copy 保留"失败关闭"与"不把单一路径报道写成确认事件"边界。P33 不写 `data/*.json` / `realtime/*.json`、不新增抓取源、不改变 P29 workflow,不得进入 ODP build / classifier / `finalBias` / globalOverlay / `values.*` / scoring / decision / execution / position / Brent promotion / Global Risk Heatmap / cross-validation。
 
 P34 新增 manual/local `scripts/oil-directional/review-oil-news-source-health-samples.mjs` + `npm run review:oil-news-source-health-samples`。该 helper 默认只读 git history 中最近触碰 `data/oil-news-event-watch.json` 的 sanitized production artifacts,也可读取 `--input` / `--input-dir` 中的 tracked fixtures 或 ignored manual artifacts;输出只能写 ignored `manual-artifacts/oil-news/oil-news-source-health-samples-review-latest.json`。review artifact schema 为 `oil-news-source-health-samples-review-p34`,用于复核多轮 `sourceStatus`、query success-rate range、per-source live/partial/error 分布、GDELT backup instability、Tavily/Brave cross-check readiness、fail-closed copy readiness 与 headline-display guard 状态;固定 `promotionEligible=false`、`productionDisplayApproved=false` 与 productionImpact false map,并且不在输出中保存 article title 字符串。P34 不新增 production schema、不写 `data/*.json` / `realtime/*.json`、不改 frontend、不改变 P29 workflow,不得进入 ODP build / classifier / `finalBias` / globalOverlay / `values.*` / scoring / decision / execution / position / Brent promotion / Global Risk Heatmap / cross-validation。
 
@@ -2276,9 +2276,9 @@ Weekly sanitizer outputs add `quality.weeklyWindow` with a shared `latestWeek`, 
 
 新闻 sourceLedger 可保留 sourceName 与 contentScope（excerpt/title_only），禁止保存 snippet 的规则不变。专业媒体列表、80 字符摘要要求、归因、摘要数字/引述检查、简版数量与长度的现行权威规则见 [ADR-0062](ADR/0062-bubble-editorial-attributed-media.md) 和周度设计的 2026-10-06 窄范围替代节。
 
-### World Order Events 可选来源
+### World Order Events 来源
 
-新模型 gdelt-events-conflict-interval-v1 要求 externalSources.gdeltEvents：enabled/status/lastFetchedAt/confidence、summary 的 schema/calibration/definition、windowStartDay/windowEndDay、672 downloadedFiles、quarantinedRows、零 conflictingIds/ambiguousIds、violenceLower/Upper、channelScoreLower/Upper/channelScore、strictQualification、latestTimestamp 与缓存原因。新旧分数不可直接比较。新源 confidence ≤0.55，stale ≤0.25；保留原 acquisition，72h 后 hold。旧模型历史 JSON 不强制补字段。仅两个冲突维度读新源；其余三维、主模型及交叉验证源证据保持既有路径。见 [ADR-0064](ADR/0064-gdelt-events-conflict-interval-runtime.md)。
+新模型 gdelt-events-conflict-interval-v1 要求 externalSources.gdeltEvents：enabled/status/lastFetchedAt/confidence、summary 的 schema/calibration/definition、windowStartDay/windowEndDay、672 downloadedFiles、quarantinedRows、零 conflictingIds/ambiguousIds、violenceLower/Upper、channelScoreLower/Upper/channelScore、strictQualification、latestTimestamp 与缓存原因。新旧分数不可直接比较。新源 confidence ≤0.55，stale ≤0.25；保留原 acquisition，72h 后 hold。2026-12-30 起 `check:world-order` 只接受含 Events 和三个每日来源的快照。仅两个冲突维度读 Events，不进入主模型。见 [ADR-0064](ADR/0064-gdelt-events-conflict-interval-runtime.md)。
 
 
 ### Bubble weekly editorial essential gates

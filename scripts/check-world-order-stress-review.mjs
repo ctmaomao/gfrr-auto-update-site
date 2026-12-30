@@ -63,6 +63,10 @@ assert(degradedReport.review.status === 'WARN', 'degraded but coherent source st
 assert(hasCode(degradedReport, 'sipri_source_stale'), 'degraded SIPRI source watch code is missing');
 assert(hasCode(degradedReport, 'degraded_sources_high_confidence'), 'degraded high-confidence watch is missing');
 
+const channelStale = clone(currentPayload);
+channelStale.externalSources.structuralChannels.economicWeaponization.status = 'stale';
+assert(hasCode(review(channelStale), 'economicWeaponization_source_stale'), 'a daily source that stopped updating must be named');
+
 const freshnessMismatch = clone(degraded);
 freshnessMismatch.freshness = 'fresh';
 const freshnessMismatchReport = review(freshnessMismatch);

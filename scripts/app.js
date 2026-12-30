@@ -6,11 +6,11 @@ import {
   dataUrl,
   worldOrderStressUrl,
 } from './modules/config.js';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './modules/worldOrderSourceDisplay.js?v=cloud-removed-20261230a';
-import { snapshotDisplayHealth } from './modules/snapshotFreshness.js?v=cloud-removed-20261230a';
-import { renderOfrPrimary } from './modules/renderOfrPrimary.js?v=cloud-removed-20261230a';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './modules/worldOrderSourceDisplay.js?v=cloud-removed-20261230b';
+import { snapshotDisplayHealth } from './modules/snapshotFreshness.js?v=cloud-removed-20261230b';
+import { renderOfrPrimary } from './modules/renderOfrPrimary.js?v=cloud-removed-20261230b';
 
-const APP_VERSION = 'cloud-removed-20261230a';
+const APP_VERSION = 'cloud-removed-20261230b';
 const RELEASE_VERSION_FALLBACK = 'v28.0.10';
 const MARKET_PRICING_METRICS_URL = './data/market-pricing-metrics.json';
 const OIL_DIRECTIONAL_URL = `./data/oil-directional-pressure.json?v=${APP_VERSION}`;
@@ -221,7 +221,7 @@ async function renderLoadedData({ radarData, worldOrderStressData = null, market
   // Stage 4b-1A: 调用 renderMacroOverview (Hero + threshold + pressure-sources)
   let macroOverviewRendered = false;
   try {
-    const { renderMacroOverview } = await import('./modules/renderMacroOverview.js?v=cloud-removed-20261230a');
+    const { renderMacroOverview } = await import('./modules/renderMacroOverview.js?v=cloud-removed-20261230b');
     renderMacroOverview({ radarData, worldOrderStressData, marketPricingMetricsData, oilDirectionalData });
     macroOverviewRendered = true;
   } catch (error) {

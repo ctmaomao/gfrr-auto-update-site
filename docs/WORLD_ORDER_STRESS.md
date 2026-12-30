@@ -172,7 +172,7 @@ npm run diagnose:reliefweb
 
 H-5 只增强前端 UI 解释，不改变 scoring，不修改 `data/world-order-stress.json`，不接入 `decisionModel`。
 
-页面会显示数据质量、置信度解释和当前数据限制。数据质量与置信度解释由展示层根据 `externalSources`、`confidence` 与 `marketConfirmationInput` 派生：GDELT stale / partial、SIPRI manual_required、ACLED manual_required / legacy not_configured 会降低 confidence，并在页面中说明哪些信号来自缓存、代理或未导入数据源。
+页面会显示数据质量、置信度解释和当前数据限制。数据质量与置信度解释由展示层根据 `externalSources`、`confidence` 与 `marketConfirmationInput` 派生：免费 Events 的 stale / partial、SIPRI manual_required、ACLED manual_required / legacy not_configured 会降低 confidence，并在页面中说明哪些信号来自缓存、代理或未导入数据源。
 
 `marketConfirmationInput.source` 会用于说明市场确认来自 Worker 快变量、local realtime fallback 或 Daily baseline。使用 fallback / baseline 时，页面会提示可能滞后。
 

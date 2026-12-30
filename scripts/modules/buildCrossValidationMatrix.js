@@ -1,4 +1,4 @@
-import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=cloud-removed-20261230a';
+import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=cloud-removed-20261230b';
 
 const ASSESSMENT_LABELS = {
   strong_confirmation: '强确认',

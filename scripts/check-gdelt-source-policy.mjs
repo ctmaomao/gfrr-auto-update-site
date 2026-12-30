@@ -163,6 +163,8 @@ function checkEndpointReferences() {
 
   for (const file of files) {
     const text = readText(file);
+    // The paid Cloud service was removed (ADR-0132); no file is exempt.
+    if (/gdeltcloud\.com\/api/u.test(text)) fail(`Retired GDELT Cloud endpoint in ${file}`);
     const matches = matchingLines(text);
     if (matches.length === 0) continue;
     filesWithEndpointReferences.push(file);
