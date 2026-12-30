@@ -26,10 +26,11 @@ const NOW = Date.parse('2026-12-18T02:00:00Z');
 const config = JSON.parse(readFileSync('config/world-order-rules.json', 'utf8')).ofac;
 
 async function summaryFor(t, body, { previousSource = null, status = 200, now = NOW } = {}) {
-  const requested = [];
+  const requested = [], logged = [];
+  t.mock.method(console, 'log', line => logged.push(line)); // a mocked failure must not show up as a warning on the CI run
   t.mock.method(Date, 'now', () => now);
   t.mock.method(globalThis, 'fetch', async (url) => { requested.push(String(url)); return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status }); });
-  return { requested, source: await fetchOfacSummary({ config, previousSource }) };
+  return { requested, logged, source: await fetchOfacSummary({ config, previousSource }) };
 }
 
 test('the official list reproduces the reading published on December 18 from the old page', async t => {
@@ -75,7 +76,8 @@ test('a failed read keeps the previous summary but marks it stale', async t => {
   const { source: good } = await summaryFor(t, LISTED);
   t.mock.restoreAll();
   for (const [body, status] of [[redesigned, 200], ['unavailable', 503]]) {
-    const { source } = await summaryFor(t, body, { previousSource: good, status });
+    const { source, logged } = await summaryFor(t, body, { previousSource: good, status });
+    assert.match(logged.join('\n'), /^::warning::World Order OFAC list not read .*keeping the reading of/u);
     assert.equal(source.status, 'stale');
     assert.equal(source.summary.recentActionsCount, 18);
     assert.equal(source.summary.sourceFreshness, 'stale');
@@ -123,9 +125,11 @@ test('a failed read is published with the same score, and every reader says the 
   assert.ok(evidence(after).confidence < evidence(before).confidence);
   assert.match(worldOrderSourceClock(after, NOW), /美国制裁名单本轮没有读到，沿用 2026-12-18 的读数。$/u);
   assert.doesNotMatch(worldOrderSourceClock(before, NOW), /美国制裁名单/u);
-  const missing = item => JSON.stringify(buildCrossValidationMatrix(dataPayload, item).narratives.find(entry => entry.id === 'world_order_pressure_crossing').missingEvidence);
-  assert.match(missing(after), /美国制裁名单来源没有更新/u);
-  assert.doesNotMatch(missing(before), /美国制裁名单/u);
+  const narrative = item => buildCrossValidationMatrix(dataPayload, item).narratives.find(entry => entry.id === 'world_order_pressure_crossing');
+  assert.match(JSON.stringify(narrative(after).missingEvidence), /美国制裁名单来源没有更新/u);
+  assert.doesNotMatch(JSON.stringify(narrative(before).missingEvidence), /美国制裁名单/u);
+  assert.match(JSON.stringify(narrative(after).supportingEvidence), /不能确认当前活动/u);
+  assert.match(JSON.stringify(narrative(before).supportingEvidence), /存在现实活动/u);
   for (const script of ['check-world-order-stress.mjs', 'check-world-order-stress-review.mjs', 'check-world-order-narrative-density.mjs']) {
     const run = checkPublished(script, after);
     assert.equal(run.status, 0, `${script}\n${run.stdout}${run.stderr}`);

@@ -865,7 +865,9 @@ function buildWorldOrderNarrative(data, worldOrderStressData) {
     ));
   }
   if (ofacRecentActionsCount !== null && ofacRecentActionsCount > 0) {
-    supportingEvidence.push(evidence('ofac_recent_actions', formatNumber(ofacRecentActionsCount, 0), 'OFAC 近期行动为非零，经济金融武器化维度存在现实活动'));
+    supportingEvidence.push(evidence('ofac_recent_actions', formatNumber(ofacRecentActionsCount, 0), externalSources.ofac?.status === 'stale'
+      ? '上次读到的 OFAC 行动为非零；本轮没有读到，不能确认当前活动'
+      : 'OFAC 近期行动为非零，经济金融武器化维度存在现实活动'));
   }
   if (riskBias === 'upward') {
     supportingEvidence.push(evidence('decision_modifier_risk_bias', riskBias, 'World Order modifier 对结构性风险给出 upward bias'));
