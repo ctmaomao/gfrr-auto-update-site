@@ -80,6 +80,10 @@ for (const stepName of [
   'Commit refreshed weekly editorial'
 ]) requireReadyGate(stepName);
 
+if (workflow.split("editorial_ready == 'true' && steps.editorial_provider.outputs.draft_accepted == 'true'").length !== 6) {
+  errors.push(`${WORKFLOW} must not review, write, validate or commit without an accepted draft`);
+}
+
 for (const marker of [
   'schedule:',
   'continue-on-error: true',

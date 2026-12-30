@@ -127,7 +127,7 @@ for (const marker of [
 
 for (const marker of [
   'WIND_API_KEY: ${{ secrets.WIND_API_KEY }}',
-  'GFRR_MAIN_SCORE_WIND_FALLBACK: "1"',
+  "GFRR_MAIN_SCORE_WIND_FALLBACK: ${{ github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && '0' || '1' }}",
   'npm run build:data'
 ]) {
   if (!dailyWorkflow.includes(marker)) fail(`build-daily-radar-data workflow missing marker: ${marker}`);

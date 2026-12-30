@@ -451,6 +451,17 @@ v28.0G-3 起，GitHub Actions Summary 顶部会明确显示 `Worker-first Health
 
 E-4 后先观察 Worker health workflow 与 secondary freshness，不继续堆新 secondary source。HY OAS、real10y、credit spread proxy、liquidity proxy 和其它 macro stress indicators 如需加入，必须另开版本、一轮一个、先进入 isolated secondary diagnostic，并继承 short timeout / try-catch / isolated payload / health warning-only 原则。
 
+## 4B. 收到失败邮件时先看什么
+
+规则和理由见 [ADR-0133](ADR/0133-alarms-and-self-healing.md)。
+
+1. **「自动恢复」失败：需要处理。** 错误行写明是哪一项更新、自动重跑了几次、失败记录在哪里。修好并让那一项成功一次后，它自己恢复正常。
+2. **清单里的免费更新失败**（日报、世界秩序、石油新闻、油价方向压力、油田热点、泡沫页周更和信用利差、纳指估值、四周期候选、Pages）：先不用管，几小时内会自动重跑，最多两次。GitHub 实际每天启动它约三次。
+3. **其他流程失败**：不会自动重跑，按各节排查。
+4. 运行成功但带警告（点评初稿没通过、来源临时读不到、ACLED 登录被拒、研究记录缺一天）：不用处理。
+
+暂停自动重跑：在 Actions 页停用「自动恢复」。增减项目改 `scripts/self-heal.mjs` 的清单；付费流程和 ACLED 下载不得列入。
+
 ## 5. Daily workflow 排查
 
 检查 GitHub Actions 中的：

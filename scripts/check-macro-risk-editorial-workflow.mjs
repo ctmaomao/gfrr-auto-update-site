@@ -35,6 +35,7 @@ assert(workflow.includes('id: build_input'), 'workflow must expose compact-input
 // writer and cost assertions remain and now require durable budget admission.
 assert(!/^  schedule:/m.test(workflow) && !workflow.includes('cron:'), 'upstream completion replaces the independent paid cron');
 assert(count(workflow, "if: steps.admission.outputs.refresh_allowed == 'true' && steps.build_input.outputs.editorial_ready == 'true'") === 7, 'every provider/review/write step must require budget and editorial readiness');
+assert(count(workflow, "editorial_ready == 'true' && steps.editorial_provider.outputs.draft_accepted == 'true'") === 6, 'a run without an accepted draft must not review, project, write or commit');
 assert(workflow.includes("if: steps.admission.outputs.refresh_allowed == 'true' && steps.build_input.outputs.editorial_ready == 'false'") && workflow.includes('SKIPPED_NO_CREDIBLE_NEWS'), 'workflow must verify the admitted no-credible-news skip is side-effect free');
 for (const name of ['Prepare transient artifact directory', 'Collect near-7-day macro news', 'Build compact editorial evidence pack']) {
   const step = workflow.split(`- name: ${name}`)[1]?.split('\n      - name:')[0];

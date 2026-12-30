@@ -1,0 +1,38 @@
+# A failed run of this workflow is the one message that needs a person; see scripts/self-heal.mjs.
+name: 自动恢复（只有它失败才需要处理）
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 */3 * * *'
+
+permissions:
+  contents: read
+  # Reads run history and starts listed free workflows again.
+  actions: write
+
+concurrency:
+  group: self-heal
+  cancel-in-progress: false
+
+jobs:
+  heal:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Restart free refreshes that failed or did not run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/self-heal.mjs

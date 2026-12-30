@@ -66,6 +66,11 @@ and [workflow dispatch](https://docs.github.com/en/rest/actions/workflows#create
 
 ## Status and recovery
 
+A refused or interrupted download (`collection_failed`) publishes nothing. It ends as
+a warning while the committed week is at most ten days old and ACLED named no reason
+the account owner must act on; otherwise, and for every other failure, the run fails
+([ADR-0133](ADR/0133-alarms-and-self-healing.md)). Nothing is retried in either case.
+
 `refresh_dispatched_site_pending` means configuration committed and dispatch
 accepted, **not website verified**. Retain `receipt` and exact refresh run ID from
 the sanitized Actions log. Deployment acceptance compares the deployed World

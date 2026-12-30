@@ -1,4 +1,5 @@
 import { publicFailureReason, safeProviderDiagnostics } from '../lib/editorial-safe-diagnostics.mjs';
+import { recordDraftOutcome } from '../lib/editorial-draft-outcome.mjs';
 import fs from 'node:fs/promises';
 import process from 'node:process';
 
@@ -52,6 +53,7 @@ async function main() {
   try {
     const result = await requestWeeklyEditorial({ input, apiKey });
     writeJson(options.output, result.output);
+    recordDraftOutcome(null);
     console.log(`Bubble Watch DeepSeek weekly editorial PASS (apiCallCount=${result.diagnostics.apiCallCount}, retryCount=0, repairCount=${result.diagnostics.repairCount}, model=${result.diagnostics.model}, output=${options.output})`);
   } catch (error) {
     const classification = classifyProviderFailure(error);
@@ -84,6 +86,7 @@ async function main() {
     };
     writeJson(options.failureOutput, failureArtifact);
     publicReason = publicFailureReason(classification.category, failureArtifact.requestDiagnostics.response);
+    if (recordDraftOutcome(classification.category)) return;
     throw new Error(`${classification.category}; sanitized failure artifact=${options.failureOutput}`);
   }
 }

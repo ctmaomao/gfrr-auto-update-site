@@ -133,19 +133,19 @@ jobs:
         run: npm run run:macro-risk-editorial-deepseek -- --allow-network
 
       - name: Review editorial quality
-        if: steps.admission.outputs.refresh_allowed == 'true' && steps.build_input.outputs.editorial_ready == 'true'
+        if: steps.admission.outputs.refresh_allowed == 'true' && steps.build_input.outputs.editorial_ready == 'true' && steps.editorial_provider.outputs.draft_accepted == 'true'
         id: editorial_review
         run: npm run review:macro-risk-editorial
 
       - name: Project production layer
-        if: steps.admission.outputs.refresh_allowed == 'true' && steps.build_input.outputs.editorial_ready == 'true'
+        if: steps.admission.outputs.refresh_allowed == 'true' && steps.build_input.outputs.editorial_ready == 'true' && steps.editorial_provider.outputs.draft_accepted == 'true'
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
           GITHUB_SHA="$(git rev-parse HEAD)" npm run project:macro-risk-editorial
 
       - name: Write production editorial layer
-        if: steps.admission.outputs.refresh_allowed == 'true' && steps.build_input.outputs.editorial_ready == 'true'
+        if: steps.admission.outputs.refresh_allowed == 'true' && steps.build_input.outputs.editorial_ready == 'true' && steps.editorial_provider.outputs.draft_accepted == 'true'
         id: editorial_writer
         run: |
           npm run write:macro-risk-editorial -- \
@@ -156,13 +156,13 @@ jobs:
             --data-only
 
       - name: Validate final production data
-        if: steps.admission.outputs.refresh_allowed == 'true' && steps.build_input.outputs.editorial_ready == 'true'
+        if: steps.admission.outputs.refresh_allowed == 'true' && steps.build_input.outputs.editorial_ready == 'true' && steps.editorial_provider.outputs.draft_accepted == 'true'
         run: |
           npm run check:macro-risk-editorial-live -- --require-layer
           npm run check:data
 
       - name: Protected path assertion
-        if: steps.admission.outputs.refresh_allowed == 'true' && steps.build_input.outputs.editorial_ready == 'true'
+        if: steps.admission.outputs.refresh_allowed == 'true' && steps.build_input.outputs.editorial_ready == 'true' && steps.editorial_provider.outputs.draft_accepted == 'true'
         run: |
           set -euo pipefail
           changed_paths="$(git diff --name-only)"
@@ -181,7 +181,7 @@ jobs:
           fi
 
       - name: Commit refreshed macro editorial if changed
-        if: steps.admission.outputs.refresh_allowed == 'true' && steps.build_input.outputs.editorial_ready == 'true'
+        if: steps.admission.outputs.refresh_allowed == 'true' && steps.build_input.outputs.editorial_ready == 'true' && steps.editorial_provider.outputs.draft_accepted == 'true'
         id: editorial_save
         run: |
           set -euo pipefail
@@ -199,6 +199,7 @@ jobs:
             exit 1
           fi
           git commit -m "chore: refresh macro risk editorial"
+          git pull --rebase origin main
           git push origin HEAD:main
 
       - name: Verify expected skip stayed side-effect free
@@ -242,7 +243,7 @@ jobs:
           EDITORIAL_BUDGET_DISPOSITION: ${{ steps.budget_preflight.outputs.budget_disposition }}
           EDITORIAL_BUDGET_SKIP_VERIFICATION: ${{ steps.budget_skip_verification.outcome }}
           EDITORIAL_BUDGET_REASON: ${{ steps.budget_preflight.outputs.budget_reason }}
-          EDITORIAL_PROVIDER_OUTCOME: ${{ steps.editorial_provider.outcome }}
+          EDITORIAL_PROVIDER_OUTCOME: ${{ steps.editorial_provider.outputs.draft_accepted == 'false' && 'failure' || steps.editorial_provider.outcome }}
           EDITORIAL_REVIEW_OUTCOME: ${{ steps.editorial_review.outcome }}
           EDITORIAL_WRITER_OUTCOME: ${{ steps.editorial_writer.outcome }}
           EDITORIAL_SAVE_OUTCOME: ${{ steps.editorial_save.outcome }}

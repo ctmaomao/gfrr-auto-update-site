@@ -140,7 +140,7 @@ jobs:
         run: npm run run:bubble-watch-weekly-editorial-deepseek -- --allow-network
 
       - name: Review and project display-only production layer
-        if: steps.build_input.outputs.editorial_ready == 'true'
+        if: steps.build_input.outputs.editorial_ready == 'true' && steps.editorial_provider.outputs.draft_accepted == 'true'
         id: editorial_review
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
@@ -149,7 +149,7 @@ jobs:
           GITHUB_SHA="$(git rev-parse HEAD)" npm run project:bubble-watch-weekly-editorial
 
       - name: Write weekly editorial field
-        if: steps.build_input.outputs.editorial_ready == 'true'
+        if: steps.build_input.outputs.editorial_ready == 'true' && steps.editorial_provider.outputs.draft_accepted == 'true'
         id: editorial_writer
         run: |
           npm run write:bubble-watch-weekly-editorial -- \
@@ -159,11 +159,11 @@ jobs:
             --data-only
 
       - name: Validate final data and repository contracts
-        if: steps.build_input.outputs.editorial_ready == 'true'
+        if: steps.build_input.outputs.editorial_ready == 'true' && steps.editorial_provider.outputs.draft_accepted == 'true'
         run: npm run check:all:parallel
 
       - name: Protected path assertion
-        if: steps.build_input.outputs.editorial_ready == 'true'
+        if: steps.build_input.outputs.editorial_ready == 'true' && steps.editorial_provider.outputs.draft_accepted == 'true'
         run: |
           set -euo pipefail
           changed_paths="$(git diff --name-only)"
@@ -178,7 +178,7 @@ jobs:
           fi
 
       - name: Commit refreshed weekly editorial
-        if: steps.build_input.outputs.editorial_ready == 'true'
+        if: steps.build_input.outputs.editorial_ready == 'true' && steps.editorial_provider.outputs.draft_accepted == 'true'
         id: editorial_save
         run: |
           set -euo pipefail
@@ -228,7 +228,7 @@ jobs:
         id: diagnostic_receipt
         env:
           DEEPSEEK_BUDGET_SELECTION: weekly-count-v1
-          EDITORIAL_PROVIDER_OUTCOME: ${{ steps.editorial_provider.outcome }}
+          EDITORIAL_PROVIDER_OUTCOME: ${{ steps.editorial_provider.outputs.draft_accepted == 'false' && 'failure' || steps.editorial_provider.outcome }}
           EDITORIAL_REVIEW_OUTCOME: ${{ steps.editorial_review.outcome }}
           EDITORIAL_WRITER_OUTCOME: ${{ steps.editorial_writer.outcome }}
           EDITORIAL_SAVE_OUTCOME: ${{ steps.editorial_save.outcome }}
