@@ -16,7 +16,7 @@ function arrCollector(today) {
   const calls = [];
   const context = vm.createContext({ fetchSaastrPost: async id => { calls.push(id); return rows.find(row => row.id === id); },
     extractAnthropicArrB: post => post.arrB, monthsBetweenIso: (a, b) => (Date.parse(b) - Date.parse(a)) / (30.4375 * 86400000),
-    isoDate: () => today, ARR_MAX_AGE_DAYS, requireFreshUnderlyingObservation });
+    isoDate: () => today, ARR_MAX_AGE_DAYS, requireFreshUnderlyingObservation, retry: task => task() });
   vm.runInContext(block('async function fetchArrSecondDerivativeFromSaastr(', 'async function fetchEnterpriseDeployFromPublicReports(') + '\nglobalThis.collect=fetchArrSecondDerivativeFromSaastr;', context);
   return { collect: context.collect, calls };
 }

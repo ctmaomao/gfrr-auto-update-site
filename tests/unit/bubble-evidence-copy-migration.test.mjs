@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { repairCurrentBubbleEvidenceCopy } from '../../scripts/bubble-watch/evidence-copy-migration.mjs';
 import { buildEditorialScoringSnapshot } from '../../scripts/bubble-watch/editorial-score-snapshot.mjs';
-const read = () => JSON.parse(fs.readFileSync(new URL('../../data/bubble-watch.json', import.meta.url)));
+// The published row carries no returns on a day when its source is down, so the test brings its own.
+const read = () => {
+  const data = JSON.parse(fs.readFileSync(new URL('../../data/bubble-watch.json', import.meta.url)));
+  data.indicators.find(row => row.id === 'spy_vs_rsp_6m').provenance.detail = { spyRet: 0.8, rspRet: 2.9, spread: 0.8 - 2.9 };
+  return data;
+};
 // Reconstruct only legacy display text in a synthetic test copy, so a repaired
 // production snapshot cannot turn the migration regression into a no-op.
 function legacyCopy() {

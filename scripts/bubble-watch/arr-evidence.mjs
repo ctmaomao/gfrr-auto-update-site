@@ -10,6 +10,9 @@ const LEGACY_REJECTION = 'hybrid_live source failed: arr_underlying_observation_
 export function publishedArrRejectionEvidence() {
   return { kind: 'published_rejection', sourceIssueDate: '2026-11-10', sourceSnapshotSha256: ARR_REJECTED_PUBLICATION_SHA256, reason: LEGACY_REJECTION };
 }
+// The one live source could not be read or parsed, so no live date is claimed at all.
+const UNREADABLE_SOURCE = Object.freeze({ kind: 'live_source_unreadable', source: 'SaaStr WordPress public API' });
+const STALE_REASON = 'historical_and_live_observations_stale', UNREADABLE_REASON = 'historical_observation_stale_live_source_unreadable';
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const age = (date, today) => assessUnderlyingObservationFreshness({ observationDate: date, asOfDate: today, maxAgeDays: ARR_MAX_AGE_DAYS });
 const STALE = /^(?:hybrid_live(?: source failed:|_source_failed:) )?arr_underlying_observation_stale: latest milestone (\d{4}-\d{2}-\d{2}) is (\d+)d old \(max (\d+)d\)$/u;
@@ -26,19 +29,20 @@ export function parseArrStaleFailure(reason, today) {
 export function buildArrGap(base, entry, today, reason, checkedAt = new Date().toISOString(), rejectionEvidence) {
   const historical = age(entry.asOfDate, today);
   const rejected = parseArrStaleFailure(reason, today);
-  if (!validateHistoricalArrObservation(entry, today) || !validateRejectionEvidence(rejectionEvidence, rejected, today)
-    || entry.maxAgeDays !== ARR_MAX_AGE_DAYS || historical.status !== 'stale' || !rejected
+  const evidence = rejected ? rejectionEvidence : { ...UNREADABLE_SOURCE };
+  if (!validateHistoricalArrObservation(entry, today) || !validateRejectionEvidence(evidence, rejected, today)
+    || entry.maxAgeDays !== ARR_MAX_AGE_DAYS || historical.status !== 'stale'
     || !Number.isFinite(Date.parse(checkedAt)) || new Date(checkedAt).toISOString().slice(0, 10) !== today) {
     throw new Error('arr_gap_evidence_invalid');
   }
   return { ...base, status: 'unknown', value_display: '待确认 · ARR 观测过期', as_of: null, stale: false,
     source_name: '公开 ARR 披露序列（合格近期观测暂缺）',
-    note: `历史披露序列最新观测为 ${historical.observationDate}，距本期 ${historical.ageDays} 天，超过 ${ARR_MAX_AGE_DAYS} 天门槛，原红灯退出当前计分。自动候选最新里程碑 ${rejected.observationDate} 也已过期（${rejected.ageDays} 天）。复核或报告日期不续期；季度实际收入、预测及单个新金额不能替代同口径可重放 ARR 序列。主分下界降低源于证据退出，不代表风险改善。`,
+    note: `历史披露序列最新观测为 ${historical.observationDate}，距本期 ${historical.ageDays} 天，超过 ${ARR_MAX_AGE_DAYS} 天门槛，原红灯退出当前计分。${rejected ? `自动候选最新里程碑 ${rejected.observationDate} 也已过期（${rejected.ageDays} 天）。` : '本期没有读到自动候选来源。'}复核或报告日期不续期；季度实际收入、预测及单个新金额不能替代同口径可重放 ARR 序列。主分下界降低源于证据退出，不代表风险改善。`,
     evidence_gap: { policy: ARR_EVIDENCE_CONTRACT, reasonCode: ARR_GAP_REASON, checkedDate: today },
     provenance: { mode: 'auto', checkedAt, detail: { contractVersion: ARR_EVIDENCE_CONTRACT,
-      qualificationStatus: 'unavailable', currentEligible: false, reason: 'historical_and_live_observations_stale',
+      qualificationStatus: 'unavailable', currentEligible: false, reason: rejected ? STALE_REASON : UNREADABLE_REASON,
       historicalObservation: historical, historicalSourceObservation: structuredClone(entry.sourceObservation),
-      rejectedLiveObservation: rejected, rejectionEvidence: structuredClone(rejectionEvidence) } } };
+      rejectedLiveObservation: rejected, rejectionEvidence: structuredClone(evidence) } } };
 }
 
 export function validateArrGap(item, today) {
@@ -50,10 +54,10 @@ export function validateArrGap(item, today) {
       && Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === today
       && g?.policy === ARR_EVIDENCE_CONTRACT && g.reasonCode === ARR_GAP_REASON && g.checkedDate === today
       && d?.contractVersion === ARR_EVIDENCE_CONTRACT && d.qualificationStatus === 'unavailable'
-      && d.currentEligible === false && d.reason === 'historical_and_live_observations_stale'
+      && d.currentEligible === false && d.reason === (d.rejectedLiveObservation === null ? UNREADABLE_REASON : STALE_REASON)
       && validateHistoricalArrObservation({ asOfDate: d.historicalObservation?.observationDate, maxAgeDays: ARR_MAX_AGE_DAYS, sourceObservation: d.historicalSourceObservation }, today)
       && validateRejectionEvidence(d.rejectionEvidence, d.rejectedLiveObservation, today)
-      && [d.historicalObservation, d.rejectedLiveObservation].every(proof => proof?.status === 'stale'
+      && [d.historicalObservation, ...(d.rejectedLiveObservation === null ? [] : [d.rejectedLiveObservation])].every(proof => proof?.status === 'stale'
         && same(proof, age(proof.observationDate, today)));
   } catch { return false; }
 }
@@ -77,6 +81,7 @@ export function replayArrLiveSeries(rows, today) {
   return { slopeRatio: slopes.at(-1) / slopes.at(-2), freshness: age(rows.at(-1).date, today) };
 }
 function validateRejectionEvidence(evidence, rejected, today) {
+  if (rejected === null) return same(evidence, UNREADABLE_SOURCE);
   if (!rejected) return false;
   if (evidence?.kind === 'published_rejection') {
     // A one-time audit of the immutable quarantined r5 publication, not a newly

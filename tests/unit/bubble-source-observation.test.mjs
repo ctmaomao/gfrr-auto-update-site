@@ -4,8 +4,9 @@ import fs from 'node:fs';
 import {
   SOURCE_OBSERVATION_CONTRACT, KPMG_ADOPTION_BASIS,
   syncUpstreamObservation, evaluateEnterpriseObservation, buildEnterpriseObservationProjection,
-  validateEnterpriseObservationRecord
+  validateEnterpriseObservationRecord, buildEnterpriseGap
 } from '../../scripts/bubble-watch/source-observation.mjs';
+import { isRegisteredEvidenceGap } from '../../scripts/bubble-watch/evidence-score-contract.mjs';
 
 const CONFIG = JSON.parse(fs.readFileSync(new URL('../fixtures/bubble-observation-config-20261110.json', import.meta.url)));
 const TODAY = '2026-11-10';
@@ -339,6 +340,30 @@ test('public record validation replays both the typed proof and every duplicated
   assert.equal(validateEnterpriseObservationRecord(null, TODAY), false);
   assert.equal(validateEnterpriseObservationRecord(row, '2026-02-30'), false);
   assert.equal(validateEnterpriseObservationRecord(row, '2026-09-23'), false);
+});
+
+test('an expired survey becomes a registered unknown that must replay exactly', () => {
+  const base = { id: 'enterprise_deploy', score_role: 'core', axis: 'stage', category: 'fundamentals' };
+  const today = '2027-01-23', gap = () => structuredClone(buildEnterpriseGap(base, entry(), today, `${today}T06:00:00.000Z`));
+  const card = gap();
+  assert.equal(card.status, 'unknown');
+  assert.equal(card.as_of, null);
+  assert.match(card.note, /原调查已超过 120 天时效/);
+  assert.equal(validateEnterpriseObservationRecord(card, today), true);
+  assert.equal(isRegisteredEvidenceGap(card, { revision: 6, asOfDate: today }), true);
+  assert.equal(isRegisteredEvidenceGap(card, { revision: 5, asOfDate: today }), false);
+  for (const mutate of [
+    r => { r.status = 'green'; }, r => { r.as_of = '2026-09-24'; }, r => { r.value = 44; }, r => { r.note = '有效'; },
+    r => { r.evidence_gap.checkedDate = '2027-01-22'; }, r => { r.evidence_gap.reasonCode = 'other'; },
+    r => { r.provenance.checkedAt = '2027-01-22T06:00:00.000Z'; }, r => { r.provenance.detail.ageDays = 119; },
+    r => { r.provenance.detail.currentEligible = true; }, r => { r.provenance.detail.sourceObservation.sampleSize = 1; }
+  ]) {
+    const changed = gap();
+    mutate(changed);
+    assert.equal(validateEnterpriseObservationRecord(changed, today), false, mutate.toString());
+  }
+  assert.throws(() => buildEnterpriseGap(base, entry(), '2027-01-22', '2027-01-22T06:00:00.000Z'), /gap unavailable/);
+  assert.throws(() => buildEnterpriseGap(base, { ...entry(), maxAgeDays: 121 }, today, `${today}T06:00:00.000Z`), /gap unavailable/);
 });
 
 test('source-health proof has no stale exemption or report-date age renewal', () => {

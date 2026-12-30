@@ -460,7 +460,7 @@ E-4 后先观察 Worker health workflow 与 secondary freshness，不继续堆�
 3. **其他流程失败**：不会自动重跑，按各节排查。
 4. 运行成功但带警告（点评初稿没通过、来源临时读不到、ACLED 登录被拒、研究记录缺一天）：不用处理。
 
-暂停自动重跑：在 Actions 页停用「自动恢复」。增减项目改 `scripts/self-heal.mjs` 的清单；付费流程和 ACLED 下载不得列入。
+暂停自动重跑：在 Actions 页停用「自动恢复」。增减项目改 `scripts/self-heal.mjs` 的清单；付费流程和 ACLED 下载不得列入。有意停用清单里的某个流程时，要同时从清单删掉，否则它每天会报一次错。
 
 ## 5. Daily workflow 排查
 

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { assessUnderlyingObservationFreshness } from './observation-freshness.mjs';
 
 export const SOURCE_OBSERVATION_CONTRACT = 'bubble-source-observation-v1';
@@ -147,8 +148,32 @@ export function buildEnterpriseObservationProjection(entry, today) {
   return { ...result, ...fields, value_display: `${d.currentPct}%（QoQ ${change}pp）`, note };
 }
 
+/** An expired survey gives up its light and stays as a registered unknown until a newer one is reviewed. */
+export function buildEnterpriseGap(base, entry, today, checkedAt = new Date().toISOString()) {
+  const p = buildEnterpriseObservationProjection(entry, today);
+  if (!p.valid || !p.stale || new Date(checkedAt).toISOString().slice(0, 10) !== today) throw new Error(`Enterprise gap unavailable: ${p.reason}`);
+  return { ...base, name_en: p.name_en, name_zh: p.name_zh, threshold_text: p.threshold_text, source_name: p.source_name,
+    status: 'unknown', value_display: '待确认 · 调查已过期', note: p.note, as_of: null, stale: false,
+    evidence_gap: { policy: SOURCE_OBSERVATION_CONTRACT, reasonCode: p.reason, checkedDate: today },
+    provenance: { mode: 'auto', checkedAt, detail: { qualificationStatus: 'unavailable', currentEligible: false,
+      asOfDate: p.asOfDate, ageDays: p.ageDays, maxAgeDays: p.maxAgeDays, sourceObservation: p.detail.sourceObservation } } };
+}
+
+function enterpriseGapMatches(item, today, keys) {
+  try {
+    const { checkedAt, detail } = item.provenance;
+    const expected = buildEnterpriseGap({}, detail, today, checkedAt);
+    return item.id === 'enterprise_deploy' && item.score_role === 'core' && item.value === undefined
+      && keys.every(key => isDeepStrictEqual(item[key], expected[key]));
+  } catch { return false; }
+}
+export function validateEnterpriseGap(item, today) {
+  return enterpriseGapMatches(item, today, ['status', 'as_of', 'stale', 'evidence_gap', 'provenance']);
+}
+
 /** Score proof excludes display text but preserves every quantity and date. */
 export function validateEnterpriseScoreEvidence(item, today) {
+  if (item?.status === 'unknown') return validateEnterpriseGap(item, today);
   const p = item?.provenance;
   if (item?.id !== 'enterprise_deploy' || p?.mode !== 'curated' || !p.detail?.sourceObservation) return false;
   const projection = buildEnterpriseObservationProjection({
@@ -163,9 +188,10 @@ export function validateEnterpriseScoreEvidence(item, today) {
   return true;
 }
 
-/** Narrow source-health admission: a complete, current, replayable KPMG card. */
+/** Narrow source-health admission: a complete, replayable KPMG card, current or registered as expired. */
 export function validateEnterpriseObservationRecord(item, today) {
   if (!validateEnterpriseScoreEvidence(item, today)) return false;
+  if (item.status === 'unknown') return enterpriseGapMatches(item, today, ['name_en', 'name_zh', 'threshold_text', 'source_name', 'value_display', 'note']);
   const p = item.provenance;
   const projection = buildEnterpriseObservationProjection({
     asOfDate: p.asOfDate, maxAgeDays: p.maxAgeDays, sourceObservation: p.detail.sourceObservation
