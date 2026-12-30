@@ -13,11 +13,11 @@ const WAITS = Object.freeze({
 });
 
 /** Tells later workflow steps whether there is a draft to review. Returns false when the run must fail. */
-export function recordDraftOutcome(category, { outputFile = process.env.GITHUB_OUTPUT, log = console.log } = {}) {
+export function recordDraftOutcome(category, { reason = '', outputFile = process.env.GITHUB_OUTPUT, log = console.log } = {}) {
   const accepted = category === null;
   if (outputFile) fs.appendFileSync(outputFile, `draft_accepted=${accepted}\n`);
   if (accepted) return true;
   if (!Object.hasOwn(WAITS, category)) return false;
-  log(`::warning title=这次没有发布 AI 点评::${WAITS[category]}（${category}）。页面其他内容照常，下次定时会再试。`);
+  log(`::warning title=这次没有发布 AI 点评::${WAITS[category]}（${reason || category}）。页面其他内容照常，下次定时会再试。`);
   return true;
 }

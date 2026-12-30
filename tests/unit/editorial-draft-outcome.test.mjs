@@ -18,6 +18,9 @@ test('only an accepted draft lets later steps run, and only harmless outcomes ke
     'provider_completion_invalid', 'provider_timeout', 'provider_unavailable', 'provider_transport_error']) {
     assert.deepEqual(play(category), [true, 'draft_accepted=false\n', 1], category);
   }
+  const lines = [];
+  recordDraftOutcome('provider_timeout', { reason: 'provider_timeout; model=m', outputFile: '', log: line => lines.push(line) });
+  assert.match(lines[0], /（provider_timeout; model=m）/u);
   // Key, balance, budget and unknown problems do not fix themselves.
   for (const category of ['provider_response_envelope_invalid', 'provider_unknown_error', 'deepseek_count_store_unverified',
     'deepseek_budget_uninitialized', 'toString']) {

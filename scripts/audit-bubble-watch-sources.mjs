@@ -365,7 +365,7 @@ async function main() {
   if (!report || report.status === 'fail') {
     const { alarm, failing, outdated } = sourceAuditAlarm(report, JSON.parse(snapshot.get('data/bubble-watch.json')).indicators);
     if (alarm) {
-      console.log(`::error title=泡沫页数据源需要处理::${outdated.length ? `${outdated.join('、')} 仍读不到，页面上的值已过期。` : '生成或检查没有通过，原因见上方日志。'}`);
+      console.log(`::error title=泡沫页数据源需要处理::${outdated.length ? `${outdated.join('、')} 仍读不到，页面上的值已过期或没有值。` : '生成或检查没有通过，原因见上方日志。'}`);
       process.exitCode = 1;
     } else {
       console.log(`::warning title=泡沫页有数据源暂时读不到::${failing.join('、')}。页面上的值仍在有效期内，不用处理。`);

@@ -31,12 +31,13 @@ test('running, very recent and unfinished history is left alone', () => {
   assert.equal(act(), 'none');
 });
 
-function rehearsal({ histories = {}, broken = [], now = NOW, headAge = 9 } = {}) {
+function rehearsal({ histories = {}, broken = [], refused = null, now = NOW, headAge = 9 } = {}) {
   const sent = [], logs = [];
   const api = async (method, route, body) => {
     if (route === 'commits/main') return { commit: { committer: { date: at(headAge) } } };
     const file = route.split('/')[2];
     if (broken.includes(file)) throw new Error('HTTP 503');
+    if (method === 'POST' && refused) throw new Error(refused);
     if (method === 'POST') { sent.push([file, body]); return null; }
     return { workflow_runs: histories[file] ?? (file === 'self-heal.yml' ? [] : [run(5, 'success')]) }; // the site is newer than main
   };
@@ -49,6 +50,14 @@ test('a healthy project sends nothing; one broken lookup neither stops the rest 
   assert.deepEqual(partial.sent, [['refresh-qqq-market-pricing.yml', { ref: 'main' }]]);
   assert.equal(partial.exit, 0);
   assert.match(partial.logs, /::warning title=.*每日简报（HTTP 503）/u);
+});
+
+test('a restart that GitHub refuses calls for a person; one it could not answer is tried next time', async () => {
+  const histories = { 'build-daily-radar-data.yml': [run(480, 'success')] };
+  const refused = await rehearsal({ histories, refused: 'HTTP 422' });
+  assert.equal(refused.exit, 1);
+  assert.match(refused.logs, /::error title=需要处理::每日简报：GitHub 拒绝了查询或重跑（HTTP 422）/u);
+  for (const passing of ['HTTP 429', 'HTTP 502', 'timeout', 'network']) assert.equal((await rehearsal({ histories, refused: passing })).exit, 0, passing);
 });
 
 test('the site is published again only when main has been ahead of it for an hour, twice at most', async () => {

@@ -71,7 +71,11 @@ export async function selfHeal({ api, now = Date.now(), log = console.log }) {
       } else if (verdict.action === 'alarm') {
         alarms.push(`${label}：自动重跑 ${verdict.attempts} 次仍未成功${verdict.ageHours === null ? '' : `，已 ${verdict.ageHours} 小时没有更新`}${verdict.url ? `。失败记录 ${verdict.url}` : ''}`);
       }
-    } catch (error) { unread.push(`${label}（${error.message}）`); }
+    } catch (error) {
+      // A refused request (workflow disabled, file invalid, rights missing) does not pass by itself.
+      if (/^HTTP 4(?!29)/u.test(error.message)) alarms.push(`${label}：GitHub 拒绝了查询或重跑（${error.message}），流程可能已停用或文件有误`);
+      else unread.push(`${label}（${error.message}）`);
+    }
   }
 
   if (unread.length) log(`::warning title=有几项这次没查成::${unread.join('、')}。下次再查。`);

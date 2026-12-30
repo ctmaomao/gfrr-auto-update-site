@@ -86,7 +86,7 @@ async function main() {
     };
     writeJson(options.failureOutput, failureArtifact);
     publicReason = publicFailureReason(classification.category, failureArtifact.requestDiagnostics.response);
-    if (recordDraftOutcome(classification.category)) return;
+    if (recordDraftOutcome(classification.category, { reason: publicReason })) return;
     throw new Error(`${classification.category}; sanitized failure artifact=${options.failureOutput}`);
   }
 }

@@ -6,9 +6,11 @@ const report = patch => ({ status: 'fail', buildExitCode: 0, checkExitCode: 0, u
   unexpectedFetchFailures: [{ id: 'cape' }], unexpectedDegradedLiveRows: [], ...patch });
 const rows = stale => [{ id: 'cape', stale }, { id: 'hy_oas', stale: false }];
 
-test('a source outage is an alarm only when the published value is already out of date', () => {
+test('a source outage is an alarm only when the published value is out of date or missing', () => {
   assert.deepEqual(sourceAuditAlarm(report(), rows(false)), { alarm: false, failing: ['cape'], outdated: [] });
   assert.deepEqual(sourceAuditAlarm(report(), rows(true)), { alarm: true, failing: ['cape'], outdated: ['cape'] });
+  // An unknown card carries no value although it is not marked stale.
+  assert.equal(sourceAuditAlarm(report(), [{ id: 'cape', status: 'unknown', stale: false }]).alarm, true);
   assert.equal(sourceAuditAlarm(report({ unexpectedFallbackRows: [{ id: 'new_row' }] }), rows(false)).alarm, true);
   assert.equal(sourceAuditAlarm(report({ unexpectedFetchFailures: [], unexpectedDegradedLiveRows: [{ id: 'cape' }] }), rows(true)).alarm, true);
 });

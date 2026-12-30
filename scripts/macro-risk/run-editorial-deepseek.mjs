@@ -44,7 +44,7 @@ async function main() {
     };
     writeJson(options.failureOutput, failure);
     publicReason = publicFailureReason(failureClassification.category, failure.requestDiagnostics.response);
-    if (recordDraftOutcome(failureClassification.category)) return;
+    if (recordDraftOutcome(failureClassification.category, { reason: publicReason })) return;
     throw new Error(`${failureClassification.category}; sanitized failure artifact=${options.failureOutput}`);
   }
 }
