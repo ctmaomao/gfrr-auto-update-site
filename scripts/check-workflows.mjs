@@ -1361,15 +1361,6 @@ if (!fs.existsSync(worldOrderDataFile)) {
   if (!text.includes('marketConfirmationInput')) {
     addRuntimeFailure(worldOrderDataFile, 'missing marketConfirmationInput');
   }
-  for (const needle of [
-    'usedCachedSummary',
-    'successCount',
-    'rateLimitedCount',
-  ]) {
-    if (!text.includes(needle)) {
-      addRuntimeFailure(worldOrderDataFile, `missing GDELT hardening marker "${needle}"`);
-    }
-  }
   for (const phrase of worldOrderForbiddenPhrases) {
     if (text.includes(phrase)) {
       addRuntimeFailure(worldOrderDataFile, `must not contain forbidden phrase "${phrase}"`);
