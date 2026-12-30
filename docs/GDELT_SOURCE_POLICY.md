@@ -21,7 +21,7 @@ Official GDELT references:
 
 | Consumer | Current source | Runtime path | Cadence | Current fallback |
 |---|---|---|---|---|
-| World Order Stress | GDELT Cloud v2 historical country/conflict summary | `scripts/world-order/fetch-gdelt-cloud.mjs` under `free_only` retains dated evidence without issuing a Cloud request or emitting a cache artifact | Scheduled and manual builds both skip Cloud before credential and fresh-cache checks | Prefer a usable dated previous World Order summary, then a usable dated local cache. Mark retained evidence `stale` with its original time, otherwise `not_configured`. |
+| World Order conflict dimensions | GDELT 2.0 quarter-hour Events files | `scripts/world-order/fetch-gdelt-events.mjs` via the shared transport `scripts/gdelt/events-download.mjs` | Daily World Order build; 96 files per day, 672 on a cold start | Keep the last qualified seven-day window with its own dates for up to 72h and mark it `stale`; after that the refresh stops before writing ([ADR-0064](ADR/0064-gdelt-events-conflict-interval-runtime.md)) |
 | World Order bloc friction | GDELT 1.0 once-a-day event file | `scripts/world-order/structural-channels.mjs` via the shared transport `scripts/gdelt/events-download.mjs` | Daily World Order build; one file per day, seven on the first run | Keep the last reading with its own dates and mark it `stale` ([ADR-0132](ADR/0132-world-order-daily-channels.md)) |
 | ODP Oil News Event Watch | GDELT DOC 2.0 broad cache query plus Tavily / Brave | `scripts/oil-directional/diagnose-oil-news-events.mjs` calls shared wrapper `scripts/gdelt/fetch-gdelt.mjs`; production writer also writes `data/gdelt-news-cache.json` | daily workflow (21:37 UTC, since 2026-12-06) / manual dispatch; GDELT DOC live attempt only after the 24h fresh-cache or classified error-cooldown window expires; one bounded retry with `Retry-After` + jitter | Tavily / Brave source health remains visible; 429 cools down 24h, timeout/network 4h, 5xx 6h, other errors 12h; stale cache may remain current only for non-rate-limit failures, while 429 keeps `lastUsableCache` for audit only |
 | ODP Oil News Web NGrams fallback | GDELT Web NGrams v5 legacy `ngrams.txt.gz` files | integrated Oil News build performs one shared pair fetch and derives `sourceCaches.gdeltWebNgramsFallback` from its sanitized diagnosis | existing sample collector remains artifact-only every 3h; `Refresh Oil News Event Watch` writes `gdelt-web-ngrams-display-fallback-cache-v2` from the integrated fetch | automated display-only aggregate source health; not a current Oil News signal, no headlines/URLs, no scoring |
@@ -41,45 +41,23 @@ This candidate does not enable scoring, production writes, new scheduled fetches
 Cloud access, or new DOC/Web NGrams calls. See
 [candidate registration and review](GDELT_EVENTS_CANDIDATE_REVIEW_2026_10_08.md).
 
-### Zero-subscription policy (2026-10-02)
+### GDELT Cloud removed (2026-12-30)
 
-Owner selected `config/world-order-rules.json` → `gdelt.accessPolicy=free_only`.
-World Order skips Cloud before checking a key or the fresh-cache path. It retains
-only dated historical evidence, labels it stale, records zero requests, and does
-not emit a cache artifact or renew its source timestamp. Existing stale-score
-discounts remain unchanged; this is not a new scoring model or a fresh feed.
-Missing/undated evidence stays unavailable, never a manufactured zero count.
-The legacy Cloud adapter and credentials remain in place for compatibility;
-their existence does not enable a Cloud call under this policy.
+The owner chose zero subscription cost on 2026-10-02, which stopped all Cloud
+requests. On 2026-12-30 the owner approved removing the World Order Cloud
+adapter, its cached summary and its scale ([ADR-0132](ADR/0132-world-order-daily-channels.md)).
+The static guard still rejects the Cloud endpoint, so using it again needs a new
+owner decision. An unused `GDELT_CLOUD_API_KEY` repository secret may still exist;
+no workflow reads it.
 
 Free DOC and Web NGrams consumers keep their current budgets and isolation.
-Web NGrams is a candidate for observation, not a replacement for Cloud country
-conflict-event counts. Its live availability must be checked separately.
 See [free-source review](GDELT_FREE_SOURCE_REVIEW_2026_10_02.md).
 
-### Cloud access review (2026-09-16)
-
-The [current pricing policy](https://gdeltcloud.com/pricing) distinguishes free
-web/API Arena usage from authenticated API access. API keys require an active
-evaluation, paid plan or explicit account entitlement. Never infer a particular
-account's expiry from the marketing email date, a successful request, or its QU
-balance. The old 100 units/month free API description is obsolete.
-
-Cloud HTTP 401 indicates rejected credentials; 402 requires checking billing or
-quota; 403 indicates denied access, not proven trial expiry or rate limiting.
-Only 429 is classified as rate limited. Keep the single-attempt policy, original
-source timestamp and degraded cached/previous summary on failure. An old summary
-does not restore access or establish current coverage.
-
-New Situations/Stories evidence remains evaluation-only until source coverage,
-article provenance, cost and continued account access are assessed. Greater event
-volume after coverage changes must not automatically be interpreted as worsening
-conflict. No new production source, scoring input or recurring Monitor is enabled
-by this review.
+### Call rules
 
 1. New GDELT calls must not be added directly to feature modules. They must first
    update this policy and pass `npm run check:gdelt-source-policy`.
-2. GDELT DOC / Cloud endpoints are low-frequency, cacheable sources. They must
+2. GDELT DOC endpoints are low-frequency, cacheable sources. They must
    not be used as tick-level or minute-level market feeds.
 3. Queries should be broad and locally classified where possible. Prefer one
    wider GDELT request plus local bucket classification over one API request per
@@ -108,8 +86,6 @@ reference outside the allowlist.
 Allowed endpoint-reference files for this phase:
 
 ```text
-scripts/check-gdelt-cloud-fetcher-integration.mjs
-scripts/check-gdelt-source-policy.mjs
 scripts/gdelt/fetch-gdelt.mjs
 ```
 
@@ -160,26 +136,14 @@ P38, current phase:
 - Keep Tavily / Brave / Wind fallback behavior and the red-requires-two-sources
   rule unchanged.
 
-P39, current phase (its live Cloud path has been inactive since the 2026-10-02 free-only decision):
-
-- P39 moved the legacy Cloud transport to the shared wrapper. The active free-only branch returns before that transport.
-- Add `data/gdelt-world-order-cache.json` as a compact cache artifact for the
-  Cloud `events/summary` country/conflict query.
-- The legacy 12h/72h cache windows, 6h error cooldown and single live attempt apply only to the inactive legacy path. Under `free_only`, there are no Cloud requests or cache renewals.
-- Keep the public `data/world-order-stress.json` contract unchanged except for
-  the normal source summary values; build-only `cacheArtifact` must be stripped
-  before writing the public World Order artifact.
-- Keep World Order overlay-only boundaries unchanged: the GDELT Cloud cache
-  must not affect `values.*`, main scoring, decision, execution, position, ODP
-  oil direction, Brent promotion, Global Risk Heatmap, or cross-validation.
+P39: added a World Order Cloud cache; removed on 2026-12-30 with the Cloud adapter.
 
 P40, current phase:
 
 - Add `npm run review:gdelt-cache-health` and `npm run check:gdelt-cache-health`
   as read-only post-migration cache health review commands.
 - The review reads `data/gdelt-news-cache.json`,
-  `data/gdelt-bubble-watch-cache.json`, `data/gdelt-world-order-cache.json`,
-  and their production artifacts to distinguish true cache/schema failures from
+  `data/gdelt-bubble-watch-cache.json` and their production artifacts to distinguish true cache/schema failures from
   expected post-migration refresh lag.
 - Default review/check mode does not fetch external sources, does not write
   production data, and treats post-migration placeholder/seed/old-query states
@@ -640,8 +604,8 @@ scheduled task is introduced. See the
 
 ## 量化接入设计（2026-10-10）
 
-Owner 要求 Events 参与 World Order 量化分析。本阶段新增完全离线的
-`replay:gdelt-events-score-impact`，仅在 artifact_sanitizer_layer 做区间尺度与两个
+Owner 要求 Events 参与 World Order 量化分析。本阶段新增过完全离线的
+`replay:gdelt-events-score-impact`（接入完成后已于 2026-12-30 删除），仅在 artifact_sanitizer_layer 做区间尺度与两个
 冲突通道的反事实影响回放；不改变 source review 的生产授权。未知分类保留上下界，
 旧严格资格和单点尺度 hold 不变。设计、结果与独立生产迁移门槛见
 [评分接入设计](GDELT_EVENTS_SCORING_INTEGRATION_DESIGN_2026_10_10.md)。

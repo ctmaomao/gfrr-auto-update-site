@@ -4,10 +4,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import {
-  DEFAULT_GDELT_WORLD_ORDER_CACHE_OUTPUT,
-  fetchGdeltCloudSummary
-} from './world-order/fetch-gdelt-cloud.mjs';
 import { fetchOfacSummary } from './world-order/fetch-ofac.mjs';
 import { importSipriSummary } from './world-order/import-sipri.mjs';
 import { fetchAcledSummary } from './world-order/fetch-acled.mjs';
@@ -18,6 +14,7 @@ import {
   WORLD_ORDER_WARNING,
   buildSourceResult,
   compactObject,
+  freshnessFromSources,
   isoNow
 } from './world-order/normalize-world-order-inputs.mjs';
 
@@ -26,7 +23,6 @@ const __dirname = path.dirname(__filename);
 const root = path.resolve(__dirname, '..');
 const configPath = path.join(root, 'config', 'world-order-rules.json');
 const outputPath = path.join(root, 'data', 'world-order-stress.json');
-const gdeltCacheOutputPath = path.join(root, DEFAULT_GDELT_WORLD_ORDER_CACHE_OUTPUT);
 const radarDataPath = path.join(root, 'data', 'radar-data.json');
 const realtimePath = path.join(root, 'realtime', 'market.json');
 
@@ -50,22 +46,6 @@ function normalizeSourceMap(sources) {
     });
   }
   return normalized;
-}
-
-function stripBuildOnlyFields(source) {
-  if (!source || typeof source !== 'object') return source;
-  const { cacheArtifact: _cacheArtifact, ...publicSource } = source;
-  return publicSource;
-}
-
-function freshnessFromSources(sources) {
-  const statuses = Object.values(sources).map((source) => source.status);
-  if (statuses.every((status) => status === 'ok')) return 'fresh';
-  const okCount = statuses.filter((status) => ['ok', 'partial'].includes(status)).length;
-  if (okCount >= 2) return 'partial';
-  if (okCount === 1) return 'partial';
-  if (statuses.includes('stale')) return 'stale';
-  return 'error';
 }
 
 function finiteOrNull(value) {
@@ -97,8 +77,6 @@ function shortNote(value, maxLength = 120) {
 }
 
 function printBuildSummary(output) {
-  const gdelt = output.externalSources?.gdelt || {};
-  const gdeltSummary = gdelt.summary || {};
   const ofac = output.externalSources?.ofac || {};
   const ofacSummary = ofac.summary || {};
   const sipri = output.externalSources?.sipri || {};
@@ -117,10 +95,6 @@ function printBuildSummary(output) {
   console.log(`freshness: ${fmtText(output.freshness)}`);
   console.log('');
   console.log('Sources');
-  console.log(`GDELT: ${fmtText(gdelt.status)} success=${fmtValue(gdeltSummary.successCount)} failed=${fmtValue(gdeltSummary.failureCount)} rateLimited=${fmtValue(gdeltSummary.rateLimitedCount)} cached=${gdeltSummary.usedCachedSummary === true}`);
-  if (gdelt.status === 'stale' || gdelt.status === 'partial') {
-    console.log(`GDELT reason: ${shortNote(gdeltSummary.cacheReason || (Array.isArray(gdeltSummary.errors) ? gdeltSummary.errors.join('; ') : null))}`);
-  }
   const events = output.externalSources?.gdeltEvents;
   if (events) console.log(`GDELT Events: ${events.status} requests=${events.diagnostics?.requests ?? 0} window=${events.summary.windowEndDay} quarantined=${events.summary.quarantinedRows}`);
   for (const [key, item] of Object.entries(output.externalSources?.structuralChannels || {})) {
@@ -130,7 +104,7 @@ function printBuildSummary(output) {
   console.log(`SIPRI: ${fmtText(sipri.status)} updatedYear=${fmtValue(sipriSummary.updatedYear)} note=${shortNote(sipriSummary.noteZh)}`);
   console.log(`ACLED: ${fmtText(acled.status)} enabled=${acled.enabled === true}`);
   if (acled.status === 'not_configured') {
-    console.log('ACLED reason: not configured; GDELT remains the proxy conflict event layer.');
+    console.log('ACLED reason: not configured; the free Events window remains the conflict event layer.');
   }
   console.log('');
   console.log('Market confirmation');
@@ -158,17 +132,14 @@ async function main() {
 
   const sourceFreeRefresh = ['ACLED_CONFIG_COMMIT', 'ACLED_WEEKLY_SHA256', 'ACLED_MONTHLY_SHA256'].some(key => Boolean(process.env[key]?.trim()));
 
-  const [gdeltRaw, ofac, sipri, acled, structuralChannels] = await Promise.all([
-    fetchGdeltCloudSummary({ config: rules.gdelt, previousSource: previous?.externalSources?.gdelt }),
+  const [ofac, sipri, acled, structuralChannels] = await Promise.all([
     fetchOfacSummary({ config: rules.ofac, previousSource: previous?.externalSources?.ofac }),
     importSipriSummary({ config: rules.sipri, previousSource: previous?.externalSources?.sipri }),
     fetchAcledSummary({ config: rules.acled, previousSource: previous?.externalSources?.acled }),
     fetchStructuralChannels({ config: rules.structuralChannels, previous: previous?.externalSources?.structuralChannels, allowNetwork: !sourceFreeRefresh })
   ]);
-  const gdeltCacheArtifact = gdeltRaw?.cacheArtifact || null;
-  const gdelt = stripBuildOnlyFields(gdeltRaw);
 
-  const externalSources = normalizeSourceMap({ gdelt, ofac, sipri, acled });
+  const externalSources = normalizeSourceMap({ ofac, sipri, acled });
   const gdeltEvents = await fetchGdeltEvents({ config: rules.gdeltEvents,
     previousSource: previous?.externalSources?.gdeltEvents, allowNetwork: !sourceFreeRefresh, root });
   // Report safe producer diagnostics before scoring can reject an unavailable source.
@@ -178,7 +149,7 @@ async function main() {
   const marketConfirmationInput = await selectMarketConfirmationInput({ dataPayload, realtimePayload });
   const marketConfirmation = buildMarketConfirmation({ marketConfirmationInput, rules });
   const scored = scoreWorldOrderStress({ externalSources, marketConfirmation, dataPayload, rules, gdeltEvents, structuralChannels });
-  const freshness = freshnessFromSources(externalSources);
+  const freshness = freshnessFromSources({ ...externalSources, gdeltEvents, structuralChannels });
   const sourceMode = freshness === 'fresh'
     ? 'computed_with_external_sources'
     : freshness === 'partial' || freshness === 'stale'
@@ -221,14 +192,9 @@ async function main() {
     warnings
   });
 
-  if (gdeltEvents) output.externalSources.gdeltEvents = gdeltEvents;
-  if (structuralChannels && Object.keys(structuralChannels).length) output.externalSources.structuralChannels = structuralChannels;
-  // Scoring validates the Events source before any production artifact is written.
+  // Scoring has already required and validated both before any production artifact is written.
+  Object.assign(output.externalSources, { gdeltEvents, structuralChannels });
   fs.writeFileSync(outputPath, `${JSON.stringify(output, null, 2)}\n`);
-  if (gdeltCacheArtifact) {
-    fs.writeFileSync(gdeltCacheOutputPath, `${JSON.stringify(compactObject(gdeltCacheArtifact), null, 2)}\n`);
-    console.log(`World order GDELT cache written: ${path.relative(root, gdeltCacheOutputPath)}`);
-  }
   console.log(`World order stress data written: ${path.relative(root, outputPath)}`);
   printBuildSummary(output);
 }

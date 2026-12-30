@@ -19,9 +19,7 @@ const DEFAULT_OUTPUT = 'manual-artifacts/gdelt-cache-health/gdelt-cache-health-l
 const CACHE_PATHS = {
   oilNews: 'data/gdelt-news-cache.json',
   oilNewsWatch: 'data/oil-news-event-watch.json',
-  bubbleWatch: 'data/gdelt-bubble-watch-cache.json',
-  worldOrder: 'data/gdelt-world-order-cache.json',
-  worldOrderStress: 'data/world-order-stress.json'
+  bubbleWatch: 'data/gdelt-bubble-watch-cache.json'
 };
 const BOUNDARY =
   'read-only GDELT cache health review; does not fetch external sources, write production data, change scoring, decision, execution, position, ODP finalBias, Brent promotion, Global Risk Heatmap, or cross-validation';
@@ -538,75 +536,6 @@ function reviewBubbleWatchCache(nowMs, cacheOverride = null, refreshHistoryOverr
   return row;
 }
 
-function reviewWorldOrderCache(nowMs) {
-  const row = {
-    key: 'world_order_gdelt_cloud',
-    label: 'World Order GDELT Cloud',
-    path: CACHE_PATHS.worldOrder,
-    expectedSchemaVersion: 'gdelt-world-order-cache-p39',
-    status: 'missing',
-    sourceStatus: 'missing',
-    requestMode: null,
-    generatedAt: null,
-    ageHours: null,
-    lastFetchedAt: null,
-    sourceAgeHours: null,
-    errorCode: null,
-    rateLimited: false,
-    totalEvents: null,
-    productionArtifactStatus: null,
-    findings: []
-  };
-  const cacheRead = readJson(CACHE_PATHS.worldOrder);
-  if (!cacheRead.ok) {
-    pushFinding(row, 'fail', 'world_order_cache_missing', `Unable to read ${CACHE_PATHS.worldOrder}: ${cacheRead.error}`);
-    return row;
-  }
-  const cache = cacheRead.value;
-  row.status = cache.status || 'unknown';
-  row.sourceStatus = cache.sourceStatus || 'unknown';
-  row.requestMode = cache.requestMode || null;
-  row.generatedAt = cache.generatedAt || null;
-  row.ageHours = ageHours(cache.generatedAt, nowMs);
-  row.lastFetchedAt = cache.lastFetchedAt || null;
-  row.sourceAgeHours = ageHours(cache.lastFetchedAt || cache.generatedAt, nowMs);
-  row.errorCode = cache.requestDiagnostics?.errorCode || null;
-  row.rateLimited = cache.requestDiagnostics?.rateLimited === true || cache.requestDiagnostics?.status === 429;
-  row.totalEvents = Number.isFinite(Number(cache.summary?.totalEvents)) ? Number(cache.summary.totalEvents) : null;
-  assertNoForbiddenCacheFields(row, cache, 'world_order');
-
-  if (cache.schemaVersion !== row.expectedSchemaVersion || cache.module !== 'gdelt-world-order-cache') {
-    pushFinding(row, 'fail', 'world_order_cache_schema_mismatch', 'World Order GDELT cache schema/module mismatch.');
-  }
-  if (cache.cacheScope !== 'world_order_gdelt_cloud') {
-    pushFinding(row, 'fail', 'world_order_cache_scope_mismatch', 'World Order cacheScope must be world_order_gdelt_cloud.');
-  }
-  if (cache.cachePolicy?.lowFrequencyCache !== true || cache.cachePolicy?.sharedWrapper !== 'scripts/gdelt/fetch-gdelt.mjs') {
-    pushFinding(row, 'fail', 'world_order_cache_policy_missing', 'World Order cache must declare lowFrequencyCache and shared wrapper path.');
-  }
-  if (cache.cachePolicy?.rawProviderResponseStored !== false || cache.cachePolicy?.authorizationStored !== false) {
-    pushFinding(row, 'fail', 'world_order_cache_raw_or_auth_storage', 'World Order cache must explicitly avoid raw provider response and authorization storage.');
-  }
-  if (row.requestMode === 'seeded_from_world_order_stress_existing_summary') {
-    pushFinding(row, 'watch', 'world_order_cache_awaits_post_p39_refresh', 'World Order cache is seeded from existing summary; next scheduled refresh should produce live/fresh/stale cache mode.');
-  }
-  if (row.rateLimited) {
-    pushFinding(row, 'watch', 'world_order_gdelt_rate_limited', 'World Order GDELT Cloud is rate limited; stale cache fallback should remain visible.');
-  }
-
-  const stressRead = readJson(CACHE_PATHS.worldOrderStress);
-  if (stressRead.ok) {
-    row.productionArtifactStatus = stressRead.value?.externalSources?.gdelt?.status || null;
-    if (row.productionArtifactStatus && row.status === 'ok' && row.productionArtifactStatus !== 'ok') {
-      pushFinding(row, 'watch', 'world_order_artifact_cache_status_divergence', 'World Order public artifact has not yet reflected the cache status.');
-    }
-  } else {
-    pushFinding(row, 'warn', 'world_order_stress_missing', `Unable to read ${CACHE_PATHS.worldOrderStress}: ${stressRead.error}`);
-  }
-  if (row.findings.length === 0) pushFinding(row, 'ok', 'world_order_cache_healthy', 'World Order GDELT cache shape and state look usable.');
-  return row;
-}
-
 function assertSelfTest(condition, message) {
   if (!condition) throw new Error(`GDELT cache health self-test failed: ${message}`);
 }
@@ -791,8 +720,7 @@ function buildReview() {
   const nowMs = Date.parse(now);
   const rows = [
     reviewOilNewsCache(nowMs),
-    reviewBubbleWatchCache(nowMs),
-    reviewWorldOrderCache(nowMs)
+    reviewBubbleWatchCache(nowMs)
   ];
   const status = worstSeverity(rows);
   const issueCounts = rows

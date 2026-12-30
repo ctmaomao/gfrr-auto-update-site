@@ -10,6 +10,8 @@ import { readEventsZip } from '../../scripts/gdelt/events-zip.mjs';
 import { scoreWorldOrderStress } from '../../scripts/world-order/score-world-order-stress.mjs';
 import { STRUCTURAL_KEYS, averageTradePolicy, countAssetFreezes, countBlocFriction, fetchStructuralChannels, structuralScore, validateStructuralChannels }
   from '../../scripts/world-order/structural-channels.mjs';
+import { freshnessFromSources } from '../../scripts/world-order/normalize-world-order-inputs.mjs';
+import { eventsSource, withReadings } from '../helpers/world-order-channels.mjs';
 import { worldOrderSourceClock, worldOrderSourceDisclosure } from '../../scripts/modules/worldOrderSourceDisplay.js';
 
 const nowMs = Date.parse('2026-12-29T23:20:00Z'), DAY = 86400000;
@@ -119,24 +121,16 @@ test('published readings that do not match their own numbers or dates are reject
   assert.throws(() => validateStructuralChannels({ other: good.blocFormation }, nowMs), /invalid/);
   assert.throws(() => validateStructuralChannels({ economicWeaponization: { ...good.economicWeaponization, lastFetchedAt: '2027-01-20T00:00:00Z' } }, Date.parse('2027-01-21')), /stops at/);
 });
-test('new readings replace the frozen summary in exactly three dimensions; a missing one falls back alone', async () => {
+test('each reading moves only its own dimension; without all three nothing is scored or published', async () => {
   const world = JSON.parse(fs.readFileSync('data/world-order-stress.json'));
-  const rules = { ...JSON.parse(fs.readFileSync('config/world-order-rules.json')), gdeltEvents: { enabled: false } };
+  const rules = JSON.parse(fs.readFileSync('config/world-order-rules.json')), nowMs = Date.parse(world.updatedAt);
   const input = { externalSources: world.externalSources, marketConfirmation: world.dimensions.marketConfirmation,
-    dataPayload: JSON.parse(fs.readFileSync('data/radar-data.json')), rules, nowMs };
-  const channels = await read();
-  const old = scoreWorldOrderStress(input), current = scoreWorldOrderStress({ ...input, structuralChannels: channels });
-  for (const key of ['peaceDividendRetreat', 'multiTheaterConflict', 'marketConfirmation']) assert.deepEqual(current.dimensions[key], old.dimensions[key]);
-  assert.equal(current.scoringModel.legacyFinancialChannelsRetained, false);
-  assert.equal(current.scoringModel.structuralCalibrationId, calibration.id);
-  for (const key of STRUCTURAL_KEYS) assert.match(JSON.stringify(current.dimensions[key].evidence), /五年中位数/);
-  const at = Date.parse(world.updatedAt);
-  const live = scoreWorldOrderStress({ ...input, rules: { ...rules, gdeltEvents: { enabled: true } }, gdeltEvents: world.externalSources.gdeltEvents, nowMs: at,
-    structuralChannels: await read({ at }, { now: () => at }) });
+    dataPayload: JSON.parse(fs.readFileSync('data/radar-data.json')), rules, gdeltEvents: eventsSource(nowMs), nowMs };
+  const channels = await read({ at: nowMs }, { now: () => nowMs });
+  const live = scoreWorldOrderStress({ ...input, structuralChannels: channels });
+  assert.equal(live.scoringModel.structuralCalibrationId, calibration.id);
+  for (const key of STRUCTURAL_KEYS) assert.match(JSON.stringify(live.dimensions[key].evidence), /五年中位数/);
   assert.match(live.warnings[0], /三个维度已改用每日核对的新来源.*不代表现实风险上升/);
-  const mixed = scoreWorldOrderStress({ ...input, rules: { ...rules, gdeltEvents: { enabled: true } }, gdeltEvents: world.externalSources.gdeltEvents, nowMs: at,
-    structuralChannels: await read({ at, down: ['uk'] }, { now: () => at }) });
-  assert.match(mixed.warnings[0], /；资本管制[^；]*仍保留注明时效的历史 Cloud 代理/);
   // Raising one input by 40 points moves only its own dimension, by its published share.
   for (const [key, share] of [['blocFormation', 0.45], ['economicWeaponization', 0.25], ['capitalControlRisk', 0.25]]) {
     const copy = structuredClone(channels); const reference = copy[key].reference;
@@ -148,40 +142,47 @@ test('new readings replace the frozen summary in exactly three dimensions; a mis
     };
     const low = at(30), high = at(70);
     assert.ok(Math.abs(high.dimensions[key].score - low.dimensions[key].score - 40 * share) <= 1, key);
-    for (const other of STRUCTURAL_KEYS.filter(item => item !== key)) assert.equal(high.dimensions[other].score, low.dimensions[other].score);
+    for (const other of Object.keys(live.dimensions).filter(item => item !== key)) assert.deepEqual(high.dimensions[other], low.dimensions[other]);
   }
   const { capitalControlRisk: _, ...two } = channels;
-  const partial = scoreWorldOrderStress({ ...input, structuralChannels: two });
-  assert.deepEqual(partial.dimensions.capitalControlRisk, old.dimensions.capitalControlRisk);
-  assert.equal(partial.scoringModel.structuralCalibrationId, undefined);
+  assert.throws(() => scoreWorldOrderStress({ ...input, structuralChannels: two }), /structural_channel_missing:capitalControlRisk$/);
+  for (const none of [null, undefined, {}]) assert.throws(() => scoreWorldOrderStress({ ...input, structuralChannels: none }), /structural_channel_missing:/);
   // The publication check accepts this result and refuses one whose readings and scores disagree.
   const child = `import fs from 'node:fs'; import path from 'node:path'; import { syncBuiltinESMExports } from 'node:module';
     const payload = fs.readFileSync(0, 'utf8'), original = fs.readFileSync;
     fs.readFileSync = function(file, ...args) { return typeof file === 'string' && path.resolve(file) === path.resolve('data/world-order-stress.json') ? payload : original.call(this, file, ...args); };
     syncBuiltinESMExports(); await import('./scripts/check-world-order-stress.mjs');`;
-  const channelsAt = await read({ at }, { now: () => at });
   const unscored = x => { const item = x.dimensions.capitalControlRisk; item.evidence = item.evidence.filter(entry => entry.source !== 'ukSanctions'); };
   for (const [refusal, change] of [[null, () => {}], [/structural_channel_invalid/, x => { x.externalSources.structuralChannels.blocFormation.score++; }],
-    [/reading and its scored evidence disagree/, x => { delete x.externalSources.structuralChannels; }], [/capitalControlRisk reading and its scored evidence disagree/, unscored]]) {
-    const output = structuredClone({ ...world, ...live, externalSources: { ...world.externalSources, structuralChannels: channelsAt } });
+    [/structural_channel_missing/, x => { delete x.externalSources.structuralChannels; }], [/capitalControlRisk reading and its scored evidence disagree/, unscored]]) {
+    const output = withReadings(world, live, nowMs, { gdeltEvents: input.gdeltEvents, structuralChannels: channels });
     change(output);
     const run = spawnSync(process.execPath, ['--input-type=module', '-e', child], { input: JSON.stringify(output), encoding: 'utf8', windowsHide: true });
     assert.equal(run.status, refusal ? 1 : 0, run.stdout + run.stderr);
     if (refusal) assert.match(run.stderr, refusal);
   }
-  assert.deepEqual(scoreWorldOrderStress({ ...input, structuralChannels: channels, rules: { ...rules, structuralChannels: { enabled: false } } }).dimensions, old.dimensions);
 });
-test('the page names each reading date and says when a source stopped, instead of the September summary', async () => {
+test('freshness is judged on every scored source and ignores the removed summary', () => {
+  const all = status => ({ gdelt: { status: 'stale' }, ofac: { status }, sipri: { status }, acled: { status }, gdeltEvents: { status },
+    structuralChannels: Object.fromEntries(STRUCTURAL_KEYS.map(key => [key, { status }])) });
+  assert.equal(freshnessFromSources(all('ok')), 'fresh');
+  assert.equal(freshnessFromSources(all('stale')), 'stale');
+  assert.equal(freshnessFromSources(all('error')), 'error');
+  for (const change of [x => { x.gdeltEvents.status = 'stale'; }, x => { delete x.gdeltEvents; }, ...STRUCTURAL_KEYS.map(key => x => { x.structuralChannels[key].status = 'stale'; })]) {
+    const sources = all('ok'); change(sources);
+    assert.equal(freshnessFromSources(sources), 'partial');
+  }
+});
+test('the page names each reading date and says when a source stopped or has no date', async () => {
   const channels = await read();
-  const wo = { updatedAt: '2026-12-29T23:21:00Z', externalSources: { gdelt: { lastFetchedAt: '2026-09-23T01:14:09Z' }, gdeltEvents: { status: 'ok', summary: {} }, structuralChannels: channels } };
+  const wo = { updatedAt: '2026-12-29T23:21:00Z', externalSources: { gdeltEvents: { status: 'ok', summary: {} }, structuralChannels: channels } };
   const at = Date.parse('2026-12-30T01:00:00Z');
   assert.match(worldOrderSourceClock(wo, at), /阵营摩擦截至 2026-12-28；贸易政策不确定性截至 2026-12-28；英国冻结资产名单截至 2026-12-23。$/);
-  assert.doesNotMatch(worldOrderSourceClock(wo, at) + worldOrderSourceDisclosure(wo, at), /Cloud|undefined/);
+  assert.doesNotMatch(worldOrderSourceClock(wo, at) + worldOrderSourceDisclosure(wo, at), /undefined/);
   channels.economicWeaponization.status = 'stale';
   assert.match(worldOrderSourceClock(wo, at), /贸易政策不确定性截至 2026-12-28（来源没有更新，沿用旧读数）/);
   delete channels.capitalControlRisk;
-  assert.match(worldOrderSourceClock(wo, at), /阵营摩擦截至 2026-12-28；贸易政策不确定性截至 2026-12-28（来源没有更新，沿用旧读数）。历史 Cloud 摘要最后获取/);
-  assert.match(worldOrderSourceDisclosure(wo, at), /；资本管制仍含历史 Cloud 代理。$/);
+  assert.match(worldOrderSourceClock(wo, at), /阵营摩擦截至 2026-12-28；贸易政策不确定性截至 2026-12-28（来源没有更新，沿用旧读数）；英国冻结资产名单截至 日期待核验。$/);
   delete wo.externalSources.structuralChannels;
-  assert.match(worldOrderSourceDisclosure(wo, at), /；其余三维仍含历史 Cloud 代理。$/);
+  assert.equal(worldOrderSourceClock(wo, at).match(/日期待核验/gu).length, 3);
 });

@@ -5,22 +5,22 @@
 
 import {
   $,
-} from './config.js?v=wo-channels-20261229b';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=wo-channels-20261229b';
+} from './config.js?v=cloud-removed-20261230b';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=cloud-removed-20261230b';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=wo-channels-20261229b';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=wo-channels-20261229b';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=wo-channels-20261229b';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=wo-channels-20261229b';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=wo-channels-20261229b';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=wo-channels-20261229b';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=wo-channels-20261229b';
-import { resolveCrackSpread, crackChangeText } from './oilEvidenceQuality.js?v=wo-channels-20261229b';
+} from './macroOverviewDisplayHelpers.js?v=cloud-removed-20261230b';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=cloud-removed-20261230b';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=cloud-removed-20261230b';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=cloud-removed-20261230b';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=cloud-removed-20261230b';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=cloud-removed-20261230b';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=cloud-removed-20261230b';
+import { resolveCrackSpread, crackChangeText } from './oilEvidenceQuality.js?v=cloud-removed-20261230b';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 
@@ -2372,7 +2372,7 @@ function renderWorldOrderStress({ worldOrderStressData }) {
     const eventsSummary = eventsSource?.summary;
     setLeafText('wo-detail-gdelt-conflict-events', eventsSummary
       ? `${woCountOrDash(eventsSummary.violenceLower)}～${woCountOrDash(eventsSummary.violenceUpper)}（免费编码记录）`
-      : `${woCountOrDash(wo.externalSources?.gdelt?.summary?.conflictEvents)}（历史 Cloud）`);
+      : '—');
     setLeafText('wo-detail-source-clock', worldOrderSourceClock(wo));
     setLeafText('wo-detail-source-freshness', worldOrderSourceDisclosure(wo));
 
@@ -2390,7 +2390,7 @@ function renderWorldOrderStress({ worldOrderStressData }) {
       if (!tone) document.getElementById(`wo-dim-${slug}`)?.classList.remove('low', 'med', 'high', 'severe');
       updateToneClass(`wo-dim-${slug}`, ['low', 'med', 'high', 'severe'], tone);
       setLeafText(`wo-dim-${slug}-score`, scoreText(dim.score));
-      const sourceLabels = { gdeltevents: '免费 Events', gdeltdaily: '跨国新闻事件', tradepolicy: '贸易政策指数', uksanctions: '英国制裁名单', gdelt: 'GDELT', ofac: 'OFAC', sipri: 'SIPRI', acled: 'ACLED', modules: '既有模块代理', market: '市场代理' };
+      const sourceLabels = { gdeltevents: '免费 Events', gdeltdaily: '跨国新闻事件', tradepolicy: '贸易政策指数', uksanctions: '英国制裁名单', ofac: 'OFAC', sipri: 'SIPRI', acled: 'ACLED', modules: '既有模块代理', market: '市场代理' };
       const evidence = Array.isArray(dim.evidence) ? dim.evidence : [];
       const sources = [...new Set(evidence.flatMap((item) => String(item?.source || '').toLowerCase().split('/').map((source) => sourceLabels[source.split(':')[0]] || '来源待确认')))];
       // Upstream trendFromScore buckets a current score; it is not a time delta.

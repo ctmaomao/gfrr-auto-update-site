@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const DAILY_OUTPUTS = Object.freeze(['data/radar-data.json', 'data/radar-history.json', 'data/radar-history-full.json']);
-export const WORLD_ORDER_OUTPUTS = Object.freeze(['data/world-order-stress.json', 'data/gdelt-world-order-cache.json']);
+export const WORLD_ORDER_OUTPUTS = Object.freeze(['data/world-order-stress.json']);
 export const BUBBLE_CREDIT_OUTPUTS = Object.freeze(['data/bubble-watch.json', 'data/bubble-market-observations.json']);
 const DAILY = { outputs: DAILY_OUTPUTS, label: 'daily' };
 const WORLD_ORDER = { outputs: WORLD_ORDER_OUTPUTS, label: 'world_order' };

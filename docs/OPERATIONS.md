@@ -96,7 +96,7 @@ v28.0I release review 与 v28.0I-8B post-deploy audit 已通过。日常排查 c
 4. 检查 Realtime Health；Check Realtime Health 仍是 GitHub `realtime-data` fallback / Daily baseline soft observer。
 5. 若页面显示 Divergence Layer / Brent Pricing Layer fallback，先判断 Daily workflow 是否已在对应 contract 合并后运行并完成 Pages deploy。
 6. 若 Brent Pricing Layer 缺失，不要手工改 `data/*.json`；应触发或等待 Daily workflow 自然生成。
-7. 若 World Order warning 仍为 GDELT stale / SIPRI manual_required / ACLED not_configured，属于已知非阻断观察状态。
+7. 若 World Order 的 Events 或每日来源为 `stale`、SIPRI 为 `manual_required`、ACLED 为 `partial`，页面会写明，不阻断发布；每日来源停更超过 14 天时运行记录会出警告，应去查来源。
 
 v28.0I 新增的 `divergenceLayer`、`macroDrivers.consumer`、`consumer_vs_asset_pricing` 与 `brentPricingLayer` 均为解释层 / 审计层 / 展示层，不改变 `values.*`、`effectiveDisplayInputs`、Brent promotion、scoring、`decisionModel`、`executionLock`、`positionGuidance`、Action Queue、Trigger Monitor 或 Invalidation Rules。
 
@@ -818,7 +818,7 @@ npm run review:world-order
 npm run review:world-order -- --strict
 ```
 
-该 helper 只读当前 `data/world-order-stress.json`，不联网、不触发 refresh、不写 artifact 或 production data。它按 GDELT / OFAC / SIPRI / ACLED 四源状态重算 `freshness` 和 `sourceMode`：状态错配、越界文案或 future-reference-only 边界破坏为 `FAIL`；源降级及降级时仍异常高置信为 `WARN`。默认 WARN 便于日常观察且退出 0；`--strict` 供 scheduled refresh 后人工硬复核。ACLED 缺失时应手工下载 weekly/monthly xlsx 并运行 sanitizer，不得恢复 API credential 路径。
+该 helper 只读当前 `data/world-order-stress.json`，不联网、不触发 refresh、不写 artifact 或 production data。它按 OFAC / SIPRI / ACLED、免费 Events 和三个每日来源的状态重算 `freshness` 和 `sourceMode`：状态错配、越界文案或 future-reference-only 边界破坏为 `FAIL`；源降级及降级时仍异常高置信为 `WARN`。默认 WARN 便于日常观察且退出 0；`--strict` 供 scheduled refresh 后人工硬复核。ACLED 缺失时应手工下载 weekly/monthly xlsx 并运行 sanitizer，不得恢复 API credential 路径。
 
 ## 旧外部 AI 生产刷新（已退役）
 
@@ -873,7 +873,7 @@ npm run review:market-pricing-freshness -- --strict
 
 2026-09-10 起 Oil News 遇到 429 直接进入既有 24h cooldown，预期 diagnostics 为 `attempts=1/retryCount=0`。5xx/网络临时错误仍允许一次有界重试。使用自然刷新后的产物观察成功率；无需手动刷新来验收这一策略，不扩大 Tavily/Brave 调用频率。
 
-在 Oil News、Bubble Watch 或 World Order 自然刷新后运行 `npm run review:gdelt-cache-health -- --no-output --strict`。严格模式在任何 WATCH/WARN/FAIL 上非零退出；先看 `rows[].refreshContext` 和 `summary.postRefresh`,不要仅凭全局 WATCH 调整缓存政策:
+在 Oil News 或 Bubble Watch 自然刷新后运行 `npm run review:gdelt-cache-health -- --no-output --strict`。严格模式在任何 WATCH/WARN/FAIL 上非零退出；先看 `rows[].refreshContext` 和 `summary.postRefresh`,不要仅凭全局 WATCH 调整缓存政策:
 
 - `expected_error_cooldown_after_refresh`:较新的 Oil News production watch 已运行,但仍在 classified error cooldown 内；先读 `lastFetchFailure.errorClass/cooldownHours`（429=24h、timeout/network=4h、5xx=6h、other=12h）,等待对应窗口到期后的自然刷新,不要手动连发 workflow。
 - `degraded_awaiting_post_cooldown_refresh_evidence`:wall-clock 已过 cooldown,但最新 production watch 生成于 cooldown 到期前；等待第一轮 post-cooldown 自然刷新,不得提前判为 persistent。
@@ -1110,7 +1110,7 @@ After integration, dispatch **Tavily Budget Status** on `main` for read-only liv
 
 ### World Order 免费 Events 增量维护
 
-本地候选接线见 [ADR-0064](ADR/0064-gdelt-events-conflict-interval-runtime.md)。现有每日 World Order workflow 恢复专用 Actions cache，首次 672 exports，正常后续 96 exports/日；不复制 manual-artifacts。失败保留原日期最多 72h，未取得合格源即写前暂停，不手改生产 JSON。任意 ACLED receipt 输入会禁止新 Events 网络/缓存写入；冷启动时此路径暂停。回滚 gdeltEvents.enabled=false 恢复旧 free_only 路径，不恢复付费调用、不删除数据。生产发布后须核对 source 672、窗口最近完整 UTC 日、计数上下界/未知数、两维变化及另外三维不被替换；随后验证增量 requests 与失败缓存日期不续期。
+本地候选接线见 [ADR-0064](ADR/0064-gdelt-events-conflict-interval-runtime.md)。现有每日 World Order workflow 恢复专用 Actions cache，首次 672 exports，正常后续 96 exports/日；不复制 manual-artifacts。失败保留原日期最多 72h，未取得合格源即写前暂停，不手改生产 JSON。任意 ACLED receipt 输入会禁止新 Events 网络/缓存写入；冷启动时此路径暂停。没有旧路径可以退回：关掉 `gdeltEvents.enabled` 或 `structuralChannels.enabled` 会让刷新在写文件前停止，网站保留上一份；要回滚就回退对应的代码提交。生产发布后须核对 source 672、窗口最近完整 UTC 日、计数上下界/未知数、两维变化及另外三维不被替换；随后验证增量 requests 与失败缓存日期不续期。
 
 
 ### DeepSeek offline key identity diagnostic

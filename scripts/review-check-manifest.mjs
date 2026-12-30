@@ -38,7 +38,7 @@ const DOMAINS = [
 // Leaves that are tools run by check:all, not checks that probe other files' text. The text
 // heuristic below mislabels them because their own logic calls .includes() often. Set by hand.
 export const NATURE_OVERRIDES = Object.freeze({
-  'scripts/review-gdelt-cache-health.mjs': 'behaviour', // reviews the three GDELT caches and runs their source code
+  'scripts/review-gdelt-cache-health.mjs': 'behaviour', // reviews the two GDELT caches and runs their source code
   'scripts/review-check-manifest.mjs': 'behaviour' // compares this manifest with check:all
 });
 

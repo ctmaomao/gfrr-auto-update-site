@@ -1,4 +1,4 @@
-import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=wo-channels-20261229b';
+import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=cloud-removed-20261230b';
 
 const ASSESSMENT_LABELS = {
   strong_confirmation: '强确认',
@@ -787,12 +787,6 @@ function buildWorldOrderNarrative(data, worldOrderStressData) {
   const marketConfirmation = isPlainObject(dimensions.marketConfirmation) ? dimensions.marketConfirmation : {};
   const confirmationSource = world.marketConfirmationInput?.source;
   const externalSources = isPlainObject(world.externalSources) ? world.externalSources : {};
-  const gdeltStatus = typeof externalSources.gdelt?.status === 'string' ? externalSources.gdelt.status : null;
-  const gdeltToneProxy = finite(externalSources.gdelt?.summary?.toneProxy);
-  const gdeltTotalEvents = finite(externalSources.gdelt?.summary?.totalEvents);
-  const gdeltCountryCount = finite(externalSources.gdelt?.summary?.countryCount);
-  const gdeltFatalities = finite(externalSources.gdelt?.summary?.fatalities);
-  const gdeltKeyRegions = safeArray(externalSources.gdelt?.summary?.keyConflictRegions);
   const sipriStatus = typeof externalSources.sipri?.status === 'string' ? externalSources.sipri.status : null;
   const sipriGlobalTrend = externalSources.sipri?.summary?.globalMilitarySpendTrend;
   const sipriMajorPowerTrend = externalSources.sipri?.summary?.majorPowerMilitarySpendTrend;
@@ -843,46 +837,7 @@ function buildWorldOrderNarrative(data, worldOrderStressData) {
   if (world.freshness === 'fresh') supportingEvidence.push(evidence('world_order_freshness', world.freshness, '外部来源新鲜'));
   if (confidence !== null && confidence >= 0.5) supportingEvidence.push(evidence('world_order_confidence', `${Math.round(confidence * 100)}%`, '置信度达到 50% 以上'));
   if (confirmationSource && confirmationSource !== 'no-confirmation') supportingEvidence.push(evidence('market_confirmation_source', confirmationSource, '存在市场确认输入'));
-  // M-51 fix-up: Only use toneProxy as supporting evidence when GDELT status is 'ok'.
-  // When status === 'stale', the existing 'gdelt' missingEvidence applies instead.
-  // This prevents the contradictory state where a stale source provides both
-  // 'missing' AND 'supporting' evidence simultaneously.
-  if (gdeltStatus === 'ok' && gdeltToneProxy !== null && gdeltToneProxy <= -0.3) {
-    supportingEvidence.push(evidence(
-      'gdelt_tone_proxy',
-      formatSigned(gdeltToneProxy, 2),
-      `GDELT 媒体情绪 ${formatSigned(gdeltToneProxy, 2)}，负面情绪强烈`
-    ));
-  }
-  if (gdeltStatus === 'ok' && gdeltTotalEvents !== null && gdeltTotalEvents >= 200) {
-    supportingEvidence.push(evidence(
-      'gdelt_event_density',
-      formatNumber(gdeltTotalEvents, 0),
-      `GDELT Cloud 近 7 天 ${gdeltTotalEvents} 起冲突事件，密度可观察`
-    ));
-  }
-  if (gdeltStatus === 'ok' && gdeltCountryCount !== null && gdeltCountryCount >= 30) {
-    supportingEvidence.push(evidence(
-      'gdelt_multi_country',
-      formatNumber(gdeltCountryCount, 0),
-      `GDELT Cloud 显示冲突事件跨 ${gdeltCountryCount} 个国家/地区分布`
-    ));
-  }
-  if (gdeltStatus === 'ok' && gdeltFatalities !== null && gdeltFatalities >= 100) {
-    supportingEvidence.push(evidence(
-      'gdelt_fatalities',
-      formatNumber(gdeltFatalities, 0),
-      `GDELT Cloud 近 7 天累计 ${gdeltFatalities} 起死亡事件，结构性压力显著`
-    ));
-  }
-  if (gdeltStatus === 'ok' && gdeltKeyRegions.length >= 3) {
-    supportingEvidence.push(evidence(
-      'gdelt_key_regions',
-      gdeltKeyRegions.slice(0, 5).join('、'),
-      `GDELT Cloud 显示关键冲突区域 ${gdeltKeyRegions.slice(0, 5).join('、')} 同时活跃`
-    ));
-  }
-  // M-61: SIPRI supporting branches (GDELT-style) + extended missing categories
+  // M-61: SIPRI supporting branches + extended missing categories
   if (sipriStatus === 'ok' && sipriGlobalTrend === 'rising' && sipri5yrGrowth !== null) {
     supportingEvidence.push(evidence(
       'sipri_global_arms_race',
@@ -917,7 +872,15 @@ function buildWorldOrderNarrative(data, worldOrderStressData) {
   } else if (riskBias) {
     missingEvidence.push(evidence('decision_modifier_risk_bias', riskBias, 'World Order modifier 当前未提高 riskBias，保持结构性解释层边界'));
   }
-  if (externalSources.gdelt?.status === 'stale') missingEvidence.push(evidence('gdelt', 'stale', 'GDELT 当前为 stale'));
+  const { gdeltEvents, structuralChannels = {} } = externalSources;
+  for (const [source, item, name] of [
+    ['gdelt_events', gdeltEvents, '免费新闻编码记录'],
+    ['bloc_friction', structuralChannels.blocFormation, '阵营摩擦'],
+    ['trade_policy', structuralChannels.economicWeaponization, '贸易政策不确定性'],
+    ['uk_asset_freezes', structuralChannels.capitalControlRisk, '英国冻结资产名单'],
+  ]) {
+    if (item?.status === 'stale') missingEvidence.push(evidence(source, 'stale', `${name}来源没有更新，沿用旧读数`));
+  }
   // Only healthy ACLED confirms pressure; every other state needs a visible limitation.
   if (externalSources.acled?.status === 'ok') {
     const acledSummary = externalSources.acled?.summary || {};

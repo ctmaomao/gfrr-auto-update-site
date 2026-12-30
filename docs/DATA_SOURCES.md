@@ -463,7 +463,7 @@ WTI / Brent / 裂解价差 / 期限结构由 `oil-directional-pressure.json` **�
 
 P9 起,ODP 每条 evidence 均携带时点分级 metadata:`T2_weekly_official_anchor` 用于 EIA WPSR 8 个周度官方锚,`T1_daily_market_proxy` 用于复用的 WTI / Brent / crack / curve 日频市场代理。P40a 起,每条 evidence 还必须携带 `directionalRole`:当前 EIA 8 源为 `core_physical_anchor`,复用的 WTI / Brent / crack / curve 为 `market_confirmation`;该字段只为后续 ODP Decision Ladder UI 提供只读展示分层依据,不得被解释为新模型权重、方向 call 或预测分数。该 metadata 只解释“快信号 vs 慢锚点”和“核心物理锚 vs 市场确认”的证据节奏/校准关系;不代表已接入新闻 API、FIRMS/VIIRS 热异常、Kpler/Vortexa、API 周报、或任何新实时源,也不得被用于 scoring/decision/execution/position。
 
-P10 起,ODP 前端折叠详情新增 `NEWS EVENT WATCH / 新闻事件观察`,只读复用已有 `data/world-order-stress.json` 的 GDELT Cloud 广义冲突事件摘要和 Worker 市场确认 Brent 值。该复用不新增抓取请求、不读取浏览器外部 API、不写 `data/oil-directional-pressure.json`,也不代表已接入专用油价新闻 API、FIRMS/VIIRS 热异常、Kpler/Vortexa 或船舶级 AIS 流向。用户可见文案必须保留低置信边界:只能提示能源事件背景观察,不得写成通道中断、断供、真实油轮流量、战争概率或油价预测。
+P10 起,ODP 前端折叠详情新增 `NEWS EVENT WATCH / 新闻事件观察`,只读复用已有 `data/world-order-stress.json` 的 GDELT Cloud 广义冲突事件摘要和 Worker 市场确认 Brent 值。该复用不新增抓取请求、不读取浏览器外部 API、不写 `data/oil-directional-pressure.json`,也不代表已接入专用油价新闻 API、FIRMS/VIIRS 热异常、Kpler/Vortexa 或船舶级 AIS 流向。用户可见文案必须保留低置信边界:只能提示能源事件背景观察,不得写成通道中断、断供、真实油轮流量、战争概率或油价预测。2026-12-30 起不再复用该摘要：油价新闻文件没有加载成功时，各项显示「未加载」。
 
 P28 起,新增 `npm run diagnose:oil-news-events` 作为 **manual-only** ODP 专用 oil-news event 诊断辅助。默认 dry-run/no-network;显式 `--allow-network` 后才查询 GDELT DOC 2.0 public search、Tavily Search API 与 Brave News Search API,围绕 chokepoint/tanker shipping、sanctions/shadow fleet、facility/supply disruption 与 market reaction 四组查询生成 ignored `manual-artifacts/oil-news/oil-news-events-diagnosis-latest.json`。P36 起,GDELT DOC 请求由共享 wrapper `scripts/gdelt/fetch-gdelt.mjs` 统一处理串行请求/退避/timeout/诊断,helper 不再持有直接 GDELT endpoint。P37 起,GDELT DOC 从四组 per-bucket 查询收口为单条 `gdelt_broad_oil_news` broad query + 本地 bucket 分类,并通过 `data/gdelt-news-cache.json` 保存 compact cache;Tavily/Brave 仍保留 per-topic cross-check。P39a 起,Oil News 的 GDELT DOC 子源降为慢速背景源:成功 cache 24 小时内复用,live 失败后 24 小时 error cooldown 内不再请求 GDELT,72 小时内可用 stale cache 兜底,且单次 Oil News 刷新对 GDELT 不做第二次 retry。429/error 时保留的 `lastUsableCache` 只作 audit-only 背景,不得增强当前 Oil News 聚合。Tavily/Brave key 可通过环境变量或 ignored local key files 提供,artifact 不保存 key。该 helper 只用于 source review 与人工复核,不新增 scheduled workflow、不写 `data/*.json` / `realtime/*.json`(生产 build 除 `data/oil-news-event-watch.json` + `data/gdelt-news-cache.json`),不进入 production display、ODP build input、`finalBias`、Brent promotion、`values.*`、scoring、decision、execution、position、Global Risk Heatmap 或 cross-validation。source-review 见 [`OIL_NEWS_EVENT_SOURCE_REVIEW.md`](OIL_NEWS_EVENT_SOURCE_REVIEW.md)。
 
@@ -487,7 +487,7 @@ P31 起,`data/oil-news-event-watch.json` 生产 artifact 增加 `titleRisk` 与 
 
 P32 起,ODP `NEWS EVENT WATCH` 前端只读展示 P31 的标题闸门聚合信息:headline readiness state、high-claim title count、evaluated title count 与 source-domain count,并明确提示不展示标题原文。Renderer 不得读取 `topArticles` 或展示 article title;`check:oil-directional-zh-copy` 对此做静态守卫。P32 不新增抓取源、不改 production artifact schema、不展示新闻标题列表、不进入 ODP build/classifier/finalBias/scoring/decision/execution/position/Brent promotion/Global Risk Heatmap/cross-validation。
 
-P33 起,ODP `NEWS EVENT WATCH` 前端新增 `来源健康` 聚合文案,只读消费 production artifact 已有 `sourceStatus` / `queryCoverage` / `aggregate.liveSourceCount`。它显示 GDELT / Tavily / Brave 三源可用性、查询成功率、部分来源降级与失败关闭语义,并把 legacy World Order GDELT fallback 明确标为"专用三源未接入"。P33 不新增抓取源、不改 production artifact schema、不展示新闻标题、不读取 `topArticles`,不把单一路径新闻报道写成霍尔木兹关闭、断供、油轮流向、炼厂事故、制裁影响或油价方向确认,不进入 ODP build/classifier/finalBias/scoring/decision/execution/position/Brent promotion/Global Risk Heatmap/cross-validation。
+P33 起,ODP `NEWS EVENT WATCH` 前端新增 `来源健康` 聚合文案,只读消费 production artifact 已有 `sourceStatus` / `queryCoverage` / `aggregate.liveSourceCount`。它显示 GDELT / Tavily / Brave 三源可用性、查询成功率、部分来源降级与失败关闭语义。P33 不新增抓取源、不改 production artifact schema、不展示新闻标题、不读取 `topArticles`,不把单一路径新闻报道写成霍尔木兹关闭、断供、油轮流向、炼厂事故、制裁影响或油价方向确认,不进入 ODP build/classifier/finalBias/scoring/decision/execution/position/Brent promotion/Global Risk Heatmap/cross-validation。
 
 P34 起,新增 `npm run review:oil-news-source-health-samples` 作为 **manual/local source-health sample review**。默认从 git history 抽取最近 `data/oil-news-event-watch.json` sanitized production samples,也可读取 fixtures/manual artifacts,只输出 ignored `manual-artifacts/oil-news/oil-news-source-health-samples-review-latest.json`。该 review 聚焦 sourceStatus/queryCoverage/aggregate 的历史稳定性:三源 live/partial/error 分布、Tavily/Brave 可用率、GDELT 降级/429 等错误、查询成功率区间、fail-closed copy readiness 与 headline-display guard 状态;输出不保存 article title 字符串。它不访问网络、不读取 API key、不写 production data、不修改 frontend、不改变 workflow cadence 或 production schema,不进入 ODP build/classifier/finalBias/scoring/decision/execution/position/Brent promotion/Global Risk Heatmap/cross-validation。
 
@@ -758,18 +758,9 @@ CEO 新闻证据修复（2026-10-13）：一般泡沫报道数量和通用高管
 
 ---
 
-### GDELT Cloud v2
+### World Order 来源状态复核
 
-| 字段 | 值 |
-|---|---|
-| **License** | 需 `GDELT_CLOUD_API_KEY` Bearer；2026-09-16 官网说明后台 API 需有效试用、付费套餐或明确账户授权，普通免费网页额度不等于 API 权限 |
-| **Quota** | 当前 `free_only` 策略下 Cloud 请求数为 0。构建不读取 Cloud 密钥，不消耗 Cloud 配额。 |
-| **Refresh 频率** | `refresh-world-order-stress.yml` 每日构建，手动重跑同样跳过 Cloud。Cloud 摘要最后成功采集于 2026-09-23。 |
-| **失败 fallback** | 在 `free_only` 下优先沿用上次 `data/world-order-stress.json` 中可用且有有效采集时间的 GDELT 摘要，其次才选符合要求的 `data/gdelt-world-order-cache.json`。拒绝未来时间。沿用时保留原时间并标 `stale`，两者均不可用时标 `not_configured`。 |
-| **影响 scoring?** | **overlay only** — 进入 World Order Stress Overlay;**不进入** values / main scoring / decision / execution / position / ODP oil direction / Brent promotion / Global Risk Heatmap / cross-validation |
-| **fetcher** | `scripts/world-order/fetch-gdelt-cloud.mjs` 在 `free_only` 下只检查历史证据。共享请求封装仍保留，当前分支不调用 Cloud，也不写新 `data/gdelt-world-order-cache.json`。 |
-
-2026-07-26 起，`npm run review:world-order` 离线复核 GDELT / OFAC / SIPRI / ACLED 四源状态与 World Order `freshness` / `sourceMode` 聚合是否一致，并在降级源仍显示高置信度时给出 WARN。ACLED `manual_required` / `not_configured` 的运维动作统一为手工下载 ACLED weekly/monthly xlsx 后运行 weekly/monthly sanitizer，不再提示配置已退役的 API 凭据。该 reviewer 不访问网络、不刷新源、不写 production data，保持 World Order overlay-only 边界。
+2026-07-26 起，`npm run review:world-order` 离线复核 OFAC / SIPRI / ACLED、免费 Events 和三个每日来源的状态与 World Order `freshness` / `sourceMode` 聚合是否一致，并在降级源仍显示高置信度时给出 WARN。ACLED `manual_required` / `not_configured` 的运维动作统一为手工下载 ACLED weekly/monthly xlsx 后运行 weekly/monthly sanitizer，不再提示配置已退役的 API 凭据。该 reviewer 不访问网络、不刷新源、不写 production data，保持 World Order overlay-only 边界。
 
 ### GDELT site-wide source policy
 
@@ -781,17 +772,15 @@ CEO 新闻证据修复（2026-10-13）：一般泡沫报道数量和通用高管
 来源注册、预算、校准与晋升条件见
 [Events 候选审阅](GDELT_EVENTS_CANDIDATE_REVIEW_2026_10_08.md)。
 
-2026-10-02 owner 选择零订阅费用路线：World Order 的
-`gdelt.accessPolicy=free_only` 在密钥读取和 fresh-cache 路径前阻断 Cloud 请求。
-仅保留带原始采集时间的历史摘要并标为 stale，沿用现行过期折扣；不重新校准
-观察分、不把免费新闻条数映射为 Cloud 冲突事件数、不更新 Cloud 缓存时间。
+2026-10-02 owner 选择零订阅费用路线，GDELT Cloud 停止请求；2026-12-30 owner 同意后，
+World Order 的 Cloud 读取代码、旧摘要和旧缓存全部删除（[ADR-0132](ADR/0132-world-order-daily-channels.md)）。
 Oil News / Bubble Watch 的免费 DOC、Web NGrams 路径保持原有隔离与预算。
 免费数据候选的适用性与验证限制见
 [免费源审阅](GDELT_FREE_SOURCE_REVIEW_2026_10_02.md)。
 
 2026-09-10 Oil News 调用策略：429 直接退出当前请求，复用既有 24h classified cooldown；不进行秒级限流重试。timeout/network/5xx 仍最多一次有界重试，其他 GDELT 调用者不变。每日 workflow cadence（2026-12-06 前为 6h）、24h fresh TTL、72h stale fallback 与来源资格隔离保持原样；这项调整减少无效请求，不代表上游可用性已经恢复。
 
-P35 起,新增 [`GDELT_SOURCE_POLICY.md`](GDELT_SOURCE_POLICY.md) 与 `npm run check:gdelt-source-policy`。GDELT 在本项目中统一定义为低频、可缓存、需退避的全球新闻代理源,不得被新增模块当作高频实时 API 直接调用。P36 起,ODP oil-news GDELT DOC 请求已迁入共享 wrapper `scripts/gdelt/fetch-gdelt.mjs`,由 wrapper 统一处理串行请求、`Retry-After`、bounded retry、timeout 与 sanitized diagnostics;ODP diagnosis helper 不再持有直接 GDELT endpoint。P37 起,ODP GDELT 改为单条 broad query + 本地 bucket 分类,并落地 `data/gdelt-news-cache.json` compact cache。P39a 起,Oil News GDELT DOC 增加 24 小时 fresh cache、72 小时 stale fallback、24 小时 error cooldown、429/error `lastUsableCache` 审计保留与 single-attempt live policy,降低 429 风险且不让旧 GDELT 文章增强当前信号。P41/P42/P43/P44/P45/P48/P49/P50/P51/P52/P53/P54/P55 起,ODP Oil News 增加 Web NGrams manual-only live smoke、latest-file discovery、sample review、sample archive、fallback source-review、artifact sanitizer、sample gate review、`gdelt-web-ngrams-display-fallback-projection-p50` dry-run projection、`gdelt-web-ngrams-display-fallback-projection-review-p51`、`gdelt-web-ngrams-display-fallback-writer-contract-design-p52`、`gdelt-web-ngrams-display-fallback-disabled-writer-p53`、`gdelt-web-ngrams-display-fallback-disabled-writer-review-p54` 与 `gdelt-web-ngrams-display-fallback-production-write-readiness-p55`,用于评估下载型 ngram 文件能否在 DOC API 受限时提供候选叙事热度来源;P55 本身仍不写 production data,但对 P56 授权单字段 display-only cache write,且不批准 frontend/workflow/current signal/scoring,下一步仅允许 `p56_display_only_fallback_production_display_write`。P38 起,Bubble Watch `ceo_hedging` 也迁入共享 wrapper,并新增 `data/gdelt-bubble-watch-cache.json` compact cache;Refresh Bubble Watch 周一提交该 cache,source-health audit 只读运行后恢复该文件。P39 曾引入 World Order Cloud 缓存及共享请求封装。自 2026-10-02 起，`free_only` 在实时请求前返回，沿用有原始日期的过期证据，既不发出 Cloud 请求，也不生成新 Cloud 缓存。工作流仍将旧缓存路径列入暂存范围。P40 起,`npm run review:gdelt-cache-health` / `check:gdelt-cache-health` 只读复核 Oil News、Bubble Watch 与 World Order 三个 GDELT cache 及对应 production artifact,用于识别 schema/policy failure、旧 query cache、placeholder/seed cache、rate-limit 与 post-migration refresh lag;默认不联网、不写 production data,`WATCH`/`WARN` 不阻断 `check:all`,但 schema/policy/placeholder-threshold `FAIL` 会阻断。当前登记的 GDELT endpoint 引用只允许存在于共享 wrapper、GDELT 相关 checker 和手动 API secret diagnostic workflow。新增 GDELT endpoint 字符串或 runtime 直连必须先更新 source policy 并通过 checker。P39/P40/P41/P42/P43/P44/P45/P48/P49/P50/P51/P52/P53/P54/P55 不改变 World Order/ODP/Bubble Watch scoring 或 frontend display behavior。
+P35 起,新增 [`GDELT_SOURCE_POLICY.md`](GDELT_SOURCE_POLICY.md) 与 `npm run check:gdelt-source-policy`。GDELT 在本项目中统一定义为低频、可缓存、需退避的全球新闻代理源,不得被新增模块当作高频实时 API 直接调用。P36 起,ODP oil-news GDELT DOC 请求已迁入共享 wrapper `scripts/gdelt/fetch-gdelt.mjs`,由 wrapper 统一处理串行请求、`Retry-After`、bounded retry、timeout 与 sanitized diagnostics;ODP diagnosis helper 不再持有直接 GDELT endpoint。P37 起,ODP GDELT 改为单条 broad query + 本地 bucket 分类,并落地 `data/gdelt-news-cache.json` compact cache。P39a 起,Oil News GDELT DOC 增加 24 小时 fresh cache、72 小时 stale fallback、24 小时 error cooldown、429/error `lastUsableCache` 审计保留与 single-attempt live policy,降低 429 风险且不让旧 GDELT 文章增强当前信号。P41/P42/P43/P44/P45/P48/P49/P50/P51/P52/P53/P54/P55 起,ODP Oil News 增加 Web NGrams manual-only live smoke、latest-file discovery、sample review、sample archive、fallback source-review、artifact sanitizer、sample gate review、`gdelt-web-ngrams-display-fallback-projection-p50` dry-run projection、`gdelt-web-ngrams-display-fallback-projection-review-p51`、`gdelt-web-ngrams-display-fallback-writer-contract-design-p52`、`gdelt-web-ngrams-display-fallback-disabled-writer-p53`、`gdelt-web-ngrams-display-fallback-disabled-writer-review-p54` 与 `gdelt-web-ngrams-display-fallback-production-write-readiness-p55`,用于评估下载型 ngram 文件能否在 DOC API 受限时提供候选叙事热度来源;P55 本身仍不写 production data,但对 P56 授权单字段 display-only cache write,且不批准 frontend/workflow/current signal/scoring,下一步仅允许 `p56_display_only_fallback_production_display_write`。P38 起,Bubble Watch `ceo_hedging` 也迁入共享 wrapper,并新增 `data/gdelt-bubble-watch-cache.json` compact cache;Refresh Bubble Watch 周一提交该 cache,source-health audit 只读运行后恢复该文件。P39 引入的 World Order Cloud 缓存已于 2026-12-30 删除。P40 起,`npm run review:gdelt-cache-health` / `check:gdelt-cache-health` 只读复核 Oil News 与 Bubble Watch 两个 GDELT cache 及对应 production artifact,用于识别 schema/policy failure、旧 query cache、placeholder/seed cache、rate-limit 与 post-migration refresh lag;默认不联网、不写 production data,`WATCH`/`WARN` 不阻断 `check:all`,但 schema/policy/placeholder-threshold `FAIL` 会阻断。当前登记的 GDELT endpoint 引用只允许存在于共享 wrapper、GDELT 相关 checker 和手动 API secret diagnostic workflow。新增 GDELT endpoint 字符串或 runtime 直连必须先更新 source policy 并通过 checker。P39/P40/P41/P42/P43/P44/P45/P48/P49/P50/P51/P52/P53/P54/P55 不改变 World Order/ODP/Bubble Watch scoring 或 frontend display behavior。
 
 2026-07-26 P40 post-refresh context hardening 后,每行增加 `refreshContext`:Oil News 依据 cache age、24h error cooldown 与 production watch 的实际生成时点区分 `expected_error_cooldown_after_refresh` / `degraded_awaiting_post_cooldown_refresh_evidence` / `persistent_error_after_cooldown_expiry`;只有 watch 本身在 cooldown 到期后刷新且仍 degraded 才允许判为 persistent。Bubble Watch 依据 132h fresh TTL、168h 周一 cadence 与 12h grace 区分 `expected_pre_refresh_schedule_gap` / `scheduled_refresh_overdue`。这些字段只改善 operator triage,不得用来放宽 cache policy、修改 writer 或改变 workflow cadence。
 
@@ -1157,9 +1146,9 @@ candidate v2 / classification v3 / telemetry v5。文件时间为 `datasetObserv
 | `macroRiskEditorialLayer` | Tavily/Brave 近 7 日 discovery（受资格约束的美国 `.gov` 根域/子域为 official）+ 站内结构化证据 + DeepSeek production；首页唯一可见外部 AI 编辑层，只读展示。Tavily 六个既有查询中的两个定向检索 Fed/BLS 官方日期发布，general + 已登记域名，其余仍 news；聚类前过滤缺日期/旧/未来结果，不增加查询预算，详见 [检索契约](MACRO_RISK_EDITORIAL_DESIGN.md#42-新闻发现来源)。双搜索健康但 0 credible news 时 provider 前 `SKIPPED_NO_CREDIBLE_NEWS` + warning、0 DeepSeek call/0 write；真实失败时 deterministic overview + 自动展开专业证据 |
 | `externalAiInterpretationLayer` | 历史数据兼容字段；无前端 consumer、无 scheduled provider refresh |
 | `worldOrderStress.marketConfirmation` | Worker preview → local realtime → Daily baseline (优先级) |
-| `worldOrderStress.dimensions.economicWeaponization` | OFAC + (GDELT) |
+| `worldOrderStress.dimensions.economicWeaponization` | OFAC + 贸易政策不确定性日度指数 |
 | `worldOrderStress.dimensions.peaceDividendRetreat` | SIPRI (年度) |
-| `worldOrderStress` GDELT narrative | GDELT Cloud v2 |
+| `worldOrderStress.externalSources.gdeltEvents` / `structuralChannels` | 免费 GDELT Events 七日窗口 / ADR-0132 的三个每日来源 |
 | `data/oil-directional-pressure.json` (ODP, 独立文件) | EIA API v2 weekly petroleum (`PET.*.W`) + 复用 radar-data WTI market proxy(优先 `macroDrivers.inflationEnergy.wtiMarketProxy`,回退 FRED WTI spot)/Brent/crack/curve + radar-history-full Brent ~4w 价格方向(PR3 背离层) + radar-data `energyInventoryBalance` / `energySpareCapacity` / `energyTransport` 慢变量(P6B global overlay, display-only) |
 | `data/oil-directional-history.json` (ODP PR2 回测 cache) | EIA API v2 weekly petroleum (`PET.*.W`) 2014-至今 committed snapshot;仅 backtest replay,不进 live / scoring / Heatmap |
 
@@ -1192,9 +1181,8 @@ Cloud request. Definition, cache validation and budgets are documented in
 
 ### 免费 Events 量化接入研究（2026-10-10）
 
-`replay:gdelt-events-score-impact` 是 artifact_sanitizer_layer 的无网络研究入口，
-仅消费 ignored sanitized 历史缓存和固定 Git 基线；默认无写入，显式报告写入也仅限
-ignored research-v2。研究候选进入和平红利退潮/多战区冲突两个通道的反事实计算，
+`replay:gdelt-events-score-impact` 曾是 artifact_sanitizer_layer 的无网络研究入口，
+用旧 Cloud 基线回放分数影响；接入完成后已随旧代码于 2026-12-30 删除。研究候选进入和平红利退潮/多战区冲突两个通道的反事实计算，
 不晋升为生产源，不替代制裁、阵营或资本管制证据，不改变原 strict qualification。
 来源与量化政策见[设计审阅](GDELT_EVENTS_SCORING_INTEGRATION_DESIGN_2026_10_10.md)。
 

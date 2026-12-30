@@ -10,6 +10,7 @@ import { projectResearchFile, buildResearchDay, researchWindow } from '../../scr
 import { eventsSourceFromWindow, validateEventsSource, previousEventsSource } from '../../scripts/world-order/gdelt-events-score.mjs';
 import { fetchGdeltEvents, EVENTS_CACHE_PATH, readEventsRuntimeCache, waitForEventsIndex } from '../../scripts/world-order/fetch-gdelt-events.mjs';
 import { scoreWorldOrderStress } from '../../scripts/world-order/score-world-order-stress.mjs';
+import { dailyChannels, withReadings } from '../helpers/world-order-channels.mjs';
 
 const nowMs = Date.parse('2026-10-08T01:00:00Z'), latestTimestamp = '20261008004500';
 function row(timestamp) {
@@ -225,15 +226,16 @@ test('runtime statistics change only the two conflict dimensions and hold before
   const world = JSON.parse(fs.readFileSync('data/world-order-stress.json'));
   const dataPayload = JSON.parse(fs.readFileSync('data/radar-data.json'));
   const rules = JSON.parse(fs.readFileSync('config/world-order-rules.json'));
-  const input = { externalSources: world.externalSources, marketConfirmation: world.dimensions.marketConfirmation, dataPayload, rules, nowMs };
+  const input = { externalSources: world.externalSources, marketConfirmation: world.dimensions.marketConfirmation, dataPayload, rules, nowMs, structuralChannels: dailyChannels(nowMs) };
   const before = JSON.stringify(input);
-  const legacy = scoreWorldOrderStress({ ...input, rules: { ...rules, gdeltEvents: { enabled: false } } });
+  const busy = structuredClone(window); busy.validSubsetCounts.violence = 51817;
+  const louder = scoreWorldOrderStress({ ...input, gdeltEvents: eventsSourceFromWindow(busy, { latestTimestamp, acquiredAt: makeSource().lastFetchedAt, nowMs }) });
   const current = scoreWorldOrderStress({ ...input, gdeltEvents: makeSource() });
   for (const key of ['blocFormation', 'economicWeaponization', 'capitalControlRisk', 'marketConfirmation']) {
-    assert.deepEqual(current.dimensions[key], legacy.dimensions[key]);
+    assert.deepEqual(current.dimensions[key], louder.dimensions[key]);
   }
-  for (const key of ['peaceDividendRetreat', 'multiTheaterConflict']) assert.notEqual(current.dimensions[key].score, legacy.dimensions[key].score);
-  assert.notEqual(current.score, legacy.score); assert.ok(current.confidence <= 0.55);
+  for (const key of ['peaceDividendRetreat', 'multiTheaterConflict']) assert.ok(current.dimensions[key].score < louder.dimensions[key].score);
+  assert.ok(current.score < louder.score); assert.ok(current.confidence <= 0.55);
   assert.equal(current.scoringModel.version, 'gdelt-events-conflict-interval-v1');
   assert.equal(JSON.stringify(input), before);
   assert.throws(() => scoreWorldOrderStress(input), /publication_hold/);
@@ -245,13 +247,12 @@ test('runtime statistics change only the two conflict dimensions and hold before
 });
 test('published Events contract accepts certified source and rejects missing source or count tampering without writing data', () => {
   const bytes = fs.readFileSync('data/world-order-stress.json'), payload = JSON.parse(bytes);
-  // The clock here is fixed in October, so later daily channel readings must not come along.
-  delete payload.externalSources.structuralChannels;
-  const source = makeSource();
+  // The clock here is fixed in October, so the daily readings must be from October too.
+  const source = makeSource(), structuralChannels = dailyChannels(nowMs);
   const result = scoreWorldOrderStress({ externalSources: payload.externalSources, marketConfirmation: payload.dimensions.marketConfirmation,
     dataPayload: JSON.parse(fs.readFileSync('data/radar-data.json')), rules: JSON.parse(fs.readFileSync('config/world-order-rules.json')),
-    gdeltEvents: source, nowMs });
-  const output = { ...payload, ...result, updatedAt: new Date(nowMs).toISOString(), externalSources: { ...payload.externalSources, gdeltEvents: source } };
+    gdeltEvents: source, structuralChannels, nowMs });
+  const output = withReadings(payload, result, nowMs, { gdeltEvents: source, structuralChannels });
   const child = `import fs from 'node:fs'; import path from 'node:path'; import { syncBuiltinESMExports } from 'node:module';
     const payload = fs.readFileSync(0, 'utf8'), read = fs.readFileSync;
     fs.readFileSync = function(file, ...args) { return typeof file === 'string' && path.resolve(file) === path.resolve('data/world-order-stress.json')

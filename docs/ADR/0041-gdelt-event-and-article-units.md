@@ -1,6 +1,6 @@
 # ADR-0041: GDELT event and article counts are different quantities
 
-Status: Owner-authorized eighth reliability item; bounded independent review and CI required before merge.
+Status: Superseded by [ADR-0132](0132-world-order-daily-channels.md). The Cloud summary and the Oil News fallback that read it were removed on 2026-12-30.
 
 ## Evidence and decision
 

@@ -54,14 +54,14 @@ function checkNarrativeDensity(input, evidenceOverride) {
     if (evidenceOverride) {
       const builderUrl = new URL('./scripts/modules/buildCrossValidationMatrix.js', import.meta.url).href;
       const realBuilder = await import(builderUrl + '?unmodified');
-      const { source, add } = evidenceOverride;
+      const { source, add, list = 'supportingEvidence' } = evidenceOverride;
       globalThis.fixtureBuilder = (...args) => {
         const matrix = realBuilder.buildCrossValidationMatrix(...args);
         const narrative = matrix.narratives.find(n => n.id === 'world_order_pressure_crossing');
         if (add) {
           narrative.supportingEvidence.push({ source, detail: 'injected fixture evidence' });
         } else {
-          narrative.supportingEvidence = narrative.supportingEvidence.filter(e => e.source !== source);
+          narrative[list] = narrative[list].filter(e => e.source !== source);
         }
         return matrix;
       };
@@ -113,7 +113,6 @@ function lowerPressureWorldOrder() {
     },
     marketConfirmationInput: { source: 'worker-generated-preview' },
     externalSources: {
-      gdelt: { status: 'stale' },
       ofac: { status: 'ok', summary: { recentActionsCount: 1 } },
       acled: { status: 'ok', summary: { latestWeek: '2026-11-13', eventsDelta4Vs12: 0.1, regionsTracked: 8 } },
       sipri: { status: 'manual_required' },
@@ -129,6 +128,21 @@ test('narrative density accepts the natural score-43 pattern when three dimensio
   }
   const result = checkNarrativeDensity(input);
   assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+
+test('a source that stopped updating is named as missing evidence, and leaving it out is rejected', () => {
+  const input = lowerPressureWorldOrder();
+  input.externalSources.gdeltEvents = { status: 'ok' };
+  input.externalSources.structuralChannels = { blocFormation: { status: 'ok' }, economicWeaponization: { status: 'stale' }, capitalControlRisk: { status: 'ok' } };
+  const named = () => worldOrderNarrative(input).missingEvidence.map(e => e.source).filter(source => ['gdelt_events', 'bloc_friction', 'trade_policy', 'uk_asset_freezes'].includes(source));
+  assert.deepEqual(named(), ['trade_policy']);
+  const honest = checkNarrativeDensity(input);
+  assert.equal(honest.status, 0, honest.stdout + honest.stderr);
+  const hidden = checkNarrativeDensity(input, { source: 'trade_policy', add: false, list: 'missingEvidence' });
+  assert.equal(hidden.status, 1, hidden.stdout + hidden.stderr);
+  assert.match(hidden.stderr, /trade_policy missing evidence must match its stale status/u);
+  input.externalSources.gdeltEvents.status = 'stale';
+  assert.deepEqual(named(), ['gdelt_events', 'trade_policy']);
 });
 
 test('narrative density requires evidence at 50, but rejects forged evidence below 50', () => {

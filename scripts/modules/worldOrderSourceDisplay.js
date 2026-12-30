@@ -9,26 +9,18 @@ function sourceTime(value, nowMs) {
   return { day, ms, stamp: new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' };
 }
 
-// Each dimension either has its own daily reading or, until that source is first read, the old summary.
-const CHANNELS = [['阵营摩擦', '阵营化', 'blocFormation'], ['贸易政策不确定性', '经济武器化', 'economicWeaponization'], ['英国冻结资产名单', '资本管制', 'capitalControlRisk']];
-const channelOf = (wo, key) => wo?.externalSources?.structuralChannels?.[key];
+const CHANNELS = [['阵营摩擦', 'blocFormation'], ['贸易政策不确定性', 'economicWeaponization'], ['英国冻结资产名单', 'capitalControlRisk']];
 
 export function worldOrderSourceClock(wo, nowMs = Date.now()) {
   const generated = sourceTime(wo?.updatedAt, nowMs);
   const clock = generated
     ? `本层快照生成：${generated.stamp} · 距读取时已过${Math.floor((nowMs - generated.ms) / 3600000)}小时；不是各源共同观察日。`
     : '本层快照生成时间待核验；不能据此判断当前来源时效。';
-  const read = CHANNELS.filter(([, , key]) => channelOf(wo, key)).map(([label, , key]) => {
-    const item = channelOf(wo, key), end = sourceTime(item.windowEnd, nowMs);
-    return `${label}截至 ${end ? end.day : '日期待核验'}${item.status === 'stale' ? '（来源没有更新，沿用旧读数）' : ''}`;
+  const read = CHANNELS.map(([label, key]) => {
+    const item = wo?.externalSources?.structuralChannels?.[key], end = sourceTime(item?.windowEnd, nowMs);
+    return `${label}截至 ${end ? end.day : '日期待核验'}${item?.status === 'stale' ? '（来源没有更新，沿用旧读数）' : ''}`;
   });
-  const readText = read.length ? `${read.join('；')}。` : '';
-  if (read.length === CHANNELS.length) return clock + readText;
-  const cloud = sourceTime(wo?.externalSources?.gdelt?.lastFetchedAt, nowMs);
-  const cloudText = cloud
-    ? `历史 Cloud 摘要最后获取：${cloud.stamp}，距读取时已过${Math.floor((nowMs - cloud.ms) / 86400000)}天；获取日不等于事件观察日。`
-    : '历史 Cloud 摘要获取时间待核验。';
-  return clock + readText + cloudText;
+  return `${clock}${read.join('；')}。`;
 }
 
 export function worldOrderSourceDisclosure(wo, nowMs = Date.now()) {
@@ -43,10 +35,8 @@ export function worldOrderSourceDisclosure(wo, nowMs = Date.now()) {
     return sourceTime(iso, nowMs) ? value : '待核验';
   };
   const state = events?.status === 'stale' ? '沿用历史窗口' : events?.status === 'ok' ? '采集时完整七日文件' : '采集状态待确认';
-  const missing = CHANNELS.filter(([, , key]) => !channelOf(wo, key)).map(([, name]) => name);
-  const cloudNote = missing.length ? `；${missing.length === CHANNELS.length ? '其余三维' : missing.join('、')}仍含历史 Cloud 代理` : '';
   const eventsText = summary
-    ? `免费记录窗口：${windowDay(summary.windowStartDay)}～${windowDay(summary.windowEndDay)}；${state}，未知隔离 ${count(summary.quarantinedRows)} 行，仅计入两个冲突维度${cloudNote}。`
+    ? `免费记录窗口：${windowDay(summary.windowStartDay)}～${windowDay(summary.windowEndDay)}；${state}，未知隔离 ${count(summary.quarantinedRows)} 行，仅计入两个冲突维度。`
     : '';
   return `ACLED 周表时效：${label(acled.sourceFreshness)}；月表时效：${label(acled.monthlySourceFreshness)}。${eventsText}`;
 }

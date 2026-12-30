@@ -17,7 +17,17 @@ export const DIMENSION_KEYS = [
   'capitalControlRisk'
 ];
 
-export const SOURCE_KEYS = ['gdelt', 'ofac', 'sipri', 'acled'];
+export const SOURCE_KEYS = ['ofac', 'sipri', 'acled'];
+
+// Judged on every source that is scored: the three above, the free Events window and the daily channels.
+export function freshnessFromSources(externalSources) {
+  const { gdeltEvents, structuralChannels } = externalSources ?? {};
+  const statuses = [...SOURCE_KEYS.map((key) => externalSources?.[key]), gdeltEvents, ...Object.values(structuralChannels ?? {})]
+    .map((source) => source?.status);
+  if (statuses.every((status) => status === 'ok')) return 'fresh';
+  if (statuses.some((status) => ['ok', 'partial'].includes(status))) return 'partial';
+  return statuses.includes('stale') ? 'stale' : 'error';
+}
 
 export function clampNumber(value, min, max, fallback = min) {
   const parsed = Number(value);
