@@ -13,7 +13,7 @@ export const REVIEW_SCHEMA = 'world-order-source-health-consistency-review-v1';
 
 const DEFAULT_INPUT = 'data/world-order-stress.json';
 const ALLOWED_SOURCE_STATUSES = Object.freeze({
-  ofac: new Set(['ok', 'error', 'disabled']),
+  ofac: new Set(['ok', 'stale', 'error', 'disabled']),
   sipri: new Set(['ok', 'stale', 'error', 'manual_required', 'disabled']),
   acled: new Set(['ok', 'partial', 'error', 'manual_required', 'not_configured', 'disabled'])
 });

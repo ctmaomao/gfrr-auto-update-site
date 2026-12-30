@@ -807,7 +807,7 @@ P35 起,新增 [`GDELT_SOURCE_POLICY.md`](GDELT_SOURCE_POLICY.md) 与 `npm run c
 | **Refresh 频率** | World Order build (daily) |
 | **读取** | `ofac.treasury.gov/recent-actions/index.json`，即官网 Recent Actions 页面自己加载的列表，取最新 10 条。2026-12-18 官网改版后页面本身不再含列表；12-19 到修复前发布的 World Order 把空页面当成正常读数，分数偏低（11-23 也有过一次） |
 | **计数口径** | 沿用原页面解析：10 条行动标题去重后，加 8 个固定栏目标题（评分权重按这个口径设定） |
-| **失败 fallback** | 不是 JSON、不足 10 条、最新一条早于 45 天或在未来，都算失败：有上一份就标 `stale` 并沿用，否则标 `error`；两种都不会当成「没有行动」 |
+| **失败 fallback** | 不是 JSON、不足 10 条、最新一条早于 45 天或在未来，都算失败：上一份的最新一条行动还在 45 天内，就标 `stale` 沿用并照常发布；否则标 `error`，检查拦下发布，网站保留上一份。两种都不会当成「没有行动」 |
 | **影响 scoring?** | **overlay only** — 进入 World Order economicWeaponization、capitalControlRisk、blocFormation 三个维度 |
 | **fetcher** | `scripts/world-order/fetch-ofac.mjs` |
 

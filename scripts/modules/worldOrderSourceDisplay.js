@@ -20,6 +20,8 @@ export function worldOrderSourceClock(wo, nowMs = Date.now()) {
     const item = wo?.externalSources?.structuralChannels?.[key], end = sourceTime(item?.windowEnd, nowMs);
     return `${label}截至 ${end ? end.day : '日期待核验'}${item?.status === 'stale' ? '（来源没有更新，沿用旧读数）' : ''}`;
   });
+  const ofac = wo?.externalSources?.ofac;
+  if (ofac?.status === 'stale') read.push(`美国制裁名单本轮没有读到，沿用 ${sourceTime(ofac.lastFetchedAt, nowMs)?.day ?? '日期待核验'} 的读数`);
   return `${clock}${read.join('；')}。`;
 }
 

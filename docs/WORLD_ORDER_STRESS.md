@@ -47,7 +47,7 @@
 
 ### OFAC
 
-OFAC Recent Actions 用于观察制裁清单更新、执法、General Licenses、Regulations and Guidance 等经济金融武器化信号。页面结构变化或抓取失败时，管道不会崩溃。
+OFAC Recent Actions 用于观察制裁清单更新、执法、General Licenses、Regulations and Guidance 等经济金融武器化信号。读取失败时标 `stale` 并沿用上一份读数，刷新照常发布；得分不变，页面、计分依据和「世界秩序压力交叉」的缺失证据都写明是旧读数。沿用到名单最新一条行动满 45 天为止，之后停止发布，网站保留上一份。
 
 ### SIPRI
 

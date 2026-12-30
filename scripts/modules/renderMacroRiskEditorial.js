@@ -1,4 +1,4 @@
-import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=cloud-removed-20261230b';
+import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=ofac-stale-20261230';
 
 const MAX_AGE_HOURS = 30;
 

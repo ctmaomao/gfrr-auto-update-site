@@ -134,7 +134,8 @@ export function withPreviousSummaryOnFailure({ sourceKey, status, error, previou
     summary: hasPrevious
       ? {
         ...previousSource.summary,
-        errors: [...(Array.isArray(previousSource.summary.errors) ? previousSource.summary.errors : []), normalizedError]
+        sourceFreshness: 'stale',
+        errors: [normalizedError]
       }
       : {
         ...emptySummary,

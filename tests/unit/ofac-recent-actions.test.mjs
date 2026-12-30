@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { buildCrossValidationMatrix } from '../../scripts/modules/buildCrossValidationMatrix.js';
+import { worldOrderSourceClock } from '../../scripts/modules/worldOrderSourceDisplay.js';
 import { FIXED_PAGE_TITLES, fetchOfacSummary, parseRecentActions } from '../../scripts/world-order/fetch-ofac.mjs';
+import { scoreWorldOrderStress } from '../../scripts/world-order/score-world-order-stress.mjs';
+import { checkPublished, dailyChannels, eventsSource, withReadings } from '../helpers/world-order-channels.mjs';
 
 // OFAC's own list as it stood on 2026-12-17, the last day the old page parser worked.
 const LISTED = [
@@ -74,7 +78,60 @@ test('a failed read keeps the previous summary but marks it stale', async t => {
     const { source } = await summaryFor(t, body, { previousSource: good, status });
     assert.equal(source.status, 'stale');
     assert.equal(source.summary.recentActionsCount, 18);
+    assert.equal(source.summary.sourceFreshness, 'stale');
     assert.equal(source.reusedPrevious, true);
     t.mock.restoreAll();
   }
+});
+
+test('the previous summary is reused only until its newest action is 45 days old', async t => {
+  const { source: good } = await summaryFor(t, LISTED);
+  for (const [day, status] of [['2027-01-31', 'stale'], ['2027-02-01', 'error']]) {
+    t.mock.restoreAll();
+    const { source } = await summaryFor(t, 'unavailable', { previousSource: good, status: 503, now: Date.parse(`${day}T00:00:00Z`) });
+    assert.equal(source.status, status, day);
+  }
+  t.mock.restoreAll();
+  const { source } = await summaryFor(t, 'unavailable', { previousSource: { ...good, summary: { ...good.summary, lastUpdated: null } }, status: 503 });
+  assert.equal(source.status, 'error');
+});
+
+// Until 2026-12-30 the review check refused a stale list, so one failed read stopped the whole refresh.
+test('a failed read is published with the same score, and every reader says the reading is old', async t => {
+  const world = JSON.parse(readFileSync('data/world-order-stress.json')), dataPayload = JSON.parse(readFileSync('data/radar-data.json'));
+  const rules = JSON.parse(readFileSync('config/world-order-rules.json'));
+  const { source: good } = await summaryFor(t, LISTED);
+  t.mock.restoreAll();
+  good.lastFetchedAt = new Date(NOW).toISOString();
+  const { source: failed } = await summaryFor(t, 'unavailable', { previousSource: good, status: 503 });
+  t.mock.restoreAll();
+  const { source: expired } = await summaryFor(t, 'unavailable', { status: 503 });
+  t.mock.restoreAll();
+  const snapshot = ofac => {
+    const gdeltEvents = eventsSource(NOW), structuralChannels = dailyChannels(NOW);
+    const scored = scoreWorldOrderStress({ externalSources: { ...world.externalSources, ofac }, marketConfirmation: world.dimensions.marketConfirmation,
+      dataPayload, rules, gdeltEvents, structuralChannels, nowMs: NOW });
+    const { enabled, status, lastFetchedAt, summary } = ofac;
+    return withReadings(world, scored, NOW, { ofac: { enabled, status, lastFetchedAt, summary }, gdeltEvents, structuralChannels });
+  };
+  const before = snapshot(good), after = snapshot(failed);
+  assert.equal(after.externalSources.ofac.status, 'stale');
+  assert.equal(after.score, before.score);
+  for (const key of Object.keys(before.dimensions)) assert.equal(after.dimensions[key].score, before.dimensions[key].score, key);
+  const evidence = item => item.dimensions.economicWeaponization.evidence.find(entry => entry.source === 'OFAC');
+  assert.match(evidence(after).summary, /沿用上次的读数/u);
+  assert.ok(evidence(after).confidence < evidence(before).confidence);
+  assert.match(worldOrderSourceClock(after, NOW), /美国制裁名单本轮没有读到，沿用 2026-12-18 的读数。$/u);
+  assert.doesNotMatch(worldOrderSourceClock(before, NOW), /美国制裁名单/u);
+  const missing = item => JSON.stringify(buildCrossValidationMatrix(dataPayload, item).narratives.find(entry => entry.id === 'world_order_pressure_crossing').missingEvidence);
+  assert.match(missing(after), /美国制裁名单来源没有更新/u);
+  assert.doesNotMatch(missing(before), /美国制裁名单/u);
+  for (const script of ['check-world-order-stress.mjs', 'check-world-order-stress-review.mjs', 'check-world-order-narrative-density.mjs']) {
+    const run = checkPublished(script, after);
+    assert.equal(run.status, 0, `${script}\n${run.stdout}${run.stderr}`);
+  }
+  // With nothing recent enough to keep, the score would be wrong, so publication still stops.
+  const refused = checkPublished('check-world-order-narrative-density.mjs', snapshot(expired));
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /ofac_recent_actions/u);
 });

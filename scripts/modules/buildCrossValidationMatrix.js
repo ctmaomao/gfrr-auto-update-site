@@ -1,4 +1,4 @@
-import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=cloud-removed-20261230b';
+import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=ofac-stale-20261230';
 
 const ASSESSMENT_LABELS = {
   strong_confirmation: '强确认',
@@ -872,8 +872,9 @@ function buildWorldOrderNarrative(data, worldOrderStressData) {
   } else if (riskBias) {
     missingEvidence.push(evidence('decision_modifier_risk_bias', riskBias, 'World Order modifier 当前未提高 riskBias，保持结构性解释层边界'));
   }
-  const { gdeltEvents, structuralChannels = {} } = externalSources;
+  const { ofac, gdeltEvents, structuralChannels = {} } = externalSources;
   for (const [source, item, name] of [
+    ['ofac', ofac, '美国制裁名单'],
     ['gdelt_events', gdeltEvents, '免费新闻编码记录'],
     ['bloc_friction', structuralChannels.blocFormation, '阵营摩擦'],
     ['trade_policy', structuralChannels.economicWeaponization, '贸易政策不确定性'],

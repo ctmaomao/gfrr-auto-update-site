@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import { crc32, deflateRawSync } from 'node:zlib';
@@ -11,7 +10,7 @@ import { scoreWorldOrderStress } from '../../scripts/world-order/score-world-ord
 import { STRUCTURAL_KEYS, averageTradePolicy, countAssetFreezes, countBlocFriction, fetchStructuralChannels, structuralScore, validateStructuralChannels }
   from '../../scripts/world-order/structural-channels.mjs';
 import { freshnessFromSources } from '../../scripts/world-order/normalize-world-order-inputs.mjs';
-import { eventsSource, withReadings } from '../helpers/world-order-channels.mjs';
+import { checkPublished, eventsSource, withReadings } from '../helpers/world-order-channels.mjs';
 import { worldOrderSourceClock, worldOrderSourceDisclosure } from '../../scripts/modules/worldOrderSourceDisplay.js';
 
 const nowMs = Date.parse('2026-12-29T23:20:00Z'), DAY = 86400000;
@@ -148,16 +147,12 @@ test('each reading moves only its own dimension; without all three nothing is sc
   assert.throws(() => scoreWorldOrderStress({ ...input, structuralChannels: two }), /structural_channel_missing:capitalControlRisk$/);
   for (const none of [null, undefined, {}]) assert.throws(() => scoreWorldOrderStress({ ...input, structuralChannels: none }), /structural_channel_missing:/);
   // The publication check accepts this result and refuses one whose readings and scores disagree.
-  const child = `import fs from 'node:fs'; import path from 'node:path'; import { syncBuiltinESMExports } from 'node:module';
-    const payload = fs.readFileSync(0, 'utf8'), original = fs.readFileSync;
-    fs.readFileSync = function(file, ...args) { return typeof file === 'string' && path.resolve(file) === path.resolve('data/world-order-stress.json') ? payload : original.call(this, file, ...args); };
-    syncBuiltinESMExports(); await import('./scripts/check-world-order-stress.mjs');`;
   const unscored = x => { const item = x.dimensions.capitalControlRisk; item.evidence = item.evidence.filter(entry => entry.source !== 'ukSanctions'); };
   for (const [refusal, change] of [[null, () => {}], [/structural_channel_invalid/, x => { x.externalSources.structuralChannels.blocFormation.score++; }],
     [/structural_channel_missing/, x => { delete x.externalSources.structuralChannels; }], [/capitalControlRisk reading and its scored evidence disagree/, unscored]]) {
     const output = withReadings(world, live, nowMs, { gdeltEvents: input.gdeltEvents, structuralChannels: channels });
     change(output);
-    const run = spawnSync(process.execPath, ['--input-type=module', '-e', child], { input: JSON.stringify(output), encoding: 'utf8', windowsHide: true });
+    const run = checkPublished('check-world-order-stress.mjs', output);
     assert.equal(run.status, refusal ? 1 : 0, run.stdout + run.stderr);
     if (refusal) assert.match(run.stderr, refusal);
   }
