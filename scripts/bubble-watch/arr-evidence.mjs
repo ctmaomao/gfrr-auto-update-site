@@ -37,7 +37,7 @@ export function buildArrGap(base, entry, today, reason, checkedAt = new Date().t
   }
   return { ...base, status: 'unknown', value_display: '待确认 · ARR 观测过期', as_of: null, stale: false,
     source_name: '公开 ARR 披露序列（合格近期观测暂缺）',
-    note: `历史披露序列最新观测为 ${historical.observationDate}，距本期 ${historical.ageDays} 天，超过 ${ARR_MAX_AGE_DAYS} 天门槛，原红灯退出当前计分。${rejected ? `自动候选最新里程碑 ${rejected.observationDate} 也已过期（${rejected.ageDays} 天）。` : '本期没有读到自动候选来源。'}复核或报告日期不续期；季度实际收入、预测及单个新金额不能替代同口径可重放 ARR 序列。主分下界降低源于证据退出，不代表风险改善。`,
+    note: `历史披露序列最新观测为 ${historical.observationDate}，距本期 ${historical.ageDays} 天，超过 ${ARR_MAX_AGE_DAYS} 天门槛，原红灯退出当前计分。${rejected ? `自动候选最新里程碑 ${rejected.observationDate} 也已过期（${rejected.ageDays} 天）。` : '本期没有读到可用的自动候选来源。'}复核或报告日期不续期；季度实际收入、预测及单个新金额不能替代同口径可重放 ARR 序列。主分下界降低源于证据退出，不代表风险改善。`,
     evidence_gap: { policy: ARR_EVIDENCE_CONTRACT, reasonCode: ARR_GAP_REASON, checkedDate: today },
     provenance: { mode: 'auto', checkedAt, detail: { contractVersion: ARR_EVIDENCE_CONTRACT,
       qualificationStatus: 'unavailable', currentEligible: false, reason: rejected ? STALE_REASON : UNREADABLE_REASON,

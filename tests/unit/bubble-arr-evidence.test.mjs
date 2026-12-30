@@ -28,7 +28,7 @@ test('an unreadable live source keeps the same unknown and claims no live date',
   const item = unreadable();
   assert.equal(item.status, 'unknown');
   assert.equal(item.provenance.detail.rejectedLiveObservation, null);
-  assert.match(item.note, /本期没有读到自动候选来源/u);
+  assert.match(item.note, /本期没有读到可用的自动候选来源/u);
   assert.equal(isRegisteredEvidenceGap(item, { revision: 6, asOfDate: today }), true);
   // Its own outage stays visible to the source audit.
   assert.equal(isExpectedArrGapFailure({ id: base.id, reason: 'hybrid_live_source_failed: fetch failed' }, item, today), false);

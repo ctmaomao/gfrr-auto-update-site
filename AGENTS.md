@@ -101,7 +101,7 @@ check:frontend-live-contracts 覆盖 DOM、null/zero 和 display-only macro cohe
 - 普通 Markdown 说明改动：文档链接/锚点、既有文档契约和 diff whitespace 检查。
 - 代码、配置、workflow、数据、AGENTS/CLAUDE/DESIGN/SKILL、ADR、规则/契约或被 checker 消费的文档，以及删除、命令示例和权限措辞：仍跑完整检查（`npm run check:all`，或段清单相同的 `npm run check:all:parallel`；`check:changed` 的完整档调用后者）。语义上影响行为、授权或契约的改动即使未被自动识别，也必须完整检查；不确定时取完整检查。
 - 发布/部署和明确点名的专项验收保持原要求。PR、数据刷新和发布各跑哪一层检查，规则以 [ADR-0122](docs/ADR/0122-ci-tiering-and-checker-retirement.md) 为准，现状见各 workflow 文件；workflow 低于该 ADR 规定的层级属于缺陷，不构成授权。PR 或发布只要含代码变更，仍跑全量检查；数据契约检查不得被更轻的检查替代。相同文件/输入已成功执行的检查不重复跑，除非出现新改动、失败或未解风险。无改动的只读审计不自动跑全套。
-- 测试和检查脚本的场景样本自带固定值。必须读已提交的线上数据时，不得假设某个来源当天成功：`fallback`、`unknown` 和缺值都要能通过，否则一个来源断掉就会让整条更新停发。
+- 测试和检查脚本的场景样本自带固定值。必须读已提交的线上数据时，不得假设某个来源当天成功：契约允许的 `fallback`、`unknown` 和缺值都要能通过，否则一个来源断掉就会让整条更新停发；这不是放宽数据校验的授权。
 
 `check:all` 组成以 package.json / scripts/check-suite.mjs 为准。对生产数据只读不等于零文件写入：部分检查和测试会在系统临时目录或 manual-artifacts/ 里建临时文件，结束时删掉。
 
