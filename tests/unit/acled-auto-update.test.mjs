@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { runAcledAutoUpdate, acledAutoContext } from '../../scripts/world-order/acled-auto-update.mjs';
+import { acledFailureCanWait, runAcledAutoUpdate, acledAutoContext } from '../../scripts/world-order/acled-auto-update.mjs';
 import { acledWeekSlot, claimAcledSlot, dispatchAcledFollowup } from '../../scripts/world-order/acled-auto-github.mjs';
 import { publishAcledPair } from '../../scripts/world-order/acled-pair-publication.mjs';
 import { prepareAcledPairCommit } from '../../scripts/world-order/acled-pair-commit.mjs';
@@ -403,4 +403,23 @@ test('refresh compares the real builder publication contract, not its internal s
   assert.equal(zeroExpected.summary.eventsLast4Weeks, 0); assert.equal(zeroExpected.summary.absentMetric, null);
   assert.equal(acledSourceMatches({ ...zeroExpected, summary: { ...zeroExpected.summary, eventsLast4Weeks: null } }, zeroExpected), false);
   assert.match(fs.readFileSync('scripts/verify-acled-refresh.mjs', 'utf8'), /projectAcledPublishedSource\(await fetchAcledSummary\(\)\)/u);
+});
+
+test('a refused download waits for the next slot unless the account needs its owner or the data is old', () => {
+  const now = new Date('2026-12-23T06:21:00Z'), recent = '2026-12-21T06:06:41.000Z';
+  const refused = { status: 'collection_failed', configurationsPublished: false, collection: { loginFailure: 'unclassified_denial' } };
+  const withLogin = loginFailure => ({ ...refused, collection: { loginFailure } });
+  for (const report of [refused, withLogin('rate_limited'), withLogin('non_json_denial'), withLogin(undefined), { ...refused, collection: undefined }]) {
+    assert.equal(acledFailureCanWait(report, recent, now), true);
+  }
+  for (const reason of ['credentials_rejected', 'unauthorized', 'consent_required', 'profile_required_fields', 'access_denied', 'invalid_url', 'new_reason']) {
+    assert.equal(acledFailureCanWait(withLogin(reason), recent, now), false, reason);
+  }
+  for (const status of ['execution_hold', 'claim_unknown', 'validation_failed', 'candidate_hold', 'publication_unknown', 'published_refresh_unknown']) {
+    assert.equal(acledFailureCanWait({ ...refused, status }, recent, now), false, status);
+  }
+  assert.equal(acledFailureCanWait({ ...refused, configurationsPublished: null }, recent, now), false);
+  for (const preparedAt of ['2026-12-12T00:00:00Z', '2026-12-24T00:00:00Z', 'invalid', undefined]) {
+    assert.equal(acledFailureCanWait(refused, preparedAt, now), false, String(preparedAt));
+  }
 });

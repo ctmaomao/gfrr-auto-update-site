@@ -1,4 +1,5 @@
 import { publicFailureReason, safeProviderDiagnostics } from '../lib/editorial-safe-diagnostics.mjs';
+import { recordDraftOutcome } from '../lib/editorial-draft-outcome.mjs';
 import fs from 'node:fs/promises';
 import process from 'node:process';
 
@@ -30,6 +31,7 @@ async function main() {
   try {
     const result = await requestEditorial({ input, apiKey: String(process.env.DEEPSEEK_API_KEY || '').trim() });
     writeJson(options.output, result.output);
+    recordDraftOutcome(null);
     console.log(`Macro risk DeepSeek editorial PASS (apiCallCount=${result.diagnostics.apiCallCount}, retryCount=0, repairCount=${result.diagnostics.repairCount}, model=${result.diagnostics.model}, output=${options.output})`);
   } catch (error) {
     const failureClassification = classifyProviderFailure(error);
@@ -42,6 +44,7 @@ async function main() {
     };
     writeJson(options.failureOutput, failure);
     publicReason = publicFailureReason(failureClassification.category, failure.requestDiagnostics.response);
+    if (recordDraftOutcome(failureClassification.category, { reason: publicReason })) return;
     throw new Error(`${failureClassification.category}; sanitized failure artifact=${options.failureOutput}`);
   }
 }

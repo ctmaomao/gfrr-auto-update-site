@@ -67,7 +67,8 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
           WIND_API_KEY: ${{ secrets.WIND_API_KEY }}
-          GFRR_MAIN_SCORE_WIND_FALLBACK: "1"
+          # Automatic restarts (self-heal.yml) stay free; scheduled and hand-started runs keep the paid fallback.
+          GFRR_MAIN_SCORE_WIND_FALLBACK: ${{ github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && '0' || '1' }}
         run: npm run build:data
 
       - name: Validate output

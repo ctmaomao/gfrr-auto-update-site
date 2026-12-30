@@ -20,7 +20,7 @@ jobs:
   research:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
         with:
@@ -56,10 +56,13 @@ jobs:
               (root / 'previous' / 'shadow-ledger.json').write_bytes(archive.read(entries[0]))
           PY
           fi
+      # A day whose inputs are missing or old is a warning; the step fails only when the
+      # ledger has had no record for more than ten days or the run itself is broken.
       - name: Record live shadow and evaluate fixed candidates
-        run: node scripts/research-pressure-model.mjs --allow-network --record-shadow --previous-ledger manual-artifacts/main-score-audit/pressure-model/previous/shadow-ledger.json
+        id: shadow
+        run: node scripts/record-pressure-shadow.mjs
       - name: Retain derived report and cumulative ledger
-        if: success()
+        if: success() && steps.shadow.outputs.recorded == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: ${{ steps.cohort.outputs.name }}
@@ -69,7 +72,7 @@ jobs:
           retention-days: 90
           if-no-files-found: warn
       - name: Retain failure diagnostics separately from usable ledgers
-        if: failure()
+        if: failure() || steps.shadow.outputs.recorded == 'false'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: pressure-shadow-failure-${{ github.run_id }}
@@ -79,9 +82,10 @@ jobs:
       # Preserve the validated model ledger before optional research reporting.
       # Diagnostic failures remain visible but cannot erase that usable artifact.
       - name: Analyze reference disagreements and observed score changes offline
+        if: steps.shadow.outputs.recorded == 'true'
         run: node scripts/analyze-pressure-evidence.mjs
       - name: Retain separate derived evidence diagnostics
-        if: success()
+        if: success() && steps.shadow.outputs.recorded == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: pressure-evidence-${{ github.run_id }}

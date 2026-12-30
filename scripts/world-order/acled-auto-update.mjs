@@ -17,6 +17,17 @@ export function acledAutoContext(env) {
     && env.GITHUB_WORKFLOW_REF === 'ctmaomao/gfrr-auto-update-site/.github/workflows/acled-auto-update.yml@refs/heads/main';
 }
 
+// A refused or interrupted download publishes nothing and the next slot is two or three days away, so it
+// needs a person only when ACLED names a reason the account owner must act on, or when the committed
+// week has gone without an update for about three slots. Every other failure stays a failure.
+export const MAX_WEEKLY_AGE_DAYS = 10;
+export function acledFailureCanWait(report, weeklyPreparedAt, now = new Date()) {
+  const ageDays = (now.getTime() - Date.parse(weeklyPreparedAt)) / 86_400_000;
+  return report.status === 'collection_failed' && report.configurationsPublished === false
+    && [undefined, 'unclassified_denial', 'non_json_denial', 'rate_limited'].includes(report.collection?.loginFailure)
+    && ageDays >= 0 && ageDays <= MAX_WEEKLY_AGE_DAYS;
+}
+
 export async function runAcledAutoUpdate({ execute = false, env = process.env, root = process.cwd(), now = new Date(),
   fetchImpl = fetch, collect = collectAcledSessionBatch, validate = validateAcledPrivateBatch,
   publish = publishAcledPair } = {}) {
