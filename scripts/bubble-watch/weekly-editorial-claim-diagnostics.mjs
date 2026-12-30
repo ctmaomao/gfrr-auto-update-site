@@ -1,13 +1,7 @@
 import { claimQuoteSupport } from './weekly-editorial-quote-support.mjs';
 // Inspect only public, validated news metadata. Never retain provider prose or raw excerpts.
 import { claimNumericSupport } from './weekly-editorial-numeric-grounding.mjs';
-const ALIASES = Object.freeze({
-  'The Wall Street Journal': '(?:WSJ|华尔街日报)',
-  'Financial Times': '(?:FT|金融时报)',
-  Morningstar: '晨星',
-  Reuters: '路透社',
-  Bloomberg: '彭博社'
-});
+import { PUBLISHER_ALIASES as ALIASES } from './editorial-evidence-policy.mjs';
 const attributionVerb = /据|报道|认为|分析|指出|研判/u;
 const numericTokens = text => [...new Set(String(text).match(/\d+(?:[.,]\d+)*(?:%|％)?/gu) || [])];
 function numberFacts(text) {

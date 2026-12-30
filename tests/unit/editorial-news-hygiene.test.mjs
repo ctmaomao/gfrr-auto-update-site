@@ -62,7 +62,7 @@ for (const [name, build, readiness, validate, topic] of pipelines) {
         if (url.includes('federalreserve.gov')) {
           assert.equal(d.stories[0].evidenceStatus, 'official');
           assert.equal(readiness(d).credibleCount, 1);
-        } else assert.equal(d.stories[0].evidenceStatus, name === 'Bubble' ? 'attributed_media' : 'discovery_only');
+        } else assert.equal(d.stories[0].evidenceStatus, 'attributed_media');
       }
     }
   });

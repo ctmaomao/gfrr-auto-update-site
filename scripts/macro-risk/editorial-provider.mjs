@@ -1,4 +1,5 @@
 import { gateRejectionFacts, safeProviderDiagnostics } from '../lib/editorial-safe-diagnostics.mjs';
+import { isUsableNews } from '../bubble-watch/editorial-evidence-policy.mjs';
 import { withDeepSeekBudget } from '../lib/deepseek-budget.mjs';
 import { EDITORIAL_REPAIR_CALLS_PER_RUN, buildRepairUserPrompt } from '../lib/editorial-repair.mjs';
 import {
@@ -45,9 +46,9 @@ export function buildEditorialSystemPrompt(input = null) {
 - 标题、节目名称、视频介绍和发布时间不能代替正文结论或事件日期；不得把就业主题节目写成测得的劳动统计。同一新闻稿被不同网站转载不等于独立确认。只复述合格摘要确有支持的事实或具出处观点。
 - GFRR 分数及六大模块是既有规则结果；你只能解释，不得重算、改写或建议调整。
 - weeklyTimeline、scoreSynthesis、keyTensions、moduleAnalysis、crossMarketAnalysis、historicalComparison、watchNext 中的每一个对象都视为事实性断言。
-- 若任一事实性断言引用 discovery_only 新闻，同一个 sourceRefIds 数组还必须至少包含一条站内结构化数据或 official/cross_checked 新闻；只在 sourceAttribution 补来源不算合格。
+- 若任一事实性断言引用 discovery_only 新闻，同一个 sourceRefIds 数组还必须至少包含一条站内结构化数据或 official/cross_checked/attributed_media 新闻；只在 sourceAttribution 补来源不算合格。
 - 无法为 discovery_only 新闻找到独立支撑时，不得输出该新闻断言，应改用有依据的站内结构化事实。
-- 整份输出的事实对象引用集合必须至少实际引用 1 条 official/cross_checked 新闻；weeklyTimeline 至少一个对象必须引用可信新闻。只在 sourceAttribution 列出可信新闻不算合格。
+- 整份输出的事实对象引用集合必须至少实际引用 1 条 official/cross_checked/attributed_media 新闻；weeklyTimeline 至少一个对象必须引用可信新闻。只在 sourceAttribution 列出可信新闻不算合格。
 - 所有事实段落都必须提供 sourceRefIds，且只能使用输入 sourceRefs 中的 id。
 - 每个事实对象的 sourceRefIds 必须是含 1–12 个字符串的 JSON 数组，不能是字符串、null 或空数组；建议仅选 2–6 条直接支撑该段的来源，不得复制整个来源目录。
 - historicalComparison 同样遵守单段 1–12 条引用上限。若一段必须依赖超过 12 条来源，先收窄并重写论断，再核对每项事实均有支撑；不得机械截断引用或删除必要证据。
@@ -68,7 +69,7 @@ export function buildEditorialSystemPrompt(input = null) {
   "historicalComparison": {"periodZh":"...","similaritiesZh":"...","differencesZh":"...","sourceRefIds":["..."]},
   "watchNext": [{"conditionZh":"...","whyItMattersZh":"...","invalidationZh":"...","sourceRefIds":["..."]}],
   "dataGaps": ["..."],
-  "sourceAttribution": [{"sourceRefId":"...","claimType":"site_structured_data|official_news_context|cross_checked_news_context|discovery_only_news_context","noteZh":"..."}],
+  "sourceAttribution": [{"sourceRefId":"...","claimType":"site_structured_data|official_news_context|cross_checked_news_context|attributed_media_news_context|discovery_only_news_context","noteZh":"..."}],
   "confidence": {"level":"low|medium|high","score":0,"reasonZh":"..."},
   "auditFlags": ["current_pressure_not_forecast","read_only_editorial","source_attributed"],
   "boundaries": {
@@ -81,17 +82,24 @@ export function buildEditorialSystemPrompt(input = null) {
 合同允许范围：weeklyTimeline 3–5；keyTensions 2–4；moduleAnalysis 恰好 6 且顺序为 ${RISK_MODULES.join(', ')}；crossMarketAnalysis 3–5；watchNext 3–5；dataGaps 1–12。本次生成必须采用上方较窄预算，不得把合同兼容上限当作目标。`;
 }
 
+// One named publisher is a report with a source, not a confirmed fact.
+function mediaAttributionRule(input) {
+  const media = (input?.newsContext?.stories || []).filter(story => story.evidenceStatus === 'attributed_media' && isUsableNews(story));
+  if (!media.length) return '';
+  return `其中单家媒体报道：${JSON.stringify(media.map(story => ({ id: story.id, sourceName: story.sourceName })))}。引用它们的段落要在正文写明媒体名称，用“据……报道”或“……认为”这类说法；不得写成已核实的事实，也不得把报道里的预测或观点写成结论。\n`;
+}
+
 export function buildEditorialUserPrompt(input) {
   if (input?.schemaVersion === OFR_INPUT_SCHEMA) {
     const credibleNewsIds = (input.newsContext?.stories || [])
-      .filter(story => ['official', 'cross_checked'].includes(story.evidenceStatus))
+      .filter(isUsableNews)
       .map(story => story.id);
     const discoveryOnlyIds = (input.newsContext?.stories || [])
       .filter(story => story.evidenceStatus === 'discovery_only')
       .map(story => story.id);
     return `只返回 JSON。按实际证据写简版，不凑字数或栏目。每段 sourceRefIds 必须属于输入；discovery_only 不可独立支撑事实。
-本期可引用的 official/cross_checked 新闻 IDs：${JSON.stringify(credibleNewsIds)}。
-仅供发现的 discovery_only IDs：${JSON.stringify(discoveryOnlyIds)}。
+本期可引用的可信新闻（official/cross_checked/attributed_media）IDs：${JSON.stringify(credibleNewsIds)}。
+${mediaAttributionRule(input)}仅供发现的 discovery_only IDs：${JSON.stringify(discoveryOnlyIds)}。
 至少一个实际事实对象的 sourceRefIds 必须引用上述可信新闻 ID，且该对象的事实确由该新闻摘要支持。只在 sourceAttribution 列出不算实际引用；不得为满足引用要求添加与正文无关的 ID。没有合格摘要支撑的事实就不写，不得用标题或发布时间补造内容。
 正文数字、金额、币种、单位、日期必须与同段引用一致；明确引语必须逐字存在于被引证据。
 数值引用池仅为同段sourceRefIds对应的structuredFacts.factZh和合格新闻摘要。pressureSnapshot、pressureFreshness、historicalContext的数值供程序展示或背景理解，不能单独充当正文数值依据；不从这些对象另取历史读数、期限或端点加入正文。
@@ -102,14 +110,14 @@ OFR 数字由程序展示。pressureSynthesis.assessmentZh 只写定性解释，
 输出前逐项自检：仅用本版本字段；缺证据的可选栏目用[]或null；顶层sourceRefIds覆盖headlineZh/leadZh/dataGaps/confidence.reasonZh中的事实，其它对象单独引用；实际引用至少一条内容相关的可信新闻；pressureSynthesis纯定性；逐字段核对OFR受检词只出现在本期合格句里且对应来源已在同一对象的sourceRefIds；所有具体数值及日期有同段证据；字段长度和数组数量符合系统契约；完成整个JSON，不依赖程序删除不合格正文。`;
   }
   const credibleNewsIds = (input?.newsContext?.stories || [])
-    .filter((story) => ['official', 'cross_checked'].includes(story.evidenceStatus))
+    .filter(isUsableNews)
     .map((story) => story.id);
   const credibleCount = credibleNewsIds.length;
   const discoveryOnlyIds = (input?.newsContext?.stories || [])
     .filter((story) => story?.evidenceStatus === 'discovery_only')
     .map((story) => story.id);
   const independentSourceRefIds = (input?.sourceRefs || [])
-    .filter((source) => source?.kind === 'site_structured' || ['official', 'cross_checked'].includes(source?.sourceClass))
+    .filter((source) => source?.kind === 'site_structured' || credibleNewsIds.includes(source?.id))
     .map((source) => source.id);
   return `请依据以下紧凑证据包生成本期宏观判读。可用可信新闻 ${credibleCount} 条。只返回 JSON 对象。
 
@@ -121,7 +129,7 @@ OFR 数字由程序展示。pressureSynthesis.assessmentZh 只写定性解释，
 逐项引用自检（输出前必须执行）：
 1. 逐一检查 weeklyTimeline、scoreSynthesis、keyTensions、moduleAnalysis、crossMarketAnalysis、historicalComparison、watchNext 内每个对象的 sourceRefIds。
 2. 可信新闻 source IDs = ${JSON.stringify(credibleNewsIds)}；整份输出的事实对象 sourceRefIds 并集必须至少引用其中 1 条，且 weeklyTimeline 至少一个对象必须引用其中 1 条。仅在 sourceAttribution 列出不算合格。
-3. discovery_only source IDs = ${JSON.stringify(discoveryOnlyIds)}。
+${mediaAttributionRule(input)}3. discovery_only source IDs = ${JSON.stringify(discoveryOnlyIds)}。
 4. 可提供独立支撑的 source IDs = ${JSON.stringify(independentSourceRefIds)}。
 5. 若某个 sourceRefIds 含任一 discovery_only ID，同一个数组必须同时含至少一个可独立支撑 ID；仅在 sourceAttribution 中补 ID 无效。
 6. 禁止示例：{"sourceRefIds":["discovery_only_id"]}。合格示例：{"sourceRefIds":["discovery_only_id","site_structured_or_credible_news_id"]}。
@@ -184,7 +192,9 @@ function deterministicAttribution(source) {
       ? 'official_news_context'
       : source?.sourceClass === 'cross_checked'
         ? 'cross_checked_news_context'
-        : 'discovery_only_news_context';
+        : source?.sourceClass === 'attributed_media'
+          ? 'attributed_media_news_context'
+          : 'discovery_only_news_context';
   return {
     sourceRefId: source.id,
     claimType,
@@ -400,7 +410,7 @@ export function buildOfrEditorialSystemPrompt() {
 主读数是 OFR 官方发表的金融压力指数原值，可负可零；不是0–100风险评分、危机概率或仓位模型。当前/缓存/过期/缺失状态和实际观察日必须尊重。独立结构指标不是 OFR 的分解或加分。旧总分、模块分及旧分历史已退役，不能重新引入。不生成仓位、买卖、配置、执行、危机概率或确定性崩盘指令。
 原值相对 OFR 校准历史均值的正负，与严格过去十年样本中的排序，是两个不同基准；同一分句必须明确比较基准和方向，负值不能当作样本排序靠前或靠后的依据，也不能当作任何压力状态的依据，具体受检词与合格句见用户消息。任何标题、导语、压力解释、张力、数据限制或置信度说明都遵守该规则。contributionsPublished=false 仅是本站当前快照未纳入类别/地区贡献的限制；OFR 官方提供这些贡献，不得写“OFR未公布贡献分解”。
 数字标签（OFR原值、实际观察日、周变化端点及百分位）由程序从已验证快照展示，不要在 pressureSynthesis 复述数字。正文解释关系和限制。其它具体数字、日期、币种和单位只能来自同段引用证据；不能根据同一个数字猜测含义。明确引语须逐字存在，不能将一般术语包装成别人原话。
-可以写有依据的简版。目标为800–2400字，只是建议；不为满足栏目/来源数量凑字。保留6800字/64KiB上限、有效JSON和所有安全边界。只有真正有依据的栏目才写，空栏目用[]、无历史比较用null。每个事实对象都要1–12条合法sourceRefIds；headline/lead/dataGaps/confidence的事实引用用顶层sourceRefIds。全文必须实际引用至少一条 official/cross_checked 新闻，discovery_only 不能单独支撑事实。dataGaps至少一条，watchNext至少一条可观察条件和反证。
+可以写有依据的简版。目标为800–2400字，只是建议；不为满足栏目/来源数量凑字。保留6800字/64KiB上限、有效JSON和所有安全边界。只有真正有依据的栏目才写，空栏目用[]、无历史比较用null。每个事实对象都要1–12条合法sourceRefIds；headline/lead/dataGaps/confidence的事实引用用顶层sourceRefIds。全文必须实际引用至少一条 official/cross_checked/attributed_media 新闻，discovery_only 不能单独支撑事实。attributed_media 是一家具名媒体的单独报道，引用时在正文写明媒体名称，不写成已核实的事实。dataGaps至少一条，watchNext至少一条可观察条件和反证。
 字段上限不是写作目标：headlineZh为1–90字，leadZh为1–900字；pressureSynthesis.assessmentZh及各栏目单个正文字段为1–1000字；每条dataGaps和confidence.reasonZh为1–800字。weeklyTimeline最多5条，keyTensions最多4条，contextAnalysis最多6条，crossMarketAnalysis最多5条，watchNext为1–5条，dataGaps为1–12条。空白字符串不合格，不能用未声明字段承接超长正文。
 可选栏目若有依据才填充，严格使用以下对象字段，不猜测同义字段名：
 keyTensions: [{"titleZh":"张力标题","detailZh":"两侧证据与限制","sourceRefIds":["..."]}]

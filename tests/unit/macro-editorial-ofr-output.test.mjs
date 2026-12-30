@@ -4,10 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { ofrEditorialFixture } from '../fixtures/macro-editorial-ofr.mjs';
-import { validateEditorialOutput } from '../../scripts/macro-risk/editorial-contract.mjs';
+import { validateEditorialInput, validateEditorialOutput } from '../../scripts/macro-risk/editorial-contract.mjs';
 import { reviewEditorial, projectEditorial, applyEditorialProjection, validateEditorialProduction } from '../../scripts/macro-risk/editorial-production.mjs';
 import { validateOfrPublicationIfPresent } from '../../scripts/daily/ofr-publication-contract.mjs';
-import { requestEditorial } from '../../scripts/macro-risk/editorial-provider.mjs';
+import { buildEditorialUserPrompt, requestEditorial } from '../../scripts/macro-risk/editorial-provider.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const fixture=()=>{const x=ofrEditorialFixture();const review=reviewEditorial({input:x.input,output:x.output,generatedAt:x.at});return {...x,review,layer:projectEditorial({...x,review,generatedAt:x.at,sourceCommit:'b'.repeat(40),runId:'123'})};};
 test('evidence-backed brief passes as warn, program injects true zero and writer changes only layer',()=>{
@@ -124,4 +124,30 @@ test('compound denominator words ignore case but SI symbols retain case',()=>{
   const x=ofrEditorialFixture();x.input.newsContext.stories[0].snippet=evidence;x.output.weeklyTimeline[0].detailZh=claim;
   assert.equal(validateEditorialOutput(x.output,x.input).ok,ok,`${evidence} -> ${claim}`);
  }
+});
+
+const REUTERS={provider:'brave',topic:'credit_liquidity',title:'Credit funds face higher withdrawals',url:'https://www.reuters.com/markets/credit-funds',publishedAt:'2026-10-30T12:00:00Z',snippet:'Investors asked to withdraw 7% of assets from several private credit funds, according to people familiar with the matter.'};
+test('a single named publisher can carry a draft, with its name, its numbers and a visible limit',()=>{
+ const {input,output,radar,at}=ofrEditorialFixture(REUTERS);
+ const news=input.newsContext.stories[0];
+ assert.equal(news.evidenceStatus,'attributed_media');
+ assert.match(buildEditorialUserPrompt(input),/其中单家媒体报道：.*Reuters.*写明媒体名称/u);
+ output.weeklyTimeline[0]={date:'2026-10-30',titleZh:'私募信贷赎回增加',detailZh:'据路透报道，投资者要求赎回几只基金7%的资产。',sourceRefIds:[news.id]};
+ const review=reviewEditorial({input,output,generatedAt:at});
+ assert.deepEqual(review.blockers,[]);
+ assert.ok(review.warnings.includes('本期引用的新闻都是单家媒体报道，没有官方或第二家来源印证'));
+ // The lead and the watch item cite the story without naming it: disclosed, not refused.
+ assert.ok(review.warnings.some(w=>w.includes('没有写明媒体名称')));
+ for(const claim of [output,output.watchNext[0]])claim.sourceRefIds=['site:ofr:pressure'];
+ assert.ok(!reviewEditorial({input,output,generatedAt:at}).warnings.some(w=>w.includes('没有写明媒体名称')));
+ const layer=projectEditorial({input,output,review:reviewEditorial({input,output,generatedAt:at}),generatedAt:at,sourceCommit:'b'.repeat(40),runId:'123'});
+ const source=layer.sourceLedger.find(s=>s.kind==='news');
+ assert.deepEqual([source.sourceName,source.sourceClass,Object.hasOwn(source,'snippet')],['Reuters','attributed_media',false]);
+ assert.equal(validateOfrPublicationIfPresent(applyEditorialProjection(radar,layer,new Date(at),input)),true);
+ output.weeklyTimeline[0].detailZh='据路透报道，投资者要求赎回几只基金9%的资产。';
+ assert.equal(validateEditorialOutput(output,input).ok,false);
+});
+test('media from outside the register still cannot start a draft',()=>{
+ const {input}=ofrEditorialFixture({...REUTERS,url:'https://example.com/markets/credit-funds'});
+ assert.match(validateEditorialInput(input).errors.join('\n'),/requires credible news/u);
 });

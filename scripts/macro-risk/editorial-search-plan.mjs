@@ -1,3 +1,9 @@
+import { PUBLISHER_DOMAINS } from '../bubble-watch/editorial-evidence-policy.mjs';
+import { OFFICIAL_SEARCH_DOMAINS } from './editorial-news.mjs';
+
+// Retrieval targeting only: the sites whose single report can qualify. Brave keeps the open web.
+export const NEWS_SEARCH_DOMAINS = Object.freeze([...PUBLISHER_DOMAINS, ...OFFICIAL_SEARCH_DOMAINS]);
+
 // Reallocate two existing Tavily slots to registered primary sources. There are
 // still six basic searches per provider; Brave retains broad news coverage.
 const PRIMARY_SEARCHES = Object.freeze({
@@ -22,7 +28,7 @@ export function buildTavilyEditorialSearch(topic, query, maxResults = 5) {
     include_answer: false,
     include_raw_content: false,
     include_usage: true,
-    ...(primary ? { include_domains: [primary.domain] } : {})
+    include_domains: primary ? [primary.domain] : NEWS_SEARCH_DOMAINS
   };
 }
 

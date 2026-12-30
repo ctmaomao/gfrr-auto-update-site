@@ -11,7 +11,7 @@
 // (guarded by check:oil-directional-zh-copy) — these are observational assessments,
 // not instructions.
 
-import { qualifyOdpDisplay, oilObservationMillis, oilEvidenceNumber, crackChangeText } from './oilEvidenceQuality.js?v=ofac-stale-20261230';
+import { qualifyOdpDisplay, oilObservationMillis, oilEvidenceNumber, crackChangeText } from './oilEvidenceQuality.js?v=macro-media-20261231';
 
 const $ = (id) => document.getElementById(id);
 

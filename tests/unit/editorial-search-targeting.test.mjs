@@ -7,7 +7,7 @@ import { EDITORIAL_TOPICS as BUBBLE_TOPICS } from '../../scripts/bubble-watch/we
 import { WEEKLY_EDITORIAL_QUERIES, buildNewsDiscovery, assessWeeklyEditorialNewsReadiness } from '../../scripts/bubble-watch/weekly-editorial-news.mjs';
 import { EDITORIAL_TOPICS as MACRO_TOPICS } from '../../scripts/macro-risk/editorial-contract.mjs';
 import { EDITORIAL_QUERIES } from '../../scripts/macro-risk/editorial-news.mjs';
-import { buildTavilyEditorialSearch, normalizeTavilyEditorialResults, officialReleaseDate } from '../../scripts/macro-risk/editorial-search-plan.mjs';
+import { NEWS_SEARCH_DOMAINS, buildTavilyEditorialSearch, normalizeTavilyEditorialResults, officialReleaseDate } from '../../scripts/macro-risk/editorial-search-plan.mjs';
 import { createTavilyBudget, emptyLedger } from '../../scripts/lib/tavily-budget.mjs';
 
 // Historical synthetic inputs only. No retained live articles or provider responses.
@@ -18,6 +18,11 @@ const originalDomains = [
   'sec.gov', 'justice.gov', 'oag.ca.gov', 'federalreserve.gov', 'nvidia.com', 'microsoft.com',
   'aboutamazon.com', 'amazon.com', 'abc.xyz', 'investor.fb.com', 'meta.com', 'openai.com',
   'anthropic.com', 'oracle.com', 'amd.com', 'broadcom.com'
+];
+const macroDomains = [
+  'morningstar.com', 'ft.com', 'bloomberg.com', 'cnbc.com', 'reuters.com', 'wsj.com', 'theinformation.com',
+  'federalreserve.gov', 'ecb.europa.eu', 'bls.gov', 'bea.gov', 'census.gov', 'treasury.gov', 'eia.gov', 'imf.org',
+  'worldbank.org', 'oecd.org', 'bis.org', 'stats.gov.cn', 'europa.eu', 'bankofengland.co.uk', 'boj.or.jp'
 ];
 const commonPayload = { search_depth: 'basic', max_results: 5, time_range: 'week',
   include_answer: false, include_raw_content: false, include_usage: true };
@@ -54,6 +59,11 @@ test('Bubble retrieval domains are exactly the immutable existing reviewed polic
   assert.equal(isOfficialDomain('amd.com.example.org'), false);
 });
 
+test('macro news slots search exactly the publishers and official sites that can qualify', () => {
+  assert.deepEqual(NEWS_SEARCH_DOMAINS, macroDomains);
+  assert.equal(Object.isFrozen(NEWS_SEARCH_DOMAINS), true);
+});
+
 for (const [name, collect, topics, queries] of [
   ['bubble', collectBubble, BUBBLE_TOPICS, WEEKLY_EDITORIAL_QUERIES],
   ['macro', collectMacro, MACRO_TOPICS, EDITORIAL_QUERIES]
@@ -76,7 +86,7 @@ for (const [name, collect, topics, queries] of [
         ? { ...commonPayload, query: queries[topic], topic: 'news', include_domains: originalDomains }
         : { ...commonPayload, query: primaryQueries[topic] || queries[topic],
           topic: primaryDomains[topic] ? 'general' : 'news',
-          ...(primaryDomains[topic] ? { include_domains: [primaryDomains[topic]] } : {}) };
+          include_domains: primaryDomains[topic] ? [primaryDomains[topic]] : macroDomains };
       assert.deepEqual(payload, expected, topic);
       assert.deepEqual(contexts[index].payload, payload, 'budget and serialized request must match');
       assert.equal(contexts[index].consumer, `${name}-editorial`);

@@ -25,7 +25,7 @@ const row = (overrides = {}) => ({ provider: 'brave', topic: 'central_bank_infla
   publishedAt: '2026-09-03T10:00:00Z', snippet: 'Synthetic policy commentary discusses the economic outlook and uncertainty around future interest rates.', ...overrides });
 const discover = rawStories => buildNewsDiscovery({ ...window, sourceStatus: healthy, rawStories });
 
-test('six slots retain broad news and allocate exactly two basic primary searches', () => {
+test('six slots keep four news searches and allocate exactly two basic primary searches', () => {
   const plans = EDITORIAL_TOPICS.map(topic => buildTavilyEditorialSearch(topic, 'broad query'));
   assert.equal(plans.filter(p => p.topic === 'general').length, 2);
   assert.equal(plans.filter(p => p.topic === 'news').length, 4);
@@ -87,6 +87,34 @@ test('two indexes of one publisher remain discovery-only', () => {
   assert.equal(d.stories.length, 1);
   assert.equal(d.stories[0].evidenceStatus, 'discovery_only');
   assert.equal(assessEditorialNewsReadiness(d).editorialReady, false);
+});
+
+const reuters = (overrides = {}) => row({ title: 'Credit funds face higher withdrawals', url: 'https://www.reuters.com/markets/credit-funds', ...overrides });
+
+test('one excerpt from a registered publisher is named media: usable, ranked below confirmed news', () => {
+  const alone = discover([row(), reuters()]);
+  assert.deepEqual(alone.stories.map(s => [s.evidenceStatus, s.sourceName]), [['attributed_media', 'Reuters'], ['discovery_only', undefined]]);
+  assert.deepEqual(validateNewsDiscovery(alone).errors, []);
+  const ready = assessEditorialNewsReadiness(alone);
+  assert.deepEqual([ready.editorialReady, ready.credibleCount, ready.attributedMediaCount, ready.officialCount], [true, 1, 1, 0]);
+  assert.ok(alone.dataGaps.some(gap => gap.includes('不代表独立核实')));
+  const ranked = discover([reuters(), row({ provider: 'tavily', url: fedUrl })]);
+  assert.deepEqual(ranked.stories.map(s => s.evidenceStatus), ['official', 'attributed_media']);
+  const confirmed = discover([reuters(), row({ title: 'Credit funds face higher withdrawals', snippet: 'A second newsroom separately describes larger redemption requests at several private credit vehicles this quarter.' })]);
+  assert.deepEqual(confirmed.stories.map(s => s.evidenceStatus), ['cross_checked']);
+});
+
+test('named media needs the exact publisher site, an article page and a real excerpt', () => {
+  for (const overrides of [{ url: 'https://reuters.com.example.org/markets/credit-funds' }, { url: 'https://notreuters.com/markets/credit-funds' },
+    { url: 'https://www.reuters.com/sponsored/credit-funds' }, { url: 'https://www.reuters.com/pr-newswire/credit-funds' },
+    { snippet: 'Withdrawals rose again.' }, { snippet: 'Subscribe to read this article about withdrawals from private credit funds and the outlook for lenders this year.' }]) {
+    const d = discover([reuters(overrides)]);
+    assert.equal(d.stories[0].evidenceStatus, 'discovery_only', JSON.stringify(overrides));
+    assert.equal(assessEditorialNewsReadiness(d).editorialReady, false);
+  }
+  const relabelled = discover([row()]);
+  Object.assign(relabelled.stories[0], { evidenceStatus: 'attributed_media', sourceName: 'Reuters' });
+  assert.match(validateNewsDiscovery(relabelled).errors.join('\n'), /attributed_media requires a registered publisher/u);
 });
 
 test('invalid discovery windows fail closed', () => {

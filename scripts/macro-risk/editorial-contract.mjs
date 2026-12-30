@@ -1,3 +1,4 @@
+import { isNamedMediaExcerpt, isUsableNews } from '../bubble-watch/editorial-evidence-policy.mjs';
 import { evidenceEligibility } from '../lib/editorial-news-hygiene.mjs';
 import { OFR_INPUT_SCHEMA, OFR_OUTPUT_SCHEMA, validateOfrEditorialInput, validateOfrEditorialOutput, visibleOfrEditorialSections } from './editorial-ofr-contract.mjs';
 export { OFR_INPUT_SCHEMA, OFR_OUTPUT_SCHEMA, OFR_PRODUCTION_SCHEMA } from './editorial-ofr-contract.mjs';
@@ -163,7 +164,7 @@ export function validateNewsDiscovery(discovery) {
   for (const [index, story] of stories.entries()) {
     if (!EDITORIAL_TOPICS.includes(story?.topic)) errors.push(`news discovery.stories[${index}].topic is not registered`);
     perTopic.set(story?.topic, (perTopic.get(story?.topic) || 0) + 1);
-    if (!['official', 'cross_checked', 'discovery_only'].includes(story?.evidenceStatus)) errors.push(`news discovery.stories[${index}].evidenceStatus is invalid`);
+    if (!['official', 'cross_checked', 'attributed_media', 'discovery_only'].includes(story?.evidenceStatus)) errors.push(`news discovery.stories[${index}].evidenceStatus is invalid`);
     requireString(story?.title, `news discovery.stories[${index}].title`, errors, { min: 4, max: 220 });
     requireString(story?.url, `news discovery.stories[${index}].url`, errors, { min: 8, max: 2048 });
     if (typeof story?.url === 'string' && !story.url.startsWith('https://')) errors.push(`news discovery.stories[${index}].url must use https`);
@@ -172,6 +173,7 @@ export function validateNewsDiscovery(discovery) {
     if (story?.evidenceStatus === 'cross_checked' && new Set(requireArray(story?.supportingDomains, `news discovery.stories[${index}].supportingDomains`, errors, { min: 2, max: 8 })).size < 2) {
       errors.push(`news discovery.stories[${index}] cross_checked requires two independent domains`);
     }
+    if (story?.evidenceStatus === 'attributed_media' && !isNamedMediaExcerpt(story)) errors.push(`news discovery.stories[${index}] attributed_media requires a registered publisher, dated excerpt and matching URL`);
     if (story?.snippet && !evidenceEligibility(story).eligible) errors.push(`news discovery.stories[${index}] contains ineligible excerpt`);
     if (story?.evidenceStatus !== 'discovery_only' && !evidenceEligibility(story).eligible) errors.push(`news discovery.stories[${index}] requires eligible evidence`);
     if (typeof story?.snippet === 'string' && story.snippet.length > 360) errors.push(`news discovery.stories[${index}].snippet exceeds 360 characters`);
@@ -208,8 +210,8 @@ export function validateEditorialInput(input) {
   }
   const newsResult = validateNewsDiscovery(root.newsContext);
   errors.push(...newsResult.errors.map((error) => `input prerequisite: ${error}`));
-  const credibleNewsCount = (root.newsContext?.stories || []).filter((story) => ['official', 'cross_checked'].includes(story.evidenceStatus)).length;
-  if (credibleNewsCount < 1) errors.push('input requires at least one official or cross_checked news story');
+  const credibleNewsCount = (root.newsContext?.stories || []).filter(isUsableNews).length;
+  if (credibleNewsCount < 1) errors.push('input requires at least one official, cross_checked or attributed_media news story');
   const refs = requireArray(root.sourceRefs, 'input.sourceRefs', errors, { min: 12, max: 120 });
   const refIds = uniqueStrings(refs.map((source) => source?.id), 'input source ref ids', errors);
   for (const fact of facts) for (const refId of fact?.sourceRefIds || []) if (!refIds.has(refId)) errors.push(`input fact ${fact?.id} references unknown source ${refId}`);

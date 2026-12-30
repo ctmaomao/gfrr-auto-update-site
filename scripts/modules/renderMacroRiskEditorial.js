@@ -1,4 +1,4 @@
-import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=ofac-stale-20261230';
+import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=macro-media-20261231';
 
 const MAX_AGE_HOURS = 30;
 
@@ -213,7 +213,7 @@ function renderSources(layer, output, index) {
       link.rel = 'noopener noreferrer';
       item.append(link);
     } else item.append(document.createTextNode(label));
-    const sourceClass = ofr ? ({ official: '官方来源', cross_checked: '经交叉核对', discovery_only: '仅供线索发现', site_structured: '站内结构化证据', site: '站内证据' }[entry.source.sourceClass]
+    const sourceClass = ofr ? ({ official: '官方来源', cross_checked: '经交叉核对', attributed_media: '单家媒体报道', discovery_only: '仅供线索发现', site_structured: '站内结构化证据', site: '站内证据' }[entry.source.sourceClass]
       || (entry.source.kind === 'site_structured' || entry.source.kind === 'site' ? '站内结构化证据' : '新闻证据')) : text(entry.source.sourceClass);
     item.append(el('span', '', ` · S${entry.number} · ${sourceClass}`));
     sourceList.append(item);

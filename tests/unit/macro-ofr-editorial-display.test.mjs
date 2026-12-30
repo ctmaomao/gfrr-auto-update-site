@@ -153,6 +153,18 @@ test('actual v2 input/review/projection is displayable; snapshot alteration is r
 });
 
 
+test('a named-media source is labelled as one outlet, never as an internal code', () => {
+  const data = fixture();
+  Object.assign(data.macroRiskEditorialLayer.sourceLedger[1], { sourceClass: 'attributed_media', sourceName: 'Reuters', title: '私募信贷赎回增加' });
+  const old = globalThis.document, { nodes, document } = dom(); globalThis.document = document;
+  try {
+    assert.equal(renderMacroRiskEditorial({ radarData: data, now: new Date(now) }), true);
+    const text = nodes.get('macro-editorial-content').textContent;
+    assert.match(text, /私募信贷赎回增加 · S\d+ · 单家媒体报道/u);
+    assert.doesNotMatch(text, /attributed_media/u);
+  } finally { globalThis.document = old; }
+});
+
 test('v2 short articles disclose Chinese coverage warnings and use one continuous prose column', () => {
   const { radar, input, output, at } = ofrEditorialFixture();
   const review = reviewEditorial({ input, output, generatedAt: at });

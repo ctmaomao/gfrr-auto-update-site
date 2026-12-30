@@ -968,7 +968,7 @@ PR2 新增**第二个独立文件** `data/oil-directional-history.json`:8 个 WP
 
 `macroRiskEditorialLayer` 是根级可选字段，也是首页 `MACRO RISK OVERVIEW` 当前一期的 DeepSeek 编辑层。生产 schema 固定为 `macro-risk-editorial-production-v1`；唯一写入路径为 `Macro Risk Editorial Refresh` workflow。[ADR-0032](ADR/0032-macro-editorial-upstream-admission.md) 起，该 workflow 在 Daily / World Order / ODP 的合格完成事件后核对本期上游就绪，先预留持久 UTC 日预算与 Daily 输入去重凭据，再合并近 7 日 Tavily/Brave 新闻与站内紧凑结构化证据。每个 UTC 日和 Daily 输入最多一个尝试，每次最多一次 DeepSeek 调用、无重试，`max_tokens=8000`、timeout 120 秒；失败不释放已预留预算。旧独立 `00:05 UTC` cron 退役，手动入口也不绕过预算。
 
-新闻发现把受注册资格约束的美国 `.gov` 根域/子域标为 `official`，但不得把名称中仅含 `gov` 的普通域提升为官方来源。若 Tavily 与 Brave 全部 topic 查询均健康、却没有任何 `official` / `cross_checked` 新闻，workflow 必须在 provider 前以 `SKIPPED_NO_CREDIBLE_NEWS` fail-closed 结束：只保留脱敏 discovery artifact 与 GitHub Summary，不调用 DeepSeek、不创建 input/output/projection、不写生产数据。搜索源未完整健康、artifact 结构错误或后续 contract/review/provider/write 失败仍必须非零退出。
+新闻发现把受注册资格约束的美国 `.gov` 根域/子域标为 `official`，但不得把名称中仅含 `gov` 的普通域提升为官方来源。若 Tavily 与 Brave 全部 topic 查询均健康、却没有任何 `official` / `cross_checked` / `attributed_media` 新闻，workflow 必须在 provider 前以 `SKIPPED_NO_CREDIBLE_NEWS` fail-closed 结束：只保留脱敏 discovery artifact 与 GitHub Summary，不调用 DeepSeek、不创建 input/output/projection、不写生产数据。搜索源未完整健康、artifact 结构错误或后续 contract/review/provider/write 失败仍必须非零退出。
 
 可见条件必须全部满足：
 
@@ -984,7 +984,9 @@ PR2 新增**第二个独立文件** `data/oil-directional-history.json`:8 个 WP
 
 `sourceLedger` 只保存被引用的紧凑来源元数据；新闻必须为 HTTPS，production ledger 不得包含 snippet、raw provider response、headers、API key 或全文。`discovery_only` 新闻不得单独支撑事实性判断。writer 必须证明除 `macroRiskEditorialLayer` 外 `data/radar-data.json` 字节语义不变。[ADR-0036](ADR/0036-final-editorial-write-revalidation.md) 起，最终写入还须携带原始 compact input，重算 input/output 摘要并复验完整输出、质量审阅与来源账本；投影和原输出的生成时间均必须有效、未超 30 小时且未超过共享未来时间容差。
 
-Provider prompt 必须把 `official` / `cross_checked` 新闻 source IDs 与 `discovery_only` IDs 分开枚举，并要求 `weeklyTimeline` 至少一个对象及全体事实对象引用并集实际包含至少 1 个可信新闻 ID。`sourceAttribution` 单独列出不等于事实对象引用；provider 忽略全部可信新闻时 review 必须 hard fail，adapter/writer 不得自动补引用或改写 AI 正文。
+`attributed_media` 是登记媒体的单篇报道，资格与 Bubble 共用（[ADR-0134](ADR/0134-macro-editorial-named-media.md)）；`sourceLedger` 保存媒体名和这一等级，页面标为“单家媒体报道”。
+
+Provider prompt 必须把 `official` / `cross_checked` / `attributed_media` 新闻 source IDs 与 `discovery_only` IDs 分开枚举，并要求 `weeklyTimeline` 至少一个对象及全体事实对象引用并集实际包含至少 1 个可信新闻 ID。`sourceAttribution` 单独列出不等于事实对象引用；provider 忽略全部可信新闻时 review 必须 hard fail，adapter/writer 不得自动补引用或改写 AI 正文。
 
 当字段缺失、陈旧、时间错配或任一门控失败时，前端隐藏该编辑层并保留 deterministic macro overview；不得显示旧 `externalAiInterpretationLayer` 卡片。
 

@@ -216,7 +216,7 @@ scheduled workflow 始终运行远端 `main`，本地修改或仅 push 到 featu
 
 Tavily/Brave keys 由 Macro Risk、Bubble Watch（文章及CEO）与 Oil News 共享。`Refresh Oil News Event Watch` 每天运行一次（21:37 UTC，在 Daily 之前）；新闻类搜索的定时不超过每天一次；既有静态排程上限仍由 `check:workflows` 检查，但不是当前剩余额度证明。Tavily 实际调用须通过其共享账本和官方计量；Brave 仅按上节的计划硬停及身份准入。若 Macro artifact 出现 `http_432_plan_limit`（Tavily）或 `brave_provider_quota_unavailable`（Brave），先检查同时间的 `data/oil-news-event-watch.json.sourceStatus.details`，再按对应服务商核验。不得把 source-health hard failure 降为 expected skip，也不得为此触发可能进入 DeepSeek 的完整手动 rerun。
 
-若 discovery 已有可信新闻但 review 报 `至少需要引用 1 条 official 或 cross_checked 新闻`，说明 provider 没有在任何事实对象的 `sourceRefIds` 中实际使用已枚举的可信新闻；只在 `sourceAttribution` 或 `dataGaps` 提及不算通过。保持 production write 为 0，审阅脱敏 artifact，并修订 provider prompt/回归；不得手工给 artifact 补引用，也不得同 run 或未经新授权再次付费调用。
+若 discovery 已有可信新闻但 review 报 `至少需要引用 1 条可信新闻（官方、交叉印证或具名媒体）`，说明 provider 没有在任何事实对象的 `sourceRefIds` 中实际使用已枚举的可信新闻；只在 `sourceAttribution` 或 `dataGaps` 提及不算通过。保持 production write 为 0，审阅脱敏 artifact，并修订 provider prompt/回归；不得手工给 artifact 补引用，也不得同 run 或未经新授权再次付费调用。
 
 如果 `radarData.updatedAt` 在 Daily 后变化而新判读尚未生成，前端仍会因编辑层缺失或时间不匹配而暂时隐藏；完成事件衔接减少独立 cron 空档，但不能保证上游、队列、provider 和发布始终及时。不要把旧判读重新贴到新时间戳；先查 admission reason、预算凭据与上游状态，不重复调用 provider。
 

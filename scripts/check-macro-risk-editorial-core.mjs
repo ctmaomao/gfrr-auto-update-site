@@ -221,7 +221,7 @@ assertValid(validateEditorialReview(review), 'macro editorial review');
 assert(['pass', 'warn'].includes(review.status), `fixture review must be display eligible, got ${review.status}: ${review.blockers.join('; ')}`);
 const credibleIds = new Set(credibleNews.map((story) => story.id));
 const noCredibleCitationReview = reviewEditorial({ input, output: stripCredibleSourceRefs(result.output, credibleIds), generatedAt: '2026-08-11T06:03:30.000Z' });
-assert(noCredibleCitationReview.status === 'fail' && noCredibleCitationReview.blockers.includes('至少需要引用 1 条 official 或 cross_checked 新闻'), 'output that ignores every enumerated credible news ID must remain fail closed');
+assert(noCredibleCitationReview.status === 'fail' && noCredibleCitationReview.blockers.includes('至少需要引用 1 条可信新闻（官方、交叉印证或具名媒体）'), 'output that ignores every enumerated credible news ID must remain fail closed');
 const layer = projectEditorial({ input, output: result.output, review, generatedAt: '2026-08-11T06:04:00.000Z', sourceCommit: '0123456789012345678901234567890123456789', runId: '123' });
 assertValid(validateEditorialProduction(layer, radarData, new Date('2026-08-11T06:05:00.000Z')), 'macro editorial production');
 assert(layer.sourceLedger.every((source) => !Object.hasOwn(source, 'snippet')), 'production ledger must remove news snippets');

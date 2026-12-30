@@ -142,7 +142,7 @@ export function buildEditorialInput({ radarData, worldOrder, marketPricing, rada
   const newsSourceRefs = newsStories.map((story) => ({
     id: story.id,
     kind: 'news',
-    sourceName: story.domain,
+    sourceName: story.sourceName || story.domain,
     sourceClass: story.evidenceStatus,
     title: story.title,
     url: story.url,
@@ -228,7 +228,7 @@ function buildOfrInput({ radarData, discovery, generatedAt, fixtureOnly }) {
     sourcePath: item.id.startsWith('fact:ofr:') ? 'radarData.mainPressureReadout' : item.id.startsWith('fact:market:') ? `radarData.displayInputsBaseline.${item.id.split(':').at(-1)}` : `radarData.macroDrivers.${item.id.split(':').slice(2).join('.')}`,
     ...(item.id === 'fact:ofr:coverage' ? { sourceName: '本站 OFR 快照发布范围', sourcePath: 'radarData.mainPressureReadout.contributionsPublished', url: p.source.sourceUrl } : item.id.startsWith('fact:ofr:') ? { sourceName: p.source.provider, url: p.source.sourceUrl } : { interpretationBoundaryZh: '独立观察，不是 OFR 分解。' })
   }));
-  sourceRefs.push(...stories.map(story => ({ id: story.id, kind: 'news', sourceName: story.domain, sourceClass: story.evidenceStatus, title: story.title, url: story.url, domain: story.domain, publishedAt: story.publishedAt, topic: story.topic, providers: story.providers, supportingDomains: story.supportingDomains })));
+  sourceRefs.push(...stories.map(story => ({ id: story.id, kind: 'news', sourceName: story.sourceName || story.domain, sourceClass: story.evidenceStatus, title: story.title, url: story.url, domain: story.domain, publishedAt: story.publishedAt, topic: story.topic, providers: story.providers, supportingDomains: story.supportingDomains })));
   return {
     schemaVersion: OFR_INPUT_SCHEMA, generatedAt, sourceDataUpdatedAt: radarData.updatedAt,
     inputMode: fixtureOnly ? 'fixture_compact_evidence_pack' : 'live_site_compact_evidence_pack', fixtureOnly,
