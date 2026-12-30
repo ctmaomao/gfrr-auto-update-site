@@ -66,6 +66,9 @@ assert(hasCode(degradedReport, 'degraded_sources_high_confidence'), 'degraded hi
 const channelStale = clone(currentPayload);
 channelStale.externalSources.structuralChannels.economicWeaponization.status = 'stale';
 assert(hasCode(review(channelStale), 'economicWeaponization_source_stale'), 'a daily source that stopped updating must be named');
+const eventsStale = clone(currentPayload);
+eventsStale.externalSources.gdeltEvents.status = 'stale';
+assert(hasCode(review(eventsStale), 'gdeltEvents_source_stale'), 'a stopped news-event source must be named');
 
 const freshnessMismatch = clone(degraded);
 freshnessMismatch.freshness = 'fresh';

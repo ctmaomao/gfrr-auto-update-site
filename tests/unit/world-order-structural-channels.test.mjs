@@ -11,6 +11,7 @@ import { scoreWorldOrderStress } from '../../scripts/world-order/score-world-ord
 import { STRUCTURAL_KEYS, averageTradePolicy, countAssetFreezes, countBlocFriction, fetchStructuralChannels, structuralScore, validateStructuralChannels }
   from '../../scripts/world-order/structural-channels.mjs';
 import { freshnessFromSources } from '../../scripts/world-order/normalize-world-order-inputs.mjs';
+import { eventsSource, withReadings } from '../helpers/world-order-channels.mjs';
 import { worldOrderSourceClock, worldOrderSourceDisclosure } from '../../scripts/modules/worldOrderSourceDisplay.js';
 
 const nowMs = Date.parse('2026-12-29T23:20:00Z'), DAY = 86400000;
@@ -124,7 +125,7 @@ test('each reading moves only its own dimension; without all three nothing is sc
   const world = JSON.parse(fs.readFileSync('data/world-order-stress.json'));
   const rules = JSON.parse(fs.readFileSync('config/world-order-rules.json')), nowMs = Date.parse(world.updatedAt);
   const input = { externalSources: world.externalSources, marketConfirmation: world.dimensions.marketConfirmation,
-    dataPayload: JSON.parse(fs.readFileSync('data/radar-data.json')), rules, gdeltEvents: world.externalSources.gdeltEvents, nowMs };
+    dataPayload: JSON.parse(fs.readFileSync('data/radar-data.json')), rules, gdeltEvents: eventsSource(nowMs), nowMs };
   const channels = await read({ at: nowMs }, { now: () => nowMs });
   const live = scoreWorldOrderStress({ ...input, structuralChannels: channels });
   assert.equal(live.scoringModel.structuralCalibrationId, calibration.id);
@@ -154,7 +155,7 @@ test('each reading moves only its own dimension; without all three nothing is sc
   const unscored = x => { const item = x.dimensions.capitalControlRisk; item.evidence = item.evidence.filter(entry => entry.source !== 'ukSanctions'); };
   for (const [refusal, change] of [[null, () => {}], [/structural_channel_invalid/, x => { x.externalSources.structuralChannels.blocFormation.score++; }],
     [/structural_channel_missing/, x => { delete x.externalSources.structuralChannels; }], [/capitalControlRisk reading and its scored evidence disagree/, unscored]]) {
-    const output = structuredClone({ ...world, ...live, externalSources: { ...world.externalSources, structuralChannels: channels } });
+    const output = withReadings(world, live, nowMs, { gdeltEvents: input.gdeltEvents, structuralChannels: channels });
     change(output);
     const run = spawnSync(process.execPath, ['--input-type=module', '-e', child], { input: JSON.stringify(output), encoding: 'utf8', windowsHide: true });
     assert.equal(run.status, refusal ? 1 : 0, run.stdout + run.stderr);

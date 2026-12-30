@@ -10,7 +10,7 @@ import { projectResearchFile, buildResearchDay, researchWindow } from '../../scr
 import { eventsSourceFromWindow, validateEventsSource, previousEventsSource } from '../../scripts/world-order/gdelt-events-score.mjs';
 import { fetchGdeltEvents, EVENTS_CACHE_PATH, readEventsRuntimeCache, waitForEventsIndex } from '../../scripts/world-order/fetch-gdelt-events.mjs';
 import { scoreWorldOrderStress } from '../../scripts/world-order/score-world-order-stress.mjs';
-import { dailyChannels } from '../helpers/world-order-channels.mjs';
+import { dailyChannels, withReadings } from '../helpers/world-order-channels.mjs';
 
 const nowMs = Date.parse('2026-10-08T01:00:00Z'), latestTimestamp = '20261008004500';
 function row(timestamp) {
@@ -248,11 +248,11 @@ test('runtime statistics change only the two conflict dimensions and hold before
 test('published Events contract accepts certified source and rejects missing source or count tampering without writing data', () => {
   const bytes = fs.readFileSync('data/world-order-stress.json'), payload = JSON.parse(bytes);
   // The clock here is fixed in October, so the daily readings must be from October too.
-  const source = makeSource(), structuralChannels = payload.externalSources.structuralChannels = dailyChannels(nowMs);
+  const source = makeSource(), structuralChannels = dailyChannels(nowMs);
   const result = scoreWorldOrderStress({ externalSources: payload.externalSources, marketConfirmation: payload.dimensions.marketConfirmation,
     dataPayload: JSON.parse(fs.readFileSync('data/radar-data.json')), rules: JSON.parse(fs.readFileSync('config/world-order-rules.json')),
     gdeltEvents: source, structuralChannels, nowMs });
-  const output = { ...payload, ...result, updatedAt: new Date(nowMs).toISOString(), externalSources: { ...payload.externalSources, gdeltEvents: source } };
+  const output = withReadings(payload, result, nowMs, { gdeltEvents: source, structuralChannels });
   const child = `import fs from 'node:fs'; import path from 'node:path'; import { syncBuiltinESMExports } from 'node:module';
     const payload = fs.readFileSync(0, 'utf8'), read = fs.readFileSync;
     fs.readFileSync = function(file, ...args) { return typeof file === 'string' && path.resolve(file) === path.resolve('data/world-order-stress.json')

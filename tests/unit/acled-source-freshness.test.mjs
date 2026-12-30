@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { acledFreshness, acledExpiryBlocks, applyAcledFreshness } from '../../scripts/world-order/acled-freshness.mjs';
-import { readFileSync } from 'node:fs';
 import { scoreWorldOrderStress } from '../../scripts/world-order/score-world-order-stress.mjs';
-import { dailyChannels } from '../helpers/world-order-channels.mjs';
-const world=JSON.parse(readFileSync('data/world-order-stress.json')), at=Date.parse(world.updatedAt);
+import { dailyChannels, eventsSource } from '../helpers/world-order-channels.mjs';
+const at=Date.parse('2026-12-29T23:20:00Z');
 const source={status:'ok',confidence:0.9,summary:{latestWeek:'2026-08-28',monthlyAsOfDate:'2026-08-21',eventsDelta4Vs12:0.1,fatalitiesLast4Weeks:1000,civilianTargetingShareLast4Weeks:0.1},warnings:[],evidence:[{confidence:0.9}]};
-const score=(acled,sipri={status:'ok',confidence:0.85,summary:{}})=>scoreWorldOrderStress({externalSources:{acled,ofac:{status:'ok',confidence:0.8,summary:{}},sipri},marketConfirmation:{score:0,confidence:1,evidence:[]},dataPayload:{modules:{}},rules:{},gdeltEvents:world.externalSources.gdeltEvents,structuralChannels:dailyChannels(at),nowMs:at});
+const score=(acled,sipri={status:'ok',confidence:0.85,summary:{}})=>scoreWorldOrderStress({externalSources:{acled,ofac:{status:'ok',confidence:0.8,summary:{}},sipri},marketConfirmation:{score:0,confidence:1,evidence:[]},dataPayload:{modules:{}},rules:{},gdeltEvents:eventsSource(at),structuralChannels:dailyChannels(at),nowMs:at});
 test('source aging reaches status, confidence, warnings and actual overlay contribution',()=>{
   const before=structuredClone(source);
   const fresh=applyAcledFreshness(source,Date.parse('2026-09-10T00:00:00Z'));
