@@ -114,7 +114,10 @@ jobs:
         run: npm ci
 
       - name: Install Chromium
-        run: npx --no-install playwright install --with-deps chromium
+        # The download sometimes hangs; it normally takes under a minute.
+        run: |
+          timeout 240 npx --no-install playwright install --with-deps chromium ||
+            timeout 480 npx --no-install playwright install --with-deps chromium
 
       - name: Run browser smoke
         run: npm run test:e2e

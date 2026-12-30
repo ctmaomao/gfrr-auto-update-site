@@ -61,11 +61,18 @@ for (const [key, value] of Object.entries(current.boundary)) {
   }
 }
 
-const fixtureRadarData = clone(radarData);
-const fixturePolicy = fixtureRadarData.macroDrivers.policyExpectations;
-fixturePolicy.minutesDate = '2026-06-17T00:00:00Z';
-fixturePolicy.minutesUrl = 'https://www.federalreserve.gov/monetarypolicy/fomcminutes20260617.htm';
-const policy = fixturePolicy;
+// A fixed sample: the scenarios below test the reviewer, so a day on which the Fed site cannot be read must not fail them.
+const fixtureRadarData = { macroDrivers: { policyExpectations: {
+  sourceStatus: { fomcMinutes: 'live' },
+  minutesDate: '2026-06-17T00:00:00Z',
+  minutesUrl: 'https://www.federalreserve.gov/monetarypolicy/fomcminutes20260617.htm',
+  minutesHawkishTermCount: 89,
+  minutesDovishTermCount: 10,
+  minutesPolicyTone: '偏鹰',
+  minutesTopicCounts: { inflation: 81, laborMarket: 21, growth: 31, financialConditions: 32, balanceSheet: 7, risks: 23 },
+  minutesSummaryZh: 'FOMC minutes keyword NLP 显示语气偏鹰；高频主题 inflation:81 / financialConditions:32 / growth:31。'
+} } };
+const policy = fixtureRadarData.macroDrivers.policyExpectations;
 
 const postFixtureRelease = clone(fixtureRadarData);
 postFixtureRelease.macroDrivers.policyExpectations.minutesDate = '2026-07-29T00:00:00Z';

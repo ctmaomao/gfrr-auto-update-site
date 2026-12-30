@@ -23,6 +23,23 @@ test('r6 keeps stale historical and rejected live dates without qualifying eithe
   assert.deepEqual(METHOD_ORDER, ['dc_abs_spread', 'insider_sell_buy', 'capex_reaction', 'fed_policy']);
 });
 
+test('an unreadable live source keeps the same unknown and claims no live date', () => {
+  const unreadable = () => buildArrGap(base, entry, today, 'fetch failed', checkedAt, publishedArrRejectionEvidence());
+  const item = unreadable();
+  assert.equal(item.status, 'unknown');
+  assert.equal(item.provenance.detail.rejectedLiveObservation, null);
+  assert.match(item.note, /本期没有读到可用的自动候选来源/u);
+  assert.equal(isRegisteredEvidenceGap(item, { revision: 6, asOfDate: today }), true);
+  // Its own outage stays visible to the source audit.
+  assert.equal(isExpectedArrGapFailure({ id: base.id, reason: 'hybrid_live_source_failed: fetch failed' }, item, today), false);
+  for (const mutate of [i => { i.provenance.detail.reason = gap().provenance.detail.reason; },
+    i => { i.provenance.detail.rejectionEvidence = publishedArrRejectionEvidence(); }, i => { i.provenance.detail.rejectionEvidence.source = 'other'; },
+    i => { i.provenance.detail.rejectedLiveObservation = gap().provenance.detail.rejectedLiveObservation; },
+    i => { i.provenance.detail.historicalObservation.ageDays = 2; }, i => { i.status = 'red'; }]) {
+    const changed = unreadable(); mutate(changed); assert.equal(validateArrGap(changed, today), false, mutate.toString());
+  }
+});
+
 test('only the matching replayed stale-source rejection can be a warning', () => {
   assert.equal(isExpectedArrGapFailure({ id: base.id, reason: failure }, gap(), today), true);
   for (const reason of ['HTTP 403', 'unexpected_schema', `${failure}; HTTP 500`, failure.replace('166d', '165d'), failure.replace('45d', '120d'), failure.replace('2026-05-28', '2027-05-28')]) {

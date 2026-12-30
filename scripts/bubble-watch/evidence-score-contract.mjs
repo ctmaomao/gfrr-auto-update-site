@@ -1,4 +1,4 @@
-import { validateEnterpriseScoreEvidence } from './source-observation.mjs';
+import { validateEnterpriseGap, validateEnterpriseScoreEvidence } from './source-observation.mjs';
 // Fixed Core-23; uncertainty never removes a slot or assigns it a green light.
 import { validateArrGap, validateArrEvidenceRecord } from './arr-evidence.mjs';
 import { NVDA_RATIO_CONTRACT, NVDA_GAP_REASON, validateNvdaRatioRecord } from './nvda-ratio-evidence.mjs';
@@ -48,6 +48,7 @@ export function isRegisteredEvidenceGap(item, { revision, asOfDate } = {}) {
   const checked = item?.provenance?.checkedAt;
   const stamp = typeof checked === 'string' ? Date.parse(checked) : NaN;
   if (item.id === 'arr_2nd_deriv') return revision === 6 && validateArrGap(item, asOfDate);
+  if (item.id === 'enterprise_deploy') return revision === 6 && validateEnterpriseGap(item, asOfDate);
   if (item.id === 'nvda_invest_revenue') return revision >= 5 && item.score_role === 'core' && item.status === 'unknown'
     && gap?.policy === NVDA_RATIO_CONTRACT && gap.reasonCode === NVDA_GAP_REASON && gap.checkedDate === asOfDate
     && item.as_of === null && item.stale === false && item.provenance?.mode === 'auto'
@@ -73,7 +74,7 @@ export function validateEvidenceLayout(indicators, revision) {
     const item = byId.get(id);
     if (!item || item.score_role !== 'core' || item.axis !== axis || item.category !== category) throw new Error(`Core layout mismatch: ${id}`);
     if (item.status === 'unknown') {
-      const additionalGap = ['nvda_invest_revenue', 'arr_2nd_deriv'].includes(id) && isRegisteredEvidenceGap(item, { revision, asOfDate: item.evidence_gap?.checkedDate });
+      const additionalGap = ['nvda_invest_revenue', 'arr_2nd_deriv', 'enterprise_deploy'].includes(id) && isRegisteredEvidenceGap(item, { revision, asOfDate: item.evidence_gap?.checkedDate });
       if (!additionalGap && (!allowedGaps.includes(id) || item.evidence_gap?.reasonCode !== GAP_REASONS[id])) throw new Error(`Unregistered evidence gap: ${id}`);
     } else if (!LIGHTS.includes(item.status)) throw new Error(`Invalid evidence status: ${id}`);
   }

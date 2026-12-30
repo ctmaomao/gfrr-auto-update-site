@@ -82,7 +82,9 @@ export function reserveCredit(ledger, entry, usage, now) {
   if (recent.length + 1 > POLICY.total || recent.filter(row => row.mode === entry.mode).length + 1 > POLICY[entry.mode]) fail('tavily_budget_project_limit');
   if (usage.planUsage + pending + 1 > Math.min(1000, usage.planLimit) - POLICY.accountHeadroom
     || usage.keyUsage + pending + 1 > usage.keyLimit) fail('tavily_budget_account_limit');
-  const result = { ...ledger, entries: [...ledger.entries, entry] };
+  // Entries two windows old count toward nothing; keeping them would outgrow the 1 MB GitHub returns inline.
+  // Earlier versions of the file stay in the ledger branch history.
+  const result = { ...ledger, entries: [...ledger.entries.filter(row => Date.parse(row.time) > now - 2 * WINDOW_MS), entry] };
   validateLedger(result, now);
   return result;
 }

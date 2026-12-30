@@ -91,6 +91,13 @@ test('all three rolling caps count failures and pending calls; elapsed calendar 
   assert.equal(reserveCredit({ ...emptyLedger(), entries }, row(), normalized, clock).entries.length, 951);
 });
 
+test('a new reservation drops only entries that are two windows old', () => {
+  const day = 86400000, at = days => new Date(clock - days * day).toISOString();
+  const old = row({ time: at(63) }), outside = row({ time: at(40) }), recent = row({ time: at(30) }), entry = row();
+  const next = reserveCredit({ ...emptyLedger(), entries: [old, outside, recent] }, entry, normalized, clock);
+  assert.deepEqual(next.entries, [outside, recent, entry]);
+});
+
 test('account exhausted, lower key limit, malformed meter, or unreadable ledger sends no search', async () => {
   for (const meter of [null, { account: {} }, { ...usage(), account: { ...usage().account, plan_usage: 1000 } }, { ...usage(), key: { usage: 50, limit: 50 } }]) {
     let calls = 0;

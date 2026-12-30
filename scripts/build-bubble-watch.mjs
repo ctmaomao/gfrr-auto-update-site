@@ -2,8 +2,8 @@ import { fetchShillerCape } from './bubble-watch/shiller-cape.mjs';
 import { parseStockAnalysisMetricDate, parseBubbleFredRows, requireDailyObservation } from './bubble-watch/source-observation-inputs.mjs';
 import { alignedEtfSpread } from './bubble-watch/aligned-etf-spread.mjs';
 import { computeEvidenceSimilarity } from './bubble-watch/evidence-similarity.mjs';
-import { syncUpstreamObservation, buildEnterpriseObservationProjection } from './bubble-watch/source-observation.mjs';
-import { buildArrGap, parseArrStaleFailure, ARR_MAX_AGE_DAYS } from './bubble-watch/arr-evidence.mjs';
+import { syncUpstreamObservation, buildEnterpriseGap, buildEnterpriseObservationProjection } from './bubble-watch/source-observation.mjs';
+import { buildArrGap, ARR_MAX_AGE_DAYS } from './bubble-watch/arr-evidence.mjs';
 import { signedSpreadNote, enterpriseSurveyNote, evidenceAwareNote, indicatorSemanticLabels, broadHyNote, RPO_SCOPE_ZH } from './bubble-watch/evidence-wording.mjs';
 import { collectQualifiedCashFlowConcept, qualifyMirrorCashFlows, requireCashFlowPeriodFloor, alignCashFlowPeriods, CASH_CAPEX_TAGS, OPERATING_CASH_FLOW_TAGS } from './bubble-watch/cash-flow-periods.mjs';
 import { preservePreviousWeeklyIssue } from './bubble-watch/previous-weekly-issue.mjs';
@@ -2240,7 +2240,7 @@ async function fetchSaastrPost(id) {
 async function fetchArrSecondDerivativeFromSaastr(_ctx, entry) {
   const postIds = [315823, 322211, 323715, 325206];
   const posts = [];
-  for (const id of postIds) posts.push(await fetchSaastrPost(id));
+  for (const id of postIds) posts.push(await retry(() => fetchSaastrPost(id), `SaaStr post ${id}`));
   const milestones = posts
     .map((post) => ({ date: post.date, arrB: extractAnthropicArrB(post), sourceId: post.id, title: post.title }))
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -4703,6 +4703,12 @@ async function main() {
     if (EVIDENCE_REVISION >= 6 && def.id === 'enterprise_deploy') {
       const entry = config.curated[def.id];
       const observation = buildEnterpriseObservationProjection(entry, today);
+      if (observation.valid && observation.stale) {
+        indicators.push(buildEnterpriseGap(baseIndicator(def), entry, today));
+        autoCount += 1;
+        console.warn(`[bubble-watch] ${def.id}: survey of ${observation.asOfDate} is ${observation.ageDays} days old; card waits for a newer reviewed survey`);
+        continue;
+      }
       if (!observation.ok) throw new Error(`Enterprise reviewed observation unavailable: ${observation.reason}`);
       const { name_en, name_zh, threshold_text, source_name, status, value_display, note, asOfDate, ageDays, maxAgeDays, detail } = observation;
       indicators.push({ ...baseIndicator(def), name_en, name_zh, threshold_text, source_name, status, value_display, note,
@@ -4787,8 +4793,7 @@ async function main() {
           const fallbackReason = windFallbackBuilder && !WIND_API_KEY
             ? `${candidate.automationStatus} source failed: ${error.message}; paid Wind final fallback skipped: WIND_API_KEY 未配置或已禁用`
             : `${candidate.automationStatus} source failed: ${error.message}`;
-          if (EVIDENCE_REVISION >= 6 && def.id === 'arr_2nd_deriv'
-            && parseArrStaleFailure(error.message, today) && daysBetween(entry.asOfDate, today) > ARR_MAX_AGE_DAYS) {
+          if (EVIDENCE_REVISION >= 6 && def.id === 'arr_2nd_deriv' && daysBetween(entry.asOfDate, today) > ARR_MAX_AGE_DAYS) {
             indicators.push(buildArrGap(baseIndicator(def), entry, today, error.message, new Date().toISOString(), error.arrRejectionEvidence));
             autoCount += 1;
             hybridCount += 1;
