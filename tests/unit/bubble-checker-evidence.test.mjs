@@ -24,12 +24,12 @@ for (const match of checker.matchAll(/import\s+([\s\S]*?)\s+from\s+'([^']+)';/gu
     for (const key of match[1].replace(/[{}]/gu, '').split(',').map(s => s.trim()).filter(Boolean)) { const [original, alias = original] = key.split(/\s+as\s+/u); bindings[alias] = module[original]; }
   } else bindings[match[1].trim()] = module.default;
 }
-function run(files, config = { contractVersion: 'bubble-qualified-methods-v1', activeRevision: 0, approvedAbsSourceReviews: [], absObservation: null }) {
+function run(files, config = { contractVersion: 'bubble-qualified-methods-v1', activeRevision: 0, approvedAbsSourceReviews: [], absObservation: null }, { env = {}, now = '2026-10-13T12:00:00Z' } = {}) {
   const logs = [];
   const RealDate = globalThis.Date;
   class FrozenDate extends RealDate {
-    constructor(...args) { super(...(args.length ? args : ['2026-10-13T12:00:00Z'])); }
-    static now() { return RealDate.parse('2026-10-13T12:00:00Z'); }
+    constructor(...args) { super(...(args.length ? args : [now])); }
+    static now() { return RealDate.parse(now); }
   }
   const fakeFs = { ...fs, readFileSync(file, ...args) {
     const relative = path.relative(root, file).replaceAll('\\', '/');
@@ -43,7 +43,7 @@ function run(files, config = { contractVersion: 'bubble-qualified-methods-v1', a
     vm.runInNewContext(checker.replace(/import\s+[\s\S]*?\s+from\s+'[^']+';\s*/gu, '').replaceAll('import.meta.url', JSON.stringify(checkerUrl.href)), {
       ...bindings, fs: fakeFs, Date: FrozenDate, Buffer, URL,
       console: { log: line => logs.push(line), error: line => logs.push(line) },
-      process: { env: {}, exit(value) { code = value; throw new Error('checker_exit'); } }
+      process: { env, exit(value) { code = value; throw new Error('checker_exit'); } }
     }, { timeout: 10000 });
   } catch (error) { if (error.message !== 'checker_exit') throw error; }
   finally { globalThis.Date = RealDate; }
@@ -94,6 +94,17 @@ test('real checker retains frozen v2 baseline and rejects changed score/shadow c
     const files = structuredClone(bundle.files); mutate(files['data/bubble-watch.json']);
     assert.equal(run(files).code, 1);
   }
+});
+
+test('an issue older than 35 days stops only the Bubble workflows', () => {
+  const later = env => run(bundle.files, undefined, { env, now: '2026-11-20T12:00:00Z' });
+  const bubble = later({ GITHUB_ACTIONS: 'true', GITHUB_WORKFLOW: 'Refresh Bubble Watch Free' });
+  assert.equal(bubble.code, 1);
+  assert.match(bubble.logs, /FAIL \[freshness\] as_of_date 2026-10-12 已 40 天/u);
+  const daily = later({ GITHUB_ACTIONS: 'true', GITHUB_WORKFLOW: 'Build Daily Radar Data' });
+  assert.equal(daily.code, 0, daily.logs);
+  assert.match(daily.logs, /::warning title=泡沫监测停更::as_of_date 2026-10-12 已 40 天/u);
+  assert.equal(later({}).code, 0);
 });
 
 test('real checker accepts registered v3 pending bounds and rejects false point/config/gap', () => {

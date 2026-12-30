@@ -5,7 +5,7 @@ import { computeEvidenceSimilarity } from './bubble-watch/evidence-similarity.mj
 // leaf 检查:
 //   1. contract   — data/bubble-watch.json schema + 27 展示 / Core-23 / Shadow-4 完整性
 //   2. scoring    — Core-23 red_pct 分档 + 分类强制升级规则 replay,Shadow-4 不得入分
-//   3. freshness  — as_of_date 不得超过 35 天(周更 + 缓冲)
+//   3. freshness  — as_of_date 不得超过 35 天(周更 + 缓冲);只在 Bubble 自己的流程里拦截,别处只提醒(ADR-0133)
 //   4. provenance — curated/auto_fallback 必带 asOfDate;stale 标记与 maxAgeDays 一致
 //   5. boundary   — display-only:主站 app.js / index.html 不读本数据;build 不碰
 //                   radar-data / realtime;双页书签组件两侧都在
@@ -755,7 +755,12 @@ check('scoring', typeof data.scoring?.override_rules?.two_axis_alert === 'string
 
 // ---- 3. freshness ----
 const ageDays = Math.round((Date.now() - new Date(`${data.as_of_date}T00:00:00Z`).getTime()) / 86400000);
-check('freshness', ageDays <= 35, `as_of_date ${data.as_of_date} 已 ${ageDays} 天(>35);请触发 Refresh Bubble Watch workflow`);
+if (ageDays > 35) {
+  const message = `as_of_date ${data.as_of_date} 已 ${ageDays} 天(>35);请触发 Refresh Bubble Watch workflow`;
+  // The page shows its own age and self-heal raises the alarm; an old Bubble page must not stop the rest of the site.
+  if (/Bubble/u.test(process.env.GITHUB_WORKFLOW || '')) check('freshness', false, message);
+  else console.log(`${process.env.GITHUB_ACTIONS === 'true' ? '::warning title=泡沫监测停更::' : 'WARN [freshness] '}${message}`);
+}
 check('freshness', ageDays >= -1, `as_of_date ${data.as_of_date} 在未来`);
 
 // ---- 4. provenance / stale 一致性 ----
