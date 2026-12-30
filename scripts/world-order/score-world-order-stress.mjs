@@ -215,7 +215,9 @@ export function scoreWorldOrderStress({ externalSources, marketConfirmation, dat
   const eventsEvidence = buildEvidence('免费新闻编码暴力记录', 'gdeltEvents',
     `完整七日窗口 ${gdeltEvents.summary.windowStartDay} 至 ${gdeltEvents.summary.windowEndDay}，暴力记录 ${gdeltEvents.summary.violenceLower} 至 ${gdeltEvents.summary.violenceUpper}；隔离未知行 ${gdeltEvents.summary.quarantinedRows}。不是人工核实的事件数。`, conflictScore, gdeltEvents.confidence);
   const ofacScore = sourceScore('ofac', externalSources.ofac);
-  const ofacEvidence = buildEvidence('美国制裁活动', 'OFAC', '由 OFAC 近期行动与高风险项目估算。', ofacScore, 0.6);
+  const ofacStale = externalSources.ofac?.status === 'stale';
+  const ofacEvidence = buildEvidence('美国制裁活动', 'OFAC',
+    `由 OFAC 近期行动与高风险项目估算。${ofacStale ? '来源本轮没有读到，沿用上次的读数。' : ''}`, ofacScore, ofacStale ? 0.25 : 0.6);
   const sipriScore = sourceScore('sipri', externalSources.sipri);
   const acledScore = sourceScore('acled', externalSources.acled);
   const moduleScore = existingRiskModuleScore(dataPayload);

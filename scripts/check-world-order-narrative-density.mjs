@@ -97,8 +97,8 @@ if (!narrative) {
   }
   const missingSources = new Set(narrative.missingEvidence.map((item) => item.source));
   // A source that stopped updating keeps its last reading and must be named as missing evidence.
-  const { gdeltEvents, structuralChannels = {} } = worldOrder?.externalSources ?? {};
-  for (const [source, item] of [['gdelt_events', gdeltEvents], ['bloc_friction', structuralChannels.blocFormation],
+  const { ofac, gdeltEvents, structuralChannels = {} } = worldOrder?.externalSources ?? {};
+  for (const [source, item] of [['ofac', ofac], ['gdelt_events', gdeltEvents], ['bloc_friction', structuralChannels.blocFormation],
     ['trade_policy', structuralChannels.economicWeaponization], ['uk_asset_freezes', structuralChannels.capitalControlRisk]]) {
     if (missingSources.has(source) !== (item?.status === 'stale')) fail(`${source} missing evidence must match its stale status`);
   }

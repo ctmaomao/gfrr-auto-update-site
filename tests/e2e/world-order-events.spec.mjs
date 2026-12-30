@@ -14,6 +14,7 @@ for (const width of [1440, 390]) {
         violenceLower: 51817, violenceUpper: 51819, windowStartDay: '20261001', windowEndDay: '20261007', quarantinedRows: 2
       } };
       wo.externalSources.structuralChannels = structuralChannels;
+      wo.externalSources.ofac = { ...wo.externalSources.ofac, status: 'stale', lastFetchedAt: '2026-12-28T03:00:00Z' };
       wo.warnings = ['免费 Events 已纳入两个冲突维度；新旧分数不可直接比较。'];
       await route.fulfill({ json: wo });
     });
@@ -25,7 +26,7 @@ for (const width of [1440, 390]) {
     await expect(page.locator('#wo-detail-source-freshness')).toContainText('沿用历史窗口');
     await expect(page.locator('#wo-detail-source-freshness')).toContainText('未知隔离 2 行');
     const clock = page.locator('#wo-detail-source-clock');
-    await expect(clock).toContainText('阵营摩擦截至 2026-12-28；贸易政策不确定性截至 2026-12-27（来源没有更新，沿用旧读数）；英国冻结资产名单截至 2026-12-29。');
+    await expect(clock).toContainText('阵营摩擦截至 2026-12-28；贸易政策不确定性截至 2026-12-27（来源没有更新，沿用旧读数）；英国冻结资产名单截至 2026-12-29；美国制裁名单本轮没有读到，沿用 2026-12-28 的读数。');
     await expect(page.locator('#wo-warning-boundary')).toContainText('新旧分数不可直接比较');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
     expect(errors).toEqual([]);

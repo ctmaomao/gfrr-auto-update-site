@@ -1,4 +1,4 @@
-import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=cloud-removed-20261230b';
+import { classifyRepoEvidence } from './macroOverviewNarrative.js?v=ofac-stale-20261230';
 
 const ASSESSMENT_LABELS = {
   strong_confirmation: '强确认',
@@ -865,15 +865,18 @@ function buildWorldOrderNarrative(data, worldOrderStressData) {
     ));
   }
   if (ofacRecentActionsCount !== null && ofacRecentActionsCount > 0) {
-    supportingEvidence.push(evidence('ofac_recent_actions', formatNumber(ofacRecentActionsCount, 0), 'OFAC 近期行动为非零，经济金融武器化维度存在现实活动'));
+    supportingEvidence.push(evidence('ofac_recent_actions', formatNumber(ofacRecentActionsCount, 0), externalSources.ofac?.status === 'stale'
+      ? '上次读到的 OFAC 行动为非零；本轮没有读到，不能确认当前活动'
+      : 'OFAC 近期行动为非零，经济金融武器化维度存在现实活动'));
   }
   if (riskBias === 'upward') {
     supportingEvidence.push(evidence('decision_modifier_risk_bias', riskBias, 'World Order modifier 对结构性风险给出 upward bias'));
   } else if (riskBias) {
     missingEvidence.push(evidence('decision_modifier_risk_bias', riskBias, 'World Order modifier 当前未提高 riskBias，保持结构性解释层边界'));
   }
-  const { gdeltEvents, structuralChannels = {} } = externalSources;
+  const { ofac, gdeltEvents, structuralChannels = {} } = externalSources;
   for (const [source, item, name] of [
+    ['ofac', ofac, '美国制裁名单'],
     ['gdelt_events', gdeltEvents, '免费新闻编码记录'],
     ['bloc_friction', structuralChannels.blocFormation, '阵营摩擦'],
     ['trade_policy', structuralChannels.economicWeaponization, '贸易政策不确定性'],

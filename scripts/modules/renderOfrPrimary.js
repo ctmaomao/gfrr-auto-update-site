@@ -1,7 +1,7 @@
-import { provenanceTime } from './dataProvenanceView.js?v=cloud-removed-20261230b';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=cloud-removed-20261230b';
-import { worldOrderWarningView, tailWarningView } from './independentWarningView.js?v=cloud-removed-20261230b';
-import { buildFourLaneReadout } from './fourLaneReadout.js?v=cloud-removed-20261230b';
+import { provenanceTime } from './dataProvenanceView.js?v=ofac-stale-20261230';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=ofac-stale-20261230';
+import { worldOrderWarningView, tailWarningView } from './independentWarningView.js?v=ofac-stale-20261230';
+import { buildFourLaneReadout } from './fourLaneReadout.js?v=ofac-stale-20261230';
 
 const DAY = 86400000;
 const finite = Number.isFinite;

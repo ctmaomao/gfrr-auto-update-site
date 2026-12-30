@@ -3,14 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { crc32, deflateRawSync } from 'node:zlib';
 import { parseTimestamp, formatTimestamp } from '../../scripts/gdelt/events-candidate.mjs';
 import { projectResearchFile, buildResearchDay, researchWindow } from '../../scripts/gdelt/events-research.mjs';
 import { eventsSourceFromWindow, validateEventsSource, previousEventsSource } from '../../scripts/world-order/gdelt-events-score.mjs';
 import { fetchGdeltEvents, EVENTS_CACHE_PATH, readEventsRuntimeCache, waitForEventsIndex } from '../../scripts/world-order/fetch-gdelt-events.mjs';
 import { scoreWorldOrderStress } from '../../scripts/world-order/score-world-order-stress.mjs';
-import { dailyChannels, withReadings } from '../helpers/world-order-channels.mjs';
+import { checkPublished, dailyChannels, withReadings } from '../helpers/world-order-channels.mjs';
 
 const nowMs = Date.parse('2026-10-08T01:00:00Z'), latestTimestamp = '20261008004500';
 function row(timestamp) {
@@ -253,16 +252,11 @@ test('published Events contract accepts certified source and rejects missing sou
     dataPayload: JSON.parse(fs.readFileSync('data/radar-data.json')), rules: JSON.parse(fs.readFileSync('config/world-order-rules.json')),
     gdeltEvents: source, structuralChannels, nowMs });
   const output = withReadings(payload, result, nowMs, { gdeltEvents: source, structuralChannels });
-  const child = `import fs from 'node:fs'; import path from 'node:path'; import { syncBuiltinESMExports } from 'node:module';
-    const payload = fs.readFileSync(0, 'utf8'), read = fs.readFileSync;
-    fs.readFileSync = function(file, ...args) { return typeof file === 'string' && path.resolve(file) === path.resolve('data/world-order-stress.json')
-      ? payload : read.call(this, file, ...args); };
-    syncBuiltinESMExports(); await import('./scripts/check-world-order-stress.mjs');`;
   for (const mutation of ['none', 'missing', 'count']) {
     const input = structuredClone(output);
     if (mutation === 'missing') delete input.externalSources.gdeltEvents;
     if (mutation === 'count') input.externalSources.gdeltEvents.summary.violenceLower++;
-    const run = spawnSync(process.execPath, ['--input-type=module', '-e', child], { input: JSON.stringify(input), encoding: 'utf8', windowsHide: true });
+    const run = checkPublished('check-world-order-stress.mjs', input);
     assert.equal(run.status, mutation === 'none' ? 0 : 1, run.stdout + run.stderr);
   }
   assert.deepEqual(fs.readFileSync('data/world-order-stress.json'), bytes);

@@ -4,6 +4,7 @@ import {
   clampConfidence,
   fetchTextWithTimeout,
   isoNow,
+  normalizeErrorMessage,
   sanitizeStringArray,
   withPreviousSummaryOnFailure
 } from './normalize-world-order-inputs.mjs';
@@ -33,6 +34,8 @@ const PAGE_CATEGORY_TITLES = ['Enforcement Actions', 'General Licenses', 'Miscel
 const OTHER_PAGE_TITLES = 3;
 export const FIXED_PAGE_TITLES = PAGE_CATEGORY_TITLES.length + OTHER_PAGE_TITLES;
 
+const recentEnough = (ageDays) => ageDays >= -1 && ageDays <= MAX_NEWEST_ACTION_AGE_DAYS;
+
 // Returns the newest page of actions, or throws: a layout change must never pass as a quiet day.
 export function parseRecentActions(text, nowMs = Date.now()) {
   let rows;
@@ -45,12 +48,18 @@ export function parseRecentActions(text, nowMs = Date.now()) {
   }).sort((left, right) => right.time - left.time).slice(0, PAGE_SIZE);
   if (actions.length < PAGE_SIZE) throw new Error(`OFAC recent actions: only ${actions.length} usable entries`);
   const ageDays = (nowMs - actions[0].time) / 86_400_000;
-  if (ageDays < -1 || ageDays > MAX_NEWEST_ACTION_AGE_DAYS) throw new Error(`OFAC recent actions: newest entry ${actions[0].date} is out of range`);
+  if (!recentEnough(ageDays)) throw new Error(`OFAC recent actions: newest entry ${actions[0].date} is out of range`);
   return actions;
 }
 
 function formatActionDate(time) {
   return new Date(time).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: '2-digit', timeZone: 'UTC' });
+}
+
+// A failed read may reuse the last good summary only while its newest action is recent enough to pass a live read.
+function reusableSource(previousSource, nowMs = Date.now()) {
+  const newest = Date.parse(`${previousSource?.summary?.lastUpdated} UTC`);
+  return recentEnough((nowMs - newest) / 86_400_000) ? previousSource : null;
 }
 
 function countMatching(titles, pattern) {
@@ -120,11 +129,13 @@ export async function fetchOfacSummary({ config = {}, previousSource = null } = 
       confidence: clampConfidence(0.7)
     });
   } catch (err) {
+    const reused = reusableSource(previousSource);
+    console.log(`::warning::World Order OFAC list not read (${normalizeErrorMessage(err)}); ${reused ? `keeping the reading of ${reused.lastFetchedAt}` : 'no earlier reading recent enough to keep'}.`);
     return withPreviousSummaryOnFailure({
       sourceKey: 'OFAC',
       status: 'error',
       error: err instanceof Error ? err.message : String(err),
-      previousSource,
+      previousSource: reused,
       emptySummary: buildEmptySummary({
         recentActionsCount: 0,
         listUpdatesCount: 0,

@@ -1,4 +1,4 @@
-﻿import { formatFiniteNumber } from './format.js?v=cloud-removed-20261230b';
+﻿import { formatFiniteNumber } from './format.js?v=ofac-stale-20261230';
 
 export const dataUrl = './data/radar-data.json';
 export const historyUrl = './data/radar-history.json';
