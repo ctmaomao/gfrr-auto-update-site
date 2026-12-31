@@ -4,6 +4,11 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 on:
+  pull_request:
+    paths:
+      - .github/workflows/eia-weekly-recovery.yml
+      - tools/oil-directional/collect-eia-wpsr.mjs
+      - scripts/oil-directional/eia-wpsr.mjs
   schedule:
     # Wednesday 10:30 ET or an explicitly listed holiday Thursday 12:00 ET.
     # Only a calendar-matched slot with an incomplete week dispatches a writer.
@@ -22,11 +27,27 @@ on:
 
 permissions:
   contents: read
-  actions: write
 
 jobs:
+  archive_smoke:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: macos-15
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node tools/oil-directional/collect-eia-wpsr.mjs --check
+
   check:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

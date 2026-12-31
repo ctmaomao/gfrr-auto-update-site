@@ -98,6 +98,13 @@ export async function downloadWpsr(pin,fetchImpl=fetch) {
   return Buffer.concat(chunks);
 }
 
+// The collector is outside the main-writer queue. Discard its packet if the
+// published Friday changed while it waited. Same-week bytes still require full validation.
+export function currentReport(packet,pin) {
+  if (!packet || !pin || !packet.startsWith(pin.week+'.')) return '';
+  return packet.slice(11);
+}
+
 export function unpackWpsr(encoded) {
   if (!encoded || encoded.length>60000 || !/^[a-zA-Z0-9+/]+={0,2}$/.test(encoded)) throw Error('invalid_input');
   const compressed=Buffer.from(encoded,'base64');

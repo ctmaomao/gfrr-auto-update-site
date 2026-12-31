@@ -19,7 +19,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { weeklyRetention } from './eia-weekly-retention.mjs';
-import { cacheFile, downloadWpsr, EIA_SERIES, fromWpsr, unpackWpsr, updatedHistory } from './eia-wpsr.mjs';
+import { cacheFile, currentReport, downloadWpsr, EIA_SERIES, fromWpsr, unpackWpsr, updatedHistory } from './eia-wpsr.mjs';
 import { publishedEiaWindow, selectEiaWeeklyCohort } from './eia-weekly-fallback.mjs';
 import { parseEiaWeeklyObservations } from './eia-weekly-observations.mjs';
 import { readOdpBrentHistory } from './odp-brent-spot-input.mjs';
@@ -636,7 +636,8 @@ async function main() {
   let prior;
   try { prior = JSON.parse(readFileSync(cacheFile,'utf8')); }
   catch (error) { if (error.code !== 'ENOENT') throw Error('unreadable EIA production history'); }
-  const supplied = process.env.EIA_WPSR_GZIP;
+  const supplied = currentReport(process.env.EIA_WPSR_GZIP,pin);
+  if (process.env.EIA_WPSR_GZIP && !supplied) console.log('[odp] EIA independent report outside current window, ignored');
   if (process.env.EIA_RECOVERY_WEEK && process.env.EIA_RECOVERY_WEEK!==pin?.week) throw Error('recovery window changed');
   const api = {};
   for (const {id} of EIA_SERIES) api[id] = await fetchEiaSeries(id);

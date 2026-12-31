@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
-import {EIA_SERIES as cfg,parseWpsr,archiveUrl,unpackWpsr,downloadWpsr,fromWpsr,
+import {EIA_SERIES as cfg,parseWpsr,currentReport,archiveUrl,unpackWpsr,downloadWpsr,fromWpsr,
   projectHistory,verifyHistory,updatedHistory,cacheFile} from '../../scripts/oil-directional/eia-wpsr.mjs';
 import {publishedEiaWindow,selectEiaWeeklyCohort} from '../../scripts/oil-directional/eia-weekly-fallback.mjs';
 import {weeklyRetention} from '../../scripts/oil-directional/eia-weekly-retention.mjs';
@@ -97,19 +97,21 @@ test('original CSV is eligible only within the same release and with all hashes 
   data.evidence.sprStocks.sourceSha256='0'.repeat(64);
   assert.equal(retain(now+1000),'failed');
 });
-test('collector never sends on check, completed week, wrong clock or partial file',async()=>{
+test('independent collector skips a completed or wrong week and rejects partial files',async()=>{
   const full={builtAt:new Date(now).toISOString(),interpretation:{dataSufficiency:'full'},
     evidence:Object.fromEntries(cfg.map((c,i)=>[c.key,{unit:c.unit,value:values[i],asOfDate:pin.week,sourceStatus:'live'}]))};
   const sends=[];
-  const opts={now,read:()=>full,download:async()=>csv,dispatch:payload=>sends.push(payload)};
-  await collect('--check',opts);
-  await collect('--recover',opts);
-  await collect('--recover',{...opts,now:now-1,read:()=>({})});
-  await assert.rejects(collect('--recover',{...opts,read:()=>({}),download:async()=>bytes(weekly.slice(1))}));
+  const opts={now,requestedWeek:pin.week,download:async()=>{sends.push(true);return csv;}};
+  assert.equal(await collect({...opts,current:full}),null);
+  assert.equal(await collect({...opts,requestedWeek:previous}),null);
+  await assert.rejects(collect({...opts,download:async()=>bytes(weekly.slice(1))}));
   assert.equal(sends.length,0);
-  await collect('--recover',{...opts,read:()=>({})});
-  assert.equal(sends[0].recovery_week,pin.week);
-  assert.deepEqual(unpackWpsr(sends[0].wpsr_gzip),csv);
+  const packet=await collect(opts);
+  assert.deepEqual(unpackWpsr(currentReport(packet.packet,pin)),csv);
+  assert.equal(currentReport(packet.packet,publishedEiaWindow(Date.parse(pin.validUntil))),'');
+  assert.equal(currentReport(packet.packet,null),'');
+  assert.throws(()=>unpackWpsr(currentReport(pin.week+'.bad',pin)));
+  assert.equal(sends.length,1);
   assert.equal(shouldBuild(now,full,'',pin.week),false);
   assert.equal(shouldBuild(now,{},'',previous),false);
   assert.equal(shouldBuild(now,full,'45 23 * * *'),true);

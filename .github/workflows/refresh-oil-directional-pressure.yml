@@ -10,32 +10,46 @@ on:
         description: "Optional Friday YYYY-MM-DD for a missing-week recovery"
         type: string
         required: false
-      wpsr_gzip:
-        description: "Owner collector only, compressed official Table 2"
-        type: string
-        required: false
   schedule:
     # Daily 23:45 UTC — after Build Daily Radar Data (22:30) so ODP reuses
     # fresh radar market proxies while EIA WPSR remains the weekly physical anchor.
     - cron: '45 23 * * *'
 
-concurrency:
-  group: gfrr-main-writer-main
-  cancel-in-progress: false
-  queue: max
-
 permissions:
   contents: write
 
 jobs:
-  refresh:
+  collect:
     if: ${{ github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+    runs-on: macos-15
+    timeout-minutes: 5
+    outputs:
+      report: ${{ steps.archive.outputs.report }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: archive
+        env:
+          EIA_RECOVERY_WEEK: ${{ inputs.recovery_week }}
+        run: node tools/oil-directional/collect-eia-wpsr.mjs --job
+
+  refresh:
+    needs: collect
+    concurrency:
+      group: gfrr-main-writer-main
+      cancel-in-progress: false
+      queue: max
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Restrict independent reports to the repository owner
-        if: inputs.wpsr_gzip != '' && (github.actor != github.repository_owner || github.triggering_actor != github.repository_owner)
-        run: exit 1
 
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
         with:
@@ -62,7 +76,7 @@ jobs:
       - name: Refresh oil directional pressure
         if: steps.window.outputs.build == 'true'
         env:
-          EIA_WPSR_GZIP: ${{ inputs.wpsr_gzip }}
+          EIA_WPSR_GZIP: ${{ needs.collect.outputs.report }}
           EIA_RECOVERY_WEEK: ${{ inputs.recovery_week }}
           EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
         run: npm run build:oil-directional
