@@ -1,5 +1,13 @@
 ﻿# Global Financial Risk Radar 运行排查手册
 
+<a id="eia-weekly-recovery"></a>
+
+## 油市周报补采
+
+日常 23:45 UTC 刷新保留。另由 `eia-weekly-recovery.yml` 在美东周三或官方假日调整后的周四检查发布后 30、120、360 分钟三个窗口。以实际 EIA 日历筛除无效日期，延迟执行允许至发布后 24 小时。仅缺项时触发原主线写入流程，取得写锁后复查周次和完整性。窗口检查不运行模型或写入数据。GitHub 定时可能排队。
+
+独立采集运行在 GitHub 托管的 macOS 标准运行器。它只有仓库读权限，按发行日期下载公开归档，校验并压缩原件，通过同一次运行的作业输出送给 Ubuntu 写入作业。只有写入作业进入主线串行队列，它重新验证原件和完整性。无需个人电脑、常驻运行器或新增密钥。日常刷新和补采遇到同周完整数据时跳过独立下载，主动派发可重新核对。采集失败仍尝试主线原有来源和同周快照。用 `node tools/oil-directional/collect-eia-wpsr.mjs --check` 可只读检验当前归档，正式刷新仅通过主线原有工作流。
+
 本文档用于日常维护排查。遇到页面数据过期、Daily 数据不一致、Brent 主值疑问、Transmission Delta 未显示或 Pages 部署失败时，优先按这里的顺序检查。
 
 2026-09-11 [ADR-0043](ADR/0043-score-input-continuity.md)：Daily 出现 `structural_input_publication_hold:<字段>` 表示此前参与评分/门控的结构值或变化失去可用证据；`all_unavailable` 为全部结构源缺失。`main_score_input_publication_hold:realtime_unavailable` 表示实时输入不可信。上述失败保留旧快照和其原始时间，不能据此判断风险下降。先检查原始观测日期、缓存年龄、FRED/MOVE响应与历史对照完整性；恢复源后走既有运行流程，不改旧 JSON 时间、不恢复无限缓存、不手动降分。首次升级后的旧缓存若无 `sourceObservedAt`，必须成功获取源后才能成为有效新缓存。此条只收紧 Daily 写入，不改变 Worker health 的只读/告警边界。

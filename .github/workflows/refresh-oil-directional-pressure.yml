@@ -5,25 +5,52 @@ env:
 
 on:
   workflow_dispatch:
+    inputs:
+      recovery_week:
+        description: "Optional Friday YYYY-MM-DD for a missing-week recovery"
+        type: string
+        required: false
   schedule:
     # Daily 23:45 UTC — after Build Daily Radar Data (22:30) so ODP reuses
     # fresh radar market proxies while EIA WPSR remains the weekly physical anchor.
     - cron: '45 23 * * *'
 
-concurrency:
-  group: gfrr-main-writer-main
-  cancel-in-progress: false
-  queue: max
-
 permissions:
   contents: write
 
 jobs:
-  refresh:
+  collect:
     if: ${{ github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+    runs-on: macos-15
+    timeout-minutes: 5
+    outputs:
+      report: ${{ steps.archive.outputs.report }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: archive
+        env:
+          EIA_RECOVERY_WEEK: ${{ inputs.recovery_week }}
+        run: node tools/oil-directional/collect-eia-wpsr.mjs --job
+
+  refresh:
+    needs: collect
+    concurrency:
+      group: gfrr-main-writer-main
+      cancel-in-progress: false
+      queue: max
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
         with:
           ref: main
@@ -38,16 +65,26 @@ jobs:
           cache: npm
           package-manager-cache: false
 
+      - id: window
+        env:
+          EIA_RECOVERY_WEEK: ${{ inputs.recovery_week }}
+        run: node scripts/oil-directional/eia-recovery-window.mjs >> "$GITHUB_OUTPUT"
+
       - run: npm ci
+        if: steps.window.outputs.build == 'true'
 
       - name: Refresh oil directional pressure
+        if: steps.window.outputs.build == 'true'
         env:
+          EIA_WPSR_GZIP: ${{ needs.collect.outputs.report }}
+          EIA_RECOVERY_WEEK: ${{ inputs.recovery_week }}
           EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
         run: npm run build:oil-directional
 
       - name: Validate and publish
+        if: steps.window.outputs.build == 'true'
         run: |
-          git add data/oil-directional-pressure.json
+          git add data/oil-directional-pressure.json data/eia-weekly-production.json
           if git diff --cached --quiet; then
             npm run check:oil-directional
             exit

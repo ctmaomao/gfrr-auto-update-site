@@ -1,0 +1,71 @@
+name: Check EIA weekly recovery window
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/eia-weekly-recovery.yml
+      - tools/oil-directional/collect-eia-wpsr.mjs
+      - scripts/oil-directional/eia-wpsr.mjs
+  schedule:
+    # Wednesday 10:30 ET or an explicitly listed holiday Thursday 12:00 ET.
+    # Only a calendar-matched slot with an incomplete week dispatches a writer.
+    - cron: '0 11 * * 3'
+      timezone: America/New_York
+    - cron: '30 12 * * 3'
+      timezone: America/New_York
+    - cron: '30 16 * * 3'
+      timezone: America/New_York
+    - cron: '30 12 * * 4'
+      timezone: America/New_York
+    - cron: '0 14 * * 4'
+      timezone: America/New_York
+    - cron: '0 18 * * 4'
+      timezone: America/New_York
+
+permissions:
+  contents: read
+
+jobs:
+  archive_smoke:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: macos-15
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node tools/oil-directional/collect-eia-wpsr.mjs --check
+
+  check:
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: window
+        env:
+          EIA_SCHEDULE: ${{ github.event.schedule }}
+        run: node scripts/oil-directional/eia-recovery-window.mjs >> "$GITHUB_OUTPUT"
+      - name: Dispatch the existing oil writer for the pinned week
+        if: steps.window.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WEEK: ${{ steps.window.outputs.week }}
+        run: gh workflow run refresh-oil-directional-pressure.yml --ref main -f "recovery_week=$WEEK"

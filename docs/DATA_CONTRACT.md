@@ -790,6 +790,10 @@ ODP 是**独立数据文件** `data/oil-directional-pressure.json`(不在 `radar
 
 顶层:`schemaVersion` 必须为 `odp-1`;`module` 为 `oil-directional-pressure`;`boundary` 字符串声明 audit-only/display-only 且含「NOT in」scoring 路径;`builtAt` ISO;`ingestion` = `{mode:'A', provider:'EIA API v2', route:'/v2/seriesid/PET.<id>.W'}`。备用批次另报 `{mode:'A-fallback', provider:'EIA DNav', route:'/dnav/pet/hist/LeafHandler.ashx', asOfDate, scheduledReleaseAt}`；八项证据须为同周 `live`、列明正确的 `EIA:dnav:PET.<id>.W` 与原响应 `sourceSha256`，不与 API 混用。
 
+**WPSR 整批来源及生产历史（2026-12-31）**。`ingestion.mode=A-wpsr` 记录 provider、归档 route、asOfDate、scheduledReleaseAt、channel（archive 或 independent）、原 CSV 的 sha256 和输入 historySha256。八个 `EIA:wpsr:PET.<id>.W` 来自同一原件，sourceUrl 与 sourceSha256 同批一致。已验证的 CSV 原件也受下述同周防回退规则约束。
+
+`data/eia-weekly-production.json` 是独立的生产历史缓存 v1。columns 固定八个 EIA 代码，rows 每行按日期和八列数值排列，连续 270 个周五，week 是末行。origin 记录整批 API、DNav 页面摘要或 CSV 原件与上版历史摘要，sha256 校验规范 JSON。仅在完整有效时随油市产物一起提交。相同内容不续期。CSV 仅对接上周或核对同周末行，不用缓存填补本周值。历史断周须由完整 API 或 DNav 重新建立。无新数据不推进，不与回测缓存共用。
+
 **同周防回退（2026-12-31）**。仅本次目标周未取齐时增加 `ingestion.weeklyRefresh`。记录 `status`（`retained` 沿用或 `failed` 停判）、`targetWeek`、`attemptedAt`（本次构建 UTC）、`alignedCount`（主 API 首轮目标周项数）和 `reason`。沿用另带 `snapshotCommit`、`snapshotBuiltAt`（原始完整快照时间）及 `validUntil`（下一期发布时刻或已核日历截止点，左闭右开）。`ingestion.mode`、来源、指纹指向原批次，`live` 只表示未超龄。8 项周度值、变化量、季节参照和物理分类同批保留，按本次时间计算年龄，价格、背离、月度背景与最终结论仍走当次计算。无合格原件时非目标周项显示缺失，禁止产生方向；正常整批恢复后不再带失败标记。两页共用同一披露及过期保护。
 
 `evidence`(12 项,每项带 freshness 四件套 `frequency`/`ageDays`/`maxAgeDays`/`sourceStatus`):
