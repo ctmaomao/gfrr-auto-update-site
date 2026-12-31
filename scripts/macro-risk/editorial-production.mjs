@@ -1,3 +1,4 @@
+import { isUsableNews } from '../bubble-watch/editorial-evidence-policy.mjs';
 import { isOfrEditorialVisible } from '../modules/macroRiskEditorialOfrContract.js';
 import { projectOfrEditorialSnapshot } from './editorial-ofr-snapshot.mjs';
 import { createHash } from 'node:crypto';
@@ -55,9 +56,10 @@ export function reviewEditorial({ input, output, generatedAt = new Date().toISOS
   const isOfr = input?.schemaVersion === OFR_INPUT_SCHEMA;
   const referenced = collectReferenceValues(output);
   const newsById = new Map((input?.newsContext?.stories || []).map((story) => [story.id, story]));
-  const credibleNewsReferences = [...referenced].filter((id) => ['official', 'cross_checked'].includes(newsById.get(id)?.evidenceStatus));
-  if (credibleNewsReferences.length < 1) blockers.push('至少需要引用 1 条 official 或 cross_checked 新闻');
+  const credibleNewsReferences = [...referenced].filter((id) => isUsableNews(newsById.get(id)));
+  if (credibleNewsReferences.length < 1) blockers.push('至少需要引用 1 条可信新闻（官方、交叉印证或具名媒体）');
   else if (credibleNewsReferences.length === 1) warnings.push('本期只引用 1 条可信新闻，其余段落依赖站内结构化证据');
+  if (credibleNewsReferences.length > 0 && credibleNewsReferences.every((id) => newsById.get(id).evidenceStatus === 'attributed_media')) warnings.push('本期引用的新闻都是单家媒体报道，没有官方或第二家来源印证');
   if (!isOfr && referenced.size < 12) blockers.push(`判读仅引用 ${referenced.size} 个来源，至少需要 12 个`);
   if (input?.newsContext?.status === 'partial') warnings.push('近 7 日新闻发现为 partial，页面必须保留数据限制');
   const visibleTextLength = visibleEditorialText(output).length;

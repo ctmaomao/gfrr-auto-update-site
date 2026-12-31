@@ -15,6 +15,22 @@ const OFFICIAL = Object.freeze([
 // Retrieval targeting only; returned stories still need every evidence gate below.
 export const EDITORIAL_SEARCH_DOMAINS = Object.freeze([...Object.keys(PUBLISHERS), ...OFFICIAL]);
 
+// Chinese or short names a draft may use for a registered publisher.
+export const PUBLISHER_ALIASES = Object.freeze({
+  'The Wall Street Journal': '(?:WSJ|华尔街日报)',
+  'Financial Times': '(?:FT|金融时报)',
+  Morningstar: '晨星',
+  Reuters: '路透社',
+  Bloomberg: '彭博社'
+});
+export const PUBLISHER_DOMAINS = Object.freeze(Object.keys(PUBLISHERS));
+// A publisher's own reporting sits on its main site or a listed edition. Other subdomains
+// (sponsor studios, communities, data feeds) carry its name but not its reporting.
+const PUBLISHER_EDITIONS = Object.freeze(['global.morningstar.com']);
+const NOT_REPORTING_PATH = /\/(?:community|forum|comments|sponsored(?:-content)?|partner-?content|paid-?post|advertorials?|brand-?features|plus|press-releases?)(?:\/|$)/iu;
+// The dateline of a distributed release, wherever it is hosted.
+const RELEASE_DATELINE = /\((?:BUSINESS WIRE|GLOBE ?NEWSWIRE|ACCESS ?(?:NEWS)?WIRE)\)|\/PRNewswire\//iu;
+
 const domainMatches = (domain, suffix) => domain === suffix || domain.endsWith(`.${suffix}`);
 export function publisherName(domain = '') {
   return Object.entries(PUBLISHERS).find(([suffix]) => domainMatches(domain, suffix))?.[1] || null;
@@ -38,9 +54,20 @@ export function validMediaStory(story, { metadataOnly = false } = {}) {
   try {
     const url = new URL(story.url);
     return Boolean(name) && url.hostname.replace(/^www\./u, '') === story.domain
-      && !/\/(?:community|forum|comments|sponsored)(?:\/|$)/iu.test(url.pathname)
+      && (Object.hasOwn(PUBLISHERS, story.domain) || PUBLISHER_EDITIONS.includes(story.domain))
+      && !NOT_REPORTING_PATH.test(url.pathname) && !RELEASE_DATELINE.test(String(story.snippet || ''))
       && story.contentScope === 'excerpt'
       && (metadataOnly || (String(story.snippet || '').length >= 80 && evidenceEligibility(story).eligible))
       && story.sourceName === name && Number.isFinite(Date.parse(story.publishedAt));
   } catch { return false; }
+}
+// Macro stories carry no contentScope field; the rule for a named publisher's excerpt is the same.
+export function isNamedMediaExcerpt(story) {
+  return validMediaStory({ ...story, contentScope: contentScope(story) });
+}
+export function namesPublisher(text, sourceName) {
+  if (!Object.values(PUBLISHERS).includes(sourceName)) return false;
+  const alias = Object.hasOwn(PUBLISHER_ALIASES, sourceName) ? `|${PUBLISHER_ALIASES[sourceName].replace('社', '社?')}` : '';
+  // Whole words only: "FT" must not match inside SWIFT or DRAFT.
+  return new RegExp(`(?<![a-z])(?:${sourceName.replace(/^The /u, '')}${alias})(?![a-z])`, 'iu').test(text);
 }

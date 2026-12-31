@@ -1,4 +1,5 @@
 import { compactNewsStory, evidenceEligibility, independentSupportDomains } from '../lib/editorial-news-hygiene.mjs';
+import { isNamedMediaExcerpt, isUsableNews, publisherName } from '../bubble-watch/editorial-evidence-policy.mjs';
 import { createHash } from 'node:crypto';
 
 import { EDITORIAL_TOPICS, NEWS_DISCOVERY_SCHEMA } from './editorial-contract.mjs';
@@ -32,6 +33,8 @@ const OFFICIAL_DOMAIN_SUFFIXES = Object.freeze([
   'bankofengland.co.uk',
   'boj.or.jp'
 ]);
+
+export const OFFICIAL_SEARCH_DOMAINS = Object.freeze(OFFICIAL_DOMAIN_SUFFIXES.filter((suffix) => suffix.includes('.')));
 
 const TRACKING_PARAMS = new Set(['fbclid', 'gclid', 'mc_cid', 'mc_eid', 'ref', 'ref_src', 'source']);
 
@@ -121,9 +124,10 @@ function providerHealthy(status) {
 
 export function assessEditorialNewsReadiness(discovery) {
   const stories = Array.isArray(discovery?.stories) ? discovery.stories : [];
-  const officialCount = stories.filter((story) => story?.evidenceStatus === 'official' && evidenceEligibility(story).eligible).length;
-  const crossCheckedCount = stories.filter((story) => story?.evidenceStatus === 'cross_checked' && evidenceEligibility(story).eligible).length;
-  const credibleCount = officialCount + crossCheckedCount;
+  const usable = stories.filter(isUsableNews);
+  const [officialCount, crossCheckedCount, attributedMediaCount] = ['official', 'cross_checked', 'attributed_media']
+    .map((status) => usable.filter((story) => story.evidenceStatus === status).length);
+  const credibleCount = usable.length;
   const providers = ['tavily', 'brave'].map((provider) => discovery?.sourceStatus?.[provider] || {});
   const providerStatuses = providers.map((status) => status.status || 'missing');
   const searchProvidersHealthy = providers.every(providerHealthy);
@@ -143,6 +147,7 @@ export function assessEditorialNewsReadiness(discovery) {
     credibleCount,
     officialCount,
     crossCheckedCount,
+    attributedMediaCount,
     storyCount: stories.length,
     providerStatuses
   };
@@ -202,16 +207,21 @@ function stableStoryId(topic, title, url) {
   return `news:${topic}:${createHash('sha256').update(`${topic}\n${title}\n${url}`).digest('hex').slice(0, 14)}`;
 }
 
+const isNamedMediaRow = (row) => isNamedMediaExcerpt({ ...row, sourceName: publisherName(row.domain) });
+
 function storyFromCluster(cluster) {
   const preferred = [...cluster.rows].sort((left, right) => {
     const officialDelta = Number(isOfficialDomain(right.domain)) - Number(isOfficialDomain(left.domain));
-    return officialDelta || String(right.publishedAt || '').localeCompare(String(left.publishedAt || '')) || Number(right.searchScore || 0) - Number(left.searchScore || 0);
+    // A newer copy on an unknown site must not hide the publisher's own report.
+    const mediaDelta = Number(isNamedMediaRow(right)) - Number(isNamedMediaRow(left));
+    return officialDelta || mediaDelta || String(right.publishedAt || '').localeCompare(String(left.publishedAt || '')) || Number(right.searchScore || 0) - Number(left.searchScore || 0);
   })[0];
   const providers = [...new Set(cluster.rows.map((row) => row.provider))].sort();
   const supportingDomains = independentSupportDomains([preferred, ...cluster.rows.filter(row => row !== preferred)]);
   const evidenceStatus = !evidenceEligibility(preferred).eligible ? 'discovery_only' : cluster.rows.some((row) => isOfficialDomain(row.domain))
     ? 'official'
-    : supportingDomains.length >= 2 ? 'cross_checked' : 'discovery_only';
+    : supportingDomains.length >= 2 ? 'cross_checked'
+      : isNamedMediaRow(preferred) ? 'attributed_media' : 'discovery_only';
   return {
     id: stableStoryId(cluster.topic, preferred.title, preferred.url),
     topic: cluster.topic,
@@ -222,7 +232,8 @@ function storyFromCluster(cluster) {
     snippet: preferred.snippet,
     providers,
     supportingDomains,
-    evidenceStatus
+    evidenceStatus,
+    ...(evidenceStatus === 'attributed_media' ? { sourceName: publisherName(preferred.domain) } : {})
   };
 }
 
@@ -246,7 +257,7 @@ export function buildNewsDiscovery({ rawStories, sourceStatus, generatedAt, wind
     if (match) match.rows.push(row);
     else clusters.push({ topic: row.topic, rows: [row] });
   }
-  const rank = { official: 0, cross_checked: 1, discovery_only: 2 };
+  const rank = { official: 0, cross_checked: 1, attributed_media: 2, discovery_only: 3 };
   const stories = clusters.map(storyFromCluster)
     .sort((left, right) => rank[left.evidenceStatus] - rank[right.evidenceStatus] || String(right.publishedAt || '').localeCompare(String(left.publishedAt || '')))
     .filter((story, index, all) => all.findIndex(other => other.id === story.id) === index)
@@ -259,8 +270,9 @@ export function buildNewsDiscovery({ rawStories, sourceStatus, generatedAt, wind
   const status = fullProviderCount === 2 && credibleCount >= 2 ? 'ok' : liveProviderCount > 0 && credibleCount > 0 ? 'partial' : 'insufficient';
   const dataGaps = [];
   if (liveProviderCount < 2) dataGaps.push('近 7 日新闻发现未获得 Tavily 与 Brave 两个索引的完整成功响应。');
-  if (credibleCount === 0) dataGaps.push('本周期未形成 official 或 cross_checked 新闻证据，不能生成新的外部 AI 判读。');
-  if (credibleCount === 1) dataGaps.push('本周期仅形成 1 条 official/cross_checked 新闻证据，其余判断必须由站内结构化数据共同支撑。');
+  if (credibleCount === 0) dataGaps.push('本周期未形成官方、交叉印证或具名媒体的新闻证据，不能生成新的外部 AI 判读。');
+  if (credibleCount === 1) dataGaps.push('本周期仅形成 1 条可信新闻证据，其余判断必须由站内结构化数据共同支撑。');
+  if (stories.some((story) => story.evidenceStatus === 'attributed_media')) dataGaps.push('具名媒体摘要只支持注明出处的报道或观点，不代表独立核实。');
   if (stories.some((story) => story.evidenceStatus === 'discovery_only')) dataGaps.push('部分结果仅为 discovery_only，不得单独支撑事实性判断。');
   return {
     schemaVersion: NEWS_DISCOVERY_SCHEMA,

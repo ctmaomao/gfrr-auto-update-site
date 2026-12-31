@@ -16,7 +16,7 @@ A pre-reservation budget gate was considered and **rejected on evidence**. Run `
 
 - A search failure raised by this repository's own guard **before any provider request** (`tavily_budget_*`) carries no information about index or source health. When zero credible news survives, it is classified as an explicit expected skip: reason `search_budget_exhausted`, reported as `SKIPPED_SEARCH_BUDGET_EXHAUSTED`.
 - The downgrade applies **only** when every unhealthy provider is budget-held. Any real provider failure in the same collection — HTTP 4xx/5xx, timeout, malformed payload, unclassified error, or a provider that never ran because its key is absent — keeps `news_source_health_incomplete` and the hard failure.
-- Zero credible news with both providers healthy remains `no_credible_news`. A collection with at least one `official` or `cross_checked` story is unaffected, including the Brave-only path proven by run `35482258943`.
+- Zero credible news with both providers healthy remains `no_credible_news`. A collection with at least one `official` or `cross_checked` story (since 2026-12-31 also `attributed_media`, see ADR-0134) is unaffected, including the Brave-only path proven by run `35482258943`.
 - **No pre-reservation gate is introduced.** Collection still runs, no DeepSeek call and no production write occur on a skip, and the durable day/input ceiling is unchanged.
 - Provider diagnostics stay bounded and classified. `sourceStatus` remains outside the validated discovery contract and is re-guarded before it may reach logs or step summaries.
 - Scoped to the Macro Risk editorial path. `scripts/bubble-watch/weekly-editorial-news.mjs` keeps its current behaviour; applying the same rule there is a separate decision with its own assertions.

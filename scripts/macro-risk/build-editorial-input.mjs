@@ -68,7 +68,7 @@ async function reportWorkflowState(readiness, discovery) {
     `- Search providers: ${readiness.providerStatuses.join(' / ')}`,
     `- Provider diagnostics: ${diagnostics}`,
     `- Sanitized stories: ${readiness.storyCount}`,
-    '- Credible stories: 0 (`official=0`, `cross_checked=0`)',
+    '- Credible stories: 0 (`official=0`, `cross_checked=0`, `attributed_media=0`)',
     '- DeepSeek calls: 0',
     '- Production data writes: 0',
     ...(budgetHeld ? ['- Cause: the shared Tavily budget guard refused before any provider request; no index or source-health failure is implied.', '- Alerting: this skip is not a failure, so budget exhaustion raises no red run. Verify with the manual read-only `Tavily Budget Status` workflow.'] : []),
@@ -97,13 +97,13 @@ async function main() {
       '',
       `- Classification: \`${readiness.reason}\``,
       `- Search providers: ${formatProviderHealth(health)}`,
-      `- Sanitized stories: ${readiness.storyCount} (official=${readiness.officialCount}, cross_checked=${readiness.crossCheckedCount})`,
+      `- Sanitized stories: ${readiness.storyCount} (official=${readiness.officialCount}, cross_checked=${readiness.crossCheckedCount}, attributed_media=${readiness.attributedMediaCount})`,
       '- DeepSeek calls: 0',
       '- Production data writes: 0',
       '- Deterministic Macro Risk Overview remains the published fallback.',
       ''
     ].join('\n'));
-    throw new Error(`${readiness.reason}: no official or cross_checked news survived the evidence gate; providers=${formatProviderHealth(health)}; stories=${readiness.storyCount}`);
+    throw new Error(`${readiness.reason}: no official, cross_checked or named-media news survived the evidence gate; providers=${formatProviderHealth(health)}; stories=${readiness.storyCount}`);
   }
   const radarData = await readJson(options.radarData);
   // OFR evidence does not depend on the retired score history or legacy narrative packs.
@@ -114,7 +114,7 @@ async function main() {
   assertValid(validateEditorialInput(input), 'macro risk editorial compact input');
   writeJson(options.output, input);
   await reportWorkflowState(readiness, discovery);
-  console.log(`Macro risk editorial input PASS (facts=${input.structuredFacts.length}, sources=${input.sourceRefs.length}, bytes=${Buffer.byteLength(JSON.stringify(input))}, output=${options.output})`);
+  console.log(`Macro risk editorial input PASS (official=${readiness.officialCount}, cross_checked=${readiness.crossCheckedCount}, attributed_media=${readiness.attributedMediaCount}, facts=${input.structuredFacts.length}, sources=${input.sourceRefs.length}, bytes=${Buffer.byteLength(JSON.stringify(input))}, output=${options.output})`);
 }
 
 main().catch((error) => { console.error(`Macro risk editorial input failed: ${error.message}`); process.exitCode = 1; });

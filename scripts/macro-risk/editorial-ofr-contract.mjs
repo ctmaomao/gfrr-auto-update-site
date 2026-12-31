@@ -1,6 +1,7 @@
 import { inspectOfrSemanticField } from './editorial-ofr-semantics.mjs';
 import { pressureContainsNumericContent } from '../modules/editorialNumericView.js';
 import { validatePublishedOfrComponent } from '../daily/ofr-publication-contract.mjs';
+import { isUsableNews, namesPublisher } from '../bubble-watch/editorial-evidence-policy.mjs';
 import { numericEvidenceAtoms } from '../bubble-watch/weekly-editorial-numeric-grounding.mjs';
 
 export const OFR_INPUT_SCHEMA = 'macro-risk-editorial-ofr-input-v2';
@@ -39,7 +40,7 @@ export function validateOfrEditorialInput(input, validateNewsDiscovery) {
   }
   const news = validateNewsDiscovery(input.newsContext); errors.push(...news.errors);
   const stories = input.newsContext?.stories || [];
-  if (!stories.some(x=>['official','cross_checked'].includes(x.evidenceStatus))) errors.push('OFR input requires credible news');
+  if (!stories.some(isUsableNews)) errors.push('OFR input requires credible news');
   for (const story of stories) {
     if (!ids.has(story.id)) errors.push('OFR input news source missing');
     const time=Date.parse(story.publishedAt), now=Date.parse(input.generatedAt);
@@ -96,7 +97,7 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
     if(refs.some(id=>typeof id!=='string'||!inputResult.sourceRefIds.has(id))) { errors.push('OFR claim unknown source'); diagnostics.push({claimPath,fieldPath:claimPath,ruleCode:'unknown_source',sourceRefIds:refs}); }
     refs.forEach(id=>referred.add(id));
     if(refs.length && refs.every(id=>stories.get(id)?.evidenceStatus==='discovery_only'))errors.push('OFR claim relies only on discovery_only');
-    const evidence=[...(input?.structuredFacts||[]).filter(f=>(f.sourceRefIds||[]).some(id=>refs.includes(id))).map(f=>f.factZh), ...refs.map(id=>stories.get(id)).filter(s=>s&&['official','cross_checked'].includes(s.evidenceStatus)).map(s=>`${s.title} ${s.snippet||''} ${s.publishedAt?.slice(0,10)||''}`)].join('\n');
+    const evidence=[...(input?.structuredFacts||[]).filter(f=>(f.sourceRefIds||[]).some(id=>refs.includes(id))).map(f=>f.factZh), ...refs.map(id=>stories.get(id)).filter(isUsableNews).map(s=>`${s.title} ${s.snippet||''} ${s.publishedAt?.slice(0,10)||''}`)].join('\n');
     const text=[...textFields.map(k=>claim[k]),claim.date].filter(x=>typeof x==='string').join('\n');
     const supported=new Set(ofrNumericEvidenceAtoms(evidence).filter(a=>!a.kind.startsWith('invalid')).flatMap(a=>[a.key,...(a.alternateKey?[a.alternateKey]:[])]));
     const numericFields = claimPath === 'root'
@@ -136,11 +137,13 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
   const attrs=new Set(attributions.map(x=>x?.sourceRefId));if(attrs.size!==attributions.length)errors.push('duplicate attribution');
   for(const id of referred)if(!attrs.has(id))errors.push('OFR citation lacks attribution');
   for(const id of attrs)if(!inputResult.sourceRefIds.has(id))errors.push('unknown attribution source');
-  if(![...referred].some(id=>['official','cross_checked'].includes(stories.get(id)?.evidenceStatus)))errors.push('OFR commentary must cite credible news');
+  if(![...referred].some(id=>isUsableNews(stories.get(id))))errors.push('OFR commentary must cite credible news');
   const sections=visibleOfrEditorialSections(root), visible=Object.values(sections).join('\n');
   if(visible.length>6800||Buffer.byteLength(JSON.stringify(root),'utf8')>65536)errors.push('OFR output exceeds size limit');
   if(visible.length<800)warnings.push('本期为有依据的简版，未达到建议篇幅。');
   if((root.contextAnalysis?.length||0)<3)warnings.push('本期独立结构观察覆盖有限，不补写无依据栏目。');
+  const unnamed=claims.some(claim=>strings(claim.sourceRefIds).map(id=>stories.get(id)).some(s=>s?.evidenceStatus==='attributed_media'&&!namesPublisher(textFields.map(k=>claim[k]||'').join('\n'),s.sourceName)));
+  if(unnamed)warnings.push('部分段落引用媒体报道时没有写明媒体名称，请结合该段来源阅读。');
   if(referred.size<12)warnings.push('本期实际引用来源少于建议数量，保留简版与覆盖限制。');
   for(const pattern of unsafePatterns)if(pattern.test(visible))errors.push('OFR output unsafe wording');
   if(/(?:总分|综合分|风险评分|模块分)(?:为|是|达到|升至|降至|[:：])\s*[\d零一二三四五六七八九十]|(?:仓位|配置|现金|敞口)(?:比例|建议|上限)|(?:建议|应当).{0,8}(?:买入|卖出|加仓|减仓|做多|做空)/u.test(visible))errors.push('OFR output revives retired scoring or allocation advice');

@@ -5,22 +5,22 @@
 
 import {
   $,
-} from './config.js?v=ofac-stale-20261230';
-import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=ofac-stale-20261230';
+} from './config.js?v=macro-media-20261231b';
+import { buildCrossValidationMatrix, buildMacroCoherence } from './buildCrossValidationMatrix.js?v=macro-media-20261231b';
 import {
   moduleTone,
   sourceModeZh,
   shippingFreightDisplay,
   trendArrow,
   worldOrderStateLabel,
-} from './macroOverviewDisplayHelpers.js?v=ofac-stale-20261230';
-import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=ofac-stale-20261230';
-import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=ofac-stale-20261230';
-import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=ofac-stale-20261230';
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=ofac-stale-20261230';
-import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=ofac-stale-20261230';
-import { renderOfrPrimary } from './renderOfrPrimary.js?v=ofac-stale-20261230';
-import { resolveCrackSpread, crackChangeText } from './oilEvidenceQuality.js?v=ofac-stale-20261230';
+} from './macroOverviewDisplayHelpers.js?v=macro-media-20261231b';
+import { classifyRepoEvidence, repoEvidenceLabel, repoEvidenceNote } from './macroOverviewNarrative.js?v=macro-media-20261231b';
+import { renderMacroRiskEditorial } from './renderMacroRiskEditorial.js?v=macro-media-20261231b';
+import { buildBrentProvenanceView, provenanceTime } from './dataProvenanceView.js?v=macro-media-20261231b';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=macro-media-20261231b';
+import { worldOrderSourceClock, worldOrderSourceDisclosure } from './worldOrderSourceDisplay.js?v=macro-media-20261231b';
+import { renderOfrPrimary } from './renderOfrPrimary.js?v=macro-media-20261231b';
+import { resolveCrackSpread, crackChangeText } from './oilEvidenceQuality.js?v=macro-media-20261231b';
 
 // Blocks 1 (Hero) and 2 (Threshold) are drawn by renderOfrPrimary.js.
 

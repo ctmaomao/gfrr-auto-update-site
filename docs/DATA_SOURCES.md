@@ -1143,7 +1143,7 @@ candidate v2 / classification v3 / telemetry v5。文件时间为 `datasetObserv
 | `brentPricingLayer.futuresCurve` | ICE Brent futures public product page structure-only contracts |
 | `brentPricingLayer.iceFuturesPriceCurve` | ICE Brent futures public delayed last-price curve; Platts/official ICE settlement = not connected |
 | `brentPricingLayer.futuresPriceCurve` | Yahoo: BZ monthly futures priced proxy; Platts/official ICE settlement = not connected |
-| `macroRiskEditorialLayer` | Tavily/Brave 近 7 日 discovery（受资格约束的美国 `.gov` 根域/子域为 official）+ 站内结构化证据 + DeepSeek production；首页唯一可见外部 AI 编辑层，只读展示。Tavily 六个既有查询中的两个定向检索 Fed/BLS 官方日期发布，general + 已登记域名，其余仍 news；聚类前过滤缺日期/旧/未来结果，不增加查询预算，详见 [检索契约](MACRO_RISK_EDITORIAL_DESIGN.md#42-新闻发现来源)。双搜索健康但 0 credible news 时 provider 前 `SKIPPED_NO_CREDIBLE_NEWS` + warning、0 DeepSeek call/0 write；真实失败时 deterministic overview + 自动展开专业证据 |
+| `macroRiskEditorialLayer` | Tavily/Brave 近 7 日 discovery（受资格约束的美国 `.gov` 根域/子域为 official）+ 站内结构化证据 + DeepSeek production；首页唯一可见外部 AI 编辑层，只读展示。Tavily 六个既有查询中的两个定向检索 Fed/BLS 官方日期发布，general + 已登记域名，其余仍 news、只搜登记的媒体和官方网站（ADR-0134）；聚类前过滤缺日期/旧/未来结果，不增加查询预算，详见 [检索契约](MACRO_RISK_EDITORIAL_DESIGN.md#42-新闻发现来源)。双搜索健康但 0 credible news 时 provider 前 `SKIPPED_NO_CREDIBLE_NEWS` + warning、0 DeepSeek call/0 write；真实失败时 deterministic overview + 自动展开专业证据 |
 | `externalAiInterpretationLayer` | 历史数据兼容字段；无前端 consumer、无 scheduled provider refresh |
 | `worldOrderStress.marketConfirmation` | Worker preview → local realtime → Daily baseline (优先级) |
 | `worldOrderStress.dimensions.economicWeaponization` | OFAC + 贸易政策不确定性日度指数 |
@@ -1165,7 +1165,7 @@ Bubble 周度新闻频率补充（ADR-0050）：周三允许一次有持久预�
 
 ### Bubble 周度专业媒体证据（2026-10-06）
 
-owner 批准 [ADR-0062](ADR/0062-bubble-editorial-attributed-media.md)：已有 Tavily/Brave 返回的 Morningstar、FT、Bloomberg、CNBC、Reuters、WSJ、The Information 内容可登记为 attributed_media。精确域名及子域名匹配不等于全部路径无条件合格：社区、论坛、评论与 sponsored 路径不进入该类别；有效日期和至少 80 字符可用摘要仍必需。不新增抓取源或搜索请求，不抓取付费全文。加州司法部 oag.ca.gov 精确登记为官方机构；不得泛化到所有 gov 域名。
+owner 批准 [ADR-0062](ADR/0062-bubble-editorial-attributed-media.md)：已有 Tavily/Brave 返回的 Morningstar、FT、Bloomberg、CNBC、Reuters、WSJ、The Information 内容可登记为 attributed_media。只认媒体主站和已登记的区域版（`global.morningstar.com`），其他子域名不算（[ADR-0134](ADR/0134-macro-editorial-named-media.md)）；社区、论坛、评论、赞助内容与公司新闻稿路径不进入该类别；有效日期和至少 80 字符可用摘要仍必需。不新增抓取源或搜索请求，不抓取付费全文。加州司法部 oag.ca.gov 精确登记为官方机构；不得泛化到所有 gov 域名。
 
 2026-11-10 摘要资格修复：导航、Most Read、关联文章、订阅提示和 newsletter 开场议程不能作为所发现文章的正文证据；采集聚类前剔除该摘要，readiness 与 compact input 再验，不信任外部 `excerpt` / `attributed_media` 标签。拒绝文本不进入 provider input，至多保留标题/URL发现线索；不据标题补写正文。实质 newsletter 分析或通用 script 不因形式被一概拒绝，但只能支持摘要已有的具出处评论，不能变为公司事件、交易、财报或事件日期。此为有限模式过滤，不保证全部摘要已与文章匹配或独立核实；原出处、日期、事实与输出审阅门槛不变。
 

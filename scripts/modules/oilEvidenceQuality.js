@@ -1,5 +1,5 @@
 // Existing ODP evidence only: observation clocks and qualifications, never a new score.
-import { datedCrackSpreadError } from './datedCrackSpread.js?v=ofac-stale-20261230';
+import { datedCrackSpreadError } from './datedCrackSpread.js?v=macro-media-20261231b';
 const DAY_MS = 86400000;
 export const ODP_PHYSICAL_KEYS = Object.freeze(['crudeStocksExSpr','sprStocks','distillateStocks','gasolineStocks','refineryUtilization','refinerCrudeInputs','demandGasolineSupplied','demandDistillateSupplied']);
 export function oilEvidenceNumber(value) {

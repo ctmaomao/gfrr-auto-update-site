@@ -53,7 +53,7 @@
 
 ### 4.2 新闻发现来源
 
-- Tavily Search API，近 7 日、每 topic 最多 5 条、`search_depth=basic`。六个既有查询中，央行/通胀与增长/就业两项改用 `topic=general` + `include_domains` 定向检索已登记的 `federalreserve.gov` / `bls.gov`；其余四项仍为 `topic=news`。不增加调用次数、结果上限或 provider。
+- Tavily Search API，近 7 日、每 topic 最多 5 条、`search_depth=basic`。六个既有查询中，央行/通胀与增长/就业两项改用 `topic=general` + `include_domains` 定向检索已登记的 `federalreserve.gov` / `bls.gov`；其余四项仍为 `topic=news`，2026-12-31 起用 `include_domains` 只搜登记的媒体和官方网站（[ADR-0134](ADR/0134-macro-editorial-named-media.md)）。不增加调用次数、结果上限或 provider。
 - 增长/就业槽只聚焦 BLS `"Employment Situation" payroll unemployment` 永久归档页；不固定日期 URL，不扩展 PDF/日期解析，不保证命中或通过证据检查。
 - Brave News Search API，`freshness=pw`，相同 topic，每 topic 最多 5 条。
 - 定向 general 结果只接受这两个精确 host（可带 `www`）的已登记日期路径：Fed `newsevents/speech|pressreleases/<name>YYYYMMDD<letter>.htm`、BLS `news.release/archives/<series>_MMDDYYYY.htm`。日期必须是合法日历日期；不把索引更新时间、首页更新时间、摘要日期或抓取时间充作发布时间。其他格式保持不采纳，扩展须有来源证据与回归。
@@ -72,8 +72,8 @@
 5. `global_china_europe`
 6. `market_volatility_valuation`
 
-官方来源可标 `official`；至少两个独立 domain 的同一事件簇可标 `cross_checked`；其余为
-`discovery_only`，不得单独支撑事实性判断。
+官方来源可标 `official`；至少两个独立 domain 的同一事件簇可标 `cross_checked`；登记媒体的单篇
+报道可标 `attributed_media`，正文须写明媒体名称；其余为 `discovery_only`，不得单独支撑事实性判断。
 
 ## 5. Contract family
 
@@ -153,10 +153,10 @@
   不得输出预测/交易/仓位文案、所有引用使用 stable IDs、只返回一个 JSON object。
 - Prompt 必须给出按前端字段划分的字符预算，要求采用合同允许数量的低端组合并在输出前把真实可见正文压到 6,200 字以内，为 6,800 字 hard cap 留出缓冲；不得依赖 adapter/writer 截断或改写。provider contract failure 的脱敏 diagnostics 应记录各可见 section 的字符数，但不得保存未通过的候选正文。
 - Provider user prompt 必须把 `discovery_only` 与可独立支撑的 site structured / official /
-  cross-checked source IDs 分组列出，并要求对每个事实对象逐项自检；若使用
+  cross-checked / attributed-media source IDs 分组列出，并要求对每个事实对象逐项自检；若使用
   `discovery_only`，同一个 `sourceRefIds` 数组必须同时包含独立支撑，不能只在
   `sourceAttribution` 补来源。无法满足时应放弃该新闻断言，不得削弱 validator。
-- Provider user prompt 还必须单独枚举本期 `official` / `cross_checked` 新闻 ID，并要求
+- Provider user prompt 还必须单独枚举本期 `official` / `cross_checked` / `attributed_media` 新闻 ID，并要求
   `weeklyTimeline` 至少一个对象以及全体事实对象的引用并集实际引用其中至少 1 条；仅在
   `sourceAttribution` 列出可信新闻不算合格。reviewer 的零可信新闻引用 hard fail 不得削弱，
   也不得在 provider 后确定性补写引用来伪造 AI 已使用该来源。
