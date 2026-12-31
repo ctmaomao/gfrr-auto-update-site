@@ -15,7 +15,7 @@ $files = @(
   'scripts/oil-directional/eia-recovery-window.mjs'
 )
 $destination = Join-Path $env:LOCALAPPDATA "GFRR\EiaWeekly\$commit"
-$node = (Get-Command node.exe -CommandType Application).Source
+$node = (Get-Command node.exe -CommandType Application | Select-Object -First 1).Source
 $github = 'C:\Program Files\GitHub CLI\gh.exe'
 if ((& $github api user --jq .login) -ne 'ctmaomao') { throw 'Owner login required' }
 if (Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue) { throw 'Task already exists' }
