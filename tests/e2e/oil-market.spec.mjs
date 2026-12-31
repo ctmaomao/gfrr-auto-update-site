@@ -25,6 +25,46 @@ for(const width of [1440,390])test(`oil page ${width}: truthful evidence and usa
  await page.getByRole('link',{name:'返回全球雷达，查看同口径结论 →'}).click();await expect(page).toHaveURL(/index.html\?view=radar#oil-directional-pressure/);await expect(page.locator('#odp-verdict')).toHaveText(oilVerdict);await expect(page.locator('#odp-evidence-list')).toHaveCount(0);await expect(page.locator('.odp-after-verdict-fold')).toHaveCount(0);await page.locator('#oil-directional-pressure').screenshot({path:`${artifacts}/radar-conclusion-${width}.png`});
  await page.goBack();await expect(page.locator('#odp-verdict')).not.toContainText('待读取');
 });
+
+// Reproduce the visible difference between a clean snapshot and a failed refresh
+// retaining that exact week. No dependence on the runner's calendar or Git depth.
+for (const width of [1440,390]) test(`same-week EIA disclosure on both pages at ${width}`,async({page},testInfo)=>{
+ const oil=JSON.parse(readFileSync('data/oil-directional-pressure.json','utf8'));
+ const builtAt='2026-12-31T05:19:55.193Z';
+ const targetWeek='2026-12-25';
+ const anchors=Object.values(oil.evidence).filter(e=>e.directionalRole==='core_physical_anchor');
+ expect(anchors).toHaveLength(8);
+ const values=[428269,255741,119384,226758,97.3,17258,8672,3469];
+ anchors.forEach((e,i)=>Object.assign(e,{asOfDate:targetWeek,value:values[i],sourceStatus:'live'}));
+ oil.builtAt=builtAt;
+ oil.finalBias='neutral_range';
+ oil.interpretation.physicalBias='neutral_range';
+ oil.signals={priceContext:{}};
+ oil.ingestion={mode:'A'};
+ await page.setViewportSize({width,height:1000});
+ await page.clock.setFixedTime(new Date('2026-12-31T06:00:00Z'));
+ await page.route('**/data/oil-directional-pressure.json*',route=>route.fulfill({json:oil}));
+ const headline=page.locator('#odp-headline');
+ await page.goto('/oil-market.html');
+ await expect(headline).toContainText('美国周度');
+ await expect(headline).not.toContainText('刷新失败');
+ await page.locator('.odp-flow-verdict').screenshot({path:testInfo.outputPath(`weekly-before-${width}.png`)});
+ oil.ingestion.weeklyRefresh={status:'retained',alignedCount:4,targetWeek,attemptedAt:builtAt,reason:'access_denied',
+  snapshotBuiltAt:'2026-12-31T04:31:52.012Z',snapshotCommit:'a'.repeat(40),validUntil:'2027-01-06T15:30:00.000Z'};
+ for (const url of ['/oil-market.html','/index.html?view=radar#oil-directional-pressure']) {
+  await page.goto(url);
+  await expect(headline).toContainText('本次刷新失败');
+  await expect(headline).toContainText('当周 4/8 项');
+  await expect(headline).toContainText('沿用 2026-12-31 04:31');
+  await expect(headline).toContainText('观察日为 2026-12-25');
+  expect(await headline.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  if (url==='/oil-market.html') {
+   await expect(page.locator('#odp-data-sufficiency')).toContainText('沿用同周完整快照');
+   await page.locator('.odp-flow-verdict').screenshot({path:testInfo.outputPath(`weekly-after-${width}.png`)});
+  }
+ }
+});
+
 test('oil data load failures never retain figures or imply safety',async({page},testInfo)=>{await page.setViewportSize({width:390,height:1000});await page.route('**/data/*.json',route=>route.abort());await page.goto('/oil-market.html');await expect(page.locator('#oil-load-status')).toContainText('部分数据未加载');await expect(page.locator('#oil-brent')).toHaveText('—');await expect(page.locator('#oil-thermal-count')).toHaveText('数据不可用');await expect(page.locator('#odp-verdict')).toHaveText('数据不可用');await expect(page.locator('#odp-headline')).toContainText('数据未能加载');await page.screenshot({path:testInfo.outputPath('oil-missing-390.png'),fullPage:true});});
 
 test('expired thermal observations remain explicit history',async({page},testInfo)=>{await page.setViewportSize({width:390,height:1000});await page.clock.setFixedTime(new Date(snapshotNow+49*3600000));await page.goto('/oil-market.html');await expect(page.locator('#oil-load-status')).not.toContainText('正在读取');await expect(page.locator('#oil-thermal-meta')).toContainText('历史／超龄');await expect(page.locator('#oil-thermal-meta')).toContainText('不作当前判断');await page.locator('#oil-satellite').screenshot({path:testInfo.outputPath('oil-expired-390.png')});});

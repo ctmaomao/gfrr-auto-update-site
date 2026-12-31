@@ -18,6 +18,7 @@
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { weeklyRetention } from './eia-weekly-retention.mjs';
 import { selectEiaWeeklyCohort } from './eia-weekly-fallback.mjs';
 import { parseEiaWeeklyObservations } from './eia-weekly-observations.mjs';
 import { readOdpBrentHistory } from './odp-brent-spot-input.mjs';
@@ -643,16 +644,24 @@ async function main() {
 
   const api = {};
   for (const {id} of EIA_SERIES) api[id] = await fetchEiaSeries(id);
-  const {seriesById, fallback} = await selectEiaWeeklyCohort(api, EIA_SERIES.map(({id}) => id), builtMs, undefined, {
+  const selected = await selectEiaWeeklyCohort(api, EIA_SERIES.map(({id}) => id), builtMs, undefined, {
     refresh: fetchEiaSeries,
     report: message => console.log('[odp] EIA ' + message),
   });
+  const {seriesById, fallback} = selected;
+  const retention = weeklyRetention(EIA_SERIES,selected,builtMs);
+  const refresh = retention?.metadata;
+  if (refresh) console.log('[odp] EIA weekly refresh failed', JSON.stringify(refresh));
   for (const cfg of EIA_SERIES) {
-    const fetched = seriesById[cfg.id];
-    const [ev, season] = buildEiaEvidence(cfg, fetched, builtMs);
+    const row = seriesById[cfg.id];
+    const fetched = refresh && row.ok && row.series.at(-1)?.period !== refresh.targetWeek
+      ? {ok:false,reason:'not_target_week'} : row;
+    const [ev, season] = retention?.physical
+      ? [retention.evidence[cfg.key],retention.seasonality[cfg.key]]
+      : buildEiaEvidence(cfg, fetched, builtMs);
     evidence[cfg.key] = ev;
     if (season) seasonality[cfg.key] = season;
-    history.series[cfg.key] = { sourceStatus: ev.sourceStatus, points: fetched.ok ? fetched.series : [] };
+    history.series[cfg.key] = { sourceStatus: ev.sourceStatus, points: !retention?.physical && fetched.ok ? fetched.series : [] };
     if (ev.sourceStatus === 'live') liveCount++;
     console.log(`[odp] ${cfg.key.padEnd(24)} PET.${cfg.id}.W ${ev.sourceStatus}` +
       (ev.value !== null
@@ -683,9 +692,9 @@ async function main() {
     const pts = s && s.points;
     return s && s.sourceStatus === 'live' && Array.isArray(pts) && pts.length && pts[pts.length - 1].period === canonicalPeriod;
   });
-  const physical = sameWeekAligned
+  const physical = retention?.physical ?? (sameWeekAligned && !refresh
     ? classifyAt(history, canonicalPeriod)
-    : { period: canonicalPeriod, bias: 'insufficient_data', signals: {} };
+    : { period: canonicalPeriod, bias: 'insufficient_data', signals: {} });
 
   const priceContextForModel = priceContextFromReuse(reuse,builtMs,readOdpBrentHistory(radar?.dailyRealtimeInput,reuse.brentPrice,builtMs));
   const { brentWindow, changePct4w:brentChangePct4w, curveSlopeRegime } = priceContextForModel;
@@ -743,9 +752,12 @@ async function main() {
     boundary:
       'audit-only/display-only; NOT in values/scoring/decisionModel/executionLock/positionGuidance; Global Risk Heatmap independent',
     builtAt,
-    ingestion: fallback
-      ? { mode: 'A-fallback', provider: 'EIA DNav', route: '/dnav/pet/hist/LeafHandler.ashx', ...fallback }
-      : { mode: 'A', provider: 'EIA API v2', route: '/v2/seriesid/PET.<id>.W' },
+    ingestion: {
+      ...(retention?.ingestion ?? (fallback
+        ? { mode: 'A-fallback', provider: 'EIA DNav', route: '/dnav/pet/hist/LeafHandler.ashx', ...fallback }
+        : { mode: 'A', provider: 'EIA API v2', route: '/v2/seriesid/PET.<id>.W' })),
+      ...(refresh ? {weeklyRefresh:refresh} : {}),
+    },
     evidence,
     seasonality,
     // PR3 — physical classifier + price-divergence overlay (display-only).

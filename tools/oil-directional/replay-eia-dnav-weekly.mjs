@@ -168,7 +168,7 @@ async function readPage(res, id) {
 }
 
 export async function probeDnavCohort(target, releaseAt, {
- now = Date.now(), fetchImpl = fetch, project = false, report = () => {},
+ now = Date.now(), fetchImpl = fetch, project = false, report = () => {}, onValidated,
 } = {}) {
  const releaseMs = Date.parse(releaseAt);
  const targetMs = strictDate(target);
@@ -190,7 +190,9 @@ export async function probeDnavCohort(target, releaseAt, {
    status = res.status;
    const bytes = await readPage(res,id);
    signal.throwIfAborted();
-   rows.set(id,checkSnapshot(bytes,id,target,release,cutoff,project));
+   const row = checkSnapshot(bytes,id,target,release,cutoff,project);
+   rows.set(id,row);
+   if (project) onValidated?.(id,row.observations);
    return null;
   } catch (error) {
    if (error instanceof DnavFailure) {

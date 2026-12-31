@@ -98,6 +98,29 @@ test('qualified current display describes observed divergence, not a reversal fo
   assert.doesNotMatch(dom.visible(), FORBIDDEN);
   assert.equal(JSON.stringify({ oil, radar }), before);
 });
+test('same-week retention discloses the failed attempt and original time, expires and clears on recovery', t=>{
+  const dom = harness(t);
+  const oil = oilFixture();
+  const refresh = {
+    status:'retained', targetWeek:'2026-10-30', attemptedAt:oil.builtAt, alignedCount:4,
+    snapshotCommit:'a'.repeat(40), snapshotBuiltAt:'2026-11-05T01:23:00.000Z',
+    validUntil:'2026-11-12T17:00:00.000Z', reason:'access_denied',
+  };
+  oil.ingestion = {weeklyRefresh:refresh};
+  dom.render(oil);
+  assert.match(dom.text('odp-headline'),/本次刷新失败.*4\/8.*官网拒绝访问.*沿用 2026-11-05 01:23.*全部 8 项.*2026-10-30/);
+  assert.match(dom.text('odp-data-sufficiency'),/沿用同周/);
+  assert.equal(qualifyOdpDisplay(oil,radarFixture(),Date.parse(refresh.validUntil)).physicalUsable,false);
+  for (const invalid of [{targetWeek:'2026-10-23'},{snapshotBuiltAt:'2026-11-07'},{status:'failed'},{snapshotCommit:null}]) {
+    oil.ingestion.weeklyRefresh = {...refresh,...invalid};
+    dom.render(oil);
+    assert.match(dom.text('odp-headline'),/没有可沿用/);
+    assert.doesNotMatch(dom.text('odp-headline'),/沿用 2026/);
+    assert.equal(dom.text('odp-physical-bias'),'数据不足或已超龄');
+  }
+  dom.render(oilFixture());
+  assert.doesNotMatch(dom.text('odp-headline'),/刷新失败|沿用/);
+});
 test('legacy artifact cannot supply price direction, crack counterevidence or old global claims', (t) => {
   const dom = harness(t); const oil = oilFixture(); oil.signals.priceContext.priceDirectionSource = 'radar-history-full:brent~4w';
   dom.render(oil);
