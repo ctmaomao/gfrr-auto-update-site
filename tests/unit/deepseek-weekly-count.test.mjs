@@ -196,6 +196,8 @@ test('both real provider entry points use the same count-only runtime, not a mon
           return new Response(JSON.stringify({id:'synthetic-completion',object:'chat.completion',
             created:Math.floor(Date.now()/1000),model:mode==='wrong-model'?'deepseek-v4-flash':'deepseek-flash',
             ...(mode==='extra-usage'?{usage:{prompt_tokens:1,completion_tokens:1,total_tokens:2,completion_tokens_details:{reasoning_tokens:0,safety_tokens:0,PRIVATE_FIELD:1}}}:{}),
+            // The shape refused on 2026-12-31: DeepSeek now reports its own review.
+            ...(mode==='good'?{usage:{prompt_tokens:9,completion_tokens:7,total_tokens:16,completion_tokens_details:{reasoning_tokens:0,safety_tokens:3}}}:{}),
             choices:[{finish_reason:'stop',message:{role:'assistant',content:${JSON.stringify(JSON.stringify(output))}}}]}));
         }
         assert.fail('unexpected request');
