@@ -1,5 +1,5 @@
 import { eiaReleaseAt, selectEiaWeeklyCohort } from '../../scripts/oil-directional/eia-weekly-fallback.mjs';
-import { buildEiaEvidence } from '../../scripts/oil-directional/build-oil-directional-pressure.mjs';
+import { buildEiaEvidence, fetchEiaSeries } from '../../scripts/oil-directional/build-oil-directional-pressure.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inspectDnav, probeDnavCohort, projectDnavCohort, replayDnavCohort } from '../../tools/oil-directional/replay-eia-dnav-weekly.mjs';
@@ -215,5 +215,107 @@ test('runtime retains the unmodified API map on partial, old, conflicting or fai
   const out = await selectEiaWeeklyCohort(api,ids,afterRelease,probe);
   assert.equal(out.seriesById,api);
   assert.equal(out.fallback,null);
+ }
+});
+
+function mixedApi(group) {
+ const api = Object.fromEntries(Object.entries(group.byId).map(([key, row]) =>
+  [key, {ok:true, series:row.observations}]));
+ for (const key of ['WGTSTUS1','WCRRIUS2']) api[key].series = api[key].series.slice(0,-1);
+ api.WCSSTUS1 = {ok:false, reason:'timeout'};
+ return api;
+}
+
+test('five current, two lagging and a timed-out SPR recover via exactly three API revalidations', async () => {
+ const group = projectDnavCohort(readFixture,target,release,cutoff);
+ const api = mixedApi(group), snapshot = structuredClone(api), calls = [], log = [];
+ const ids = Object.keys(cohortTitles);
+ const out = await selectEiaWeeklyCohort(api,ids,afterRelease,()=>assert.fail('unexpected DNav'),{
+  refresh: async (id,signal)=>{
+   calls.push([id,signal]);
+   return {ok:true,series:group.byId[id].observations};
+  },
+  report: line=>log.push(line),
+ });
+ assert.deepEqual(calls.map(([id])=>id),['WCSSTUS1','WGTSTUS1','WCRRIUS2']);
+ assert.ok(calls.every(([,s])=>s instanceof AbortSignal && s===calls[0][1]));
+ assert.equal(out.fallback,null);
+ assert.ok(ids.every(id=>out.seriesById[id].series.at(-1).period===target));
+ assert.deepEqual(api,snapshot);
+ assert.match(log[0],/aligned=5\/8.*WCSSTUS1=timeout.*WGTSTUS1=2026-11-13/);
+ assert.match(log.at(-1),/recheck aligned=8\/8/);
+});
+
+test('failed or inconsistent revalidation never replaces part of the original snapshot', async () => {
+ const group = projectDnavCohort(readFixture,target,release,cutoff);
+ const api = mixedApi(group), ids = Object.keys(cohortTitles);
+ const rows = group.byId.WGTSTUS1.observations;
+ for (const bad of [
+  rows.slice(0,-1), rows.slice(-14), [...rows,rows.at(-1)],
+  [{...rows[0],value:1},...rows.slice(1)], rows.filter((_,i)=>i!==rows.length-2), null,
+ ]) {
+  const log = [];
+  const out = await selectEiaWeeklyCohort(api,ids,afterRelease,()=>{throw Error('private response');},{
+   refresh: async id=>{
+    if (id==='WCSSTUS1') return {ok:true,series:group.byId[id].observations};
+    if (!bad) throw Error('private response');
+    return {ok:true,series:bad};
+   },
+   report: line=>log.push(line),
+  });
+  assert.equal(out.seriesById,api);
+  assert.equal(out.fallback,null);
+  assert.match(log.at(-1),/DNav .*rejected=probe_failed/);
+  assert.doesNotMatch(log.join(' '),/private response/);
+ }
+});
+
+test('throttling, authentication and malformed observations skip API retries, still allow whole DNav', async () => {
+ const group = projectDnavCohort(readFixture,target,release,cutoff);
+ for (const reason of ['http_429','http_403','invalid_observation']) {
+  const api = mixedApi(group);
+  api.WCSSTUS1.reason = reason;
+  let retries = 0;
+  const out = await selectEiaWeeklyCohort(api,Object.keys(cohortTitles),afterRelease,()=>group,{
+   refresh:()=>{retries++;},
+  });
+  assert.equal(retries,0);
+  assert.equal(out.fallback.asOfDate,target);
+  assert.ok(Object.values(out.seriesById).every(row=>row.dnavSha256));
+ }
+});
+
+test('API revalidation bypasses cached responses and respects the shared deadline', async t => {
+ const controller = new AbortController();
+ const requests = [];
+ t.mock.method(globalThis,'fetch',async (_url, options)=>{
+  requests.push(options);
+  controller.abort(new DOMException('deadline','TimeoutError'));
+  options.signal.throwIfAborted();
+ });
+ const result = await fetchEiaSeries(id,controller.signal);
+ assert.deepEqual(result,{ok:false,reason:'timeout'});
+ assert.equal(requests.length,1);
+ assert.equal(requests[0].cache,'no-cache');
+ assert.equal(requests[0].signal.aborted,true);
+});
+
+test('DNav failure reports the affected series and a safe reason', async () => {
+ const ids = Object.keys(cohortTitles);
+ for (const [failure,reason] of [
+  [()=>new Response('private response',{status:503}),'http_503'],
+  [()=>{throw Error('private response');},'network_error'],
+  [()=>new Response(h.replace('11/25/2026','11/26/2026'),{headers:htmlHeaders}),'release_mismatch'],
+ ]) {
+  const log = [];
+  const fetchImpl = async address=>{
+   const key = new URL(address).searchParams.get('s');
+   return key===id ? failure() : new Response(readFixture(key),{headers:htmlHeaders});
+  };
+  const probe = (week,at,opts)=>probeDnavCohort(week,at,{...opts,fetchImpl});
+  const out = await selectEiaWeeklyCohort({},ids,afterRelease,probe,{report:line=>log.push(line)});
+  assert.equal(out.fallback,null);
+  assert.equal(log.at(-1),`DNav target=${target} rejected=${reason} ${id}`);
+  assert.doesNotMatch(log.join(' '),/private response/);
  }
 });
