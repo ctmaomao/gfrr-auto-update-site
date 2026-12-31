@@ -38,7 +38,7 @@ function validRefresh(previous, result, week) {
   return rows.slice(-14).every(({period}, i) => Date.parse(period) === Date.parse(week) - (13 - i) * 7 * DAY_MS);
 }
 
-export async function selectEiaWeeklyCohort(api, ids, now, probe = probeDnavCohort, {refresh, report = () => {}} = {}) {
+export async function selectEiaWeeklyCohort(api, ids, now, probe, {refresh, report = () => {}} = {}) {
   const primary = {seriesById: api, fallback: null};
   if (!Number.isFinite(now) || now >= expires) return primary;
   const pin = releases.findLast(([, releaseAt]) => Date.parse(releaseAt) <= now);
@@ -82,7 +82,9 @@ export async function selectEiaWeeklyCohort(api, ids, now, probe = probeDnavCoho
     return primary;
   };
   try {
-    const {byId} = await probe(week, releaseAt, {now, project: true});
+    const {byId} = probe
+      ? await probe(week, releaseAt, {now, project: true})
+      : await probeDnavCohort(week, releaseAt, {now, project: true, report});
     if (Object.keys(byId).length !== ids.length) return reject('incomplete_cohort');
     const seriesById = {};
     for (const id of ids) {

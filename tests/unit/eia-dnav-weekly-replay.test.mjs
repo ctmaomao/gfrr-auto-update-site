@@ -319,3 +319,93 @@ test('DNav failure reports the affected series and a safe reason', async () => {
   assert.doesNotMatch(log.join(' '),/private response/);
  }
 });
+
+const allIds = Object.keys(cohortTitles);
+const goodPage = key => new Response(readFixture(key),{headers:htmlHeaders});
+const unavailable = () => new Response('private response',{status:503,headers:{'retry-after':'0'}});
+function networkFixture(fault) {
+ const calls = [], log = [];
+ const fetchImpl = async (address,{signal,redirect})=>{
+  const key = new URL(address).searchParams.get('s');
+  const attempt = 1 + calls.filter(row=>row.key===key).length;
+  calls.push({key,attempt,signal,redirect});
+  return fault(key,attempt) ?? goodPage(key);
+ };
+ return {calls,log,fetchImpl,report:line=>log.push(line)};
+}
+
+test('live DNav keeps all good pages and retries only transient failures with a shared new deadline', async t=>{
+ const fixture = networkFixture((key,n)=>{
+  if (n!==1) return;
+  if (key==='WGTSTUS1') return unavailable();
+  if (key==='WCSSTUS1') throw new DOMException('private response','TimeoutError');
+  if (key===id) throw Object.assign(Error('private response'),{cause:{code:'ECONNRESET'}});
+ });
+ const {calls,log,report,fetchImpl} = fixture;
+ const deadlines = t.mock.method(AbortSignal,'timeout');
+ t.mock.method(globalThis,'fetch',fetchImpl);
+ const group = projectDnavCohort(readFixture,target,release,cutoff);
+ const out = await selectEiaWeeklyCohort(mixedApi(group),allIds,afterRelease,undefined,{report});
+ assert.deepEqual(deadlines.mock.calls.map(c=>c.arguments[0]),[15000,5000]);
+ assert.deepEqual(calls.slice(0,8).map(c=>c.key),allIds);
+ assert.deepEqual(calls.slice(8).map(c=>c.key),['WCSSTUS1','WGTSTUS1',id]);
+ assert.ok(calls.every(c=>c.redirect==='error' && c.signal===deadlines.mock.calls[c.attempt-1].result));
+ assert.equal(out.fallback.asOfDate,target);
+ for (const key of allIds) {
+  assert.equal(out.seriesById[key].dnavSha256,group.byId[key].sha256);
+  assert.deepEqual(out.seriesById[key].series,group.byId[key].observations);
+ }
+ const entries = log.filter(line=>line.startsWith('DNav id='));
+ assert.equal(entries.length,11);
+ assert.ok(entries.every(line=>/^DNav id=\w+ attempt=[12] http=(none|\d+) elapsedMs=\d+ result=\w+$/.test(line)));
+ assert.equal(entries.filter(line=>line.endsWith('result=validated')).length,8);
+ assert.match(log.join(' '),/attempt=1 http=503 .*?result=http_503/);
+ assert.doesNotMatch(log.join(' '),/private response|https?:|api_key/i);
+});
+
+test('throttling requires a usable Retry-After and never shortens an excessive delay', async ()=>{
+ for (const after of [null,'','bad','-1','5','90',new Date(Date.now()+120000).toUTCString(),'0']) {
+  const f = networkFixture((key,n)=>key===id && n===1 ? new Response('limited',{
+   status:429,headers:after===null?{}:{'retry-after':after},
+  }):undefined);
+  const result = probeDnavCohort(target,scheduled,{...f,now:afterRelease,project:true});
+  if (after==='0') assert.equal((await result).byId[id].releaseDate,release);
+  else await assert.rejects(result,{dnavReason:'http_429 '+id});
+  assert.equal(f.calls.length,after==='0'?9:8);
+ }
+});
+
+test('permanent errors or invalid evidence stop the batch even alongside a retryable HTTP failure', async ()=>{
+ for (const bad of [
+  ()=>new Response('denied',{status:403}),
+  ()=>new Response('not HTML',{status:200}),
+  ()=>new Response(new Uint8Array(512*1024+1),{headers:htmlHeaders}),
+  ()=>new Response(h.replace('11/25/2026','11/26/2026'),{headers:htmlHeaders}),
+  ()=>new Response(h.replace('3,917','W'),{headers:htmlHeaders}),
+  ()=>goodPage('WCRRIUS2'),
+  ()=>{throw Object.assign(Error('private response'),{cause:{code:'CERT_HAS_EXPIRED'}});},
+ ]) {
+  const f = networkFixture(key=>key===id?bad():key==='WCSSTUS1'?unavailable():undefined);
+  await assert.rejects(probeDnavCohort(target,scheduled,{...f,now:afterRelease,project:true}));
+  assert.equal(f.calls.length,8);
+  assert.ok(f.log.includes('DNav retry skipped=not_retryable '+id));
+ }
+});
+
+test('a second failure, mixed release, missing week or historical conflict retains the entire API map', async ()=>{
+ for (const [replacement,reason] of [
+  [unavailable,'http_503'],
+  [()=>new Response(h.replace('11/25/2026','11/26/2026'),{headers:htmlHeaders}),'release_mismatch'],
+  [()=>new Response(h.replace('3,917','W'),{headers:htmlHeaders}),'history_mismatch'],
+  [()=>new Response(h.replace('1000','1001'),{headers:htmlHeaders}),'overlap_conflict'],
+ ]) {
+  const f = networkFixture((key,n)=>key===id?(n===1?unavailable():replacement()):undefined);
+  const api = mixedApi(projectDnavCohort(readFixture,target,release,cutoff));
+  const probe = (w,a,o)=>probeDnavCohort(w,a,{...o,...f});
+  const result = await selectEiaWeeklyCohort(api,allIds,afterRelease,probe,{report:f.report});
+  assert.equal(result.seriesById,api);
+  assert.equal(result.fallback,null);
+  assert.ok(f.log.at(-1).includes('rejected='+reason+' '+id));
+  assert.equal(f.calls.length,9);
+ }
+});

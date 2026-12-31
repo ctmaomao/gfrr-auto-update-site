@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {join} from 'node:path';
+import {setTimeout as sleep} from 'node:timers/promises';
 
 const series = {
  WCESTUS1:'Weekly U.S. Ending Stocks excluding SPR of Crude Oil (Thousand Barrels)',
@@ -83,36 +84,92 @@ function replaySnapshot(bytes, id, target, cutoff, project = false) {
  } : {...receipt,sha256};
 }
 
-function readCohort(readSnapshot, target, release, cutoff, project) {
+class DnavFailure extends Error {
+ constructor(message, reason, id, delay = null) {
+  super(message);
+  this.dnavReason = reason+' '+id;
+  this.delay = delay;
+ }
+}
+
+function checkSnapshot(bytes, id, target, release, cutoff, project) {
+ try {
+  const replay = replaySnapshot(bytes, id, target, cutoff, project);
+  if (replay.releaseDate !== release) throw Error('cohort release day differs from pinned release');
+  return replay;
+ } catch (error) {
+  // Only classify locally defined validation errors. Never log HTML or network messages.
+  const reason = /release/.test(error.message) ? 'release_mismatch'
+   : /target|recent|five-year/.test(error.message) ? 'history_mismatch'
+   : /identity/.test(error.message) ? 'identity_mismatch' : 'invalid_table';
+  throw new DnavFailure(error.message,reason,id);
+ }
+}
+
+function checkRelease(target, release, cutoff) {
  if (strictDate(release) < strictDate(target) || strictDate(release) > strictDate(cutoff)) {
   throw Error('pinned release day outside replay interval');
  }
- const results = Object.keys(series).map(id => {
-  const bytes = readSnapshot(id);
-  try {
-   const replay = replaySnapshot(bytes, id, target, cutoff, project);
-   if (replay.releaseDate !== release) throw Error('cohort release day differs from pinned release');
-   return replay;
-  } catch (error) {
-   // Only classify locally defined validation errors. Never log HTML or network messages.
-   const reason = /release/.test(error.message) ? 'release_mismatch'
-    : /target|recent|five-year/.test(error.message) ? 'history_mismatch'
-    : /identity/.test(error.message) ? 'identity_mismatch' : 'invalid_table';
-   throw Object.assign(error, {dnavReason: reason+' '+id});
-  }
- });
- return results;
+}
+
+function readCohort(readSnapshot, target, release, cutoff, project) {
+ checkRelease(target,release,cutoff);
+ return Object.keys(series).map(id => checkSnapshot(readSnapshot(id),id,target,release,cutoff,project));
 }
 export function replayDnavCohort(readSnapshot, target, release, cutoff) {
  return {targetDay:target, releaseDate:release, series:readCohort(readSnapshot,target,release,cutoff,false)};
 }
 export function projectDnavCohort(readSnapshot, target, release, cutoff) {
- const rows = readCohort(readSnapshot,target,release,cutoff,true);
+ return projection(readCohort(readSnapshot,target,release,cutoff,true),target,release);
+}
+function projection(rows,target,release) {
  return {targetDay:target, releaseDate:release, sourceFormat:'eia-dnav-html', byId:Object.fromEntries(rows.map(({id,...row})=>[id,row]))};
 }
 
 const maxPageBytes = 512 * 1024;
-export async function probeDnavCohort(target, releaseAt, {now = Date.now(), fetchImpl = fetch, project = false} = {}) {
+const retryBudgetMs = 5_000;
+const transientHttp = new Set([408, 429, 500, 502, 503, 504]);
+const transientNetwork = new Set([
+ 'ECONNRESET', 'ETIMEDOUT', 'EAI_AGAIN', 'EPIPE', 'ECONNREFUSED',
+ 'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT',
+]);
+
+// Never shorten a server-specified wait. Without a valid delay, do not retry a 429.
+function retryDelay(response) {
+ if (!transientHttp.has(response.status)) return null;
+ const header = response.headers.get('retry-after');
+ if (header === null) return response.status === 429 ? null : 250;
+ if (/^\d+$/.test(header)) return Number(header)*1000;
+ const date = Date.parse(header);
+ if (!Number.isFinite(date) || new Date(date).toUTCString() !== header) return null;
+ return Math.max(0,date-Date.now());
+}
+
+async function readPage(res, id) {
+ if (!res.ok || !/^text\/html(?:;|$)/i.test(res.headers.get('content-type') ?? '') || !res.body) {
+  await res.body?.cancel().catch(()=>{});
+  throw new DnavFailure('unexpected DNav response for '+id,
+   res.ok ? 'unexpected_content' : 'http_'+res.status, id, retryDelay(res));
+ }
+ const reader = res.body.getReader();
+ const chunks = [];
+ let size = 0;
+ for (;;) {
+  const {value,done} = await reader.read();
+  if (done) break;
+  size += value.byteLength;
+  if (size > maxPageBytes) {
+   await reader.cancel().catch(()=>{});
+   throw new DnavFailure('DNav response too large for '+id,'oversize',id);
+  }
+  chunks.push(value);
+ }
+ return Buffer.concat(chunks,size);
+}
+
+export async function probeDnavCohort(target, releaseAt, {
+ now = Date.now(), fetchImpl = fetch, project = false, report = () => {},
+} = {}) {
  const releaseMs = Date.parse(releaseAt);
  const targetMs = strictDate(target);
  if (!Number.isFinite(releaseMs) || new Date(releaseMs).toISOString() !== releaseAt
@@ -122,41 +179,61 @@ export async function probeDnavCohort(target, releaseAt, {now = Date.now(), fetc
  }
  const cutoff = new Date(now).toISOString().slice(0,10);
  const release = releaseAt.slice(0,10);
- const signal = AbortSignal.timeout(15_000);
- async function readPage(id) {
-  const res = await fetchImpl(dnavUrl(id), {signal, redirect:'error'});
-  if (!res.ok || !/^text\/html(?:;|$)/i.test(res.headers.get('content-type') ?? '') || !res.body) {
-   await res.body?.cancel();
-   throw Object.assign(Error('unexpected DNav response for '+id), {
-    dnavReason: (res.ok ? 'unexpected_content' : 'http_'+res.status)+' '+id,
-   });
-  }
-  const reader = res.body.getReader();
-  const chunks = [];
-  let size = 0;
-  for (;;) {
-   const {value,done} = await reader.read();
-   if (done) break;
-   size += value.byteLength;
-   if (size > maxPageBytes) {
-    await reader.cancel();
-    throw Object.assign(Error('DNav response too large for '+id), {dnavReason:'oversize '+id});
-   }
-   chunks.push(value);
-  }
-  return Buffer.concat(chunks,size);
- }
- const pages = await Promise.all(Object.keys(series).map(async id=>{
+ checkRelease(target,release,cutoff);
+ const ids = Object.keys(series);
+ const rows = new Map();
+ async function request(id, attempt, signal) {
+  const start = performance.now();
+  let status = 'none', outcome = 'validated';
   try {
-   return [id,await readPage(id)];
+   const res = await fetchImpl(dnavUrl(id), {signal, redirect:'error'});
+   status = res.status;
+   const bytes = await readPage(res,id);
+   signal.throwIfAborted();
+   rows.set(id,checkSnapshot(bytes,id,target,release,cutoff,project));
+   return null;
   } catch (error) {
-   if (error?.dnavReason) throw error;
-   const reason = signal.aborted || error?.name==='TimeoutError' ? 'timeout' : 'network_error';
-   throw Object.assign(Error('DNav '+reason+' for '+id), {dnavReason:reason+' '+id});
+   if (error instanceof DnavFailure) {
+    outcome = error.dnavReason.split(' ')[0];
+    return {id,error,delay:error.delay ?? null};
+   }
+   const timedOut = signal.aborted || error?.name === 'TimeoutError';
+   outcome = timedOut ? 'timeout' : 'network_error';
+   const retry = timedOut || transientNetwork.has(error?.cause?.code ?? error?.code);
+   const failure = new DnavFailure('DNav '+outcome+' for '+id,outcome,id);
+   return {id,error:failure,delay:retry ? 250 : null};
+  } finally {
+   report(`DNav id=${id} attempt=${attempt} http=${status} elapsedMs=${Math.round(performance.now()-start)} result=${outcome}`);
   }
- }));
- const byId = new Map(pages);
- return (project ? projectDnavCohort : replayDnavCohort)(id=>byId.get(id),target,release,cutoff);
+ }
+
+ // Wait for every first result. A permanent failure rules out a complete cohort.
+ const first = AbortSignal.timeout(15_000);
+ const failed = (await Promise.all(ids.map(id=>request(id,1,first)))).filter(Boolean);
+ if (failed.length) {
+  // Keep the standalone read-only probe at one request per ID.
+  if (!project) throw failed[0].error;
+  const blocked = failed.find(item=>item.delay === null || item.delay >= retryBudgetMs);
+  if (blocked) {
+   report('DNav retry skipped='+(blocked.delay === null ? 'not_retryable' : 'wait_exceeds_budget')+' '+blocked.id);
+   throw blocked.error;
+  }
+  const wait = Math.max(...failed.map(item=>item.delay));
+  const retry = AbortSignal.timeout(retryBudgetMs);
+  report(`DNav retry count=${failed.length} waitMs=${wait}`);
+  try {
+   await sleep(wait,undefined,{signal:retry});
+   retry.throwIfAborted();
+  } catch {
+   report('DNav retry skipped=deadline');
+   throw failed[0].error;
+  }
+  const second = await Promise.all(failed.map(({id})=>request(id,2,retry)));
+  const unresolved = second.find(Boolean);
+  if (unresolved) throw unresolved.error;
+ }
+ const complete = ids.map(id=>rows.get(id));
+ return project ? projection(complete,target,release) : {targetDay:target, releaseDate:release, series:complete};
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {
