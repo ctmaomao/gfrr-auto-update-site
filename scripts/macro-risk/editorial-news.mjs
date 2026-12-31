@@ -1,5 +1,5 @@
 import { compactNewsStory, evidenceEligibility, independentSupportDomains } from '../lib/editorial-news-hygiene.mjs';
-import { isNamedMediaExcerpt, isUsableNews, publisherName } from '../bubble-watch/editorial-evidence-policy.mjs';
+import { isNamedMediaExcerpt, isUsableNews, publisherName, reportsOnly } from '../bubble-watch/editorial-evidence-policy.mjs';
 import { createHash } from 'node:crypto';
 
 import { EDITORIAL_TOPICS, NEWS_DISCOVERY_SCHEMA } from './editorial-contract.mjs';
@@ -210,15 +210,17 @@ function stableStoryId(topic, title, url) {
 const isNamedMediaRow = (row) => isNamedMediaExcerpt({ ...row, sourceName: publisherName(row.domain) });
 
 function storyFromCluster(cluster) {
-  const preferred = [...cluster.rows].sort((left, right) => {
+  const official = cluster.rows.some((row) => isOfficialDomain(row.domain));
+  const reports = official ? cluster.rows : reportsOnly(cluster.rows);
+  const preferred = [...(reports.length ? reports : cluster.rows)].sort((left, right) => {
     const officialDelta = Number(isOfficialDomain(right.domain)) - Number(isOfficialDomain(left.domain));
     // A newer copy on an unknown site must not hide the publisher's own report.
     const mediaDelta = Number(isNamedMediaRow(right)) - Number(isNamedMediaRow(left));
     return officialDelta || mediaDelta || String(right.publishedAt || '').localeCompare(String(left.publishedAt || '')) || Number(right.searchScore || 0) - Number(left.searchScore || 0);
   })[0];
   const providers = [...new Set(cluster.rows.map((row) => row.provider))].sort();
-  const supportingDomains = independentSupportDomains([preferred, ...cluster.rows.filter(row => row !== preferred)]);
-  const evidenceStatus = !evidenceEligibility(preferred).eligible ? 'discovery_only' : cluster.rows.some((row) => isOfficialDomain(row.domain))
+  const supportingDomains = independentSupportDomains([preferred, ...reports.filter(row => row !== preferred)]);
+  const evidenceStatus = !evidenceEligibility(preferred).eligible ? 'discovery_only' : official
     ? 'official'
     : supportingDomains.length >= 2 ? 'cross_checked'
       : isNamedMediaRow(preferred) ? 'attributed_media' : 'discovery_only';

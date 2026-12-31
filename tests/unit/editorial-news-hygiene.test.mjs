@@ -90,7 +90,9 @@ for (const [name, build, readiness, validate, topic] of pipelines) {
   test(`${name}: wire mirrors and duplicate excerpts do not constitute independent confirmation`, () => {
     for (const rows of [
       [row({ topic, url: 'https://morningstar.com/news/business-wire/123/synthetic' }), row({ topic, url: 'https://markets.ft.com/data/announce/detail?dockey=synthetic', snippet: independent })],
-      [row({ topic, url: 'https://one.example/report' }), row({ topic, url: 'https://two.example/report' })]
+      [row({ topic, url: 'https://one.example/report' }), row({ topic, url: 'https://two.example/report' })],
+      [row({ topic, url: 'https://bloomberg.com/press-releases/synthetic' }), row({ topic, url: 'https://two.example/report', snippet: independent })],
+      [row({ topic, url: 'https://one.example/report' }), row({ topic, url: 'https://two.example/report', snippet: `NEW YORK, Nov. 9 /PRNewswire/ -- ${independent}` })]
     ]) {
       const d = build({ ...common, rawStories: rows });
       assert.equal(validate(d).ok, true);
@@ -101,6 +103,26 @@ for (const [name, build, readiness, validate, topic] of pipelines) {
     assert.equal(d.stories[0].evidenceStatus, 'cross_checked');
     assert.equal(readiness(d).credibleCount, 1);
     assert.equal(build({ ...common, rawStories: [row({ topic, url: 'https://federalreserve.gov/newsevents/pressreleases/synthetic' })] }).stories[0].evidenceStatus, 'official');
+  });
+  test(`${name}: a newer company release neither hides nor stands in for the reports beside it`, () => {
+    const reuters = row({ topic, url: 'https://reuters.com/markets/synthetic' });
+    const newer = { topic, publishedAt: '2026-11-09T20:00:00Z' };
+    const dated = `NEW YORK--(BUSINESS WIRE)--${independent}`;
+    const hosted = row({ ...newer, url: 'https://bloomberg.com/press-releases/synthetic', snippet: independent });
+    for (const [rows, status, domain] of [
+      [[reuters, row({ topic, url: 'https://cnbc.com/2026/11/09/synthetic', snippet: independent }), row({ ...newer, url: 'https://two.example/release', snippet: dated })], 'cross_checked', /^(?:reuters|cnbc)\.com$/u],
+      [[row({ topic, url: 'https://one.example/report' }), row({ topic, url: 'https://two.example/report', snippet: independent }), row({ ...newer, url: 'https://three.example/release', snippet: dated })], 'cross_checked', /^(?:one|two)\.example$/u],
+      [[reuters, hosted], 'attributed_media', /^reuters\.com$/u],
+      [[reuters, row({ topic, url: 'https://bloomberg.com/news/synthetic', snippet: independent }), { ...hosted, snippet: 'The issuer announced synthetic financing terms and described them as favourable for its long-term construction plans.' }], 'cross_checked', /^(?:reuters|bloomberg)\.com$/u],
+      [[row({ ...newer, url: 'https://two.example/release' }), row({ topic, provider: 'tavily', url: 'https://two.example/release', snippet: dated }), row({ topic, url: 'https://three.example/copy', snippet: independent })], 'discovery_only', /^three\.example$/u]
+    ]) {
+      const d = build({ ...common, rawStories: rows });
+      assert.equal(validate(d).ok, true);
+      assert.equal(d.stories.length, 1);
+      assert.equal(d.stories[0].evidenceStatus, status);
+      assert.match(d.stories[0].domain, domain);
+      assert.doesNotMatch(d.stories[0].url, /release/u);
+    }
   });
   test(`${name}: forged labels cannot admit contaminated or syndicated original input`, () => {
     for (const extra of [...contaminated, { url: 'https://morningstar.com/news/business-wire/123/synthetic', snippet: coherent }]) {
