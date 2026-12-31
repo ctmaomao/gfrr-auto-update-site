@@ -150,7 +150,7 @@ test('a single named publisher can carry a draft, with its name, its numbers and
 });
 test('a draft names the outlet by its full, short or Chinese name, as a whole word',()=>{
  for(const [text,name,ok] of [['据路透报道','Reuters',true],['据REUTERS报道','Reuters',true],['据FT报道','Financial Times',true],['据Wall Street Journal报道','The Wall Street Journal',true],
-  ['SWIFT数据显示','Financial Times',false],['数据显示','Reuters',false],['据某媒体报道',undefined,false]])assert.equal(namesPublisher(text,name),ok,text);
+  ['据The Information报道','The Information',true],['Energy Information Administration数据显示','The Information',false],['SWIFT数据显示','Financial Times',false],['数据显示','Reuters',false],['据某媒体报道',undefined,false]])assert.equal(namesPublisher(text,name),ok,text);
 });
 test('media from outside the register still cannot start a draft',()=>{
  const {input}=ofrEditorialFixture({...REUTERS,url:'https://example.com/markets/credit-funds'});

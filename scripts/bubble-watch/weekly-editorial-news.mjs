@@ -1,5 +1,5 @@
 import { compactNewsStory, evidenceEligibility, independentSupportDomains } from '../lib/editorial-news-hygiene.mjs';
-import { contentScope, isOfficialDomain, isUsableNews, publisherName, validMediaStory } from './editorial-evidence-policy.mjs';
+import { canConfirmStory, contentScope, isOfficialDomain, isUsableNews, publisherName, validMediaStory } from './editorial-evidence-policy.mjs';
 import { createHash } from 'node:crypto';
 
 import { EDITORIAL_TOPICS, NEWS_DISCOVERY_SCHEMA } from './weekly-editorial-contract.mjs';
@@ -195,12 +195,14 @@ function stableStoryId(topic, title, url) {
 function storyFromCluster(cluster) {
   const preferred = preferredClusterRow(cluster.rows);
   const providers = [...new Set(cluster.rows.map((row) => row.provider))].sort();
-  const supportingDomains = independentSupportDomains([preferred, ...cluster.rows.filter(row => row !== preferred)]);
   const official = cluster.rows.some((row) => isOfficialDomain(row.domain));
+  const supportingDomains = independentSupportDomains([preferred, ...cluster.rows.filter(row => row !== preferred)]
+    .filter(row => official || canConfirmStory(row)));
+  const confirmed = supportingDomains.length >= 2 && supportingDomains.includes(preferred.domain);
   const scope = contentScope(preferred);
   const sourceName = publisherName(preferred.domain) || preferred.domain;
   const media = validMediaStory({ ...preferred, contentScope: scope, sourceName });
-  const evidenceStatus = scope !== 'excerpt' ? 'discovery_only' : official ? 'official' : supportingDomains.length >= 2 ? 'cross_checked' : media ? 'attributed_media' : 'discovery_only';
+  const evidenceStatus = scope !== 'excerpt' ? 'discovery_only' : official ? 'official' : confirmed ? 'cross_checked' : media ? 'attributed_media' : 'discovery_only';
   return {
     id: stableStoryId(cluster.topic, preferred.title, preferred.url),
     topic: cluster.topic,

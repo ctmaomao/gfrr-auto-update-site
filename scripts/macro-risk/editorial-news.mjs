@@ -1,5 +1,5 @@
 import { compactNewsStory, evidenceEligibility, independentSupportDomains } from '../lib/editorial-news-hygiene.mjs';
-import { isNamedMediaExcerpt, isUsableNews, publisherName } from '../bubble-watch/editorial-evidence-policy.mjs';
+import { canConfirmStory, isNamedMediaExcerpt, isUsableNews, publisherName } from '../bubble-watch/editorial-evidence-policy.mjs';
 import { createHash } from 'node:crypto';
 
 import { EDITORIAL_TOPICS, NEWS_DISCOVERY_SCHEMA } from './editorial-contract.mjs';
@@ -217,10 +217,13 @@ function storyFromCluster(cluster) {
     return officialDelta || mediaDelta || String(right.publishedAt || '').localeCompare(String(left.publishedAt || '')) || Number(right.searchScore || 0) - Number(left.searchScore || 0);
   })[0];
   const providers = [...new Set(cluster.rows.map((row) => row.provider))].sort();
-  const supportingDomains = independentSupportDomains([preferred, ...cluster.rows.filter(row => row !== preferred)]);
-  const evidenceStatus = !evidenceEligibility(preferred).eligible ? 'discovery_only' : cluster.rows.some((row) => isOfficialDomain(row.domain))
+  const official = cluster.rows.some((row) => isOfficialDomain(row.domain));
+  const supportingDomains = independentSupportDomains([preferred, ...cluster.rows.filter(row => row !== preferred)]
+    .filter(row => official || canConfirmStory(row)));
+  const confirmed = supportingDomains.length >= 2 && supportingDomains.includes(preferred.domain);
+  const evidenceStatus = !evidenceEligibility(preferred).eligible ? 'discovery_only' : official
     ? 'official'
-    : supportingDomains.length >= 2 ? 'cross_checked'
+    : confirmed ? 'cross_checked'
       : isNamedMediaRow(preferred) ? 'attributed_media' : 'discovery_only';
   return {
     id: stableStoryId(cluster.topic, preferred.title, preferred.url),

@@ -18,7 +18,7 @@
 
 ## 决定
 
-1. 新增证据等级 `attributed_media`。名单和资格与 Bubble 共用 [`editorial-evidence-policy.mjs`](../../scripts/bubble-watch/editorial-evidence-policy.mjs)：Reuters、Bloomberg、CNBC、Financial Times、The Wall Street Journal、Morningstar、The Information。网址必须是该媒体主站或已登记的区域版（目前只有 `global.morningstar.com`），摘要至少 80 字符，日期在近 7 日内；论坛、赞助内容、公司新闻稿和付费墙提示不算，其他子域名也不算。这几条同时收紧了 Bubble 的资格。
+1. 新增证据等级 `attributed_media`。名单和资格与 Bubble 共用 [`editorial-evidence-policy.mjs`](../../scripts/bubble-watch/editorial-evidence-policy.mjs)：Reuters、Bloomberg、CNBC、Financial Times、The Wall Street Journal、Morningstar、The Information。网址必须是该媒体主站或已登记的区域版（目前只有 `global.morningstar.com`），摘要至少 80 字符，日期在近 7 日内；论坛、赞助内容、公司新闻稿和付费墙提示不算，其他子域名也不算。这类页面也不能用来凑成“交叉印证”。这几条同时收紧了 Bubble 的资格。
 2. 排序在官方和交叉印证之后、`discovery_only` 之前。`discovery_only` 照旧不能单独支撑事实。
 3. 提示词列出每条单家报道的媒体名，要求正文写明媒体名称，不写成已核实的事实。数字、日期、引语仍须与同段引用逐项对上，否则整篇不发。
 4. 没写媒体名称，或全篇新闻都来自单家报道时，发稿但在页面的“编辑覆盖提示”里说明。来源列表标明媒体名，例如“单家媒体报道（Reuters）”。

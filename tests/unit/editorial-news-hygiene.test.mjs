@@ -90,7 +90,9 @@ for (const [name, build, readiness, validate, topic] of pipelines) {
   test(`${name}: wire mirrors and duplicate excerpts do not constitute independent confirmation`, () => {
     for (const rows of [
       [row({ topic, url: 'https://morningstar.com/news/business-wire/123/synthetic' }), row({ topic, url: 'https://markets.ft.com/data/announce/detail?dockey=synthetic', snippet: independent })],
-      [row({ topic, url: 'https://one.example/report' }), row({ topic, url: 'https://two.example/report' })]
+      [row({ topic, url: 'https://one.example/report' }), row({ topic, url: 'https://two.example/report' })],
+      [row({ topic, url: 'https://bloomberg.com/press-releases/synthetic' }), row({ topic, url: 'https://two.example/report', snippet: independent })],
+      [row({ topic, url: 'https://one.example/report' }), row({ topic, url: 'https://two.example/report', snippet: `NEW YORK, Nov. 9 /PRNewswire/ -- ${independent}` })]
     ]) {
       const d = build({ ...common, rawStories: rows });
       assert.equal(validate(d).ok, true);
