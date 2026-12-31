@@ -105,13 +105,23 @@ test('one excerpt from a registered publisher is named media: usable, ranked bel
 });
 
 test('named media needs the exact publisher site, an article page and a real excerpt', () => {
-  for (const overrides of [{ url: 'https://reuters.com.example.org/markets/credit-funds' }, { url: 'https://notreuters.com/markets/credit-funds' },
-    { url: 'https://www.reuters.com/sponsored/credit-funds' }, { url: 'https://www.reuters.com/pr-newswire/credit-funds' },
+  for (const overrides of [...[
+    'reuters.com.example.org/markets/credit-funds', 'notreuters.com/markets/credit-funds',
+    'www.reuters.com/sponsored/credit-funds', 'www.reuters.com/pr-newswire/credit-funds', 'www.reuters.com/plus/credit-funds',
+    'www.bloomberg.com/press-releases/2026-09-02/credit-fund-closes', 'www.bloomberg.com/sponsored-content/credit-funds', 'sponsored.bloomberg.com/credit-funds',
+    'www.morningstar.com/news/globe-newswire/1/credit-fund', 'www.morningstar.com/news/accesswire/1/credit-fund', 'community.morningstar.com/credit-funds',
+    'deloitte.wsj.com/credit-funds', 'partners.wsj.com/credit-funds', 'www.ft.com/partnercontent/credit-funds', 'channels.ft.com/credit-funds'
+  ].map(address => ({ url: `https://${address}` })),
+    { snippet: 'NEW YORK--(BUSINESS WIRE)--Acme Capital today announced the final close of its second private credit fund with two billion dollars of commitments.' },
     { snippet: 'Withdrawals rose again.' }, { snippet: 'Subscribe to read this article about withdrawals from private credit funds and the outlook for lenders this year.' }]) {
     const d = discover([reuters(overrides)]);
     assert.equal(d.stories[0].evidenceStatus, 'discovery_only', JSON.stringify(overrides));
     assert.equal(assessEditorialNewsReadiness(d).editorialReady, false);
   }
+  const edition = discover([reuters({ url: 'https://global.morningstar.com/en-nd/markets/credit-funds' })]);
+  assert.deepEqual([edition.stories[0].evidenceStatus, edition.stories[0].sourceName], ['attributed_media', 'Morningstar']);
+  const copied = discover([reuters(), reuters({ url: 'https://example.com/copied-credit-funds', publishedAt: '2026-09-04T09:00:00Z' })]);
+  assert.deepEqual(copied.stories.map(s => [s.evidenceStatus, s.domain]), [['attributed_media', 'reuters.com']]);
   const relabelled = discover([row()]);
   Object.assign(relabelled.stories[0], { evidenceStatus: 'attributed_media', sourceName: 'Reuters' });
   assert.match(validateNewsDiscovery(relabelled).errors.join('\n'), /attributed_media requires a registered publisher/u);

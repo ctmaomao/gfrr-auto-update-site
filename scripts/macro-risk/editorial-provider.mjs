@@ -86,7 +86,7 @@ export function buildEditorialSystemPrompt(input = null) {
 function mediaAttributionRule(input) {
   const media = (input?.newsContext?.stories || []).filter(story => story.evidenceStatus === 'attributed_media' && isUsableNews(story));
   if (!media.length) return '';
-  return `其中单家媒体报道：${JSON.stringify(media.map(story => ({ id: story.id, sourceName: story.sourceName })))}。引用它们的段落要在正文写明媒体名称，用“据……报道”或“……认为”这类说法；不得写成已核实的事实，也不得把报道里的预测或观点写成结论。\n`;
+  return `其中单家媒体报道：${JSON.stringify(media.map(story => ({ id: story.id, sourceName: story.sourceName })))}。引用它们的段落要在正文写明媒体名称，用“据……报道”或“……认为”这类说法，转述时不加引号；不得写成已核实的事实，也不得把报道里的预测或观点写成结论。\n`;
 }
 
 export function buildEditorialUserPrompt(input) {

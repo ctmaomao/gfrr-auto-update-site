@@ -207,18 +207,21 @@ function stableStoryId(topic, title, url) {
   return `news:${topic}:${createHash('sha256').update(`${topic}\n${title}\n${url}`).digest('hex').slice(0, 14)}`;
 }
 
+const isNamedMediaRow = (row) => isNamedMediaExcerpt({ ...row, sourceName: publisherName(row.domain) });
+
 function storyFromCluster(cluster) {
   const preferred = [...cluster.rows].sort((left, right) => {
     const officialDelta = Number(isOfficialDomain(right.domain)) - Number(isOfficialDomain(left.domain));
-    return officialDelta || String(right.publishedAt || '').localeCompare(String(left.publishedAt || '')) || Number(right.searchScore || 0) - Number(left.searchScore || 0);
+    // A newer copy on an unknown site must not hide the publisher's own report.
+    const mediaDelta = Number(isNamedMediaRow(right)) - Number(isNamedMediaRow(left));
+    return officialDelta || mediaDelta || String(right.publishedAt || '').localeCompare(String(left.publishedAt || '')) || Number(right.searchScore || 0) - Number(left.searchScore || 0);
   })[0];
   const providers = [...new Set(cluster.rows.map((row) => row.provider))].sort();
   const supportingDomains = independentSupportDomains([preferred, ...cluster.rows.filter(row => row !== preferred)]);
-  const sourceName = publisherName(preferred.domain);
   const evidenceStatus = !evidenceEligibility(preferred).eligible ? 'discovery_only' : cluster.rows.some((row) => isOfficialDomain(row.domain))
     ? 'official'
     : supportingDomains.length >= 2 ? 'cross_checked'
-      : isNamedMediaExcerpt({ ...preferred, sourceName }) ? 'attributed_media' : 'discovery_only';
+      : isNamedMediaRow(preferred) ? 'attributed_media' : 'discovery_only';
   return {
     id: stableStoryId(cluster.topic, preferred.title, preferred.url),
     topic: cluster.topic,
@@ -230,7 +233,7 @@ function storyFromCluster(cluster) {
     providers,
     supportingDomains,
     evidenceStatus,
-    ...(evidenceStatus === 'attributed_media' ? { sourceName } : {})
+    ...(evidenceStatus === 'attributed_media' ? { sourceName: publisherName(preferred.domain) } : {})
   };
 }
 

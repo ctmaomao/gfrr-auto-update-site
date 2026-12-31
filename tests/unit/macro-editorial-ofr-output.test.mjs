@@ -7,6 +7,7 @@ import { ofrEditorialFixture } from '../fixtures/macro-editorial-ofr.mjs';
 import { validateEditorialInput, validateEditorialOutput } from '../../scripts/macro-risk/editorial-contract.mjs';
 import { reviewEditorial, projectEditorial, applyEditorialProjection, validateEditorialProduction } from '../../scripts/macro-risk/editorial-production.mjs';
 import { validateOfrPublicationIfPresent } from '../../scripts/daily/ofr-publication-contract.mjs';
+import { namesPublisher } from '../../scripts/bubble-watch/editorial-evidence-policy.mjs';
 import { buildEditorialUserPrompt, requestEditorial } from '../../scripts/macro-risk/editorial-provider.mjs';
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const fixture=()=>{const x=ofrEditorialFixture();const review=reviewEditorial({input:x.input,output:x.output,generatedAt:x.at});return {...x,review,layer:projectEditorial({...x,review,generatedAt:x.at,sourceCommit:'b'.repeat(40),runId:'123'})};};
@@ -146,6 +147,10 @@ test('a single named publisher can carry a draft, with its name, its numbers and
  assert.equal(validateOfrPublicationIfPresent(applyEditorialProjection(radar,layer,new Date(at),input)),true);
  output.weeklyTimeline[0].detailZh='据路透报道，投资者要求赎回几只基金9%的资产。';
  assert.equal(validateEditorialOutput(output,input).ok,false);
+});
+test('a draft names the outlet by its full, short or Chinese name, as a whole word',()=>{
+ for(const [text,name,ok] of [['据路透报道','Reuters',true],['据REUTERS报道','Reuters',true],['据FT报道','Financial Times',true],['据Wall Street Journal报道','The Wall Street Journal',true],
+  ['SWIFT数据显示','Financial Times',false],['数据显示','Reuters',false],['据某媒体报道',undefined,false]])assert.equal(namesPublisher(text,name),ok,text);
 });
 test('media from outside the register still cannot start a draft',()=>{
  const {input}=ofrEditorialFixture({...REUTERS,url:'https://example.com/markets/credit-funds'});

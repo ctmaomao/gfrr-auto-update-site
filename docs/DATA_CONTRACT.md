@@ -984,7 +984,7 @@ PR2 新增**第二个独立文件** `data/oil-directional-history.json`:8 个 WP
 
 `sourceLedger` 只保存被引用的紧凑来源元数据；新闻必须为 HTTPS，production ledger 不得包含 snippet、raw provider response、headers、API key 或全文。`discovery_only` 新闻不得单独支撑事实性判断。writer 必须证明除 `macroRiskEditorialLayer` 外 `data/radar-data.json` 字节语义不变。[ADR-0036](ADR/0036-final-editorial-write-revalidation.md) 起，最终写入还须携带原始 compact input，重算 input/output 摘要并复验完整输出、质量审阅与来源账本；投影和原输出的生成时间均必须有效、未超 30 小时且未超过共享未来时间容差。
 
-`attributed_media` 是登记媒体的单篇报道，资格与 Bubble 共用（[ADR-0134](ADR/0134-macro-editorial-named-media.md)）；`sourceLedger` 保存媒体名和这一等级，页面标为“单家媒体报道”。
+`attributed_media` 是登记媒体的单篇报道，资格与 Bubble 共用（[ADR-0134](ADR/0134-macro-editorial-named-media.md)）；`sourceLedger` 保存媒体名和这一等级，页面标为“单家媒体报道（媒体名）”。
 
 Provider prompt 必须把 `official` / `cross_checked` / `attributed_media` 新闻 source IDs 与 `discovery_only` IDs 分开枚举，并要求 `weeklyTimeline` 至少一个对象及全体事实对象引用并集实际包含至少 1 个可信新闻 ID。`sourceAttribution` 单独列出不等于事实对象引用；provider 忽略全部可信新闻时 review 必须 hard fail，adapter/writer 不得自动补引用或改写 AI 正文。
 

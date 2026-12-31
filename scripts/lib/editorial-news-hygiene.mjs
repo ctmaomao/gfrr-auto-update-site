@@ -99,7 +99,7 @@ export function syndicationOrigin(story) {
   try { url = new URL(story?.url); } catch { return null; }
   const host = url.hostname.toLowerCase().replace(/^www\./u, '');
   if (['businesswire.com', 'prnewswire.com', 'globenewswire.com'].some(domain => host === domain || host.endsWith(`.${domain}`))
-    || /\/(?:business-wire|businesswire|pr-newswire|prnewswire|globenewswire)\//iu.test(url.pathname)
+    || /\/(?:business-?wire|pr-?newswire|globe-?newswire|access-?(?:news)?wire)\//iu.test(url.pathname)
     || host === 'markets.ft.com' && /^\/data\/announce\//u.test(url.pathname)) return 'wire_release';
   return null;
 }
