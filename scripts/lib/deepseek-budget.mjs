@@ -340,7 +340,7 @@ export function validateDeepSeekCompletion(result, startedAt, completedAt) {
     if (details.reasoning_tokens !== 0) failModel('reasoning_tokens');
     // Documented extension: DeepSeek's own review, already inside completion_tokens.
     if ('safety_tokens' in details
-      && !(integer(details.safety_tokens) && details.safety_tokens <= u.completion_tokens)) failModel('safety_tokens');
+      && !(integer(details.safety_tokens) && integer(u.completion_tokens) && details.safety_tokens <= u.completion_tokens)) failModel('safety_tokens');
   }
   if (!Array.isArray(result.choices) || result.choices.length !== 1
     || !['stop', 'length', 'content_filter'].includes(result.choices[0]?.finish_reason)

@@ -79,7 +79,7 @@ No check was relaxed: the same responses are refused, with the same code, and a 
 
 ## 2026-12-31 amendment: accept the documented `safety_tokens` field
 
-The Macro run of 2026-12-31 ([52890027196](https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/52890027196)) paid for one response and the gate refused it. The line added on 2026-12-29 named the cause: `usage_detail_fields; model=deepseek-flash; usage_details=reasoning_tokens+safety_tokens`. The Bubble refusal of 2026-12-28 and the Macro failure of 2026-12-24 may have the same cause; their evidence is gone.
+The Macro run of 2026-12-31 ([52890027196](https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/52890027196)) paid for one response and the gate refused it. The line added on 2026-12-29 named the cause: `usage_detail_fields; model=deepseek-flash; usage_details=reasoning_tokens+safety_tokens`. The Bubble refusal of 2026-12-28 and the Macro failure of 2026-12-24 may have the same cause; the code of those days never recorded which check refused.
 
 DeepSeek reviews input and output by default, and the review cannot be switched off (`safety_check` offers `low`, the default, and `high`). Its [API reference](https://api-docs.deepseek.com/api/create-chat-completion/) and [safety guide](https://api-docs.deepseek.com/guides/safety/), read on 2026-12-31, define `usage.completion_tokens_details.safety_tokens` as the tokens of that review: already included in `completion_tokens`, billed at the output price, omitted or 0 when there are none.
 

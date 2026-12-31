@@ -463,6 +463,7 @@ test('a changed-model refusal keeps one code and names the check that refused', 
     [details({ safety_tokens: 0 }), 'usage_detail_fields'], [details({ reasoning_tokens: 0, safety_tokens: 0, other_tokens: 0 }), 'usage_detail_fields'],
     [details({ reasoning_tokens: 1 }), 'reasoning_tokens'], [details({ reasoning_tokens: 1, safety_tokens: 0 }), 'reasoning_tokens'],
     ...[output + 1, -1, 0.5, '0', null].map(safety_tokens => [details({ reasoning_tokens: 0, safety_tokens }), 'safety_tokens']),
+    ...['50', undefined].map(completion_tokens => [{ usage: { completion_tokens, completion_tokens_details: { reasoning_tokens: 0, safety_tokens: 0 } } }, 'safety_tokens']),
     [{ choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: '{}', reasoning_content: 'hidden thought' } }] }, 'reasoning_content']]) {
     assert.throws(() => validateDeepSeekCompletion({ ...response(), ...change }, at, at),
       { message: 'deepseek_budget_model_changed', budgetCode: 'deepseek_budget_model_changed', gateMismatch });
