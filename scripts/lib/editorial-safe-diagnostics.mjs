@@ -52,7 +52,7 @@ function safeError(message) {
 // A gate can refuse a response the provider did return. These say which check
 // refused it and what that check saw; never the draft. Unlisted usage field
 // names collapse to 'other'.
-const GATE_MISMATCHES = new Set(['response_model', 'usage_detail_fields', 'reasoning_tokens', 'reasoning_content']);
+const GATE_MISMATCHES = new Set(['response_model', 'usage_detail_fields', 'reasoning_tokens', 'safety_tokens', 'reasoning_content']);
 const USAGE_DETAIL_FIELDS = new Set(['reasoning_tokens', 'safety_tokens', 'accepted_prediction_tokens', 'rejected_prediction_tokens',
   'audio_tokens', 'image_tokens', 'text_tokens', 'cached_tokens']);
 const MODEL_ID = /^deepseek-[a-z0-9][a-z0-9.-]{0,39}$/u;

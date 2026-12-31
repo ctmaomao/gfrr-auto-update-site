@@ -76,3 +76,13 @@ The 2026-12-28 Bubble run paid for one response and the weekly gate refused it a
 One gap remains: when a rewrite is refused by the gate, the original contract rejection is still what is reported, so the refusal is not named.
 
 No check was relaxed: the same responses are refused, with the same code, and a refused response still consumes its weekly slot. Retention stays three days.
+
+## 2026-12-31 amendment: accept the documented `safety_tokens` field
+
+The Macro run of 2026-12-31 ([52890027196](https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/52890027196)) paid for one response and the gate refused it. The line added on 2026-12-29 named the cause: `usage_detail_fields; model=deepseek-flash; usage_details=reasoning_tokens+safety_tokens`. The Bubble refusal of 2026-12-28 and the Macro failure of 2026-12-24 may have the same cause; their evidence is gone.
+
+DeepSeek reviews input and output by default, and the review cannot be switched off (`safety_check` offers `low`, the default, and `high`). Its [API reference](https://api-docs.deepseek.com/api/create-chat-completion/) and [safety guide](https://api-docs.deepseek.com/guides/safety/), read on 2026-12-31, define `usage.completion_tokens_details.safety_tokens` as the tokens of that review: already included in `completion_tokens`, billed at the output price, omitted or 0 when there are none.
+
+- The gate accepts `safety_tokens` next to `reasoning_tokens` when it is an integer from 0 to `completion_tokens`. Any other value is refused with the same code and `gateMismatch: safety_tokens`.
+- Unchanged: the exact model name, `reasoning_tokens` of 0, no reasoning content, no other detail field, the request bounds, and five requests per article per UTC week. The number of calls and their price do not change.
+- This widens one check on a paid call, so its pull request waits for the owner's confirmation before merge.

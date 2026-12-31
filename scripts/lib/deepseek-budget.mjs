@@ -335,8 +335,12 @@ export function validateDeepSeekCompletion(result, startedAt, completedAt) {
     || result.created * 1000 < startedAt - 60_000 || result.created * 1000 > completedAt + 60_000) fail('receipt_unknown');
   const u = result.usage;
   if (u?.completion_tokens_details !== undefined) {
-    if (!exact(u.completion_tokens_details, 'reasoning_tokens')) failModel('usage_detail_fields');
-    if (u.completion_tokens_details.reasoning_tokens !== 0) failModel('reasoning_tokens');
+    const details = u.completion_tokens_details;
+    if (!exact(details, 'reasoning_tokens') && !exact(details, 'reasoning_tokens,safety_tokens')) failModel('usage_detail_fields');
+    if (details.reasoning_tokens !== 0) failModel('reasoning_tokens');
+    // Documented extension: DeepSeek's own review, already inside completion_tokens.
+    if ('safety_tokens' in details
+      && !(integer(details.safety_tokens) && details.safety_tokens <= u.completion_tokens)) failModel('safety_tokens');
   }
   if (!Array.isArray(result.choices) || result.choices.length !== 1
     || !['stop', 'length', 'content_filter'].includes(result.choices[0]?.finish_reason)
