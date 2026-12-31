@@ -28,7 +28,17 @@ for (let ms = Date.parse(FIRST_WEEK); ms <= Date.parse(LAST_WEEK); ms += 7 * DAY
 }
 const expires = Date.parse('2028-01-05T15:30:00.000Z');
 
-export async function selectEiaWeeklyCohort(api, ids, now, probe = probeDnavCohort) {
+// Only a complete, consistent refresh can replace the initial API snapshot.
+// A short response must not erase the history used for changes and seasonality.
+function validRefresh(previous, result, week) {
+  const rows = result?.series;
+  if (!result?.ok || !Array.isArray(rows) || rows.length < 14 || rows.at(-1).period !== week) return false;
+  const values = new Map(rows.map(({period, value}) => [period, value]));
+  if (values.size !== rows.length || previous?.series?.some(row => values.get(row.period) !== row.value)) return false;
+  return rows.slice(-14).every(({period}, i) => Date.parse(period) === Date.parse(week) - (13 - i) * 7 * DAY_MS);
+}
+
+export async function selectEiaWeeklyCohort(api, ids, now, probe = probeDnavCohort, {refresh, report = () => {}} = {}) {
   const primary = {seriesById: api, fallback: null};
   if (!Number.isFinite(now) || now >= expires) return primary;
   const pin = releases.findLast(([, releaseAt]) => Date.parse(releaseAt) <= now);
@@ -36,22 +46,58 @@ export async function selectEiaWeeklyCohort(api, ids, now, probe = probeDnavCoho
   const [week, releaseAt] = pin;
   const latest = id => api[id]?.series?.at(-1)?.period ?? '';
   // No downgrade if any API series is newer, or fetch if API has the whole week.
-  if (ids.some(id => latest(id) > week) || ids.every(id => latest(id) === week)) return primary;
+  const pending = ids.filter(id => latest(id) !== week);
+  report(`target=${week} API aligned=${ids.length - pending.length}/${ids.length}` +
+    pending.map(id => ` ${id}=${latest(id) || api[id]?.reason || 'missing'}`).join(''));
+  if (!pending.length || ids.some(id => latest(id) > week)) return primary;
+
+  // One revalidation per lagging/transient series, with one shared time budget.
+  // Do not retry authentication, throttling or invalid data. Never splice weeks.
+  const checked = {...api};
+  if (refresh && pending.every(id => api[id]?.ok || /^(timeout|network_error|http_50[0234])$/.test(api[id]?.reason))) {
+    const signal = AbortSignal.timeout(15_000);
+    for (const id of pending) {
+      if (signal.aborted) break;
+      let result;
+      try {
+        result = await refresh(id, signal);
+      } catch {
+        report(`API recheck ${id} failed`);
+        break;
+      }
+      if (!validRefresh(api[id], result, week)) {
+        report(`API recheck ${id} rejected=${result?.reason || 'week_or_history_mismatch'}`);
+        break;
+      }
+      checked[id] = result;
+    }
+    if (pending.every(id => checked[id]?.series?.at(-1)?.period === week)) {
+      report(`API recheck aligned=${ids.length}/${ids.length} target=${week}`);
+      return {seriesById: checked, fallback: null};
+    }
+  }
+
+  const reject = reason => {
+    report(`DNav target=${week} rejected=${reason}`);
+    return primary;
+  };
   try {
     const {byId} = await probe(week, releaseAt, {now, project: true});
-    if (Object.keys(byId).length !== ids.length) return primary;
+    if (Object.keys(byId).length !== ids.length) return reject('incomplete_cohort');
     const seriesById = {};
     for (const id of ids) {
       const row = byId[id];
       const backup = row?.observations;
-      if (!backup || backup.at(-1)?.period !== week || !/^[a-f0-9]{64}$/.test(row.sha256)) return primary;
+      if (!backup || backup.at(-1)?.period !== week || !/^[a-f0-9]{64}$/.test(row.sha256)) return reject('invalid_series ' + id);
       // Refuse conflicting vintages, including older observations used by seasonality.
       const comparable = new Map(backup.map(({period, value}) => [period, value]));
-      if (api[id]?.series?.some(({period,value}) => comparable.has(period) && comparable.get(period) !== value)) return primary;
+      const conflict = checked[id]?.series?.find(({period,value}) => comparable.has(period) && comparable.get(period) !== value);
+      if (conflict) return reject(`overlap_conflict ${id} ${conflict.period}`);
       seriesById[id] = {ok: true, series: backup, dnavSha256: row.sha256};
     }
+    report(`DNav aligned=${ids.length}/${ids.length} target=${week}`);
     return {seriesById, fallback: {asOfDate: week, scheduledReleaseAt: releaseAt}};
-  } catch {
-    return primary;
+  } catch (error) {
+    return reject(error?.dnavReason || 'probe_failed');
   }
 }

@@ -88,9 +88,18 @@ function readCohort(readSnapshot, target, release, cutoff, project) {
   throw Error('pinned release day outside replay interval');
  }
  const results = Object.keys(series).map(id => {
-  const replay = replaySnapshot(readSnapshot(id), id, target, cutoff, project);
-  if (replay.releaseDate !== release) throw Error('cohort release day differs from pinned release');
-  return replay;
+  const bytes = readSnapshot(id);
+  try {
+   const replay = replaySnapshot(bytes, id, target, cutoff, project);
+   if (replay.releaseDate !== release) throw Error('cohort release day differs from pinned release');
+   return replay;
+  } catch (error) {
+   // Only classify locally defined validation errors. Never log HTML or network messages.
+   const reason = /release/.test(error.message) ? 'release_mismatch'
+    : /target|recent|five-year/.test(error.message) ? 'history_mismatch'
+    : /identity/.test(error.message) ? 'identity_mismatch' : 'invalid_table';
+   throw Object.assign(error, {dnavReason: reason+' '+id});
+  }
  });
  return results;
 }
@@ -114,11 +123,13 @@ export async function probeDnavCohort(target, releaseAt, {now = Date.now(), fetc
  const cutoff = new Date(now).toISOString().slice(0,10);
  const release = releaseAt.slice(0,10);
  const signal = AbortSignal.timeout(15_000);
- const pages = await Promise.all(Object.keys(series).map(async id=>{
+ async function readPage(id) {
   const res = await fetchImpl(dnavUrl(id), {signal, redirect:'error'});
   if (!res.ok || !/^text\/html(?:;|$)/i.test(res.headers.get('content-type') ?? '') || !res.body) {
    await res.body?.cancel();
-   throw Error('unexpected DNav response for '+id);
+   throw Object.assign(Error('unexpected DNav response for '+id), {
+    dnavReason: (res.ok ? 'unexpected_content' : 'http_'+res.status)+' '+id,
+   });
   }
   const reader = res.body.getReader();
   const chunks = [];
@@ -129,11 +140,20 @@ export async function probeDnavCohort(target, releaseAt, {now = Date.now(), fetc
    size += value.byteLength;
    if (size > maxPageBytes) {
     await reader.cancel();
-    throw Error('DNav response too large for '+id);
+    throw Object.assign(Error('DNav response too large for '+id), {dnavReason:'oversize '+id});
    }
    chunks.push(value);
   }
-  return [id,Buffer.concat(chunks,size)];
+  return Buffer.concat(chunks,size);
+ }
+ const pages = await Promise.all(Object.keys(series).map(async id=>{
+  try {
+   return [id,await readPage(id)];
+  } catch (error) {
+   if (error?.dnavReason) throw error;
+   const reason = signal.aborted || error?.name==='TimeoutError' ? 'timeout' : 'network_error';
+   throw Object.assign(Error('DNav '+reason+' for '+id), {dnavReason:reason+' '+id});
+  }
  }));
  const byId = new Map(pages);
  return (project ? projectDnavCohort : replayDnavCohort)(id=>byId.get(id),target,release,cutoff);

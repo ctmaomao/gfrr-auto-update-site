@@ -111,12 +111,16 @@ function seasonBucket(dateStr) {
   return 'shoulder';
 }
 
-async function fetchEiaSeries(id) {
+async function fetchEiaSeries(id, retrySignal) {
   const url = `${EIA_BASE}/PET.${id}.W?api_key=${encodeURIComponent(EIA_API_KEY)}`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), EIA_FETCH_TIMEOUT_MS);
   try {
-    const res = await fetch(url, { headers: { 'User-Agent': 'GFRRBot/1.0' }, signal: ctrl.signal });
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'GFRRBot/1.0' },
+      signal: retrySignal ? AbortSignal.any([ctrl.signal, retrySignal]) : ctrl.signal,
+      ...(retrySignal ? { cache: 'no-cache' } : {}),
+    });
     if (!res.ok) return { ok: false, reason: `http_${res.status}` };
     const j = await res.json();
     if (j && j.error) return { ok: false, reason: 'api_error' };
@@ -124,7 +128,7 @@ async function fetchEiaSeries(id) {
     const parsed = parseEiaWeeklyObservations(data);
     return parsed.ok ? { ...parsed, frequency: j.response.frequency || 'weekly' } : parsed;
   } catch (e) {
-    if (e && e.name === 'AbortError') return { ok: false, reason: 'timeout' };
+    if (e?.name === 'AbortError' || e?.name === 'TimeoutError') return { ok: false, reason: 'timeout' };
     if (e instanceof SyntaxError) return { ok: false, reason: 'non_json' };
     return { ok: false, reason: 'network_error' };
   } finally {
@@ -639,7 +643,10 @@ async function main() {
 
   const api = {};
   for (const {id} of EIA_SERIES) api[id] = await fetchEiaSeries(id);
-  const {seriesById, fallback} = await selectEiaWeeklyCohort(api, EIA_SERIES.map(({id}) => id), builtMs);
+  const {seriesById, fallback} = await selectEiaWeeklyCohort(api, EIA_SERIES.map(({id}) => id), builtMs, undefined, {
+    refresh: fetchEiaSeries,
+    report: message => console.log('[odp] EIA ' + message),
+  });
   for (const cfg of EIA_SERIES) {
     const fetched = seriesById[cfg.id];
     const [ev, season] = buildEiaEvidence(cfg, fetched, builtMs);
