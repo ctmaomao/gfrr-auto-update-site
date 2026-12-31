@@ -55,9 +55,12 @@ function isReportingPage({ url, domain, snippet }) {
       && !NOT_REPORTING_PATH.test(new URL(url).pathname) && !RELEASE_DATELINE.test(String(snippet || ''));
   } catch { return false; }
 }
-// A company release or sponsor page confirms nothing, whoever hosts it.
-export function canConfirmStory(row) {
-  return publisherName(row.domain) ? isReportingPage(row) : !RELEASE_DATELINE.test(String(row.snippet || ''));
+// A company release or sponsor page is not a report, whoever hosts it. Remove it before the
+// story to show is chosen, by address: another excerpt of the same page may lack the dateline.
+export function reportsOnly(rows) {
+  const releases = new Set(rows.filter((row) => (publisherName(row.domain)
+    ? !isReportingPage(row) : RELEASE_DATELINE.test(String(row.snippet || '')))).map((row) => row.url));
+  return rows.filter((row) => !releases.has(row.url));
 }
 export function validMediaStory(story, { metadataOnly = false } = {}) {
   const name = publisherName(story?.domain);
