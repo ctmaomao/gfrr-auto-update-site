@@ -446,7 +446,9 @@ See [`CHINA_MACRO_LIQUIDITY_PROPERTY_SOURCE_REVIEW.md`](CHINA_MACRO_LIQUIDITY_PR
 | **影响 scoring?** | **否** — audit-only / display-only,独立文件 `data/oil-directional-pressure.json`;不进 `values.*`、scoring、decisionModel、executionLock、positionGuidance、cross-validation 或 Global Risk Heatmap |
 | **fetcher** | `scripts/oil-directional/build-oil-directional-pressure.mjs`(零依赖,ADR-0013:写 `data/` 不导入 devDep) |
 
-若两路都未取齐，仅可从现有工作流检出的主线第一父链最近 32 次油市文件变更中读取同一发布窗口的正式刷新原件。跳过未完整结果及沿用副本，校验来源、周次、可核对的当前值及历史差值、季节参照和物理信号。原件不含原始整条历史，不重建缺失点。整组沿用只限当周，冲突、已有更新周、历史缺失或超过有效期都不能以旧快照补齐。见[来源审查](OIL_DIRECTIONAL_PRESSURE_SOURCE_REVIEW.md#dnav-bounded-cohort-fallback)。
+**2026-12-31 第三阶段**。在 API 定向复查和 DNav 之间，整批验证[官方 WPSR Table 2](https://www.eia.gov/petroleum/supply/weekly/description.pdf) 的按发行日归档文件。独立采集端与主线使用同一解析器，主线重验原文件。仅用八个固定代码的 Weekly 行。生产历史只作对照，周变动及季节性从连续历史计算。独立与云端分时补采规则见 [Operations](OPERATIONS.md#eia-weekly-recovery)。
+
+若上述各路都未取齐，仅可从现有工作流检出的主线第一父链最近 32 次油市文件变更中读取同一发布窗口的正式刷新原件。跳过未完整结果及沿用副本，校验来源、周次、可核对的当前值及历史差值、季节参照和物理信号。原件不含原始整条历史，不重建缺失点。整组沿用只限当周，冲突、已有更新周、历史缺失或超过有效期都不能以旧快照补齐。见[来源审查](OIL_DIRECTIONAL_PRESSURE_SOURCE_REVIEW.md#dnav-bounded-cohort-fallback)。
 
 **当前消费的 series**(全 PET 数据集,weekly):
 

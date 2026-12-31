@@ -1,5 +1,15 @@
 ﻿# Global Financial Risk Radar 运行排查手册
 
+<a id="eia-weekly-recovery"></a>
+
+## 油市周报补采
+
+日常 23:45 UTC 刷新保留。另由 `eia-weekly-recovery.yml` 在美东周三或官方假日调整后的周四检查发布后 30、120、360 分钟三个窗口。以实际 EIA 日历筛除无效日期，延迟执行允许至发布后 24 小时。仅缺项时触发原主线写入流程，取得写锁后复查周次和完整性。窗口检查不运行模型或写入数据。GitHub 定时可能排队。
+
+独立端运行 `node tools/oil-directional/collect-eia-wpsr.mjs --check` 只读核对官方 Table 2。经授权的 `--recover` 在发布后 30 分钟至 24 小时内仅对主线缺项提交，`--refresh` 是一次明确授权的主动刷新。使用现有仓库所有者的 GitHub CLI 登录，固定触发 main 的油市工作流，不直接提交。不得手工拼装输入。日志仅核对来源、日期、摘要和结果。拒绝访问时检查官方访问政策及独立端连通性，不绕过限制。
+
+Windows 可选本机计划任务需单独持续访问授权。在审查通过的提交上运行 `tools/oil-directional/install-eia-recovery.ps1` 仅预演，授权后加 `-Register` 才注册。只复制固定提交的采集模块至当前用户 LocalAppData，使用本人交互登录，不保存密码。2027 年每周三 16:15、18:00、22:00 UTC 和周四 17:45、19:30、23:30 UTC 检查，未到实际发布窗口即退出。机器离线或未登录可能错过，本机日历与固定代码需在到期或升级时重审。任务名 `GFRR-EIA-WPSR-Recovery`，可在任务计划程序中停用。
+
 本文档用于日常维护排查。遇到页面数据过期、Daily 数据不一致、Brent 主值疑问、Transmission Delta 未显示或 Pages 部署失败时，优先按这里的顺序检查。
 
 2026-09-11 [ADR-0043](ADR/0043-score-input-continuity.md)：Daily 出现 `structural_input_publication_hold:<字段>` 表示此前参与评分/门控的结构值或变化失去可用证据；`all_unavailable` 为全部结构源缺失。`main_score_input_publication_hold:realtime_unavailable` 表示实时输入不可信。上述失败保留旧快照和其原始时间，不能据此判断风险下降。先检查原始观测日期、缓存年龄、FRED/MOVE响应与历史对照完整性；恢复源后走既有运行流程，不改旧 JSON 时间、不恢复无限缓存、不手动降分。首次升级后的旧缓存若无 `sourceObservedAt`，必须成功获取源后才能成为有效新缓存。此条只收紧 Daily 写入，不改变 Worker health 的只读/告警边界。

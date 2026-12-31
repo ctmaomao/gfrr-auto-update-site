@@ -19,7 +19,8 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { weeklyRetention } from './eia-weekly-retention.mjs';
-import { selectEiaWeeklyCohort } from './eia-weekly-fallback.mjs';
+import { cacheFile, downloadWpsr, EIA_SERIES, fromWpsr, unpackWpsr, updatedHistory } from './eia-wpsr.mjs';
+import { publishedEiaWindow, selectEiaWeeklyCohort } from './eia-weekly-fallback.mjs';
 import { parseEiaWeeklyObservations } from './eia-weekly-observations.mjs';
 import { readOdpBrentHistory } from './odp-brent-spot-input.mjs';
 import { oilEvidenceNumber, oilObservationMillis, resolveOdpPriceEvidence, qualifiedBrentHistory } from '../modules/oilEvidenceQuality.js';
@@ -37,17 +38,6 @@ const WEEKLY_MAX_AGE_DAYS = 16;
 const DAY_MS = 86400000;
 const EIA_API_KEY = (process.env.EIA_API_KEY || '').trim();
 const EIA_FETCH_TIMEOUT_MS = Number(process.env.EIA_FETCH_TIMEOUT_MS) || 15000;
-
-const EIA_SERIES = [
-  { key: 'crudeStocksExSpr',         id: 'WCESTUS1', unit: 'thousand barrels',         signalGroup: 'inventoryDrawPressure' },
-  { key: 'sprStocks',                id: 'WCSSTUS1', unit: 'thousand barrels',         signalGroup: 'sprBufferEffectiveness' },
-  { key: 'distillateStocks',         id: 'WDISTUS1', unit: 'thousand barrels',         signalGroup: 'dieselProductStress' },
-  { key: 'gasolineStocks',           id: 'WGTSTUS1', unit: 'thousand barrels',         signalGroup: 'dieselProductStress' },
-  { key: 'refineryUtilization',      id: 'WPULEUS3', unit: 'percent',                  signalGroup: 'refineryConfirmation' },
-  { key: 'refinerCrudeInputs',       id: 'WCRRIUS2', unit: 'thousand barrels per day', signalGroup: 'refineryConfirmation' },
-  { key: 'demandGasolineSupplied',   id: 'WGFUPUS2', unit: 'thousand barrels per day', signalGroup: 'demandDestructionRisk' },
-  { key: 'demandDistillateSupplied', id: 'WDIUPUS2', unit: 'thousand barrels per day', signalGroup: 'demandDestructionRisk' },
-];
 
 const TIMING_TIERS = Object.freeze({
   weeklyOfficialAnchor: Object.freeze({
@@ -460,9 +450,9 @@ function buildEiaEvidence(cfg, fetched, builtMs) {
     ageDays,
     maxAgeDays: WEEKLY_MAX_AGE_DAYS,
     sourceStatus,
-    source: fetched.dnavSha256 ? `EIA:dnav:PET.${cfg.id}.W` : `EIA:api-v2:seriesid:PET.${cfg.id}.W`,
-    ...(fetched.dnavSha256 ? { sourceSha256: fetched.dnavSha256 } : {}),
-    sourceUrl: `https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=${cfg.id}&f=W`,
+    source: fetched.wpsrSha256 ? `EIA:wpsr:PET.${cfg.id}.W` : fetched.dnavSha256 ? `EIA:dnav:PET.${cfg.id}.W` : `EIA:api-v2:seriesid:PET.${cfg.id}.W`,
+    ...((fetched.wpsrSha256 || fetched.dnavSha256) ? { sourceSha256: fetched.wpsrSha256 || fetched.dnavSha256 } : {}),
+    sourceUrl: fetched.wpsrUrl ?? `https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=${cfg.id}&f=W`,
     change1w: changeNObsAgo(series, 1),
     change4w: changeNObsAgo(series, 4),
     change13w: changeNObsAgo(series, 13),
@@ -642,12 +632,27 @@ async function main() {
   const history = { series: {} };
   let liveCount = 0;
 
+  const pin = publishedEiaWindow(builtMs);
+  let prior;
+  try { prior = JSON.parse(readFileSync(cacheFile,'utf8')); }
+  catch (error) { if (error.code !== 'ENOENT') throw Error('unreadable EIA production history'); }
+  const supplied = process.env.EIA_WPSR_GZIP;
+  if (process.env.EIA_RECOVERY_WEEK && process.env.EIA_RECOVERY_WEEK!==pin?.week) throw Error('recovery window changed');
   const api = {};
   for (const {id} of EIA_SERIES) api[id] = await fetchEiaSeries(id);
   const selected = await selectEiaWeeklyCohort(api, EIA_SERIES.map(({id}) => id), builtMs, undefined, {
     refresh: fetchEiaSeries,
+    wpsr: async (window,checked,vetoRows) => {
+      const bytes = supplied ? unpackWpsr(supplied) : await downloadWpsr(window);
+      return fromWpsr(bytes,window,prior,checked,supplied ? 'independent' : 'archive',vetoRows);
+    },
     report: message => console.log('[odp] EIA ' + message),
   });
+  // An explicitly submitted file must validate even when the primary has recovered.
+  if (supplied && !selected.ingestion) {
+    fromWpsr(unpackWpsr(supplied),pin,prior,selected.seriesById,'independent');
+    console.log('[odp] EIA independent WPSR agrees with selected observations');
+  }
   const {seriesById, fallback} = selected;
   const retention = weeklyRetention(EIA_SERIES,selected,builtMs);
   const refresh = retention?.metadata;
@@ -753,7 +758,7 @@ async function main() {
       'audit-only/display-only; NOT in values/scoring/decisionModel/executionLock/positionGuidance; Global Risk Heatmap independent',
     builtAt,
     ingestion: {
-      ...(retention?.ingestion ?? (fallback
+      ...(retention?.ingestion ?? selected.ingestion ?? (fallback
         ? { mode: 'A-fallback', provider: 'EIA DNav', route: '/dnav/pet/hist/LeafHandler.ashx', ...fallback }
         : { mode: 'A', provider: 'EIA API v2', route: '/v2/seriesid/PET.<id>.W' })),
       ...(refresh ? {weeklyRefresh:refresh} : {}),
@@ -766,7 +771,9 @@ async function main() {
     interpretation,
   };
 
+  const next = !refresh && !insufficient && updatedHistory(selected,pin,prior);
   mkdirSync('data', { recursive: true });
+  if (next) writeFileSync(cacheFile, JSON.stringify(next).replaceAll('],["','],\n["')+'\n');
   writeFileSync(OUT_PATH, `${JSON.stringify(out, null, 2)}\n`);
   console.log(`[odp] wrote ${OUT_PATH} — ${liveCount}/${EIA_SERIES.length} EIA series live; ` +
     `finalBias=${reconcile.finalBias} (physical=${reconcile.physicalBias}, divergence=${reconcile.divergence}, ` +

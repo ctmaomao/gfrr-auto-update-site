@@ -46,7 +46,7 @@ function validRefresh(previous, result, week) {
   return rows.slice(-14).every(({period}, i) => Date.parse(period) === Date.parse(week) - (13 - i) * 7 * DAY_MS);
 }
 
-export async function selectEiaWeeklyCohort(api, ids, now, probe, {refresh, report = () => {}} = {}) {
+export async function selectEiaWeeklyCohort(api, ids, now, probe, {refresh, wpsr, report = () => {}} = {}) {
   const primary = {seriesById: api, fallback: null};
   const pin = publishedEiaWindow(now);
   if (!pin) return primary;
@@ -95,6 +95,18 @@ export async function selectEiaWeeklyCohort(api, ids, now, probe, {refresh, repo
     }
   }
 
+  if (wpsr && !conflict) {
+    try {
+      const result = await wpsr(pin,checked,vetoRows);
+      report('WPSR verified 8/8 '+result.ingestion.channel+' target='+week);
+      return result;
+    } catch (error) {
+      const reason = /^(csv_[a-z]+|history_gap|invalid_history|http_[0-9]{3})$/.test(error?.message)
+        ? error.message : 'unavailable';
+      report('WPSR rejected='+reason);
+      if (reason === 'csv_conflict') return {...primary,checked,conflict:true,vetoRows,rejection:reason};
+    }
+  }
   const reject = reason => {
     report(`DNav target=${week} rejected=${reason}`);
     return {...primary, checked, conflict, vetoRows, rejection:reason};

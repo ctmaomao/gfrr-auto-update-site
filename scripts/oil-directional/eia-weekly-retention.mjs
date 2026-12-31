@@ -1,6 +1,7 @@
 // Read only versioned production snapshots. Never use a manual artifact, a working
 // copy of the JSON, an unmerged side branch or a retained copy as an original.
 import { execFileSync } from 'node:child_process';
+import { validWpsrSource } from './eia-wpsr.mjs';
 import { finalizeBias } from './odp-classifier.mjs';
 import { publishedEiaWindow } from './eia-weekly-fallback.mjs';
 
@@ -43,7 +44,8 @@ function validOriginal(data, configs, window, now) {
       }).finalBias !== data.finalBias) return false;
 
   const dnav = ingestion?.mode === 'A-fallback';
-  if (dnav ? ingestion.provider !== 'EIA DNav' || ingestion.route !== '/dnav/pet/hist/LeafHandler.ashx' ||
+  const csv = ingestion?.mode === 'A-wpsr';
+  if (csv ? !validWpsrSource(ingestion,window) : dnav ? ingestion.provider !== 'EIA DNav' || ingestion.route !== '/dnav/pet/hist/LeafHandler.ashx' ||
       ingestion.asOfDate !== week || ingestion.scheduledReleaseAt !== releaseAt
     : ingestion?.mode !== 'A' || ingestion.provider !== 'EIA API v2' || ingestion.route !== '/v2/seriesid/PET.<id>.W') return false;
 
@@ -52,8 +54,9 @@ function validOriginal(data, configs, window, now) {
     return e?.asOfDate === week && e.frequency === 'weekly' && e.unit === unit && e.signalGroup === signalGroup &&
       e.sourceStatus === 'live' && e.maxAgeDays === 16 && e.directionalRole === 'core_physical_anchor' &&
       e.ageDays === Math.ceil((built-Date.parse(week))/day*1000)/1000 &&
-      e.source === (dnav ? 'EIA:dnav:' : 'EIA:api-v2:seriesid:')+'PET.'+id+'.W' &&
-      e.sourceUrl === 'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s='+id+'&f=W' &&
+      e.source === (csv ? 'EIA:wpsr:' : dnav ? 'EIA:dnav:' : 'EIA:api-v2:seriesid:')+'PET.'+id+'.W' &&
+      (csv ? e.sourceUrl === ingestion.route && e.sourceSha256 === ingestion.sha256 && e.historyWeeks === 270
+        : e.sourceUrl === 'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s='+id+'&f=W') &&
       (!dnav || /^[a-f0-9]{64}$/.test(e.sourceSha256 ?? '')) &&
       Number.isInteger(e.historyWeeks) && e.historyWeeks >= 14 &&
       [e.value,e.change1w,e.change4w,e.change13w].every(Number.isFinite) &&

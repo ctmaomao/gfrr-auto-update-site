@@ -5,6 +5,15 @@ env:
 
 on:
   workflow_dispatch:
+    inputs:
+      recovery_week:
+        description: "Optional Friday YYYY-MM-DD for a missing-week recovery"
+        type: string
+        required: false
+      wpsr_gzip:
+        description: "Owner collector only, compressed official Table 2"
+        type: string
+        required: false
   schedule:
     # Daily 23:45 UTC — after Build Daily Radar Data (22:30) so ODP reuses
     # fresh radar market proxies while EIA WPSR remains the weekly physical anchor.
@@ -24,6 +33,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Restrict independent reports to the repository owner
+        if: inputs.wpsr_gzip != '' && (github.actor != github.repository_owner || github.triggering_actor != github.repository_owner)
+        run: exit 1
+
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
         with:
           ref: main
@@ -38,16 +51,26 @@ jobs:
           cache: npm
           package-manager-cache: false
 
+      - id: window
+        env:
+          EIA_RECOVERY_WEEK: ${{ inputs.recovery_week }}
+        run: node scripts/oil-directional/eia-recovery-window.mjs >> "$GITHUB_OUTPUT"
+
       - run: npm ci
+        if: steps.window.outputs.build == 'true'
 
       - name: Refresh oil directional pressure
+        if: steps.window.outputs.build == 'true'
         env:
+          EIA_WPSR_GZIP: ${{ inputs.wpsr_gzip }}
+          EIA_RECOVERY_WEEK: ${{ inputs.recovery_week }}
           EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
         run: npm run build:oil-directional
 
       - name: Validate and publish
+        if: steps.window.outputs.build == 'true'
         run: |
-          git add data/oil-directional-pressure.json
+          git add data/oil-directional-pressure.json data/eia-weekly-production.json
           if git diff --cached --quiet; then
             npm run check:oil-directional
             exit
