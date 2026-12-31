@@ -1,7 +1,7 @@
 {
   "schemaVersion": "oil-thermal-watch-1",
   "module": "oil-thermal-watch",
-  "generatedAt": "2026-12-30T15:09:14.642Z",
+  "generatedAt": "2026-12-31T15:17:37.373Z",
   "source": "NASA FIRMS Area API",
   "sources": [
     "VIIRS_SNPP_NRT",
@@ -18,8 +18,8 @@
   },
   "freshness": {
     "windowDays": 1,
-    "latestAcqAt": "2026-12-30T10:49:00Z",
-    "latestAgeHours": 4.3,
+    "latestAcqAt": "2026-12-31T10:28:00Z",
+    "latestAgeHours": 4.8,
     "cadenceZh": "分钟至数小时级;受卫星过境、云层、热源持续性和 FIRMS NRT 延迟影响"
   },
   "facilityCoverage": {
@@ -136,21 +136,20 @@
     ]
   },
   "aggregate": {
-    "rowCount": 54,
-    "latestAcqAt": "2026-12-30T10:49:00Z",
-    "maxFrp": 12.27,
+    "rowCount": 57,
+    "latestAcqAt": "2026-12-31T10:28:00Z",
+    "maxFrp": 17.14,
     "confidenceCounts": {
-      "n": 52,
-      "h": 2
+      "n": 57
     },
-    "highConfidenceCount": 2,
+    "highConfidenceCount": 0,
     "frpOver50Count": 0,
     "frpOver100Count": 0,
     "dayNightCounts": {
-      "N": 46,
-      "D": 8
+      "N": 51,
+      "D": 6
     },
-    "latestAgeHours": 4.3,
+    "latestAgeHours": 4.8,
     "facilityCount": 42,
     "facilitiesWithDetections": 11,
     "requestCount": 126,
@@ -182,10 +181,9 @@
     "elevatedRepeatedObservationCount": 0,
     "facilitiesWithEstablishedBaseline": 42,
     "facilitiesByAnomalyLevel": {
-      "none_observed": 31,
       "watch": 5,
-      "low_signal": 5,
-      "elevated_watch": 1
+      "low_signal": 6,
+      "none_observed": 31
     }
   },
   "facilities": [
@@ -195,19 +193,23 @@
       "region": "US Gulf Coast / Texas",
       "assetType": "refinery",
       "sourceNote": "EIA/HIFLD Petroleum_Refineries_US_2021 shapefile; row Company=Motiva Enterprises LLC; Site=Port Arthur; State=Texas; PADD=3; AD_Mbpd=639.7; Period=As of Jan. 1 2021; point converted to +/-0.05 degree FIRMS watch box; sourceUrl=https://www.eia.gov/maps/map_data/Petroleum_Refineries_US_EIA.zip",
-      "sourceAgreement": "0/3",
+      "sourceAgreement": "2/3",
       "sourceStatus": "partial",
       "requestErrorCount": 1,
-      "rowCount": 0,
-      "latestAcqAt": null,
-      "maxFrp": null,
-      "confidenceCounts": {},
+      "rowCount": 11,
+      "latestAcqAt": "2026-12-31T08:22:00Z",
+      "maxFrp": 2.65,
+      "confidenceCounts": {
+        "n": 11
+      },
       "highConfidenceCount": 0,
       "frpOver50Count": 0,
       "frpOver100Count": 0,
-      "dayNightCounts": {},
-      "latestAgeHours": null,
-      "rawSignalLevel": "none_observed",
+      "dayNightCounts": {
+        "N": 11
+      },
+      "latestAgeHours": 6.9,
+      "rawSignalLevel": "watch",
       "baselineComparison": {
         "status": "established",
         "sampleCount": 193,
@@ -220,8 +222,8 @@
         "frpOver50CountP95": 0,
         "frpOver100CountP95": 0,
         "sourcesWithDetectionsP95": 3,
-        "sourcesWithDetections": 0,
-        "sourceRepeatMet": false,
+        "sourcesWithDetections": 2,
+        "sourceRepeatMet": true,
         "rowCountAboveP95": false,
         "maxFrpAboveP95": false,
         "highConfidenceAboveP95": false,
@@ -231,10 +233,10 @@
         "elevatedRepeatedObservation": false,
         "reason": "source_coverage_incomplete_or_changed"
       },
-      "anomalyLevel": "none_observed",
+      "anomalyLevel": "watch",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "usgc_refinery_marathon_galveston_bay_tx",
@@ -242,23 +244,23 @@
       "region": "US Gulf Coast / Texas",
       "assetType": "refinery",
       "sourceNote": "EIA/HIFLD Petroleum_Refineries_US_2021 shapefile; row Company=MARATHON PETROLEUM CO LP; Site=Galveston Bay; State=Texas; PADD=3; AD_Mbpd=625.0; Period=As of Jan. 1 2021; point converted to +/-0.05 degree FIRMS watch box; sourceUrl=https://www.eia.gov/maps/map_data/Petroleum_Refineries_US_EIA.zip",
-      "sourceAgreement": "2/3",
+      "sourceAgreement": "1/3",
       "sourceStatus": "partial",
       "requestErrorCount": 1,
-      "rowCount": 12,
-      "latestAcqAt": "2026-12-30T08:43:00Z",
-      "maxFrp": 1.98,
+      "rowCount": 1,
+      "latestAcqAt": "2026-12-31T08:22:00Z",
+      "maxFrp": 0.93,
       "confidenceCounts": {
-        "n": 12
+        "n": 1
       },
       "highConfidenceCount": 0,
       "frpOver50Count": 0,
       "frpOver100Count": 0,
       "dayNightCounts": {
-        "N": 12
+        "N": 1
       },
-      "latestAgeHours": 6.4,
-      "rawSignalLevel": "watch",
+      "latestAgeHours": 6.9,
+      "rawSignalLevel": "low_signal",
       "baselineComparison": {
         "status": "established",
         "sampleCount": 193,
@@ -271,8 +273,8 @@
         "frpOver50CountP95": 0,
         "frpOver100CountP95": 0,
         "sourcesWithDetectionsP95": 3,
-        "sourcesWithDetections": 2,
-        "sourceRepeatMet": true,
+        "sourcesWithDetections": 1,
+        "sourceRepeatMet": false,
         "rowCountAboveP95": false,
         "maxFrpAboveP95": false,
         "highConfidenceAboveP95": false,
@@ -282,10 +284,10 @@
         "elevatedRepeatedObservation": false,
         "reason": "source_coverage_incomplete_or_changed"
       },
-      "anomalyLevel": "watch",
+      "anomalyLevel": "low_signal",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "usgc_refinery_marathon_garyville_la",
@@ -293,19 +295,23 @@
       "region": "US Gulf Coast / Louisiana",
       "assetType": "refinery",
       "sourceNote": "EIA/HIFLD Petroleum_Refineries_US_2021 shapefile; row Company=MARATHON PETROLEUM CO LP; Site=Garyville; State=Louisiana; PADD=3; AD_Mbpd=608.0; Period=As of Jan. 1 2021; point converted to +/-0.05 degree FIRMS watch box; sourceUrl=https://www.eia.gov/maps/map_data/Petroleum_Refineries_US_EIA.zip",
-      "sourceAgreement": "0/3",
+      "sourceAgreement": "1/3",
       "sourceStatus": "partial",
       "requestErrorCount": 1,
-      "rowCount": 0,
-      "latestAcqAt": null,
-      "maxFrp": null,
-      "confidenceCounts": {},
+      "rowCount": 2,
+      "latestAcqAt": "2026-12-31T07:39:00Z",
+      "maxFrp": 2.02,
+      "confidenceCounts": {
+        "n": 2
+      },
       "highConfidenceCount": 0,
       "frpOver50Count": 0,
       "frpOver100Count": 0,
-      "dayNightCounts": {},
-      "latestAgeHours": null,
-      "rawSignalLevel": "none_observed",
+      "dayNightCounts": {
+        "N": 2
+      },
+      "latestAgeHours": 7.6,
+      "rawSignalLevel": "low_signal",
       "baselineComparison": {
         "status": "established",
         "sampleCount": 193,
@@ -318,7 +324,7 @@
         "frpOver50CountP95": 0,
         "frpOver100CountP95": 0,
         "sourcesWithDetectionsP95": 3,
-        "sourcesWithDetections": 0,
+        "sourcesWithDetections": 1,
         "sourceRepeatMet": false,
         "rowCountAboveP95": false,
         "maxFrpAboveP95": false,
@@ -329,10 +335,10 @@
         "elevatedRepeatedObservation": false,
         "reason": "source_coverage_incomplete_or_changed"
       },
-      "anomalyLevel": "none_observed",
+      "anomalyLevel": "low_signal",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "usgc_refinery_exxon_baytown_tx",
@@ -340,23 +346,23 @@
       "region": "US Gulf Coast / Texas",
       "assetType": "refinery",
       "sourceNote": "EIA/HIFLD Petroleum_Refineries_US_2021 shapefile; row Company=EXXONMOBIL REFINING & SUPPLY CO; Site=Baytown; State=Texas; PADD=3; AD_Mbpd=584.0; Period=As of Jan. 1 2021; point converted to +/-0.05 degree FIRMS watch box; sourceUrl=https://www.eia.gov/maps/map_data/Petroleum_Refineries_US_EIA.zip",
-      "sourceAgreement": "2/3",
+      "sourceAgreement": "1/3",
       "sourceStatus": "partial",
       "requestErrorCount": 1,
-      "rowCount": 10,
-      "latestAcqAt": "2026-12-30T08:43:00Z",
-      "maxFrp": 3.63,
+      "rowCount": 3,
+      "latestAcqAt": "2026-12-31T07:39:00Z",
+      "maxFrp": 1.61,
       "confidenceCounts": {
-        "n": 10
+        "n": 3
       },
       "highConfidenceCount": 0,
       "frpOver50Count": 0,
       "frpOver100Count": 0,
       "dayNightCounts": {
-        "N": 10
+        "N": 3
       },
-      "latestAgeHours": 6.4,
-      "rawSignalLevel": "watch",
+      "latestAgeHours": 7.6,
+      "rawSignalLevel": "low_signal",
       "baselineComparison": {
         "status": "established",
         "sampleCount": 193,
@@ -365,6 +371,57 @@
         "lastSampleAt": "2026-09-05T04:33:15.490Z",
         "rowCountP95": 10,
         "maxFrpP95": 6.62,
+        "highConfidenceCountP95": 0,
+        "frpOver50CountP95": 0,
+        "frpOver100CountP95": 0,
+        "sourcesWithDetectionsP95": 3,
+        "sourcesWithDetections": 1,
+        "sourceRepeatMet": false,
+        "rowCountAboveP95": false,
+        "maxFrpAboveP95": false,
+        "highConfidenceAboveP95": false,
+        "frpOver50AboveP95": false,
+        "aboveBaselineStrength": false,
+        "repeatedObservation": false,
+        "elevatedRepeatedObservation": false,
+        "reason": "source_coverage_incomplete_or_changed"
+      },
+      "anomalyLevel": "low_signal",
+      "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
+      "baselineStatus": "established",
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+    },
+    {
+      "id": "usgc_refinery_exxon_baton_rouge_la",
+      "label": "ExxonMobil Baton Rouge refinery",
+      "region": "US Gulf Coast / Louisiana",
+      "assetType": "refinery",
+      "sourceNote": "EIA/HIFLD Petroleum_Refineries_US_2021 shapefile; row Company=EXXONMOBIL REFINING & SUPPLY CO; Site=Baton Rouge; State=Louisiana; PADD=3; AD_Mbpd=542.0; Period=As of Jan. 1 2021; point converted to +/-0.05 degree FIRMS watch box; sourceUrl=https://www.eia.gov/maps/map_data/Petroleum_Refineries_US_EIA.zip",
+      "sourceAgreement": "2/3",
+      "sourceStatus": "partial",
+      "requestErrorCount": 1,
+      "rowCount": 4,
+      "latestAcqAt": "2026-12-31T08:22:00Z",
+      "maxFrp": 3.45,
+      "confidenceCounts": {
+        "n": 4
+      },
+      "highConfidenceCount": 0,
+      "frpOver50Count": 0,
+      "frpOver100Count": 0,
+      "dayNightCounts": {
+        "N": 4
+      },
+      "latestAgeHours": 6.9,
+      "rawSignalLevel": "low_signal",
+      "baselineComparison": {
+        "status": "established",
+        "sampleCount": 193,
+        "requiredSampleCount": 8,
+        "windowDays": 35.48,
+        "lastSampleAt": "2026-09-05T04:33:15.490Z",
+        "rowCountP95": 9,
+        "maxFrpP95": 5.72,
         "highConfidenceCountP95": 0,
         "frpOver50CountP95": 0,
         "frpOver100CountP95": 0,
@@ -380,57 +437,10 @@
         "elevatedRepeatedObservation": false,
         "reason": "source_coverage_incomplete_or_changed"
       },
-      "anomalyLevel": "watch",
+      "anomalyLevel": "low_signal",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
-    },
-    {
-      "id": "usgc_refinery_exxon_baton_rouge_la",
-      "label": "ExxonMobil Baton Rouge refinery",
-      "region": "US Gulf Coast / Louisiana",
-      "assetType": "refinery",
-      "sourceNote": "EIA/HIFLD Petroleum_Refineries_US_2021 shapefile; row Company=EXXONMOBIL REFINING & SUPPLY CO; Site=Baton Rouge; State=Louisiana; PADD=3; AD_Mbpd=542.0; Period=As of Jan. 1 2021; point converted to +/-0.05 degree FIRMS watch box; sourceUrl=https://www.eia.gov/maps/map_data/Petroleum_Refineries_US_EIA.zip",
-      "sourceAgreement": "0/3",
-      "sourceStatus": "partial",
-      "requestErrorCount": 1,
-      "rowCount": 0,
-      "latestAcqAt": null,
-      "maxFrp": null,
-      "confidenceCounts": {},
-      "highConfidenceCount": 0,
-      "frpOver50Count": 0,
-      "frpOver100Count": 0,
-      "dayNightCounts": {},
-      "latestAgeHours": null,
-      "rawSignalLevel": "none_observed",
-      "baselineComparison": {
-        "status": "established",
-        "sampleCount": 193,
-        "requiredSampleCount": 8,
-        "windowDays": 35.48,
-        "lastSampleAt": "2026-09-05T04:33:15.490Z",
-        "rowCountP95": 9,
-        "maxFrpP95": 5.72,
-        "highConfidenceCountP95": 0,
-        "frpOver50CountP95": 0,
-        "frpOver100CountP95": 0,
-        "sourcesWithDetectionsP95": 3,
-        "sourcesWithDetections": 0,
-        "sourceRepeatMet": false,
-        "rowCountAboveP95": false,
-        "maxFrpAboveP95": false,
-        "highConfidenceAboveP95": false,
-        "frpOver50AboveP95": false,
-        "aboveBaselineStrength": false,
-        "repeatedObservation": false,
-        "elevatedRepeatedObservation": false,
-        "reason": "source_coverage_incomplete_or_changed"
-      },
-      "anomalyLevel": "none_observed",
-      "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
-      "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "usgc_refinery_citgo_lake_charles_la",
@@ -441,19 +451,19 @@
       "sourceAgreement": "2/3",
       "sourceStatus": "partial",
       "requestErrorCount": 1,
-      "rowCount": 6,
-      "latestAcqAt": "2026-12-30T07:58:00Z",
-      "maxFrp": 3.83,
+      "rowCount": 8,
+      "latestAcqAt": "2026-12-31T08:22:00Z",
+      "maxFrp": 2.35,
       "confidenceCounts": {
-        "n": 6
+        "n": 8
       },
       "highConfidenceCount": 0,
       "frpOver50Count": 0,
       "frpOver100Count": 0,
       "dayNightCounts": {
-        "N": 6
+        "N": 8
       },
-      "latestAgeHours": 7.2,
+      "latestAgeHours": 6.9,
       "rawSignalLevel": "watch",
       "baselineComparison": {
         "status": "established",
@@ -481,7 +491,7 @@
       "anomalyLevel": "watch",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "usgc_refinery_exxon_beaumont_tx",
@@ -489,19 +499,23 @@
       "region": "US Gulf Coast / Texas",
       "assetType": "refinery",
       "sourceNote": "EIA/HIFLD Petroleum_Refineries_US_2021 shapefile; row Company=EXXONMOBIL REFINING & SUPPLY CO; Site=Beaumont; State=Texas; PADD=3; AD_Mbpd=384.4; Period=As of Jan. 1 2021; point converted to +/-0.05 degree FIRMS watch box; sourceUrl=https://www.eia.gov/maps/map_data/Petroleum_Refineries_US_EIA.zip",
-      "sourceAgreement": "0/3",
+      "sourceAgreement": "1/3",
       "sourceStatus": "partial",
       "requestErrorCount": 1,
-      "rowCount": 0,
-      "latestAcqAt": null,
-      "maxFrp": null,
-      "confidenceCounts": {},
+      "rowCount": 4,
+      "latestAcqAt": "2026-12-31T07:39:00Z",
+      "maxFrp": 4.15,
+      "confidenceCounts": {
+        "n": 4
+      },
       "highConfidenceCount": 0,
       "frpOver50Count": 0,
       "frpOver100Count": 0,
-      "dayNightCounts": {},
-      "latestAgeHours": null,
-      "rawSignalLevel": "none_observed",
+      "dayNightCounts": {
+        "N": 4
+      },
+      "latestAgeHours": 7.6,
+      "rawSignalLevel": "low_signal",
       "baselineComparison": {
         "status": "established",
         "sampleCount": 193,
@@ -514,7 +528,7 @@
         "frpOver50CountP95": 0,
         "frpOver100CountP95": 0,
         "sourcesWithDetectionsP95": 3,
-        "sourcesWithDetections": 0,
+        "sourcesWithDetections": 1,
         "sourceRepeatMet": false,
         "rowCountAboveP95": false,
         "maxFrpAboveP95": false,
@@ -525,10 +539,10 @@
         "elevatedRepeatedObservation": false,
         "reason": "source_coverage_incomplete_or_changed"
       },
-      "anomalyLevel": "none_observed",
+      "anomalyLevel": "low_signal",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "usgc_refinery_deer_park_tx",
@@ -539,19 +553,19 @@
       "sourceAgreement": "2/3",
       "sourceStatus": "partial",
       "requestErrorCount": 1,
-      "rowCount": 6,
-      "latestAcqAt": "2026-12-30T08:43:00Z",
-      "maxFrp": 1.78,
+      "rowCount": 5,
+      "latestAcqAt": "2026-12-31T08:22:00Z",
+      "maxFrp": 1.9,
       "confidenceCounts": {
-        "n": 6
+        "n": 5
       },
       "highConfidenceCount": 0,
       "frpOver50Count": 0,
       "frpOver100Count": 0,
       "dayNightCounts": {
-        "N": 6
+        "N": 5
       },
-      "latestAgeHours": 6.4,
+      "latestAgeHours": 6.9,
       "rawSignalLevel": "watch",
       "baselineComparison": {
         "status": "established",
@@ -579,7 +593,7 @@
       "anomalyLevel": "watch",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "usgc_refinery_valero_corpus_christi_tx",
@@ -587,23 +601,19 @@
       "region": "US Gulf Coast / Texas",
       "assetType": "refinery",
       "sourceNote": "EIA/HIFLD Petroleum_Refineries_US_2021 shapefile; row Company=VALERO REFINING CO TEXAS LP; Site=Corpus Christi; State=Texas; PADD=3; AD_Mbpd=297.0; Period=As of Jan. 1 2021; point converted to +/-0.05 degree FIRMS watch box; sourceUrl=https://www.eia.gov/maps/map_data/Petroleum_Refineries_US_EIA.zip",
-      "sourceAgreement": "2/3",
+      "sourceAgreement": "0/3",
       "sourceStatus": "partial",
       "requestErrorCount": 1,
-      "rowCount": 5,
-      "latestAcqAt": "2026-12-30T08:41:00Z",
-      "maxFrp": 2.03,
-      "confidenceCounts": {
-        "n": 5
-      },
+      "rowCount": 0,
+      "latestAcqAt": null,
+      "maxFrp": null,
+      "confidenceCounts": {},
       "highConfidenceCount": 0,
       "frpOver50Count": 0,
       "frpOver100Count": 0,
-      "dayNightCounts": {
-        "N": 5
-      },
-      "latestAgeHours": 6.5,
-      "rawSignalLevel": "watch",
+      "dayNightCounts": {},
+      "latestAgeHours": null,
+      "rawSignalLevel": "none_observed",
       "baselineComparison": {
         "status": "established",
         "sampleCount": 193,
@@ -616,8 +626,8 @@
         "frpOver50CountP95": 0,
         "frpOver100CountP95": 0,
         "sourcesWithDetectionsP95": 3,
-        "sourcesWithDetections": 2,
-        "sourceRepeatMet": true,
+        "sourcesWithDetections": 0,
+        "sourceRepeatMet": false,
         "rowCountAboveP95": false,
         "maxFrpAboveP95": false,
         "highConfidenceAboveP95": false,
@@ -627,10 +637,10 @@
         "elevatedRepeatedObservation": false,
         "reason": "source_coverage_incomplete_or_changed"
       },
-      "anomalyLevel": "watch",
+      "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "usgc_refinery_phillips_sweeny_tx",
@@ -641,19 +651,19 @@
       "sourceAgreement": "2/3",
       "sourceStatus": "partial",
       "requestErrorCount": 1,
-      "rowCount": 3,
-      "latestAcqAt": "2026-12-30T08:41:00Z",
-      "maxFrp": 2.72,
+      "rowCount": 2,
+      "latestAcqAt": "2026-12-31T08:22:00Z",
+      "maxFrp": 2.43,
       "confidenceCounts": {
-        "n": 3
+        "n": 2
       },
       "highConfidenceCount": 0,
       "frpOver50Count": 0,
       "frpOver100Count": 0,
       "dayNightCounts": {
-        "N": 3
+        "N": 2
       },
-      "latestAgeHours": 6.5,
+      "latestAgeHours": 6.9,
       "rawSignalLevel": "low_signal",
       "baselineComparison": {
         "status": "established",
@@ -681,7 +691,7 @@
       "anomalyLevel": "low_signal",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "usgc_refinery_phillips_belle_chasse_la",
@@ -728,7 +738,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "usgc_refinery_shell_norco_la",
@@ -736,23 +746,23 @@
       "region": "US Gulf Coast / Louisiana",
       "assetType": "refinery",
       "sourceNote": "EIA/HIFLD Petroleum_Refineries_US_2021 shapefile; row Company=SHELL OIL PRODUCTS US; Site=Norco; State=Louisiana; PADD=3; AD_Mbpd=250.0; Period=As of Jan. 1 2021; point converted to +/-0.05 degree FIRMS watch box; sourceUrl=https://www.eia.gov/maps/map_data/Petroleum_Refineries_US_EIA.zip",
-      "sourceAgreement": "1/3",
+      "sourceAgreement": "2/3",
       "sourceStatus": "partial",
       "requestErrorCount": 1,
-      "rowCount": 4,
-      "latestAcqAt": "2026-12-30T08:43:00Z",
-      "maxFrp": 2.41,
+      "rowCount": 11,
+      "latestAcqAt": "2026-12-31T08:22:00Z",
+      "maxFrp": 1.79,
       "confidenceCounts": {
-        "n": 4
+        "n": 11
       },
       "highConfidenceCount": 0,
       "frpOver50Count": 0,
       "frpOver100Count": 0,
       "dayNightCounts": {
-        "N": 4
+        "N": 11
       },
-      "latestAgeHours": 6.4,
-      "rawSignalLevel": "low_signal",
+      "latestAgeHours": 6.9,
+      "rawSignalLevel": "watch",
       "baselineComparison": {
         "status": "established",
         "sampleCount": 193,
@@ -765,8 +775,8 @@
         "frpOver50CountP95": 0,
         "frpOver100CountP95": 0,
         "sourcesWithDetectionsP95": 3,
-        "sourcesWithDetections": 1,
-        "sourceRepeatMet": false,
+        "sourcesWithDetections": 2,
+        "sourceRepeatMet": true,
         "rowCountAboveP95": false,
         "maxFrpAboveP95": false,
         "highConfidenceAboveP95": false,
@@ -776,10 +786,10 @@
         "elevatedRepeatedObservation": false,
         "reason": "source_coverage_incomplete_or_changed"
       },
-      "anomalyLevel": "low_signal",
+      "anomalyLevel": "watch",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_saudi_oil_terminal_ras_tanura",
@@ -826,7 +836,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_saudi_oil_processing_abqaiq_buqayq",
@@ -873,7 +883,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_saudi_gosp_khurais",
@@ -920,7 +930,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_saudi_oil_field_shaybah",
@@ -967,7 +977,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_saudi_port_yanbu_industrial_city",
@@ -1014,7 +1024,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_saudi_port_jazan",
@@ -1061,7 +1071,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_iran_oil_terminal_kharg_island",
@@ -1108,7 +1118,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_iran_refinery_tehran_oil_refinery",
@@ -1155,7 +1165,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_iran_refinery_area_abadan",
@@ -1163,23 +1173,19 @@
       "region": "Middle East / Iran",
       "assetType": "refinery_area",
       "sourceNote": "NGA GNS country file Iran.txt; row full_name=Abadan; desig_cd=PPLA2; fc=P; cc_ft=IRN; adm1=IR-06; lat_dd=30.3392; long_dd=48.3043; mod_dt_ft=2014-08-08T00:00:00.000Z; point converted to +/-0.05 degree FIRMS watch box. NIORDC contact/refineries pages separately list Abadan Oil Refining Company. This is a refinery-area proxy from the official Abadan place point, not a facility polygon; sourceUrl=https://geonames.nga.mil/geonames/GNSData/Iran.zip",
-      "sourceAgreement": "1/3",
+      "sourceAgreement": "0/3",
       "sourceStatus": "partial",
       "requestErrorCount": 1,
-      "rowCount": 1,
-      "latestAcqAt": "2026-12-30T09:49:00Z",
-      "maxFrp": 3.76,
-      "confidenceCounts": {
-        "n": 1
-      },
+      "rowCount": 0,
+      "latestAcqAt": null,
+      "maxFrp": null,
+      "confidenceCounts": {},
       "highConfidenceCount": 0,
       "frpOver50Count": 0,
       "frpOver100Count": 0,
-      "dayNightCounts": {
-        "D": 1
-      },
-      "latestAgeHours": 5.3,
-      "rawSignalLevel": "low_signal",
+      "dayNightCounts": {},
+      "latestAgeHours": null,
+      "rawSignalLevel": "none_observed",
       "baselineComparison": {
         "status": "established",
         "sampleCount": 193,
@@ -1192,7 +1198,7 @@
         "frpOver50CountP95": 0,
         "frpOver100CountP95": 0,
         "sourcesWithDetectionsP95": 1,
-        "sourcesWithDetections": 1,
+        "sourcesWithDetections": 0,
         "sourceRepeatMet": false,
         "rowCountAboveP95": false,
         "maxFrpAboveP95": false,
@@ -1203,10 +1209,10 @@
         "elevatedRepeatedObservation": false,
         "reason": "source_coverage_incomplete_or_changed"
       },
-      "anomalyLevel": "low_signal",
+      "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_iran_refinery_area_bandar_abbas",
@@ -1253,7 +1259,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_iran_energy_area_asaluyeh",
@@ -1300,7 +1306,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_israel_refinery_area_haifa_bay",
@@ -1308,23 +1314,19 @@
       "region": "Middle East / Israel",
       "assetType": "refinery_area",
       "sourceNote": "NGA GNS country file Israel.txt; row full_name=Haifa Bay Area; desig_cd=VAL; fc=T; cc_ft=ISR; adm1=IL-HA; lat_dd=32.870326; long_dd=35.081473; mod_dt_ft=2014-08-25T00:00:00.000Z; point converted to +/-0.05 degree FIRMS watch box. Bazan public page separately states Oil Refineries Ltd. is located in the Haifa Bay area. This is a refinery-area proxy from the official bay-area point, not a facility polygon; sourceUrl=https://geonames.nga.mil/geonames/GNSData/Israel.zip",
-      "sourceAgreement": "1/3",
+      "sourceAgreement": "0/3",
       "sourceStatus": "partial",
       "requestErrorCount": 1,
-      "rowCount": 1,
-      "latestAcqAt": "2026-12-30T10:49:00Z",
-      "maxFrp": 1.61,
-      "confidenceCounts": {
-        "n": 1
-      },
+      "rowCount": 0,
+      "latestAcqAt": null,
+      "maxFrp": null,
+      "confidenceCounts": {},
       "highConfidenceCount": 0,
       "frpOver50Count": 0,
       "frpOver100Count": 0,
-      "dayNightCounts": {
-        "D": 1
-      },
-      "latestAgeHours": 4.3,
-      "rawSignalLevel": "low_signal",
+      "dayNightCounts": {},
+      "latestAgeHours": null,
+      "rawSignalLevel": "none_observed",
       "baselineComparison": {
         "status": "established",
         "sampleCount": 193,
@@ -1337,7 +1339,7 @@
         "frpOver50CountP95": 0,
         "frpOver100CountP95": 0,
         "sourcesWithDetectionsP95": 2,
-        "sourcesWithDetections": 1,
+        "sourcesWithDetections": 0,
         "sourceRepeatMet": false,
         "rowCountAboveP95": false,
         "maxFrpAboveP95": false,
@@ -1348,10 +1350,10 @@
         "elevatedRepeatedObservation": false,
         "reason": "source_coverage_incomplete_or_changed"
       },
-      "anomalyLevel": "low_signal",
+      "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_israel_refinery_area_ashdod",
@@ -1398,7 +1400,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_israel_port_eilat",
@@ -1445,7 +1447,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_uae_ruwais_refinery_area",
@@ -1492,7 +1494,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_uae_jebel_dhanna_terminal_area",
@@ -1539,7 +1541,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_uae_das_island_terminal_area",
@@ -1547,23 +1549,19 @@
       "region": "Middle East / UAE / Abu Dhabi",
       "assetType": "export_terminal_proxy",
       "sourceNote": "NGA GNS country file official point; country=United Arab Emirates; full_name=Das Island Terminal; desig_cd=TRMO; fc=S; cc_ft=ARE; adm1=AE-AZ; mod_dt_ft=1993-12-13T00:00:00.000Z; point converted to +/-0.05 degree FIRMS watch box; sourceUrl=https://geonames.nga.mil/geonames/GNSData/United%20Arab%20Emirates.zip",
-      "sourceAgreement": "1/3",
+      "sourceAgreement": "0/3",
       "sourceStatus": "partial",
       "requestErrorCount": 1,
-      "rowCount": 1,
-      "latestAcqAt": "2026-12-30T09:47:00Z",
-      "maxFrp": 5.42,
-      "confidenceCounts": {
-        "n": 1
-      },
+      "rowCount": 0,
+      "latestAcqAt": null,
+      "maxFrp": null,
+      "confidenceCounts": {},
       "highConfidenceCount": 0,
       "frpOver50Count": 0,
       "frpOver100Count": 0,
-      "dayNightCounts": {
-        "D": 1
-      },
-      "latestAgeHours": 5.4,
-      "rawSignalLevel": "low_signal",
+      "dayNightCounts": {},
+      "latestAgeHours": null,
+      "rawSignalLevel": "none_observed",
       "baselineComparison": {
         "status": "established",
         "sampleCount": 193,
@@ -1576,7 +1574,7 @@
         "frpOver50CountP95": 4,
         "frpOver100CountP95": 1,
         "sourcesWithDetectionsP95": 3,
-        "sourcesWithDetections": 1,
+        "sourcesWithDetections": 0,
         "sourceRepeatMet": false,
         "rowCountAboveP95": false,
         "maxFrpAboveP95": false,
@@ -1587,10 +1585,10 @@
         "elevatedRepeatedObservation": false,
         "reason": "source_coverage_incomplete_or_changed"
       },
-      "anomalyLevel": "low_signal",
+      "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_uae_fujairah_energy_port_area",
@@ -1637,7 +1635,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_qatar_ras_laffan_energy_port_area",
@@ -1684,7 +1682,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_qatar_mesaieed_industrial_port_area",
@@ -1731,7 +1729,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_qatar_dukhan_oilfield_area",
@@ -1778,7 +1776,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_qatar_halul_terminal_area",
@@ -1825,7 +1823,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_kuwait_mina_al_ahmadi_terminal_area",
@@ -1872,7 +1870,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_kuwait_mina_abdullah_terminal_area",
@@ -1919,7 +1917,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_kuwait_shuaiba_port_refinery_area",
@@ -1966,7 +1964,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_kuwait_burgan_oilfield_area",
@@ -2013,7 +2011,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_iraq_khawr_al_amaya_terminal_area",
@@ -2060,7 +2058,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_iraq_zubair_oilfield_area",
@@ -2107,7 +2105,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_iraq_rumaila_oilfield_area",
@@ -2118,21 +2116,20 @@
       "sourceAgreement": "2/3",
       "sourceStatus": "partial",
       "requestErrorCount": 1,
-      "rowCount": 5,
-      "latestAcqAt": "2026-12-30T09:49:00Z",
-      "maxFrp": 12.27,
+      "rowCount": 6,
+      "latestAcqAt": "2026-12-31T10:28:00Z",
+      "maxFrp": 17.14,
       "confidenceCounts": {
-        "h": 2,
-        "n": 3
+        "n": 6
       },
-      "highConfidenceCount": 2,
+      "highConfidenceCount": 0,
       "frpOver50Count": 0,
       "frpOver100Count": 0,
       "dayNightCounts": {
-        "D": 5
+        "D": 6
       },
-      "latestAgeHours": 5.3,
-      "rawSignalLevel": "elevated_watch",
+      "latestAgeHours": 4.8,
+      "rawSignalLevel": "watch",
       "baselineComparison": {
         "status": "established",
         "sampleCount": 193,
@@ -2156,10 +2153,10 @@
         "elevatedRepeatedObservation": false,
         "reason": "source_coverage_incomplete_or_changed"
       },
-      "anomalyLevel": "elevated_watch",
+      "anomalyLevel": "watch",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     },
     {
       "id": "me_iraq_kirkuk_oilfield_area",
@@ -2206,7 +2203,7 @@
       "anomalyLevel": "none_observed",
       "anomalyLabelZh": "来源不完整或改变 · 暂不判断",
       "baselineStatus": "established",
-      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+      "noteZh": "本轮卫星覆盖不完整或组合改变；保留实际热源记录，暂停全轮基线比较，不判断重复异常或无异常。 历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
     }
   ],
   "productionImpact": {
@@ -2226,6 +2223,6 @@
     "生产展示只保留设施级聚合摘要,不保存 MAP_KEY、raw URL 或原始火点明细。",
     "基线与重复观测规则只用于人工复核分层,不确认事故、断供或油价方向。",
     "S-NPP 自 2026-11-02 15:40 UTC 永久停止数据；本轮仅保留仍可用来源的实际检出，不与旧三源基线混算。新源组合基线须单独审阅，不能把缺测当无异常。",
-    "历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 116.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
+    "历史基线时效：历史基线截至 2026-09-05T04:33:15.490Z,距本轮生成 117.4 天;基线参考较旧(间隔已超过其采样跨度),需复核适用性;历史窗口成熟度不代表近期有效,基线不会随每轮观测自动更新。"
   ]
 }
