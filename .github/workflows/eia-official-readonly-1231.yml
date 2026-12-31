@@ -1,0 +1,102 @@
+name: EIA single read-only observation 1231
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+on:
+  push:
+    branches: [diagnostics/eia-official-readonly-1231]
+permissions: {}
+jobs:
+  observe:
+    if: github.event.created && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+          token: ''
+      - name: Observe public EIA availability without checkout or credentials
+        shell: bash
+        run: |
+          node --input-type=module <<'OBSERVE'
+          const target = '2026-12-25', release = '2026-12-30';
+          const ids = ['WCESTUS1','WCSSTUS1','WDISTUS1','WGTSTUS1','WPULEUS3','WCRRIUS2','WGFUPUS2','WDIUPUS2'];
+          // Public weekly values from 1e5057f74. Nothing from this diagnostic enters a publisher.
+          const expected = [428269,255741,119384,226758,97.3,17258,8672,3469];
+          const unit = i => i<4 ? 'thousand barrels' : i===4 ? 'percent' : 'thousand barrels per day';
+          const report = obj => console.log('EIA_DIAG '+JSON.stringify(obj));
+          async function sample(label,url,inspect,options={}) {
+            const start=performance.now(),elapsed=()=>Math.round(performance.now()-start);
+            const trace={label};
+            try {
+              const r=await fetch(url,{signal:AbortSignal.timeout(15000),redirect:'manual',...options});
+              trace.status=r.status;
+              trace.headersMs=elapsed();
+              for(const key of ['age','x-cache','last-modified','date','cache-control','server','content-type','x-ratelimit-remaining','retry-after']) {
+                const v=r.headers.get(key);
+                if(v) trace[key]=v.replace(/[^a-zA-Z0-9 .,:/;_=()-]/g,'').slice(0,90);
+              }
+              const parts=[];
+              let bytes=0;
+              if(r.body) for await(const part of r.body) {
+                bytes+=part.length;
+                if(bytes>4500000) {trace.limit=true;break;}
+                parts.push(part);
+              }
+              trace.bodyMs=elapsed()-trace.headersMs;
+              trace.bytes=bytes;
+              const body=Buffer.concat(parts).toString();
+              if(!r.ok) {
+                trace.denial=/Access Restricted/i.test(body)?'restricted':/Access Denied/i.test(body)?'denied':'other';
+                trace.edge=/edgesuite\.net/i.test(body)?'edgesuite':/cloudfront/i.test(body)?'cloudfront':'unknown';
+              } else if(!trace.limit) Object.assign(trace,inspect(body));
+            } catch(e) {
+              trace.error=['TimeoutError','TypeError','SyntaxError'].includes(e.name)?e.name:'other';
+            }
+            trace.totalMs=elapsed();
+            report(trace);
+            return trace;
+          }
+          function inspectCsv(s) {
+            const [header,...lines]=s.trim().replace(/^\uFEFF/,'').split(/\r?\n/);
+            if(header!=='Release_Date,Date,Description,Sourcekey,Frequency,Value,Units,Suppression_Flag') return {schema:false};
+            // Inspect only the eight known simple records. Do not parse arbitrary CSV as a production feed.
+            const rows=lines.map(x=>x.split(','));
+            const matches=ids.map((id,i)=>{
+              const a=rows.filter(row=>row[3]===id&&row[4]==='Weekly');
+              const r=a[0];
+              return a.length===1&&r.length===8&&r[0]===release&&r[1]===target&&r[6]===unit(i)&&r[7]===''&&Number(r[5])===expected[i];
+            });
+            return {matched:matches.filter(Boolean).length,unverified:ids.filter((_,i)=>!matches[i])};
+          }
+          function inspectApi(s,selectors) {
+            const rows=JSON.parse(s)?.response?.data;
+            if(!Array.isArray(rows))return {schema:false};
+            return {rows:rows.length,series:selectors.map(id=>{
+              const a=rows.filter(r=>r.series===id);
+              const latest=a.map(r=>r.period).filter(p=>/^\d{4}-\d{2}-\d{2}$/.test(p)).sort().at(-1);
+              const hit=a.filter(r=>r.period===target);
+              return [id,latest,hit.length===1&&Number(hit[0].value)===expected[ids.indexOf(id)]];
+            })};
+          }
+          console.log('Runtime',process.version);
+          const www='https://www.eia.gov/';
+          await sample('DNav-single',www+'dnav/pet/hist/LeafHandler.ashx?n=PET&s=WCESTUS1&f=W',s=>({hasRelease:s.includes('12/30/2026')}));
+          await sample('archive-table2',www+'petroleum/supply/weekly/archive/2026/2026_12_30/download/psw02.2.csv',inspectCsv);
+          await sample('distribution-table2','https://ir.eia.gov/wpsr/psw02.2.csv',inspectCsv);
+          await sample('bulk-head',www+'opendata/bulk/PET.zip',()=>({}),{method:'HEAD'});
+          const api='https://api.eia.gov/v2/';
+          const options={headers:{'User-Agent':'GFRRBot/1.0'}};
+          const stop=t=>[401,403,429].includes(t.status)||t['x-ratelimit-remaining']==='0';
+          let blocked=false;
+          for (const id of ids) {
+            const t=await sample(id,api+'seriesid/PET.'+id+'.W?api_key=DEMO_KEY',s=>inspectApi(s,[id]),options);
+            if(stop(t)){blocked=true;break;}
+          }
+          if(!blocked) {
+            const q=new URL(api+'petroleum/stoc/wstk/data/?api_key=DEMO_KEY&frequency=weekly&data[0]=value&start=2021-10-01&end=2026-12-25&length=5000');
+            for (const id of ids.slice(0,4)) q.searchParams.append('facets[series][]',id);
+            await sample('weekly-stocks',q,s=>inspectApi(s,ids.slice(0,4)),options);
+          }
+          OBSERVE

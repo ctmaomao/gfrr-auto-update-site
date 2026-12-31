@@ -4,6 +4,8 @@
 
 2026-12-25 做过一次瘦身。瘦身前的全文（356 行，含全部运行号、哈希和当时的验收回执）在标签 `archive/pre-r3b-backlog-2026-12-25`：[在 GitHub 上看](https://github.com/ctmaomao/gfrr-auto-update-site/blob/archive/pre-r3b-backlog-2026-12-25/docs/PROJECT_BACKLOG.md)，或用 `git show archive/pre-r3b-backlog-2026-12-25:docs/PROJECT_BACKLOG.md` 取回。旧 ADR 和旧报告里写「记录在 PROJECT_BACKLOG」的回执，也到那里找。移走不等于解除：下面没有列出、但在现行规则文件或 ADR 里的限制照旧有效。
 
+- 2026-12-31 油市 EIA 单次诊断。经用户授权，仅在独立诊断分支创建时运行一次只读 Actions，观察公开 API、DNav 和 WPSR 官方文件的可达性与同周一致性。不使用项目密钥、不写生产数据、不合入主线、不发布。
+
 ## Section 1 · 维护状态
 
 | 项 | 当前依据 / 职责 |
