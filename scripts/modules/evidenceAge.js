@@ -1,5 +1,5 @@
 // Display/audit clocks only. Published lights, counts and scores are immutable.
-import { nvdaRatioAgeAt } from './nvdaEvidencePolicy.js?v=macro-media-20261231b';
+import { nvdaRatioAgeAt } from './nvdaEvidencePolicy.js?v=odp-weekly-retention-20261231';
 const DAY = 86400000;
 export const BUBBLE_ISSUE_MAX_AGE_DAYS = 35; // Existing weekly publication policy.
 export function strictEvidenceDate(value) {

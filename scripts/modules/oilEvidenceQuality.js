@@ -1,5 +1,5 @@
 // Existing ODP evidence only: observation clocks and qualifications, never a new score.
-import { datedCrackSpreadError } from './datedCrackSpread.js?v=macro-media-20261231b';
+import { datedCrackSpreadError } from './datedCrackSpread.js?v=odp-weekly-retention-20261231';
 const DAY_MS = 86400000;
 export const ODP_PHYSICAL_KEYS = Object.freeze(['crudeStocksExSpr','sprStocks','distillateStocks','gasolineStocks','refineryUtilization','refinerCrudeInputs','demandGasolineSupplied','demandDistillateSupplied']);
 export function oilEvidenceNumber(value) {
@@ -110,7 +110,14 @@ export function qualifyOdpDisplay(oilData, radarData, nowMs = Date.now()) {
   for(const key of ['brentPrice','crackSpread','curve']) evidence[key]={...(evidence[key] || {}),...prices[key]};
   const weekly=ODP_PHYSICAL_KEYS.map(key=>evidence[key]);
   const builtMs=oilObservationMillis(oilData?.builtAt);
-  const physicalUsable=weekly.every(e=>e.sourceStatus==='live' && oilObservationMillis(e.asOfDate)<=builtMs) && new Set(weekly.map(e=>e.asOfDate)).size===1 && Number.isFinite(oilObservationMillis(oilData?.builtAt)) && oilObservationMillis(oilData.builtAt)<=nowMs;
+  const refresh=oilData?.ingestion?.weeklyRefresh;
+  const retainedUsable=refresh?.status==='retained' && refresh.attemptedAt===oilData.builtAt &&
+    Number.isInteger(refresh.alignedCount) && refresh.alignedCount>=0 && refresh.alignedCount<8 &&
+    /^[a-f0-9]{40}$/.test(refresh.snapshotCommit ?? '') &&
+    oilObservationMillis(refresh.targetWeek)<=oilObservationMillis(refresh.snapshotBuiltAt) &&
+    oilObservationMillis(refresh.snapshotBuiltAt)<=builtMs && nowMs<oilObservationMillis(refresh.validUntil) &&
+    weekly.every(e=>e.asOfDate===refresh.targetWeek);
+  const physicalUsable=(refresh===undefined || retainedUsable) && weekly.every(e=>e.sourceStatus==='live' && oilObservationMillis(e.asOfDate)<=builtMs) && new Set(weekly.map(e=>e.asOfDate)).size===1 && Number.isFinite(oilObservationMillis(oilData?.builtAt)) && oilObservationMillis(oilData.builtAt)<=nowMs;
   const pc=oilData?.signals?.priceContext || {};
   const publishedBrent=oilData?.evidence?.brentPrice || {};
   const brentMatches=oilObservationMillis(publishedBrent.asOfDate)===oilObservationMillis(prices.brentPrice.asOfDate)

@@ -392,6 +392,18 @@ test('permanent errors or invalid evidence stop the batch even alongside a retry
  }
 });
 
+test('validated pages in a rejected DNav batch can veto retention but cannot fill an API gap', async t=>{
+ const api = mixedApi(projectDnavCohort(readFixture,target,release,cutoff));
+ const f = networkFixture(key=>key==='WCSSTUS1' ? goodPage(key) : new Response('denied',{status:403}));
+ t.mock.method(globalThis,'fetch',f.fetchImpl);
+ const out = await selectEiaWeeklyCohort(api,allIds,afterRelease);
+ assert.equal(out.seriesById,api);
+ assert.equal(out.seriesById.WCSSTUS1.ok,false);
+ assert.equal(out.fallback,null);
+ assert.deepEqual(Object.keys(out.vetoRows),['WCSSTUS1']);
+ assert.deepEqual(out.vetoRows.WCSSTUS1.at(-1),{period:target,value:3917});
+});
+
 test('a second failure, mixed release, missing week or historical conflict retains the entire API map', async ()=>{
  for (const [replacement,reason] of [
   [unavailable,'http_503'],

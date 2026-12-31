@@ -28,6 +28,14 @@ for (let ms = Date.parse(FIRST_WEEK); ms <= Date.parse(LAST_WEEK); ms += 7 * DAY
 }
 const expires = Date.parse('2028-01-05T15:30:00.000Z');
 
+export function publishedEiaWindow(now) {
+  if (!Number.isFinite(now) || now >= expires) return null;
+  const index = releases.findLastIndex(([, at]) => Date.parse(at) <= now);
+  if (index < 0) return null;
+  const [week, releaseAt] = releases[index];
+  return {week, releaseAt, validUntil: releases[index + 1]?.[1] ?? new Date(expires).toISOString()};
+}
+
 // Only a complete, consistent refresh can replace the initial API snapshot.
 // A short response must not erase the history used for changes and seasonality.
 function validRefresh(previous, result, week) {
@@ -40,10 +48,9 @@ function validRefresh(previous, result, week) {
 
 export async function selectEiaWeeklyCohort(api, ids, now, probe, {refresh, report = () => {}} = {}) {
   const primary = {seriesById: api, fallback: null};
-  if (!Number.isFinite(now) || now >= expires) return primary;
-  const pin = releases.findLast(([, releaseAt]) => Date.parse(releaseAt) <= now);
+  const pin = publishedEiaWindow(now);
   if (!pin) return primary;
-  const [week, releaseAt] = pin;
+  const {week, releaseAt} = pin;
   const latest = id => api[id]?.series?.at(-1)?.period ?? '';
   // No downgrade if any API series is newer, or fetch if API has the whole week.
   const pending = ids.filter(id => latest(id) !== week);
@@ -54,6 +61,14 @@ export async function selectEiaWeeklyCohort(api, ids, now, probe, {refresh, repo
   // One revalidation per lagging/transient series, with one shared time budget.
   // Do not retry authentication, throttling or invalid data. Never splice weeks.
   const checked = {...api};
+  let conflict = false;
+  // An incomplete response can veto an older snapshot, never supply a missing row.
+  const vetoRows = {};
+  function onValidated(id, rows) {
+    const prior = new Map(checked[id]?.series?.map(row=>[row.period,row.value]));
+    if (rows.some(row=>row.period > week || (prior.has(row.period) && prior.get(row.period) !== row.value))) conflict = true;
+    (vetoRows[id] ??= []).push(...rows.slice(-14));
+  }
   if (refresh && pending.every(id => api[id]?.ok || /^(timeout|network_error|http_50[0234])$/.test(api[id]?.reason))) {
     const signal = AbortSignal.timeout(15_000);
     for (const id of pending) {
@@ -66,6 +81,9 @@ export async function selectEiaWeeklyCohort(api, ids, now, probe, {refresh, repo
         break;
       }
       if (!validRefresh(api[id], result, week)) {
+        if (result?.ok && Array.isArray(result.series)) {
+          onValidated(id, result.series);
+        }
         report(`API recheck ${id} rejected=${result?.reason || 'week_or_history_mismatch'}`);
         break;
       }
@@ -79,12 +97,12 @@ export async function selectEiaWeeklyCohort(api, ids, now, probe, {refresh, repo
 
   const reject = reason => {
     report(`DNav target=${week} rejected=${reason}`);
-    return primary;
+    return {...primary, checked, conflict, vetoRows, rejection:reason};
   };
   try {
     const {byId} = probe
       ? await probe(week, releaseAt, {now, project: true})
-      : await probeDnavCohort(week, releaseAt, {now, project: true, report});
+      : await probeDnavCohort(week, releaseAt, {now, project: true, report, onValidated});
     if (Object.keys(byId).length !== ids.length) return reject('incomplete_cohort');
     const seriesById = {};
     for (const id of ids) {
@@ -97,6 +115,7 @@ export async function selectEiaWeeklyCohort(api, ids, now, probe, {refresh, repo
       if (conflict) return reject(`overlap_conflict ${id} ${conflict.period}`);
       seriesById[id] = {ok: true, series: backup, dnavSha256: row.sha256};
     }
+    if (conflict) return reject('observation_conflict');
     report(`DNav aligned=${ids.length}/${ids.length} target=${week}`);
     return {seriesById, fallback: {asOfDate: week, scheduledReleaseAt: releaseAt}};
   } catch (error) {

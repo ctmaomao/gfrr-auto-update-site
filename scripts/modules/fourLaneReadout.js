@@ -5,8 +5,8 @@
 // tail-overlay floor. Missing or invalid records must stay distinguishable from
 // a valid empty list. The page consumer is renderOfrPrimary.js.
 
-import { snapshotDisplayHealth } from './snapshotFreshness.js?v=macro-media-20261231b';
-import { scoreAttributionText } from './macroOverviewNarrative.js?v=macro-media-20261231b';
+import { snapshotDisplayHealth } from './snapshotFreshness.js?v=odp-weekly-retention-20261231';
+import { scoreAttributionText } from './macroOverviewNarrative.js?v=odp-weekly-retention-20261231';
 
 const NUM = (v) => typeof v === 'number' && Number.isFinite(v);
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

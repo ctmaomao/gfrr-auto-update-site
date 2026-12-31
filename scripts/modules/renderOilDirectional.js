@@ -11,7 +11,7 @@
 // (guarded by check:oil-directional-zh-copy) — these are observational assessments,
 // not instructions.
 
-import { qualifyOdpDisplay, oilObservationMillis, oilEvidenceNumber, crackChangeText } from './oilEvidenceQuality.js?v=macro-media-20261231b';
+import { qualifyOdpDisplay, oilObservationMillis, oilEvidenceNumber, crackChangeText } from './oilEvidenceQuality.js?v=odp-weekly-retention-20261231';
 
 const $ = (id) => document.getElementById(id);
 
@@ -845,6 +845,18 @@ function renderEvidenceList(ev) {
   host.replaceChildren(...groups);
 }
 
+function weeklyRefreshNotice(refresh, usable) {
+  if (!refresh) return '';
+  const count = Number.isInteger(refresh.alignedCount) && refresh.alignedCount >= 0 && refresh.alignedCount < 8
+    ? `，首轮仅取得当周 ${refresh.alignedCount}/8 项` : '';
+  const reason = refresh.reason === 'access_denied' ? '官网拒绝访问。'
+    : refresh.reason === 'conflict' ? '数据存在冲突。' : '';
+  const message = `EIA 周度数据本次刷新失败${count}。${reason}`;
+  if (!usable) return message + '没有可沿用的同周完整快照。';
+  const stamp = refresh.snapshotBuiltAt.slice(0,16).replace('T',' ');
+  return message + `沿用 ${stamp}（协调世界时）已核验的全部 8 项，观察日为 ${refresh.targetWeek}。`;
+}
+
 export function renderOilDirectional({ oilData, radarData, worldOrderStressData, oilNewsEventWatchData }) {
   const qualified = qualifyOdpDisplay(oilData, radarData);
   const ev = qualified.evidence;
@@ -869,11 +881,13 @@ export function renderOilDirectional({ oilData, radarData, worldOrderStressData,
   setLeafText('odp-verdict', verdict);
   setLeafText('hero-odp-ref-verdict', verdict);
   setToneClass('odp-verdict', 'section-title', qualified.priceUsable ? FINAL_BIAS_TONE[finalBias] : '');
-  setLeafText('odp-headline', buildHeadline(finalBias, it, sig, qualified.priceUsable));
+  const refresh = oilData.ingestion?.weeklyRefresh;
+  setLeafText('odp-headline', weeklyRefreshNotice(refresh,qualified.physicalUsable) +
+    buildHeadline(finalBias, it, sig, qualified.priceUsable));
   setLeafText('odp-physical-bias', qualified.physicalUsable ? (PHYSICAL_BIAS_ZH[it.physicalBias] || '未知') : '数据不足或已超龄');
   setLeafText('odp-divergence', qualified.priceUsable && qualified.physicalUsable ? (DIVERGENCE_ZH[it.divergence] || '关系未知') : '未知：缺少合格可比价格或周度依据');
   setLeafText('odp-confidence', '美国周度统计，不是油价预测置信度');
-  setLeafText('odp-data-sufficiency', qualified.physicalUsable ? '8 项美国统计同周可用' : '不足：缺失、异期或超龄');
+  setLeafText('odp-data-sufficiency', qualified.physicalUsable ? (refresh ? '沿用同周完整快照（8 项）' : '8 项美国统计同周可用') : '不足：缺失、异期或超龄');
   setLeafText('odp-asof', crudeAsOf);
   const brent = ev.brentPrice || {};
   const brentSource = /fred/i.test(brent.quoteSource || brent.source || '') ? 'FRED/EIA 现货' : /eia/i.test(brent.quoteSource || brent.source || '') ? 'EIA 现货' : '来源待核';

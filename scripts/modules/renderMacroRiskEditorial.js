@@ -1,4 +1,4 @@
-import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=macro-media-20261231b';
+import { isOfrEditorialVisible } from './macroRiskEditorialOfrContract.js?v=odp-weekly-retention-20261231';
 
 const MAX_AGE_HOURS = 30;
 
