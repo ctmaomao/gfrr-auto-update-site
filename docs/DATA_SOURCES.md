@@ -442,7 +442,7 @@ See [`CHINA_MACRO_LIQUIDITY_PROPERTY_SOURCE_REVIEW.md`](CHINA_MACRO_LIQUIDITY_PR
 | **License** | 公开;US EIA Open Data API v2,需免费 `EIA_API_KEY`(GitHub secret;本地从 gitignored `manual-artifacts/eia-api-key.txt` 注入) |
 | **Route** | `/v2/seriesid/PET.<id>.W`(legacy 全 ID;裸 `WCESTUS1` 无效) |
 | **Refresh 频率** | Weekly(WPSR,周三发布上周五数据);PR1 一次性 build,PR1b 周度 workflow |
-| **失败 fallback** | API 单项超时默认 15 秒（`EIA_FETCH_TIMEOUT_MS`）。在[已核对的发布日历内](OIL_DIRECTIONAL_PRESSURE_SOURCE_REVIEW.md#dnav-bounded-cohort-fallback)，若缺口都来自滞后或临时请求失败，仅复查这些系列各至多一次，共用 15 秒。复查须保留原历史及数值、最近 14 周连续、整组对齐目标周。仍未齐则按原规则尝试一次 DNav 整批备用（8 项共用 15 秒）。任一备用校验失败保留首轮 API 结果，不拼接数据。Actions 单列目标周覆盖数和拒绝原因，`live` 只表示未超龄。 |
+| **失败 fallback** | API 单项超时默认 15 秒（`EIA_FETCH_TIMEOUT_MS`）。在[已核对的发布日历内](OIL_DIRECTIONAL_PRESSURE_SOURCE_REVIEW.md#dnav-bounded-cohort-fallback)，若缺口都来自滞后或临时请求失败，仅复查这些系列各至多一次，共用 15 秒。复查须保留原历史及数值、最近 14 周连续、整组对齐目标周。仍未齐则尝试 DNav 整批备用。8 项首轮共用 15 秒，仅当失败项均可重试时单独重取这些项一次，等待和重取共用 5 秒。限流等待规则见上方来源审查。整批校验失败保留首轮 API 结果，不拼接数据。Actions 显示目标周覆盖数、各项尝试的 HTTP 状态、耗时、校验结果和整批拒绝原因，`live` 只表示未超龄。 |
 | **影响 scoring?** | **否** — audit-only / display-only,独立文件 `data/oil-directional-pressure.json`;不进 `values.*`、scoring、decisionModel、executionLock、positionGuidance、cross-validation 或 Global Risk Heatmap |
 | **fetcher** | `scripts/oil-directional/build-oil-directional-pressure.mjs`(零依赖,ADR-0013:写 `data/` 不导入 devDep) |
 
