@@ -85,7 +85,8 @@ async function main() {
       }
     };
     writeJson(options.failureOutput, failureArtifact);
-    publicReason = publicFailureReason(classification.category, failureArtifact.requestDiagnostics.response);
+    publicReason = publicFailureReason(classification.category, failureArtifact.requestDiagnostics.response,
+      safeProviderDiagnostics(error.firstDraftDiagnostics, input, String(process.env.DEEPSEEK_API_KEY || '').trim()));
     if (recordDraftOutcome(classification.category, { reason: publicReason })) return;
     throw new Error(`${classification.category}; sanitized failure artifact=${options.failureOutput}`);
   }

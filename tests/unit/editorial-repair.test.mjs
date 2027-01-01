@@ -321,8 +321,8 @@ test('the safe receipt names the failure category, including failures with no pr
 });
 
 // 2027-01-01: the rewrite was refused for one word in the headline plus a second
-// finding the receipt could only call contract_invalid. The model had been told
-// the field and the rule, never the word, and the second kind had no location.
+// finding the receipt could only call contract_invalid. A rewrite request could
+// then name a field and a rule, never the word; the second kind had no location.
 test('a rejected Macro draft is told the exact words and fields; the log gets fixed codes only', async () => {
   const { input, output, at } = ofrEditorialFixture();
   const secret = 'fixture-not-secret';
@@ -367,7 +367,9 @@ test('every Macro rejection that names an object is located, has its own code an
     assert.ok(buildRepairUserPrompt('ORIGINAL', '{"draft":true}', { errors: validation.errors }).includes(fix), code);
   }
   // Findings without a field are still named, and a long list is cut with its count.
-  const safe = safeProviderDiagnostics({ contract: { errors: ['headline must be nonempty text within bounds', 'watchNext array bounds invalid', 'OFR output exceeds size limit', 'keyTensions unexpected field'] } }, input);
+  const general = ['headline must be nonempty text within bounds', 'watchNext array bounds invalid', 'OFR output exceeds size limit', 'keyTensions unexpected field'];
+  for (const message of general) assert.ok(buildRepairUserPrompt('ORIGINAL', '{"draft":true}', { errors: [message] }).includes('改法提示：\n'), message);
+  const safe = safeProviderDiagnostics({ contract: { errors: general } }, input);
   assert.equal(publicFailureReason('x', safe), 'x; draft=text_bounds,array_bounds,size_limit,object_shape');
   const many = Array.from({ length: 10 }, (_, i) => ({ fieldPath: `watchNext[${i}]`, claimPath: `watchNext[${i}]`, ruleCode: 'timeline_date' }));
   assert.match(publicFailureReason('x', safeProviderDiagnostics({ contract: { errors: [], claims: many } }, input)), /watchNext\[7\]:timeline_date,\+2$/u);
@@ -383,5 +385,29 @@ test('the Macro prompt names the refused wording, and the contract does refuse i
   for (const text of ['不构成仓位建议。', '这不一定衰退。']) {
     const draft = structuredClone(output); draft.confidence.reasonZh = text;
     assert.equal(validateEditorialOutput(draft, input).ok, false, text);
+  }
+});
+
+test('the quoted excerpt is the refused occurrence, every refused phrase counts, and the text stays well formed', () => {
+  const { input, output } = ofrEditorialFixture();
+  const excerpts = (text, code) => {
+    const draft = structuredClone(output); draft.pressureSynthesis.assessmentZh = text;
+    return validateEditorialOutput(draft, input).diagnostics.find(row => (row.subRule || row.ruleCode) === code).excerpts;
+  };
+  // The first 宽松 is a permitted denial; only the second one was refused.
+  assert.deepEqual(excerpts('原值为负不代表金融条件宽松这一结论需要结合后续来源继续核对可是融资市场压力整体依旧宽松。', 'ofr_comparison_basis_required'),
+    ['“宽松”（见“来源继续核对可是融资市场压力整体依旧宽松”）']);
+  const listed = excerpts('不构成仓位建议，也不提供配置建议，更不涉及敞口上限、现金比例。', 'retired_score_or_allocation');
+  assert.deepEqual(listed.map(text => text.slice(0, 6)), ['“仓位建议”', '“配置建议”', '“敞口上限”', '另有 1 处']);
+  const emoji = excerpts(`😀${'融'.repeat(17)}紧张。`, 'ofr_comparison_basis_required')[0];
+  assert.ok(emoji.isWellFormed());
+});
+
+test('the new fixes answer Macro messages only, and both runners log the first draft too', () => {
+  for (const message of ['output factual claim[0] relies only on discovery_only news', 'output contains unsafe wording matching /x/u', 'output timeline dates must use YYYY-MM-DD']) {
+    assert.ok(!buildRepairUserPrompt('ORIGINAL', '{"draft":true}', { errors: [message] }).includes('改法提示：\n'), message);
+  }
+  for (const file of ['macro-risk/run-editorial-deepseek.mjs', 'bubble-watch/run-weekly-editorial-deepseek.mjs']) {
+    assert.match(fs.readFileSync(new URL(`../../scripts/${file}`, import.meta.url), 'utf8'), /publicFailureReason\([^;]*safeProviderDiagnostics\(error\.firstDraftDiagnostics, input, /u, file);
   }
 });

@@ -15,9 +15,10 @@ const rootKeys = new Set(['schemaVersion','generatedAt','sourceDataUpdatedAt','p
 const claimKeys = new Set([...textFields, 'date','topic','sourceRefIds']);
 const RETIRED_ADVICE = /(?:总分|综合分|风险评分|模块分)(?:为|是|达到|升至|降至|[:：])\s*[\d零一二三四五六七八九十]|(?:仓位|配置|现金|敞口)(?:比例|建议|上限)|(?:建议|应当).{0,8}(?:买入|卖出|加仓|减仓|做多|做空)/u;
 // Draft text for the rewrite request only; diagnostics leaving the process drop it.
-const quote = (term, text) => {
-  const at = text.indexOf(term);
-  return `“${term}”（见“${text.slice(Math.max(0, at - 18), at + term.length + 18).replace(/\s+/gu, ' ')}”）`;
+const quote = (term, text, at) => `“${term}”（见“${text.slice(Math.max(0, at - 18), at + term.length + 18).replace(/\s+/gu, ' ').trim().toWellFormed()}”）`;
+const excerptList = quotes => {
+  const all = [...new Set(quotes)];
+  return all.length > 3 ? [...all.slice(0, 3), `另有 ${all.length - 3} 处同类`] : all;
 };
 export function ofrEditorialClaims(output) {
   return [{ headlineZh: output?.headlineZh, leadZh: output?.leadZh, detailZh: [...strings(output?.dataGaps), output?.confidence?.reasonZh].join('\n'), sourceRefIds: output?.sourceRefIds },
@@ -121,7 +122,7 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
       });
       for (const ruleCode of new Set(findings.map(finding => finding.code))) {
         errors.push(`OFR semantic boundary: ${ruleCode}`);
-        const excerpts = [...new Set(findings.filter(finding => finding.code === ruleCode).map(finding => quote(finding.term, finding.clause)))].slice(0, 3);
+        const excerpts = excerptList(findings.filter(finding => finding.code === ruleCode).map(finding => quote(finding.term, finding.clause, finding.at)));
         diagnostics.push({ claimPath, fieldPath, ruleCode: 'ofr_semantic_boundary', subRule: ruleCode, sourceRefIds: refs, excerpts });
       }
     }
@@ -161,8 +162,8 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
     if (!pattern.test(visible)) continue;
     errors.push(error);
     for (const { claimPath, fieldPath, value, refs } of visibleFields) {
-      const match = pattern.exec(value);
-      if (match) diagnostics.push({ claimPath, fieldPath, ruleCode, sourceRefIds: refs, excerpts: [quote(match[0], value)] });
+      const matches = [...value.matchAll(new RegExp(pattern, `${pattern.flags}g`))];
+      if (matches.length) diagnostics.push({ claimPath, fieldPath, ruleCode, sourceRefIds: refs, excerpts: excerptList(matches.map(match => quote(match[0], value, match.index))) });
     }
   }
   return {ok:!errors.length,errors,warnings,diagnostics,visibleTextLength:visible.length,visibleTextSectionLengths:Object.fromEntries(Object.entries(sections).map(([k,v])=>[k,v.length])),referencedSourceCount:referred.size};
