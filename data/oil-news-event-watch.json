@@ -1,7 +1,7 @@
 {
   "schemaVersion": "oil-news-event-watch-1",
   "module": "oil-news-event-watch",
-  "generatedAt": "2026-12-31T01:58:53.984Z",
+  "generatedAt": "2027-01-01T02:09:02.022Z",
   "sourceKey": "odp_oil_news_event_watch",
   "source": "GDELT DOC broad cache + Tavily Search API + Brave News Search API",
   "sources": [
@@ -31,32 +31,32 @@
             "label": "GDELT broad oil-news cache query",
             "status": "error",
             "articleCount": 0,
-            "error": "GDELT DOC broad oil-news cache HTTP 429 after 1 attempt(s)"
+            "error": "GDELT DOC broad oil-news cache fetch failed after 2 attempt(s)"
           }
         ],
         "availability": {
           "contractVersion": "gdelt-doc-availability-v1",
-          "latestAttemptAt": "2026-12-31T01:54:12.584Z",
+          "latestAttemptAt": "2027-01-01T02:04:32.717Z",
           "lastLiveSuccessAt": "2026-12-22T02:51:00.517Z",
-          "latestOutcome": "rate_limited",
+          "latestOutcome": "network_error",
           "windows": {
             "days7": {
-              "attemptCount": 4,
+              "attemptCount": 5,
               "successCount": 0,
-              "failureCount": 4,
+              "failureCount": 5,
               "successRatePct": 0
             },
             "days30": {
-              "attemptCount": 21,
+              "attemptCount": 22,
               "successCount": 3,
-              "failureCount": 18,
-              "successRatePct": 14.3
+              "failureCount": 19,
+              "successRatePct": 13.6
             }
           }
         },
         "cooldown": {
-          "errorClass": "rate_limited",
-          "cooldownHours": 24
+          "errorClass": "network_error",
+          "cooldownHours": 4
         }
       },
       "tavily": {
@@ -137,8 +137,8 @@
   },
   "freshness": {
     "windowDays": 7,
-    "latestArticleAt": "2026-12-30T19:22:00.000Z",
-    "latestArticleAgeHours": 6.6,
+    "latestArticleAt": "2026-12-31T22:11:00.000Z",
+    "latestArticleAgeHours": 4,
     "cadenceZh": "每日一次 workflow + manual dispatch;新闻索引存在收录延迟、重复转载和标题噪声"
   },
   "queryCoverage": {
@@ -198,27 +198,10 @@
   "buckets": {
     "chokepoint": {
       "labelZh": "通道/咽喉",
-      "articleCount": 39,
+      "articleCount": 35,
       "sourceCount": 2,
-      "weightedSignal": 234,
+      "weightedSignal": 210,
       "topArticles": [
-        {
-          "domain": "dubaistandard.com",
-          "publishedAt": "2026-12-30T07:10:28.000Z",
-          "sources": [
-            "tavily"
-          ],
-          "buckets": [
-            "chokepoint",
-            "facility_event",
-            "market_reaction",
-            "middle_east_risk",
-            "tanker_shipping"
-          ],
-          "queryIds": [
-            "chokepoint_shipping"
-          ]
-        },
         {
           "domain": "en.fnnews.com",
           "publishedAt": "2026-12-29T17:20:58.000Z",
@@ -235,14 +218,33 @@
           ]
         },
         {
-          "domain": "en.philenews.com",
-          "publishedAt": "2026-12-24T13:56:42.000Z",
+          "domain": "pro.edgex.exchange",
+          "publishedAt": "2026-12-29T11:00:00.000Z",
           "sources": [
             "tavily"
           ],
           "buckets": [
             "chokepoint",
             "middle_east_risk",
+            "supply_disruption",
+            "tanker_shipping"
+          ],
+          "queryIds": [
+            "chokepoint_shipping"
+          ]
+        },
+        {
+          "domain": "us.headtopics.com",
+          "publishedAt": "2026-12-28T21:40:00.000Z",
+          "sources": [
+            "tavily"
+          ],
+          "buckets": [
+            "chokepoint",
+            "facility_event",
+            "market_reaction",
+            "middle_east_risk",
+            "supply_disruption",
             "tanker_shipping"
           ],
           "queryIds": [
@@ -253,10 +255,27 @@
     },
     "sanctions": {
       "labelZh": "制裁/禁运",
-      "articleCount": 20,
+      "articleCount": 18,
       "sourceCount": 2,
-      "weightedSignal": 80,
+      "weightedSignal": 72,
       "topArticles": [
+        {
+          "domain": "news.futunn.com",
+          "publishedAt": "2026-12-30T00:52:13.000Z",
+          "sources": [
+            "tavily"
+          ],
+          "buckets": [
+            "chokepoint",
+            "market_reaction",
+            "middle_east_risk",
+            "sanctions",
+            "tanker_shipping"
+          ],
+          "queryIds": [
+            "chokepoint_shipping"
+          ]
+        },
         {
           "domain": "venezuela-investment-journal.onrender.com",
           "publishedAt": "2026-12-30T20:34:25.000Z",
@@ -286,51 +305,18 @@
           "queryIds": [
             "sanctions_shadow_fleet"
           ]
-        },
-        {
-          "domain": "nationalsecuritynews.com",
-          "publishedAt": "2026-12-29T08:07:05.000Z",
-          "sources": [
-            "tavily"
-          ],
-          "buckets": [
-            "sanctions",
-            "tanker_shipping"
-          ],
-          "queryIds": [
-            "sanctions_shadow_fleet"
-          ]
         }
       ]
     },
     "supply_disruption": {
       "labelZh": "供应中断",
-      "articleCount": 20,
+      "articleCount": 25,
       "sourceCount": 2,
-      "weightedSignal": 120,
+      "weightedSignal": 150,
       "topArticles": [
         {
-          "domain": "marinelink.com",
-          "publishedAt": "2026-12-25T00:00:00.000Z",
-          "sources": [
-            "tavily"
-          ],
-          "buckets": [
-            "chokepoint",
-            "facility_event",
-            "market_reaction",
-            "middle_east_risk",
-            "supply_disruption",
-            "tanker_shipping"
-          ],
-          "queryIds": [
-            "chokepoint_shipping",
-            "facility_supply_disruption"
-          ]
-        },
-        {
-          "domain": "dailyindexnews.com",
-          "publishedAt": "2026-12-24T10:30:25.000Z",
+          "domain": "pro.edgex.exchange",
+          "publishedAt": "2026-12-29T11:00:00.000Z",
           "sources": [
             "tavily"
           ],
@@ -345,32 +331,8 @@
           ]
         },
         {
-          "domain": "gem.wiki",
-          "publishedAt": "2026-12-26T13:09:48.000Z",
-          "sources": [
-            "tavily"
-          ],
-          "buckets": [
-            "chokepoint",
-            "facility_event",
-            "middle_east_risk",
-            "supply_disruption"
-          ],
-          "queryIds": [
-            "facility_supply_disruption"
-          ]
-        }
-      ]
-    },
-    "facility_event": {
-      "labelZh": "设施事件",
-      "articleCount": 28,
-      "sourceCount": 2,
-      "weightedSignal": 112,
-      "topArticles": [
-        {
-          "domain": "dubaistandard.com",
-          "publishedAt": "2026-12-30T07:10:28.000Z",
+          "domain": "us.headtopics.com",
+          "publishedAt": "2026-12-28T21:40:00.000Z",
           "sources": [
             "tavily"
           ],
@@ -379,6 +341,49 @@
             "facility_event",
             "market_reaction",
             "middle_east_risk",
+            "supply_disruption",
+            "tanker_shipping"
+          ],
+          "queryIds": [
+            "chokepoint_shipping"
+          ]
+        },
+        {
+          "domain": "moneyfoods.com",
+          "publishedAt": "2026-12-30T14:10:00.000Z",
+          "sources": [
+            "tavily"
+          ],
+          "buckets": [
+            "chokepoint",
+            "middle_east_risk",
+            "supply_disruption",
+            "tanker_shipping"
+          ],
+          "queryIds": [
+            "chokepoint_shipping"
+          ]
+        }
+      ]
+    },
+    "facility_event": {
+      "labelZh": "设施事件",
+      "articleCount": 27,
+      "sourceCount": 2,
+      "weightedSignal": 108,
+      "topArticles": [
+        {
+          "domain": "us.headtopics.com",
+          "publishedAt": "2026-12-28T21:40:00.000Z",
+          "sources": [
+            "tavily"
+          ],
+          "buckets": [
+            "chokepoint",
+            "facility_event",
+            "market_reaction",
+            "middle_east_risk",
+            "supply_disruption",
             "tanker_shipping"
           ],
           "queryIds": [
@@ -402,49 +407,29 @@
           ]
         },
         {
-          "domain": "marinelink.com",
-          "publishedAt": "2026-12-25T00:00:00.000Z",
+          "domain": "worlddailynewshub.blogspot.com",
+          "publishedAt": "2026-12-26T09:16:00.000Z",
           "sources": [
             "tavily"
           ],
           "buckets": [
             "chokepoint",
             "facility_event",
-            "market_reaction",
-            "middle_east_risk",
-            "supply_disruption",
+            "sanctions",
             "tanker_shipping"
           ],
           "queryIds": [
-            "chokepoint_shipping",
-            "facility_supply_disruption"
+            "sanctions_shadow_fleet"
           ]
         }
       ]
     },
     "tanker_shipping": {
       "labelZh": "油轮/航运",
-      "articleCount": 44,
+      "articleCount": 43,
       "sourceCount": 2,
-      "weightedSignal": 132,
+      "weightedSignal": 129,
       "topArticles": [
-        {
-          "domain": "dubaistandard.com",
-          "publishedAt": "2026-12-30T07:10:28.000Z",
-          "sources": [
-            "tavily"
-          ],
-          "buckets": [
-            "chokepoint",
-            "facility_event",
-            "market_reaction",
-            "middle_east_risk",
-            "tanker_shipping"
-          ],
-          "queryIds": [
-            "chokepoint_shipping"
-          ]
-        },
         {
           "domain": "en.fnnews.com",
           "publishedAt": "2026-12-29T17:20:58.000Z",
@@ -461,14 +446,33 @@
           ]
         },
         {
-          "domain": "en.philenews.com",
-          "publishedAt": "2026-12-24T13:56:42.000Z",
+          "domain": "pro.edgex.exchange",
+          "publishedAt": "2026-12-29T11:00:00.000Z",
           "sources": [
             "tavily"
           ],
           "buckets": [
             "chokepoint",
             "middle_east_risk",
+            "supply_disruption",
+            "tanker_shipping"
+          ],
+          "queryIds": [
+            "chokepoint_shipping"
+          ]
+        },
+        {
+          "domain": "us.headtopics.com",
+          "publishedAt": "2026-12-28T21:40:00.000Z",
+          "sources": [
+            "tavily"
+          ],
+          "buckets": [
+            "chokepoint",
+            "facility_event",
+            "market_reaction",
+            "middle_east_risk",
+            "supply_disruption",
             "tanker_shipping"
           ],
           "queryIds": [
@@ -479,27 +483,10 @@
     },
     "middle_east_risk": {
       "labelZh": "中东风险",
-      "articleCount": 45,
+      "articleCount": 42,
       "sourceCount": 2,
-      "weightedSignal": 135,
+      "weightedSignal": 126,
       "topArticles": [
-        {
-          "domain": "dubaistandard.com",
-          "publishedAt": "2026-12-30T07:10:28.000Z",
-          "sources": [
-            "tavily"
-          ],
-          "buckets": [
-            "chokepoint",
-            "facility_event",
-            "market_reaction",
-            "middle_east_risk",
-            "tanker_shipping"
-          ],
-          "queryIds": [
-            "chokepoint_shipping"
-          ]
-        },
         {
           "domain": "en.fnnews.com",
           "publishedAt": "2026-12-29T17:20:58.000Z",
@@ -516,39 +503,15 @@
           ]
         },
         {
-          "domain": "en.philenews.com",
-          "publishedAt": "2026-12-24T13:56:42.000Z",
+          "domain": "pro.edgex.exchange",
+          "publishedAt": "2026-12-29T11:00:00.000Z",
           "sources": [
             "tavily"
           ],
           "buckets": [
             "chokepoint",
             "middle_east_risk",
-            "tanker_shipping"
-          ],
-          "queryIds": [
-            "chokepoint_shipping"
-          ]
-        }
-      ]
-    },
-    "market_reaction": {
-      "labelZh": "市场反应",
-      "articleCount": 30,
-      "sourceCount": 2,
-      "weightedSignal": 60,
-      "topArticles": [
-        {
-          "domain": "dubaistandard.com",
-          "publishedAt": "2026-12-30T07:10:28.000Z",
-          "sources": [
-            "tavily"
-          ],
-          "buckets": [
-            "chokepoint",
-            "facility_event",
-            "market_reaction",
-            "middle_east_risk",
+            "supply_disruption",
             "tanker_shipping"
           ],
           "queryIds": [
@@ -556,8 +519,8 @@
           ]
         },
         {
-          "domain": "marinelink.com",
-          "publishedAt": "2026-12-25T00:00:00.000Z",
+          "domain": "us.headtopics.com",
+          "publishedAt": "2026-12-28T21:40:00.000Z",
           "sources": [
             "tavily"
           ],
@@ -570,8 +533,50 @@
             "tanker_shipping"
           ],
           "queryIds": [
-            "chokepoint_shipping",
-            "facility_supply_disruption"
+            "chokepoint_shipping"
+          ]
+        }
+      ]
+    },
+    "market_reaction": {
+      "labelZh": "市场反应",
+      "articleCount": 28,
+      "sourceCount": 2,
+      "weightedSignal": 56,
+      "topArticles": [
+        {
+          "domain": "us.headtopics.com",
+          "publishedAt": "2026-12-28T21:40:00.000Z",
+          "sources": [
+            "tavily"
+          ],
+          "buckets": [
+            "chokepoint",
+            "facility_event",
+            "market_reaction",
+            "middle_east_risk",
+            "supply_disruption",
+            "tanker_shipping"
+          ],
+          "queryIds": [
+            "chokepoint_shipping"
+          ]
+        },
+        {
+          "domain": "news.futunn.com",
+          "publishedAt": "2026-12-30T00:52:13.000Z",
+          "sources": [
+            "tavily"
+          ],
+          "buckets": [
+            "chokepoint",
+            "market_reaction",
+            "middle_east_risk",
+            "sanctions",
+            "tanker_shipping"
+          ],
+          "queryIds": [
+            "chokepoint_shipping"
           ]
         },
         {
@@ -594,8 +599,28 @@
   },
   "topArticles": [
     {
-      "domain": "marinelink.com",
-      "publishedAt": "2026-12-25T00:00:00.000Z",
+      "domain": "cnbc.com",
+      "publishedAt": "2026-12-31T16:18:46.000Z",
+      "sources": [
+        "brave"
+      ],
+      "buckets": [
+        "chokepoint",
+        "facility_event",
+        "market_reaction",
+        "middle_east_risk",
+        "sanctions",
+        "supply_disruption",
+        "tanker_shipping"
+      ],
+      "queryIds": [
+        "chokepoint_shipping",
+        "facility_supply_disruption"
+      ]
+    },
+    {
+      "domain": "us.headtopics.com",
+      "publishedAt": "2026-12-28T21:40:00.000Z",
       "sources": [
         "tavily"
       ],
@@ -608,8 +633,7 @@
         "tanker_shipping"
       ],
       "queryIds": [
-        "chokepoint_shipping",
-        "facility_supply_disruption"
+        "chokepoint_shipping"
       ]
     },
     {
@@ -631,8 +655,8 @@
       ]
     },
     {
-      "domain": "qz.com",
-      "publishedAt": "2026-12-28T14:31:09.000Z",
+      "domain": "cnbc.com",
+      "publishedAt": "2026-12-31T14:00:49.000Z",
       "sources": [
         "brave"
       ],
@@ -645,62 +669,7 @@
         "tanker_shipping"
       ],
       "queryIds": [
-        "chokepoint_shipping"
-      ]
-    },
-    {
-      "domain": "hindustantimes.com",
-      "publishedAt": "2026-12-29T10:29:05.000Z",
-      "sources": [
-        "brave"
-      ],
-      "buckets": [
-        "chokepoint",
-        "market_reaction",
-        "middle_east_risk",
-        "sanctions",
-        "supply_disruption",
-        "tanker_shipping"
-      ],
-      "queryIds": [
-        "chokepoint_shipping"
-      ]
-    },
-    {
-      "domain": "reuters.com",
-      "publishedAt": "2026-12-30T02:01:19.000Z",
-      "sources": [
-        "brave"
-      ],
-      "buckets": [
-        "chokepoint",
-        "facility_event",
-        "market_reaction",
-        "middle_east_risk",
-        "supply_disruption",
-        "tanker_shipping"
-      ],
-      "queryIds": [
-        "facility_supply_disruption",
-        "market_reaction"
-      ]
-    },
-    {
-      "domain": "thehill.com",
-      "publishedAt": "2026-12-30T11:00:00.000Z",
-      "sources": [
-        "brave"
-      ],
-      "buckets": [
-        "chokepoint",
-        "facility_event",
-        "market_reaction",
-        "middle_east_risk",
-        "supply_disruption",
-        "tanker_shipping"
-      ],
-      "queryIds": [
-        "facility_supply_disruption"
+        "sanctions_shadow_fleet"
       ]
     },
     {
@@ -721,10 +690,10 @@
       ]
     },
     {
-      "domain": "hamerintel.com",
-      "publishedAt": "2026-12-24T06:01:09.000Z",
+      "domain": "hngn.com",
+      "publishedAt": "2026-12-30T19:22:00.000Z",
       "sources": [
-        "tavily"
+        "brave"
       ],
       "buckets": [
         "chokepoint",
@@ -734,6 +703,7 @@
         "tanker_shipping"
       ],
       "queryIds": [
+        "chokepoint_shipping",
         "facility_supply_disruption"
       ]
     },
@@ -773,8 +743,8 @@
       ]
     },
     {
-      "domain": "hngn.com",
-      "publishedAt": "2026-12-30T19:22:00.000Z",
+      "domain": "gulfnews.com",
+      "publishedAt": "2026-12-31T22:11:00.000Z",
       "sources": [
         "brave"
       ],
@@ -790,15 +760,48 @@
       ]
     },
     {
-      "domain": "supplyquant.com",
-      "publishedAt": "2026-12-24T06:20:00.000Z",
+      "domain": "www.cnbc.com",
+      "publishedAt": "2026-12-31T14:00:49.000Z",
+      "sources": [
+        "brave"
+      ],
+      "buckets": [
+        "chokepoint",
+        "market_reaction",
+        "middle_east_risk",
+        "supply_disruption",
+        "tanker_shipping"
+      ],
+      "queryIds": [
+        "chokepoint_shipping"
+      ]
+    },
+    {
+      "domain": "zerohedge.com",
+      "publishedAt": "2026-12-31T01:55:00.000Z",
+      "sources": [
+        "brave"
+      ],
+      "buckets": [
+        "chokepoint",
+        "facility_event",
+        "middle_east_risk",
+        "sanctions",
+        "tanker_shipping"
+      ],
+      "queryIds": [
+        "sanctions_shadow_fleet"
+      ]
+    },
+    {
+      "domain": "gem.wiki",
+      "publishedAt": "2026-12-26T13:09:48.000Z",
       "sources": [
         "tavily"
       ],
       "buckets": [
         "chokepoint",
         "facility_event",
-        "market_reaction",
         "middle_east_risk",
         "supply_disruption"
       ],
@@ -810,19 +813,22 @@
   "titleRisk": {
     "ruleVersion": "oil-news-title-risk-p31",
     "evaluatedArticleCount": 12,
-    "highClaimTitleCount": 5,
-    "highClaimDomainCount": 5,
+    "highClaimTitleCount": 6,
+    "highClaimDomainCount": 6,
     "highClaimDomains": [
-      "hindustantimes.com",
+      "cnbc.com",
       "hngn.com",
       "oilmonster.com",
       "oilprice.com",
+      "us.headtopics.com",
       "wwd.com"
     ],
     "highClaimTerms": [
       "attack",
       "attacks",
-      "disruption"
+      "blockade",
+      "disruption",
+      "mines"
     ],
     "directHeadlineDisplayAllowed": false,
     "noteZh": "本轮 transient 新闻标题中包含封锁、战争、袭击、中断等高主张措辞;标题只用于构造聚合风险闸门,不得写入生产 JSON 或直接展示成事实确认。"
@@ -838,25 +844,25 @@
     "evaluatedArticleCount": 12,
     "claimCount": 12,
     "polarityCounts": {
-      "risk_escalation": 5,
+      "risk_escalation": 6,
       "risk_deescalation": 0,
       "mixed_or_contested": 0,
-      "market_reaction_only": 6,
+      "market_reaction_only": 5,
       "unclear_or_high_claim": 1
     },
     "eventTypeCounts": {
-      "chokepoint": 10,
-      "shipping": 1,
+      "chokepoint": 7,
+      "shipping": 2,
       "sanctions": 0,
-      "facility": 1,
-      "supply": 0,
+      "facility": 2,
+      "supply": 1,
       "market_reaction": 0,
       "general_energy": 0
     },
     "sourceTierCounts": {
-      "primary_wire_or_official": 1,
-      "major_financial_media": 0,
-      "industry_trade": 2,
+      "primary_wire_or_official": 0,
+      "major_financial_media": 2,
+      "industry_trade": 1,
       "aggregator_or_blog": 9,
       "low_confidence": 0
     },
@@ -866,15 +872,15 @@
       "details": [
         {
           "eventType": "chokepoint",
-          "claimCount": 10,
-          "riskEscalation": 4,
+          "claimCount": 7,
+          "riskEscalation": 5,
           "riskDeescalation": 0,
           "mixedOrContested": 0,
           "contradiction": false
         },
         {
           "eventType": "shipping",
-          "claimCount": 1,
+          "claimCount": 2,
           "riskEscalation": 0,
           "riskDeescalation": 0,
           "mixedOrContested": 0,
@@ -882,8 +888,16 @@
         },
         {
           "eventType": "facility",
-          "claimCount": 1,
+          "claimCount": 2,
           "riskEscalation": 1,
+          "riskDeescalation": 0,
+          "mixedOrContested": 0,
+          "contradiction": false
+        },
+        {
+          "eventType": "supply",
+          "claimCount": 1,
+          "riskEscalation": 0,
           "riskDeescalation": 0,
           "mixedOrContested": 0,
           "contradiction": false
@@ -894,32 +908,32 @@
       "ruleVersion": "oil-news-claim-axis-gate-v1",
       "overallState": "stable_directional_axis_observed",
       "mixedAxisCount": 0,
-      "stableDirectionalAxisCount": 1,
+      "stableDirectionalAxisCount": 2,
       "axes": {
         "transport_security": {
-          "claimCount": 11,
-          "sourceDomainCount": 11,
+          "claimCount": 9,
+          "sourceDomainCount": 8,
           "polarityCounts": {
-            "risk_escalation": 4,
+            "risk_escalation": 5,
             "risk_deescalation": 0,
             "mixed_or_contested": 0,
-            "market_reaction_only": 6,
+            "market_reaction_only": 3,
             "unclear_or_high_claim": 1
           },
           "state": "risk_escalation_supported",
           "gateOpen": true
         },
         "supply_flow": {
-          "claimCount": 0,
-          "sourceDomainCount": 0,
+          "claimCount": 1,
+          "sourceDomainCount": 1,
           "polarityCounts": {
             "risk_escalation": 0,
             "risk_deescalation": 0,
             "mixed_or_contested": 0,
-            "market_reaction_only": 0,
+            "market_reaction_only": 1,
             "unclear_or_high_claim": 0
           },
-          "state": "insufficient_directional_claims",
+          "state": "market_reaction_observed",
           "gateOpen": false
         },
         "sanctions_policy": {
@@ -936,17 +950,17 @@
           "gateOpen": false
         },
         "facility_operations": {
-          "claimCount": 1,
-          "sourceDomainCount": 1,
+          "claimCount": 2,
+          "sourceDomainCount": 2,
           "polarityCounts": {
             "risk_escalation": 1,
             "risk_deescalation": 0,
             "mixed_or_contested": 0,
-            "market_reaction_only": 0,
+            "market_reaction_only": 1,
             "unclear_or_high_claim": 0
           },
-          "state": "risk_escalation_unconfirmed",
-          "gateOpen": false
+          "state": "risk_escalation_supported",
+          "gateOpen": true
         },
         "market_reaction": {
           "claimCount": 0,
@@ -1011,7 +1025,7 @@
     "gdeltWebNgramsFallback": {
       "contractVersion": "gdelt-web-ngrams-display-fallback-cache-v2",
       "status": "live",
-      "generatedAt": "2026-12-31T01:58:53.984Z",
+      "generatedAt": "2027-01-01T02:09:02.022Z",
       "sourceKey": "gdelt_web_ngrams_v5_legacy",
       "sourceReview": {
         "gate": "automated_display_only_cache_v1",
@@ -1048,11 +1062,11 @@
       "automation": {
         "contractVersion": "gdelt-web-ngrams-automation-v1",
         "workflow": "refresh-oil-news-event-watch",
-        "attemptedAt": "2026-12-31T01:57:04.536Z",
+        "attemptedAt": "2027-01-01T02:07:30.583Z",
         "diagnosisStatus": "ok",
-        "selectedFileTimestamp": "20261231014600",
-        "selectedFileAgeHours": 0.2,
-        "lastSuccessfulObservationAt": "2026-12-31T01:57:04.536Z"
+        "selectedFileTimestamp": "20270101020100",
+        "selectedFileAgeHours": 0.1,
+        "lastSuccessfulObservationAt": "2027-01-01T02:07:30.583Z"
       },
       "sourceHealth": {
         "state": "live",
@@ -1061,12 +1075,12 @@
         "usedForCurrentSignal": false
       },
       "aggregate": {
-        "parsedLineCount": 1153466,
-        "totalHitCount": 144,
-        "totalMentionCount": 144,
-        "uniqueDocCount": 18,
-        "matchedTermCount": 4,
-        "matchedBucketCount": 4
+        "parsedLineCount": 1037529,
+        "totalHitCount": 312,
+        "totalMentionCount": 323,
+        "uniqueDocCount": 41,
+        "matchedTermCount": 5,
+        "matchedBucketCount": 5
       },
       "limitationZh": "自动缓存只表示 GDELT Web NGrams 下载文件的可达性与聚合短语命中,不读取或展示标题、URL、正文,不确认事件,不用于当前 Oil News 信号或油价方向。",
       "warnings": [
@@ -1089,69 +1103,69 @@
     },
     "gdeltWebNgramsArticleShadow": {
       "contractVersion": "gdelt-web-ngrams-article-shadow-cache-v1",
-      "generatedAt": "2026-12-31T01:55:07.401Z",
+      "generatedAt": "2027-01-01T02:05:50.718Z",
       "status": "shadow_observation_ready",
       "sourceFile": {
-        "selectedTimestamp": "20261231014600",
+        "selectedTimestamp": "20270101020100",
         "pairAvailable": true,
         "sourceStatus": "ok"
       },
       "candidateAggregate": {
-        "parsedNgramsLineCount": 1153466,
+        "parsedNgramsLineCount": 1037529,
         "invalidNgramsLineCount": 0,
-        "matchedNgramsLineCount": 142,
-        "matchedDocCount": 18,
-        "validTocRowCount": 1837,
+        "matchedNgramsLineCount": 312,
+        "matchedDocCount": 41,
+        "validTocRowCount": 1813,
         "invalidTocRowCount": 0,
         "duplicateTocIdCount": 0,
-        "joinedDocCount": 18,
+        "joinedDocCount": 41,
         "missingTocCount": 0,
         "joinRate": 1,
         "duplicateUrlCount": 0,
-        "candidateCount": 18
+        "candidateCount": 41
       },
       "classificationAggregate": {
-        "candidateCount": 18,
+        "candidateCount": 41,
         "directionalArticleCount": 0,
-        "supportedLanguageCandidateCount": 13,
+        "supportedLanguageCandidateCount": 34,
         "supportedLanguageDirectionalCount": 0,
-        "supportedLanguageCoverageRate": 0.7222,
+        "supportedLanguageCoverageRate": 0.8293,
         "languageCounts": {
-          "en": 11,
+          "ar": 1,
+          "de": 3,
+          "en": 30,
           "es": 1,
-          "it": 1,
-          "ru": 1,
-          "sv": 1,
-          "tr": 1,
-          "vi": 2
+          "pt": 1,
+          "ru": 2,
+          "vi": 3
         },
         "polarityCounts": {
           "risk_escalation": 0,
           "risk_deescalation": 0,
           "mixed_or_contested": 0,
-          "market_reaction_only": 1,
-          "unclear_or_high_claim": 17
+          "market_reaction_only": 5,
+          "unclear_or_high_claim": 36
         },
         "eventTypeCounts": {
-          "chokepoint": 7,
-          "shipping": 5,
+          "chokepoint": 19,
+          "shipping": 17,
           "sanctions": 0,
-          "facility": 2,
+          "facility": 0,
           "supply": 0,
-          "market_reaction": 4,
+          "market_reaction": 5,
           "general_energy": 0
         },
         "claimAxisCounts": {
-          "transport_security": 12,
+          "transport_security": 36,
           "supply_flow": 0,
           "sanctions_policy": 0,
-          "facility_operations": 2,
-          "market_reaction": 4,
+          "facility_operations": 0,
+          "market_reaction": 5,
           "general_energy_context": 0
         }
       },
       "crossSourceAggregate": {
-        "webCandidateCount": 18,
+        "webCandidateCount": 41,
         "referenceArticleCount": 64,
         "excludedReferenceArticleCount": 0,
         "exactDiscoveryMatchCount": 0,
@@ -1170,10 +1184,10 @@
         },
         "diagnostics": {
           "web": {
-            "totalCount": 18,
+            "totalCount": 41,
             "directionalCount": 0,
             "validDateCount": 0,
-            "missingDateCount": 18,
+            "missingDateCount": 41,
             "invalidDateCount": 0,
             "futureDateCount": 0
           },
