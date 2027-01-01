@@ -43,7 +43,8 @@ async function main() {
       productionImpact: { outputWritten: false, productionDataWritten: false, frontendChanged: false, affectsGfrrScoring: false, affectsDecisionModel: false }
     };
     writeJson(options.failureOutput, failure);
-    publicReason = publicFailureReason(failureClassification.category, failure.requestDiagnostics.response);
+    publicReason = publicFailureReason(failureClassification.category, failure.requestDiagnostics.response,
+      safeProviderDiagnostics(error.firstDraftDiagnostics, input, String(process.env.DEEPSEEK_API_KEY || '').trim()));
     if (recordDraftOutcome(failureClassification.category, { reason: publicReason })) return;
     throw new Error(`${failureClassification.category}; sanitized failure artifact=${options.failureOutput}`);
   }

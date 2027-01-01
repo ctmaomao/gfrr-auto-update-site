@@ -3,7 +3,7 @@ import fs from 'node:fs';
 // Outcomes that publish nothing and need nobody: the page keeps its rule-based text and the next
 // scheduled run tries again within the same weekly limit. Key, budget and unknown errors stay failures.
 const WAITS = Object.freeze({
-  provider_output_contract_invalid: '初稿没有通过内容检查',
+  provider_output_contract_invalid: '稿件没有通过内容检查',
   invalid_provider_json: '初稿格式不完整',
   provider_output_truncated: '初稿写到一半被截断',
   provider_completion_invalid: 'AI 服务没有返回完整初稿',

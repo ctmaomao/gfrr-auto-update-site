@@ -3,7 +3,14 @@ import { numericEvidenceAtoms } from '../bubble-watch/weekly-editorial-numeric-g
 import { OFR_SEMANTIC_RULE_CODES } from '../macro-risk/editorial-ofr-semantics.mjs';
 const count = value => Number.isSafeInteger(value) && value >= 0 && value <= 1e9 ? value : null;
 const pathPattern = /^(?:root\.dataGaps\[\d{1,3}\]|root\.confidence\.reasonZh|root|pressureSynthesis|historicalComparison|weeklyTimeline\[\d{1,3}\]|keyTensions\[\d{1,3}\]|contextAnalysis\[\d{1,3}\]|crossMarketAnalysis\[\d{1,3}\]|watchNext\[\d{1,3}\])(?:\.(?:headlineZh|leadZh|detailZh|titleZh|assessmentZh|labelZh|assetZh|observationZh|implicationZh|periodZh|similaritiesZh|differencesZh|conditionZh|whyItMattersZh|invalidationZh|reasonZh|date))?$/u;
-const codes = new Set(['unsupported_numeric', 'unsupported_compound_unit', 'unsupported_quote', 'unknown_source', 'pressure_numeric_prose', 'ofr_semantic_boundary', 'contract_invalid']);
+const codes = new Set(['unsupported_numeric', 'unsupported_compound_unit', 'unsupported_quote', 'unknown_source', 'pressure_numeric_prose', 'ofr_semantic_boundary', 'contract_invalid',
+  'source_ref_count', 'discovery_only_support', 'timeline_date', 'unsafe_wording', 'retired_score_or_allocation']);
+// Macro contract messages that had no code of their own. First match wins.
+const MACRO_ERRORS = [[/^claim sourceRefIds array bounds invalid$/u, 'source_ref_count'], [/^OFR claim relies only on discovery_only$/u, 'discovery_only_support'],
+  [/^OFR timeline date invalid$/u, 'timeline_date'], [/^OFR output unsafe wording$/u, 'unsafe_wording'],
+  [/^OFR output revives retired scoring or allocation advice$/u, 'retired_score_or_allocation'], [/^OFR output exceeds size limit$/u, 'size_limit'],
+  [/ must be nonempty text within bounds$/u, 'text_bounds'], [/ array bounds invalid$/u, 'array_bounds'], [/ (?:unexpected field|contains non-object claim)$/u, 'object_shape']];
+const MACRO_CODES = new Set(MACRO_ERRORS.map(([, code]) => code));
 // Fixed validator constants only; any other value is dropped, not passed through.
 const subRules = new Set(OFR_SEMANTIC_RULE_CODES);
 const kinds = new Set(['number','percent','percentage-point','year','month','day','quarter','date','month-day','scaled-number','power-W','invalid','invalid-financial','unparsed-financial', ...['USD','EUR','GBP','CNY','HKD','AUD','CAD','NZD','SGD','JPY'].map(x=>`money:${x}`), ...['KiB','MiB','GiB','TiB','KB','MB','GB','TB','kbps','Mbps','Gbps','km','kg','kWh','MWh','GWh'].map(x=>`unit:${x}`)]);
@@ -37,6 +44,9 @@ export function safeClaimDiagnostics(rows, input, secret = '') {
 }
 function safeError(message) {
   if (['unsupported_numeric','unsupported_compound_unit','unsupported_quote','credible_news_required','unknown_source_or_field','pressure_numeric_prose','ofr_semantic_boundary','contract_invalid'].includes(message)) return message;
+  if (MACRO_CODES.has(message)) return message;
+  const known = MACRO_ERRORS.find(([pattern]) => pattern.test(String(message)));
+  if (known) return known[1];
   if (String(message).startsWith('OFR semantic boundary: ')) return 'ofr_semantic_boundary';
   if (message === 'OFR pressure prose must leave numeric readings to program projection') return 'pressure_numeric_prose';
   // Return literals, never a matched substring. Unknown text stays process-local.
@@ -62,9 +72,20 @@ export function gateRejectionFacts(error, responseJson) {
   return { gateMismatch: error?.gateMismatch,
     usageDetailFields: isObject ? Object.keys(details) : null, reasoningTokens: isObject ? details.reasoning_tokens : null };
 }
+// Where a draft was refused, from the sanitized contract block only: registered
+// field paths and fixed codes. Errors without a located field are listed by code.
+function rejectionSummary(response) {
+  const claims = response?.contract?.claims || [];
+  const located = claims.map(row => `${row.fieldPath}:${row.subRule || row.ruleCode}`);
+  const general = (response?.contract?.errors || []).filter(code => !claims.some(row => row.ruleCode === code));
+  const all = [...new Set([...located, ...general])];
+  return [...all.slice(0, 8), ...(all.length > 8 ? [`+${all.length - 8}`] : [])].join(',');
+}
 // One fixed line for the Actions log, which outlives the three-day receipt.
-export function publicFailureReason(category, response) {
-  return [category, response?.gateMismatch, response?.gateMismatch && `model=${response.responseModel || 'unlisted'}`,
+// Both arguments must already be safeProviderDiagnostics() output.
+export function publicFailureReason(category, response, firstDraft = null) {
+  const first = rejectionSummary(firstDraft), last = rejectionSummary(response);
+  return [category, first && `first_draft=${first}`, last && `${first ? 'rewrite' : 'draft'}=${last}`, response?.gateMismatch, response?.gateMismatch && `model=${response.responseModel || 'unlisted'}`,
     response?.usageDetailFields?.length && `usage_details=${response.usageDetailFields.join('+')}`].filter(Boolean).join('; ');
 }
 export function safeProviderDiagnostics(value, input, secret = '') {
