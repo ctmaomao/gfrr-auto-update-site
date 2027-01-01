@@ -44,6 +44,15 @@ function ofrHints(errorLines) {
 const HINTS = [
   [/^OFR pressure prose must leave numeric/u, 'pressureSynthesis.assessmentZh 不得出现任何数字、百分比或日期，改成纯定性表述。'],
   [/unsupported numeric\/unit\/date|compound financial unit/u, '问题字段里的数字、金额、单位或日期，在该对象所引来源中找不到原样出处：删除它，或改成来源里原样出现的写法，不要换算、取整或换币种。'],
+  // Macro messages only, anchored: Bubble words its own findings differently.
+  [/^OFR claim relies only on discovery_only$/u, '该对象的 sourceRefIds 里只有 discovery_only 新闻：补一个内容确实支撑该段的站内来源或可信新闻编号；找不到就删掉整个对象（可选栏目可为空数组，watchNext 至少保留一条）。'],
+  [/^claim sourceRefIds array bounds invalid$/u, '该对象的 sourceRefIds 须为 1–12 个输入 sourceRefs 里已有的编号：过多就只留直接支撑该段的，缺少就补上或删掉整个对象。'],
+  [/^OFR timeline date invalid$/u, 'weeklyTimeline 的 date 须为真实日期，写成 YYYY-MM-DD；来源里没有明确日期就删掉该条。'],
+  [/^OFR commentary must cite credible news$/u, '至少一个事实对象要引用内容相关的可信新闻编号，且该段事实由那条新闻摘要支持。'],
+  [/^OFR output (?:unsafe wording|revives retired scoring or allocation advice)$/u, '问题字段里出现交易、仓位、配置、旧评分或确定性危机字样：整句删掉，或改写成不含这些字样的观察条件。“不构成仓位建议”这类免责句也会被拒，同样删掉。'],
+  [/^(?:headline|lead|pressureSynthesis|confidence reason|data gap|watch \w+|(?:weeklyTimeline|keyTensions|contextAnalysis|crossMarketAnalysis|historicalComparison)\.\w+) must be nonempty text/u, '该字段缺失、为空或超过系统消息写明的字数上限：补写或压缩它。'],
+  [/^(?:weeklyTimeline|keyTensions|contextAnalysis|crossMarketAnalysis|watchNext|dataGaps) array bounds invalid$/u, '该栏目的条数超出系统消息写明的范围，或不是数组：删到上限以内，必填栏目至少写一条。'],
+  [/^(?:weeklyTimeline|keyTensions|contextAnalysis|crossMarketAnalysis|pressureSynthesis|confidence) (?:unexpected field|contains non-object claim)$/u, '该栏目的对象只能含系统消息列出的字段，且每一项必须是对象：删掉多余字段，不改字段名。'],
   [/quotation/u, '带引号的直接引述必须与所引来源摘要逐字一致；否则改成不带引号的转述，或删除。'],
   // Macro's size message. Bubble's length finding carries its measured length
   // in a note built by its provider instead.

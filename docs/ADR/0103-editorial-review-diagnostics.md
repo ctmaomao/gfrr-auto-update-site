@@ -86,3 +86,14 @@ DeepSeek reviews input and output by default, and the review cannot be switched 
 - The gate accepts `safety_tokens` next to `reasoning_tokens` when it is an integer from 0 to `completion_tokens`. Any other value is refused with the same code and `gateMismatch: safety_tokens`.
 - Unchanged: the exact model name, `reasoning_tokens` of 0, no reasoning content, no other detail field, the request bounds, and five requests per article per UTC week. The number of calls and their price do not change.
 - This widens one check on a paid call, so its pull request waits for the owner's confirmation before merge.
+
+## 2027-01-01 amendment: say which words were refused, and say it in the log
+
+The Macro run of 2027-01-01 ([53079596245](https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/53079596245)) passed the cost gate, then lost both its draft and its rewrite. The receipt, downloaded with the owner's approval, shows two findings on the rewrite: `root.headlineZh` with `ofr_comparison_basis_required`, and one `contract_invalid` without a field. It says nothing about the first draft, so what the rewrite request asked for that day is not known. By its code, a request of that time could name a field and a wording rule but never the word, and for findings like the second it named no field.
+
+- Findings that carried no location now have one: `source_ref_count`, `discovery_only_support`, `timeline_date`, `unsafe_wording`, `retired_score_or_allocation`. The receipt also names `size_limit`, `text_bounds`, `array_bounds` and `object_shape` instead of `contract_invalid`.
+- For refused wording the rewrite request quotes the word with up to 18 characters on each side, at most three per field and rule with a count of the rest. Every kind above has its own fix sentence. These hints match Macro messages only; Bubble's rewrite request is unchanged. The excerpt is draft text: it goes back only to the model that wrote it, and the sanitized projection drops it.
+- The Macro prompt lists the words the contract refuses in any field, denials included, and tells the model to keep every checked word out of the headline.
+- The Actions log line of both commentaries lists field paths and fixed codes for the first draft and the rewrite, at most eight each. Bubble findings carry no field path and mostly share `contract_invalid`. The receipt is still written and still kept three days.
+
+No check was relaxed. The contract refuses the same drafts with the same messages; only the location and the wording sent back to the model were added. The number of calls and the weekly limit are unchanged.

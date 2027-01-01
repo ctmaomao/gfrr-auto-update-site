@@ -1,4 +1,4 @@
-import { inspectOfrSemanticField } from './editorial-ofr-semantics.mjs';
+import { inspectOfrSemanticFindings } from './editorial-ofr-semantics.mjs';
 import { pressureContainsNumericContent } from '../modules/editorialNumericView.js';
 import { validatePublishedOfrComponent } from '../daily/ofr-publication-contract.mjs';
 import { isUsableNews, namesPublisher } from '../bubble-watch/editorial-evidence-policy.mjs';
@@ -13,6 +13,13 @@ const strings = x => Array.isArray(x) ? x.filter(v => typeof v === 'string') : [
 const textFields = ['headlineZh','leadZh','titleZh','detailZh','assessmentZh','labelZh','assetZh','observationZh','implicationZh','periodZh','similaritiesZh','differencesZh','conditionZh','whyItMattersZh','invalidationZh','reasonZh'];
 const rootKeys = new Set(['schemaVersion','generatedAt','sourceDataUpdatedAt','provider','model','mode','headlineZh','leadZh','sourceRefIds','weeklyTimeline','pressureSynthesis','keyTensions','contextAnalysis','crossMarketAnalysis','historicalComparison','watchNext','dataGaps','sourceAttribution','confidence','auditFlags','boundaries']);
 const claimKeys = new Set([...textFields, 'date','topic','sourceRefIds']);
+const RETIRED_ADVICE = /(?:总分|综合分|风险评分|模块分)(?:为|是|达到|升至|降至|[:：])\s*[\d零一二三四五六七八九十]|(?:仓位|配置|现金|敞口)(?:比例|建议|上限)|(?:建议|应当).{0,8}(?:买入|卖出|加仓|减仓|做多|做空)/u;
+// Draft text for the rewrite request only; diagnostics leaving the process drop it.
+const quote = (term, text, at) => `“${term}”（见“${text.slice(Math.max(0, at - 18), at + term.length + 18).replace(/\s+/gu, ' ').trim().toWellFormed()}”）`;
+const excerptList = quotes => {
+  const all = [...new Set(quotes)];
+  return all.length > 3 ? [...all.slice(0, 3), `另有 ${all.length - 3} 处同类`] : all;
+};
 export function ofrEditorialClaims(output) {
   return [{ headlineZh: output?.headlineZh, leadZh: output?.leadZh, detailZh: [...strings(output?.dataGaps), output?.confidence?.reasonZh].join('\n'), sourceRefIds: output?.sourceRefIds },
     output?.pressureSynthesis, ...list(output?.weeklyTimeline), ...list(output?.keyTensions), ...list(output?.contextAnalysis), ...list(output?.crossMarketAnalysis), ...(output?.historicalComparison ? [output.historicalComparison] : []), ...list(output?.watchNext)].filter(record);
@@ -86,6 +93,7 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
   const stories=new Map((input?.newsContext?.stories||[]).map(x=>[x.id,x]));
   const referred=new Set();
   const claims = ofrEditorialClaims(root);
+  const visibleFields = [];
   const claimPaths = ['root', ...(record(root.pressureSynthesis) ? ['pressureSynthesis'] : []),
     ...['weeklyTimeline','keyTensions','contextAnalysis','crossMarketAnalysis'].flatMap(key => list(root[key]).filter(record).map(row => `${key}[${root[key].indexOf(row)}]`)),
     ...(record(root.historicalComparison) ? ['historicalComparison'] : []),
@@ -94,9 +102,10 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
     const claimPath = claimPaths[claimIndex] || 'root';
     for(const key of Object.keys(claim))if(!claimKeys.has(key))errors.push(`OFR claim unknown/retired field ${key}`);
     const refs=arr(claim.sourceRefIds,'claim sourceRefIds',1,12);
+    if(!refs.length) diagnostics.push({claimPath,fieldPath:claimPath,ruleCode:'source_ref_count',sourceRefIds:refs});
     if(refs.some(id=>typeof id!=='string'||!inputResult.sourceRefIds.has(id))) { errors.push('OFR claim unknown source'); diagnostics.push({claimPath,fieldPath:claimPath,ruleCode:'unknown_source',sourceRefIds:refs}); }
     refs.forEach(id=>referred.add(id));
-    if(refs.length && refs.every(id=>stories.get(id)?.evidenceStatus==='discovery_only'))errors.push('OFR claim relies only on discovery_only');
+    if(refs.length && refs.every(id=>stories.get(id)?.evidenceStatus==='discovery_only')) { errors.push('OFR claim relies only on discovery_only'); diagnostics.push({claimPath,fieldPath:claimPath,ruleCode:'discovery_only_support',sourceRefIds:refs}); }
     const evidence=[...(input?.structuredFacts||[]).filter(f=>(f.sourceRefIds||[]).some(id=>refs.includes(id))).map(f=>f.factZh), ...refs.map(id=>stories.get(id)).filter(isUsableNews).map(s=>`${s.title} ${s.snippet||''} ${s.publishedAt?.slice(0,10)||''}`)].join('\n');
     const text=[...textFields.map(k=>claim[k]),claim.date].filter(x=>typeof x==='string').join('\n');
     const supported=new Set(ofrNumericEvidenceAtoms(evidence).filter(a=>!a.kind.startsWith('invalid')).flatMap(a=>[a.key,...(a.alternateKey?[a.alternateKey]:[])]));
@@ -106,12 +115,15 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
         ['root.confidence.reasonZh', root.confidence?.reasonZh]]
       : [...textFields, 'date'].map(field => [`${claimPath}.${field}`, claim[field]]);
     for (const [fieldPath, value] of numericFields) {
-      for (const ruleCode of inspectOfrSemanticField(value, {
+      if (typeof value === 'string') visibleFields.push({ claimPath, fieldPath, value, refs });
+      const findings = inspectOfrSemanticFindings(value, {
         snapshot: input?.pressureSnapshot, sourceRefIds: refs,
         defaultPressure: claimPath === 'pressureSynthesis' || fieldPath === 'root.headlineZh'
-      })) {
+      });
+      for (const ruleCode of new Set(findings.map(finding => finding.code))) {
         errors.push(`OFR semantic boundary: ${ruleCode}`);
-        diagnostics.push({ claimPath, fieldPath, ruleCode: 'ofr_semantic_boundary', subRule: ruleCode, sourceRefIds: refs });
+        const excerpts = excerptList(findings.filter(finding => finding.code === ruleCode).map(finding => quote(finding.term, finding.clause, finding.at)));
+        diagnostics.push({ claimPath, fieldPath, ruleCode: 'ofr_semantic_boundary', subRule: ruleCode, sourceRefIds: refs, excerpts });
       }
     }
     // Preserve whole-claim currency/range context; per-field parsing is only
@@ -127,7 +139,7 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
     const compoundEvidence = new Set(compoundUnitAtoms(evidence));
     for (const atom of compoundUnitAtoms(text)) if (!compoundEvidence.has(atom)) { errors.push(`OFR compound financial unit unsupported: ${atom}`); diagnostics.push({claimPath,fieldPath:claimPath,ruleCode:'unsupported_compound_unit',sourceRefIds:refs}); }
     for(const match of text.matchAll(/(?:称|表示|写道|原文|指出|宣布|强调|宣称|声称|警告|报告|透露|提到|认为|said|stated|announced|emphasized|claimed|warned|reported|noted)\s*[:：]?\s*[“「"]([^”」"]+)[”」"]/giu))if(!evidence.includes(match[1])) { errors.push('OFR explicit quotation not supported by cited evidence'); diagnostics.push({claimPath,fieldPath:claimPath,ruleCode:'unsupported_quote',sourceRefIds:refs}); }
-    if(claim.date && (!/^\d{4}-\d{2}-\d{2}$/u.test(claim.date)||!Number.isFinite(Date.parse(`${claim.date}T00:00:00Z`))||new Date(`${claim.date}T00:00:00Z`).toISOString().slice(0,10)!==claim.date))errors.push('OFR timeline date invalid');
+    if(claim.date && (!/^\d{4}-\d{2}-\d{2}$/u.test(claim.date)||!Number.isFinite(Date.parse(`${claim.date}T00:00:00Z`))||new Date(`${claim.date}T00:00:00Z`).toISOString().slice(0,10)!==claim.date)) { errors.push('OFR timeline date invalid'); diagnostics.push({claimPath,fieldPath:`${claimPath}.date`,ruleCode:'timeline_date',sourceRefIds:refs}); }
   }
   // Membership in cited evidence cannot bind a number to the correct pressure field.
   if (pressureContainsNumericContent(root.pressureSynthesis?.assessmentZh)) {
@@ -145,8 +157,15 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
   const unnamed=claims.some(claim=>strings(claim.sourceRefIds).map(id=>stories.get(id)).some(s=>s?.evidenceStatus==='attributed_media'&&!namesPublisher(textFields.map(k=>claim[k]||'').join('\n'),s.sourceName)));
   if(unnamed)warnings.push('部分段落引用媒体报道时没有写明媒体名称，请结合该段来源阅读。');
   if(referred.size<12)warnings.push('本期实际引用来源少于建议数量，保留简版与覆盖限制。');
-  for(const pattern of unsafePatterns)if(pattern.test(visible))errors.push('OFR output unsafe wording');
-  if(/(?:总分|综合分|风险评分|模块分)(?:为|是|达到|升至|降至|[:：])\s*[\d零一二三四五六七八九十]|(?:仓位|配置|现金|敞口)(?:比例|建议|上限)|(?:建议|应当).{0,8}(?:买入|卖出|加仓|减仓|做多|做空)/u.test(visible))errors.push('OFR output revives retired scoring or allocation advice');
+  for (const [pattern, error, ruleCode] of [...unsafePatterns.map(pattern => [pattern, 'OFR output unsafe wording', 'unsafe_wording']),
+    [RETIRED_ADVICE, 'OFR output revives retired scoring or allocation advice', 'retired_score_or_allocation']]) {
+    if (!pattern.test(visible)) continue;
+    errors.push(error);
+    for (const { claimPath, fieldPath, value, refs } of visibleFields) {
+      const matches = [...value.matchAll(new RegExp(pattern, `${pattern.flags}g`))];
+      if (matches.length) diagnostics.push({ claimPath, fieldPath, ruleCode, sourceRefIds: refs, excerpts: excerptList(matches.map(match => quote(match[0], value, match.index))) });
+    }
+  }
   return {ok:!errors.length,errors,warnings,diagnostics,visibleTextLength:visible.length,visibleTextSectionLengths:Object.fromEntries(Object.entries(sections).map(([k,v])=>[k,v.length])),referencedSourceCount:referred.size};
 }
 

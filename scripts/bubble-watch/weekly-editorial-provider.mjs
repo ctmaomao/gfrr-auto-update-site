@@ -348,7 +348,7 @@ export async function requestWeeklyEditorial({ input, apiKey, fetchImpl = fetch,
     try {
       accepted = judge(rewrite);
     } catch (repairError) {
-      if (repairError && typeof repairError === 'object') { delete repairError.rejected; repairError.repair = { attempted: true, completed: true }; }
+      if (repairError && typeof repairError === 'object') { delete repairError.rejected; repairError.repair = { attempted: true, completed: true }; repairError.firstDraftDiagnostics = error.responseDiagnostics; }
       throw repairError;
     }
   }

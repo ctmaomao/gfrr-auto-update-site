@@ -97,7 +97,7 @@ export function buildEditorialUserPrompt(input) {
     const discoveryOnlyIds = (input.newsContext?.stories || [])
       .filter(story => story.evidenceStatus === 'discovery_only')
       .map(story => story.id);
-    return `只返回 JSON。按实际证据写简版，不凑字数或栏目。每段 sourceRefIds 必须属于输入；discovery_only 不可独立支撑事实。
+    return `只返回 JSON。按实际证据写简版，不凑字数或栏目。每段 sourceRefIds 必须属于输入；discovery_only 不可独立支撑事实：任何一个对象的 sourceRefIds 只有 discovery_only 编号，整篇都不发稿。
 本期可引用的可信新闻（official/cross_checked/attributed_media）IDs：${JSON.stringify(credibleNewsIds)}。
 ${mediaAttributionRule(input)}仅供发现的 discovery_only IDs：${JSON.stringify(discoveryOnlyIds)}。
 至少一个实际事实对象的 sourceRefIds 必须引用上述可信新闻 ID，且该对象的事实确由该新闻摘要支持。只在 sourceAttribution 列出不算实际引用；不得为满足引用要求添加与正文无关的 ID。没有合格摘要支撑的事实就不写，不得用标题或发布时间补造内容。
@@ -371,7 +371,7 @@ export async function requestEditorial({ input, apiKey, fetchImpl = fetch, now =
     try {
       rewrite = await send(buildRepairUserPrompt(userPrompt, rejected.content, {
         errors: rejected.validation.errors,
-        fields: (rejected.validation.diagnostics || []).map(row => `${row.fieldPath}：${row.subRule || row.ruleCode}${row.atom?.key ? `（${row.atom.key}）` : ''}`)
+        fields: (rejected.validation.diagnostics || []).map(row => `${row.fieldPath}：${row.subRule || row.ruleCode}${row.atom?.key ? `（${row.atom.key}）` : ''}${row.excerpts?.length ? `：${row.excerpts.join('、')}` : ''}`)
       }));
     } catch {
       // The original rejection is reported. `attempted` is true only when the
@@ -383,7 +383,7 @@ export async function requestEditorial({ input, apiKey, fetchImpl = fetch, now =
     try {
       accepted = judge(rewrite);
     } catch (repairError) {
-      if (repairError && typeof repairError === 'object') { delete repairError.rejected; repairError.repair = { attempted: true, completed: true }; }
+      if (repairError && typeof repairError === 'object') { delete repairError.rejected; repairError.repair = { attempted: true, completed: true }; repairError.firstDraftDiagnostics = error.responseDiagnostics; }
       throw repairError;
     }
   }
@@ -408,6 +408,7 @@ export function buildOfrEditorialSystemPrompt() {
   return `你是 GFRR 的宏观压力解释编辑。只根据输入证据输出中文严格 JSON。
 标题、节目名称、视频介绍和发布时间不能代替正文结论或事件日期；不得把就业主题节目写成测得的劳动统计。同一新闻稿被不同网站转载不等于独立确认。只复述合格摘要确有支持的事实或具出处观点。
 主读数是 OFR 官方发表的金融压力指数原值，可负可零；不是0–100风险评分、危机概率或仓位模型。当前/缓存/过期/缺失状态和实际观察日必须尊重。独立结构指标不是 OFR 的分解或加分。旧总分、模块分及旧分历史已退役，不能重新引入。不生成仓位、买卖、配置、执行、危机概率或确定性崩盘指令。
+以下字样由程序逐字检查，出现在任何可见字段整篇都不发稿，写在否定句或免责句里也一样：“买入、卖出、加仓、减仓、建仓、清仓、做多、做空”与“建议、应当、可以、机会、信号、点位”连用；“目标价”“止损位”；“仓位、配置、现金、敞口”接“比例、建议、上限”；“现金仓位”；“必然、一定、确定”接“危机、崩盘、衰退、战争、暴跌”；危机、战争、衰退或崩盘的概率、几率接数字；“总分、综合分、风险评分、模块分”接数字。所以不写“不构成仓位建议”“不一定衰退”这类句子，页面已固定展示免责说明。
 原值相对 OFR 校准历史均值的正负，与严格过去十年样本中的排序，是两个不同基准；同一分句必须明确比较基准和方向，负值不能当作样本排序靠前或靠后的依据，也不能当作任何压力状态的依据，具体受检词与合格句见用户消息。任何标题、导语、压力解释、张力、数据限制或置信度说明都遵守该规则。contributionsPublished=false 仅是本站当前快照未纳入类别/地区贡献的限制；OFR 官方提供这些贡献，不得写“OFR未公布贡献分解”。
 数字标签（OFR原值、实际观察日、周变化端点及百分位）由程序从已验证快照展示，不要在 pressureSynthesis 复述数字。正文解释关系和限制。其它具体数字、日期、币种和单位只能来自同段引用证据；不能根据同一个数字猜测含义。明确引语须逐字存在，不能将一般术语包装成别人原话。
 可以写有依据的简版。目标为800–2400字，只是建议；不为满足栏目/来源数量凑字。保留6800字/64KiB上限、有效JSON和所有安全边界。只有真正有依据的栏目才写，空栏目用[]、无历史比较用null。每个事实对象都要1–12条合法sourceRefIds；headline/lead/dataGaps/confidence的事实引用用顶层sourceRefIds。全文必须实际引用至少一条 official/cross_checked/attributed_media 新闻，discovery_only 不能单独支撑事实。attributed_media 是一家具名媒体的单独报道，引用时在正文写明媒体名称，不写成已核实的事实。dataGaps至少一条，watchNext至少一条可观察条件和反证。
@@ -441,6 +442,7 @@ function ofrWordingRules(input) {
   return `OFR 表述由程序逐字段、逐分句检查，任何一处不合格整篇都不发稿；其它字段的限定语不能替本字段补救。分句以逗号、分号、句号及“但、却、且、然而、同时、因此、所以”切分。
 受检词：低于、高于、等于、位于中位、低位、高位、偏低、偏高、较低、较高、上半、下半、宽松、紧张。
 受检范围：headlineZh 与 pressureSynthesis.assessmentZh 的每个分句都按 OFR 压力处理，除非该分句点名以下独立指标之一且不提 OFR 或压力（仅限这些原词，VIX、美债等其它名称不算）：NFCI、SOFR、OAS、信用利差、联邦基金利率、政策利率、国债收益率、通胀、失业率、油价、股价、美联储、央行；其它字段中提到 OFR、金融压力或压力原值/指数/读数/水平的分句，以及同一句内其后的所有分句，同样受检，直到某个分句点名上述独立指标为止，换成地缘、就业等别的主语不算。此外，凡 sourceRefIds 含 site:ofr:pressure、site:ofr:percentile 或 site:ofr:weekly-change 的对象（含顶层，即导语、每条数据限制和置信度说明），其中出现“压力”“原值”“百分位”“历史相对”字样的分句也受检，例如“地缘局势紧张加剧市场压力”“银行融资压力偏高”都会被拒。
+标题最常被拒：headlineZh 里一个受检词都不写，下面的合格句也不放进标题。
 最稳妥的写法：全文除下面的合格句外不用受检词；描述其它市场或事件改用上升、下降、回落、收窄、走阔、升温、降温等词，例如写“地缘局势升温”而不是“地缘局势紧张”。
 受检分句里出现受检词时，只有下面的本期合格句能通过，方向已按快照算好，原样使用，不改方向、不合并：
 - ${safe.baseline ? `“${safe.baseline}”，所在对象的 sourceRefIds 必须含 site:ofr:pressure。` : '本期原值缺失，不写任何与校准历史均值的高低比较。'}

@@ -9,10 +9,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { buildEditorialDiagnosticReceipt } from '../../scripts/write-editorial-diagnostic-receipt.mjs';
 import { buildRepairUserPrompt, EDITORIAL_REPAIR_CALLS_PER_RUN, OFR_SEMANTIC_FIXES } from '../../scripts/lib/editorial-repair.mjs';
-import { safeProviderDiagnostics } from '../../scripts/lib/editorial-safe-diagnostics.mjs';
+import { publicFailureReason, safeProviderDiagnostics } from '../../scripts/lib/editorial-safe-diagnostics.mjs';
 import { inspectOfrSemanticField, OFR_SEMANTIC_RULE_CODES } from '../../scripts/macro-risk/editorial-ofr-semantics.mjs';
 import { validateEditorialOutput } from '../../scripts/macro-risk/editorial-contract.mjs';
-import { requestEditorial, buildEditorialUserPrompt, ofrSafeSentences, EDITORIAL_PROVIDER_CONFIG } from '../../scripts/macro-risk/editorial-provider.mjs';
+import { requestEditorial, buildEditorialSystemPrompt, buildEditorialUserPrompt, ofrSafeSentences, EDITORIAL_PROVIDER_CONFIG } from '../../scripts/macro-risk/editorial-provider.mjs';
 import { requestWeeklyEditorial, WEEKLY_EDITORIAL_PROVIDER_CONFIG } from '../../scripts/bubble-watch/weekly-editorial-provider.mjs';
 
 const reply = output => ({ ok: true, status: 200, json: async () => ({ model: 'deepseek-flash', choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(output) } }] }) });
@@ -318,4 +318,96 @@ test('the safe receipt names the failure category, including failures with no pr
     }
     assert.throws(() => buildEditorialDiagnosticReceipt({ consumer: 'bubble', root, budgetSelection: 'editorial-bubble-receipt-20261112-v1' }), /unknown_budget_selection/u);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+// 2027-01-01: the rewrite was refused for one word in the headline plus a second
+// finding the receipt could only call contract_invalid. A rewrite request could
+// then name a field and a rule, never the word; the second kind had no location.
+test('a rejected Macro draft is told the exact words and fields; the log gets fixed codes only', async () => {
+  const { input, output, at } = ofrEditorialFixture();
+  const secret = 'fixture-not-secret';
+  const bad = structuredClone(output);
+  bad.headlineZh = '中东局势紧张与融资环境观察';
+  bad.confidence.reasonZh = '仅为编辑信心，不构成仓位建议。';
+  const bodies = [];
+  let failure;
+  await assert.rejects(requestEditorial({ budget: fixtureDeepSeekBudget, input, apiKey: secret, now: () => new Date(at),
+    fetchImpl: async (_url, request) => { bodies.push(JSON.parse(request.body)); return reply(bodies.length === 1 ? bad : { ...bad, confidence: output.confidence }); } }),
+  error => { failure = error; return error.category === 'provider_output_contract_invalid'; });
+  const task = bodies[1].messages[1].content.slice(bodies[0].messages[1].content.length);
+  for (const part of ['root.headlineZh：ofr_comparison_basis_required：“紧张”（见“中东局势紧张与融资环境观察”）',
+    'root.confidence.reasonZh：retired_score_or_allocation：“仓位建议”（见“仅为编辑信心，不构成仓位建议。”）', '“不构成仓位建议”这类免责句也会被拒']) assert.ok(task.includes(part), part);
+  const [first, last] = [failure.firstDraftDiagnostics, failure.responseDiagnostics].map(value => safeProviderDiagnostics(value, input, secret));
+  const line = publicFailureReason(failure.category, last, first);
+  assert.equal(line, 'provider_output_contract_invalid; first_draft=root.headlineZh:ofr_comparison_basis_required,root.confidence.reasonZh:retired_score_or_allocation; rewrite=root.headlineZh:ofr_comparison_basis_required');
+  for (const value of [first, last]) { assert.ok(!/紧张|仓位|excerpts/u.test(JSON.stringify(value))); assert.deepEqual(safeProviderDiagnostics(value, input, secret), value); }
+});
+
+test('every Macro rejection that names an object is located, has its own code and its own fix', () => {
+  const { input, output } = ofrEditorialFixture();
+  const withDiscovery = structuredClone(input);
+  const lead = { ...structuredClone(input.newsContext.stories[0]), id: 'news:energy_geopolitics:0123456789abcd', evidenceStatus: 'discovery_only' };
+  withDiscovery.newsContext.stories.push(lead);
+  withDiscovery.sourceRefs.push({ ...withDiscovery.sourceRefs.at(-1), id: lead.id });
+  const watch = output.watchNext[0];
+  const cases = [
+    ['source_ref_count', 'watchNext[0]', o => { o.watchNext = [{ ...watch, sourceRefIds: [] }]; }, '须为 1–12 个输入 sourceRefs 里已有的编号'],
+    ['discovery_only_support', 'watchNext[0]', o => { o.watchNext = [{ ...watch, sourceRefIds: [lead.id] }]; }, '只有 discovery_only 新闻'],
+    ['timeline_date', 'weeklyTimeline[0].date', o => { o.weeklyTimeline = [{ date: '2026-02-30', titleZh: '政策声明', detailZh: '官方声明发布。', sourceRefIds: o.sourceRefIds }]; }, '写成 YYYY-MM-DD'],
+    ['unsafe_wording', 'root.leadZh', o => { o.leadZh = '本期证据不支持一定衰退的说法。'; }, '改写成不含这些字样的观察条件'],
+    ['retired_score_or_allocation', 'watchNext[0].whyItMattersZh', o => { o.watchNext = [{ ...watch, whyItMattersZh: '这不是配置建议。' }]; }, '整句删掉']
+  ];
+  for (const [code, fieldPath, change, fix] of cases) {
+    const draft = structuredClone(output); change(draft);
+    const validation = validateEditorialOutput(draft, withDiscovery);
+    assert.ok(validation.diagnostics.some(row => row.ruleCode === code && row.fieldPath === fieldPath), `${code}: ${JSON.stringify(validation)}`);
+    const safe = safeProviderDiagnostics({ contract: { errors: validation.errors, claims: validation.diagnostics } }, withDiscovery);
+    assert.ok(safe.contract.errors.includes(code), code);
+    assert.ok(publicFailureReason('x', safe).includes(`${fieldPath}:${code}`), code);
+    assert.ok(buildRepairUserPrompt('ORIGINAL', '{"draft":true}', { errors: validation.errors }).includes(fix), code);
+  }
+  // Findings without a field are still named, and a long list is cut with its count.
+  const general = ['headline must be nonempty text within bounds', 'watchNext array bounds invalid', 'OFR output exceeds size limit', 'keyTensions unexpected field'];
+  for (const message of general) assert.ok(buildRepairUserPrompt('ORIGINAL', '{"draft":true}', { errors: [message] }).includes('改法提示：\n'), message);
+  const safe = safeProviderDiagnostics({ contract: { errors: general } }, input);
+  assert.equal(publicFailureReason('x', safe), 'x; draft=text_bounds,array_bounds,size_limit,object_shape');
+  const many = Array.from({ length: 10 }, (_, i) => ({ fieldPath: `watchNext[${i}]`, claimPath: `watchNext[${i}]`, ruleCode: 'timeline_date' }));
+  assert.match(publicFailureReason('x', safeProviderDiagnostics({ contract: { errors: [], claims: many } }, input)), /watchNext\[7\]:timeline_date,\+2$/u);
+});
+
+// The first prompt now lists the words the contract refuses anywhere, so a draft
+// does not have to lose its one rewrite learning them.
+test('the Macro prompt names the refused wording, and the contract does refuse it in a denial', () => {
+  const { input, output } = ofrEditorialFixture();
+  const system = buildEditorialSystemPrompt(input), user = buildEditorialUserPrompt(input);
+  for (const word of ['买入', '清仓', '点位', '目标价', '止损位', '现金仓位', '敞口', '上限', '必然', '崩盘', '综合分', '不构成仓位建议', '不一定衰退']) assert.ok(system.includes(word), word);
+  assert.ok(user.includes('headlineZh 里一个受检词都不写')); assert.ok(user.includes('只有 discovery_only 编号，整篇都不发稿'));
+  for (const text of ['不构成仓位建议。', '这不一定衰退。']) {
+    const draft = structuredClone(output); draft.confidence.reasonZh = text;
+    assert.equal(validateEditorialOutput(draft, input).ok, false, text);
+  }
+});
+
+test('the quoted excerpt is the refused occurrence, every refused phrase counts, and the text stays well formed', () => {
+  const { input, output } = ofrEditorialFixture();
+  const excerpts = (text, code) => {
+    const draft = structuredClone(output); draft.pressureSynthesis.assessmentZh = text;
+    return validateEditorialOutput(draft, input).diagnostics.find(row => (row.subRule || row.ruleCode) === code).excerpts;
+  };
+  // The first 宽松 is a permitted denial; only the second one was refused.
+  assert.deepEqual(excerpts('原值为负不代表金融条件宽松这一结论需要结合后续来源继续核对可是融资市场压力整体依旧宽松。', 'ofr_comparison_basis_required'),
+    ['“宽松”（见“来源继续核对可是融资市场压力整体依旧宽松”）']);
+  const listed = excerpts('不构成仓位建议，也不提供配置建议，更不涉及敞口上限、现金比例。', 'retired_score_or_allocation');
+  assert.deepEqual(listed.map(text => text.slice(0, 6)), ['“仓位建议”', '“配置建议”', '“敞口上限”', '另有 1 处']);
+  const emoji = excerpts(`😀${'融'.repeat(17)}紧张。`, 'ofr_comparison_basis_required')[0];
+  assert.ok(emoji.isWellFormed());
+});
+
+test('the new fixes answer Macro messages only, and both runners log the first draft too', () => {
+  for (const message of ['output factual claim[0] relies only on discovery_only news', 'output contains unsafe wording matching /x/u', 'output timeline dates must use YYYY-MM-DD']) {
+    assert.ok(!buildRepairUserPrompt('ORIGINAL', '{"draft":true}', { errors: [message] }).includes('改法提示：\n'), message);
+  }
+  for (const file of ['macro-risk/run-editorial-deepseek.mjs', 'bubble-watch/run-weekly-editorial-deepseek.mjs']) {
+    assert.match(fs.readFileSync(new URL(`../../scripts/${file}`, import.meta.url), 'utf8'), /publicFailureReason\([^;]*safeProviderDiagnostics\(error\.firstDraftDiagnostics, input, /u, file);
+  }
 });

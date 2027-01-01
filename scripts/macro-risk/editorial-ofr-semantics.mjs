@@ -60,14 +60,21 @@ const relation = value => finite(value) ? Math.sign(value) : null;
 // Fields are inspected independently so a qualifier in another title, paragraph,
 // data gap or citation cannot launder an unsupported assertion. Within a field,
 // comma-separated clauses inherit only their subject, not a comparison basis.
-export function inspectOfrSemanticField(text, { snapshot, sourceRefIds = [], defaultPressure = false } = {}) {
+export function inspectOfrSemanticField(text, options) {
+  return [...new Set(inspectOfrSemanticFindings(text, options).map(finding => finding.code))];
+}
+// The same checks with the wording that tripped them, for the rewrite request.
+// `term` sits at `at` in `clause`. Both are draft text: they go back to the model that wrote them
+// and never into a receipt or a log.
+export function inspectOfrSemanticFindings(text, { snapshot, sourceRefIds = [], defaultPressure = false } = {}) {
   if (typeof text !== 'string') return [];
-  const errors = new Set();
+  const findings = [];
   const citedPressure = sourceRefIds.some(id => /^site:ofr:(?:pressure|percentile|weekly-change)$/u.test(id));
   for (const sentence of text.normalize('NFKC').split(/[。！？!?；;\n]/u)) {
     let pressureSubject = defaultPressure;
     let contributionContext = false;
     for (const clause of sentence.split(/[，,]|但是|然而|而是|并且|同时|因此|因而|从而|所以|但|却|且/gu).filter(Boolean)) {
+      const report = (code, hit) => findings.push({ code, term: hit[0], clause, at: hit.index });
       const explicitOfr = ofrSubject.test(clause);
       const explicitIndependent = independentSubject.test(clause) && !explicitOfr;
       if (explicitOfr) pressureSubject = true;
@@ -94,28 +101,28 @@ export function inspectOfrSemanticField(text, { snapshot, sourceRefIds = [], def
           // A denial of an inference is a boundary. A negated numerical
           // relation needs explicit direction instead of silently bypassing it.
           const negation = [...before.matchAll(new RegExp(negativeBoundary.source, 'gu'))].at(-1)?.[0];
-          if (scoped && /^(?:并非|不是)$/u.test(negation || '') && (baseline.test(clause) || priorWindow.test(clause))) errors.add('ofr_negated_comparison_requires_explicit_direction');
+          if (scoped && /^(?:并非|不是)$/u.test(negation || '') && (baseline.test(clause) || priorWindow.test(clause))) report('ofr_negated_comparison_requires_explicit_direction', match);
           continue;
         }
-        if (scoped && /(?:不|未|没有)\s*$/u.test(before)) { errors.add('ofr_negated_comparison_requires_explicit_direction'); continue; }
+        if (scoped && /(?:不|未|没有)\s*$/u.test(before)) { report('ofr_negated_comparison_requires_explicit_direction', match); continue; }
         if (!scoped) continue;
         affirmativeComparisons += 1;
-        if (affirmativeComparisons > 1) errors.add('ofr_multiple_comparisons_require_separate_clauses');
+        if (affirmativeComparisons > 1) report('ofr_multiple_comparisons_require_separate_clauses', match);
         const hasBaseline = baseline.test(clause);
         const hasWindow = priorWindow.test(clause);
         const hasMedian = median.test(clause);
         if (/宽松|紧张/u.test(match[0]) || (!hasBaseline && !hasWindow)) {
-          errors.add('ofr_comparison_basis_required');
+          report('ofr_comparison_basis_required', match);
           continue;
         }
-        if (hasBaseline && hasWindow) { errors.add('ofr_comparison_basis_ambiguous'); continue; }
+        if (hasBaseline && hasWindow) { report('ofr_comparison_basis_ambiguous', match); continue; }
         const expected = hasBaseline ? relation(snapshot?.index?.value) : relation(finite(snapshot?.percentile?.value) ? snapshot.percentile.value - 50 : null);
         const actual = direction(match[0]);
         // No invented “low stress” thresholds: a rank adjective only asserts
         // the side of the sample midpoint. It never assigns an absolute regime.
-        if (hasWindow && !hasMedian && /低于|高于|等于/u.test(match[0])) { errors.add('ofr_rank_comparison_requires_midpoint'); continue; }
-        if (expected === null || expected !== actual) errors.add(hasBaseline ? 'ofr_baseline_direction_mismatch' : 'ofr_percentile_direction_mismatch');
-        if (!sourceRefIds.includes(hasBaseline ? 'site:ofr:pressure' : 'site:ofr:percentile')) errors.add('ofr_comparison_source_required');
+        if (hasWindow && !hasMedian && /低于|高于|等于/u.test(match[0])) { report('ofr_rank_comparison_requires_midpoint', match); continue; }
+        if (expected === null || expected !== actual) report(hasBaseline ? 'ofr_baseline_direction_mismatch' : 'ofr_percentile_direction_mismatch', match);
+        if (!sourceRefIds.includes(hasBaseline ? 'site:ofr:pressure' : 'site:ofr:percentile')) report('ofr_comparison_source_required', match);
       }
       // “contributionsPublished” is a site publication boundary, not a claim
       // about the upstream publisher. Require a nearby site subject on absence.
@@ -134,10 +141,10 @@ export function inspectOfrSemanticField(text, { snapshot, sourceRefIds = [], def
         const publisherActs = /(?:公布|发布|提供|披露)/u.test(absent[0]);
         const siteIsSubject = site && !(siteIsLocation && publisherActs && publisher)
           && (!publisher || site.index + site[0].length >= publisher.index + publisher[0].length);
-        if (!siteIsSubject) errors.add('ofr_contribution_gap_requires_site_scope');
-        else if (!sourceRefIds.includes('site:ofr:coverage')) errors.add('ofr_contribution_scope_source_required');
+        if (!siteIsSubject) report('ofr_contribution_gap_requires_site_scope', absent);
+        else if (!sourceRefIds.includes('site:ofr:coverage')) report('ofr_contribution_scope_source_required', absent);
       }
     }
   }
-  return [...errors];
+  return findings;
 }
