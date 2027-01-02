@@ -25,7 +25,10 @@ test('the offered forms keep the magnitude, unit and currency of the source', ()
     ['The Dow rose to 43,210.55. The index stood at 48.2 in December', ['43210.55', '48.2', '12月']],
     ['first fall in 30 years; 10-year and 30-year yields; the yield on the 2-year fell', ['十年期', '三十年期', '两年期', '三十年']],
     ['target range 3.50%-3.75% since 2023; fell -0.4%; signed Dec. 29, 2026', ['3.50%', '3.75%', '-0.4%', '2026年12月29日', '2023年']],
-    ['美联储降息25个基点，10年期美债收益率升至4.25%；油价每桶61.2美元，12月29日约90万人，2.5年', ['4.25%', '25个基点', '10年期', '每桶61.2美元', '12月29日', '90万', '2.5年']]
+    ['美联储降息25个基点，10年期美债收益率升至4.25%；油价每桶61.2美元，12月29日约90万人，2.5年', ['4.25%', '25个基点', '10年期', '每桶61.2美元', '12月29日', '90万', '2.5年']],
+    ['Bitcoin fell to $88,450.20. Sales of $1.5275 trillion in May 2026', ['88450.2美元', '15275亿美元', '2026年5月', '5月']],
+    ['the deal was worth $5 trillion and the index fell 2.5% on the day, then $15…', ['5万亿美元']],
+    ['融资3亿元，另有5万亿韩元', ['3亿元']]
   ]) assert.deepEqual(forms(text).sort(), expected.sort(), text);
   for (const [count, spoken] of [[1, '一'], [2, '两'], [7, '七'], [10, '十'], [15, '十五'], [20, '二十'], [30, '三十'], [99, '九十九']]) assert.deepEqual(forms(`${count}-year notes`), [`${spoken}年期`]);
 });
@@ -33,9 +36,13 @@ test('the offered forms keep the magnitude, unit and currency of the source', ()
 test('a figure the program cannot read in full is left out, even where the contract would accept a wrong one', () => {
   for (const text of ['average remaining life of 2.5 years', '3.5-year maturity bonds', '10.25 years', 'a market value of $5T', 'the $1.5-trillion deficit', 'NT$1.2 trillion', 'R$5 billion', 'raised $500mn', 'raised $500 mln', '¥10,000', '10,000 yen',
     '10 billion euros', '5 trillion yen', '5 million Hong Kong dollars', '-$5 billion', 'minus 5%', '$4,100 per ounce', '$3.05 per gallon', '$300 billion per year', '$20-an-hour wages', 'Canadian stocks added $5 million', '73 years old', 'a 45-year-old trader', 'a 20-year low',
-    '5-year, 5-year forward', '10-year anniversary', 'Russell 2000 fell', 'S&P 500 fell', 'fiscal 2027', 'in 2000 stores', '3-1/2 to 3-3/4 percent', '3 and 4 percent', '29 December', 'a 25-basis-point cut', 'up 0.3 percent', '5 million-barrel draw', 'Covid-19', '1,2345%', '1.2.3%', ''])
+    '5-year, 5-year forward', '10-year anniversary', 'Russell 2000 fell', 'S&P 500 fell', 'fiscal 2027', 'in 2000 stores', '3-1/2 to 3-3/4 percent', '3 and 4 percent', '29 December', 'a 25-basis-point cut', 'up 0.3 percent', '5 million-barrel draw', 'Covid-19', '1,2345%', '1.2.3%', '',
+    // Excerpts cut to length, and characters that normalization turns into digits.
+    'worth $5…', 'worth $1.5…', 'worth $15…', 'up to 4.2…', 'about 5 million New Zealand d…', '…5 million jobs', '4½% notes', '1½ percentage points', '$1½ trillion', 'the 3½-year note', '4½ months', '$5²',
+    '40-year bond bull market', '8-year debt crisis', 'a 16-year yield high', 'a 10-year bond-buying program', '₹5 billion', '₩5 trillion', '$10 to 12 billion', '为负0.5%', 'growth of 2.1, 2.3 and 2.5 percent', '2.6 versus 2.7 percent'])
     assert.deepEqual(forms(text), [], text);
-  assert.deepEqual(forms('from $5 to $10 billion'), ['100亿美元']); // never "5美元"
+  // never "5美元"
+  assert.deepEqual(forms('from $5 to $10 billion'), ['100亿美元']); assert.deepEqual(forms('$5, $10 and $15 billion'), ['150亿美元']);
 });
 
 test('a refused figure is found by its own unit, and a rewording keeps the quantity', () => {
@@ -50,6 +57,8 @@ test('a refused figure is found by its own unit, and a rewording keeps the quant
     ['25% of banks expect a 25-basis-point cut', '25家银行预计降息25基点', { '25基点': [] }],
     ['the first rise in 10 years', '10年期美债，10年来首次', { '10年期': [], '10年': ['十年'] }],
     ['the 10-year Treasury yield', '10年美债收益率', { '10年': ['十年期'] }],
+    ['the 10-year Treasury yield', '过去10年债务上升', { '10年': [] }],
+    ['the 10-year Treasury yield', '过去10年美债规模上升', { '10年': [] }],
     ['8 basis points and 900,000 clients', '8个基点，8次，8个月，约90万，八个基点', { '8个基点': ['8基点'], '8': [], '8个月': [], '90万': ['900000'], '八个基点': [] }],
     ['$5 billion and 4.25%', '50亿元，4.25个百分点', { '50亿元': [], '4.25个百分点': [] }],
     ['rates', '3.5至3.75%', { '3.5': [], '3.75%': [] }],
@@ -140,6 +149,25 @@ test('the ready-made headline passes for any snapshot and any sources', () => {
   }
   const system = buildEditorialSystemPrompt(input);
   assert.ok(system.includes('weeklyTimeline 只有 date、titleZh、detailZh、sourceRefIds；contextAnalysis 只有 topic、labelZh、assessmentZh、sourceRefIds'));
+});
+
+test('an excerpt cut inside a figure never offers the part that is left', () => {
+  const sentence = 'The fund raised $1.5 trillion and $150 billion, the yield rose to 4.25% and 2.5 million people moved.';
+  const whole = new Set(forms(sentence));
+  for (let end = 1; end < sentence.length; end++) for (const form of forms(`${sentence.slice(0, end)}…`)) assert.ok(whole.has(form), `${form} <= ${sentence.slice(0, end)}…`);
+});
+
+test('a refused timeline date and a refused denominator get advice that can be followed', () => {
+  const { input, output } = ofrEditorialFixture({ ...STORY, snippet: 'Brent settled at $61.20 a barrel on Oct. 29.' });
+  const refs = [input.newsContext.stories[0].id];
+  output.weeklyTimeline = [{ date: '2026-10-29', titleZh: '油价', detailZh: '油价变动。', sourceRefIds: refs }];
+  output.keyTensions = [{ titleZh: '油价', detailZh: '每桶61.2美元。', sourceRefIds: refs }];
+  const rows = validateEditorialOutput(output, input).diagnostics;
+  assert.ok(rows.filter(row => row.fieldPath === 'weeklyTimeline[0].date').every(row => row.excerpts[0].endsWith('改成所引新闻的 reportDate')));
+  assert.match(rows.find(row => row.ruleCode === 'unsupported_compound_unit').excerpts[0], /去掉单位/u);
+  output.weeklyTimeline[0].date = numberFormGuide(input)[0].reportDate;
+  output.keyTensions[0].detailZh = '原油61.2美元。';
+  assert.deepEqual(validateEditorialOutput(output, input).errors, []);
 });
 
 test('the same figure in two fields is reported in both', () => {

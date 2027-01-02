@@ -51,16 +51,20 @@ export function compoundUnitAtoms(text) {
 // its comparison would then accept a wrong magnitude.
 const N = '(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?';
 // Not the tail of a longer figure, a code, a foreign-dollar sign or a minus.
-const START = '(?<![\\w.$€£¥/]|\\d,|[^\\d%][-–—]|^[-–—]|\\b(?:[Mm]inus|[Nn]egative) )';
+const START = '(?<![\\w.\\p{Sc}/负]|\\d,|[^\\d%][-–—]|^[-–—]|\\b(?:[Mm]inus|[Nn]egative) )';
 const SIGN = '(?:(?<![\\d%])[+-])?'; // between two figures it is a range
 const MONTH = 'Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?';
 const monthOf = name => 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(name.slice(0, 3).toLowerCase()) / 3 + 1;
 // What may follow a figure that carries no unit of its own.
-const ENDS = '(?=[,;:)]?(?:\\s+(?:on|in|at|from|by|after|before|for|as|while|this|last|since|versus|compared)\\b|$)|[.,;:)!?。、](?![\\w]))';
+const ENDS = '(?=[,;:)]?(?:\\s+(?:on|in|at|from|by|after|before|for|as|while|this|last|since|versus|compared)\\b|\\n)|[.,;:)!?。、](?![\\w.]))';
+// "$5, $10 and $15 billion", "2.6 versus 2.7 percent": the unit is at the end of the list.
+const LIST = `(?:(?:\\s*(?:,|and|or|to|from|versus|vs\\.?|[-–—])){1,3}\\s*(?:[A-Z]{0,2}\\p{Sc})?${N}){1,4}`;
+const SHARED = `(?!${LIST}\\s*-?(?:trillion|billion|million|thousand|[tb]n|[bmk]\\b|%|per\\s?cent|pct|percentage|basis|bps?\\b))`;
+const AFTER_MONEY = `(?<!\\p{Sc}\\s?${N}(?:\\s*(?:,|and|or|to|[-–—])){1,3}\\s*)`;
 const MONEY_WORD = '(?!\\s+(?:[A-Za-z.]+\\s+){0,2}(?:yen|yuan|renminbi|euros?|dollars?|pounds?|sterling|won|rupees?|rupiah|francs?|reais|real|pesos?|liras?|roubles?|rubles?|baht|dong|kron[aeo]r?|rand|riyals?|dirhams?|shekels?|ringgit|zlotys?|[A-Z]{3})\\b)';
 const NOUN = '(?:\\s+(?!(?:an?|and|as|at|but|by|for|from|in|of|on|or|per|the|to|while|with)\\b)[a-z]+)?';
-const DEBT = '(?:\\s+(?:U\\.?S\\.?|UK|British|German|Japanese|French|Italian|Chinese|government|sovereign|corporate|benchmark|real|nominal|fixed|fixed-rate|inflation-(?:linked|protected)))*\\s+(?:Treasur(?:y|ies)|yields?|notes?|bonds?|gilts?|bunds?|JGBs?|TIPS|break-?evens?|mortgages?|swaps?|maturit(?:y|ies)|tenors?|debt)\\b';
-const TENOR = `(?<![\\w.,$/–-])(\\d{1,2})[- ](?:year|yr)(?:(?=(?:(?:\\s*,)?\\s*(?:and|or|,)\\s*\\d{1,2}[- ](?:year|yr))*${DEBT})|(?<=\\byields? (?:on|for) (?:the )?(?:benchmark )?(?:U\\.?S\\.? )?\\d{1,2}[- ](?:year|yr))(?![\\w-]))`;
+const DEBT = '(?:\\s+(?:U\\.?S\\.?|UK|British|German|Japanese|French|Italian|Chinese|government|sovereign|corporate|benchmark|real|nominal|fixed|fixed-rate|inflation-(?:linked|protected)))*\\s+(?:Treasur(?:y|ies)|yields?|notes?|bonds?|gilts?|bunds?|JGBs?|TIPS|break-?evens?|mortgages?|swaps?|maturit(?:y|ies)|tenors?)\\b(?!-|\\s+(?:bull|bear|highs?|lows?|peaks?|records?|rally|slump|rout|crisis|buying|purchases?|programme?|program|ceiling|deal|streak)\\b)';
+const TENOR = `(?<![\\w.,\\p{Sc}/–-])(\\d{1,2})[- ](?:year|yr)(?:(?=(?:(?:\\s*,)?\\s*(?:and|or|,)\\s*\\d{1,2}[- ](?:year|yr))*${DEBT})|(?<=\\byields? (?:on|for) (?:the )?(?:benchmark )?(?:U\\.?S\\.? )?\\d{1,2}[- ](?:year|yr))(?![\\w-]))`;
 const CURRENCY = { USD: '美元', EUR: '欧元', GBP: '英镑', HKD: '港元', AUD: '澳元', CAD: '加元', NZD: '新西兰元', SGD: '新加坡元' };
 const SCALES = [[12, '万亿'], [8, '亿'], [4, '万']];
 const PER = { barrel: '桶', ton: '吨', tonne: '吨', hour: '小时' };
@@ -71,7 +75,7 @@ const atomOf = (text, kind) => numericEvidenceAtoms(text).find(atom => atom.kind
 // "15e11" -> "1.5万亿", "9e5" -> "90万"
 function scaled(key) {
   const [, whole, power = '0'] = /^(\d+)(?:e(-?\d+))?$/u.exec(size(key));
-  const [shift, label] = SCALES.find(([exponent]) => Number(`${whole}e${power}`) >= 10 ** exponent) || [0, ''];
+  const [shift, label] = SCALES.find(([exponent]) => Number(`${whole}e${power}`) >= 10 ** exponent && Number(power) - exponent >= -2) || [0, ''];
   const exponent = Number(power) - shift;
   if (exponent >= 0) return `${whole}${'0'.repeat(exponent)}${label}`;
   const padded = whole.padStart(1 - exponent, '0');
@@ -82,18 +86,18 @@ const spoken = count => count === 2 ? '两' : `${count >= 20 ? DIGITS[Math.floor
 const READERS = [
   [new RegExp(TENOR, 'giu'), ([, n]) => Number(n) > 0 && [`${spoken(Number(n))}年期`, `${Number(n)}年期`]],
   [/\b(?:in|for|over|last|past|next|within) (\d{1,2}) years\b(?!['’-]|\s+(?:old|older|younger|of age|ago|or)\b)/giu, ([, n]) => Number(n) > 0 && [`${spoken(Number(n))}年`, `${Number(n)}年`]],
-  [/(?<![\w.,$/–-])(\d{1,2})[- ]months?\b(?!-old|\s+(?:old|ago)\b)/giu, ([, n]) => [`${Number(n)}个月`]],
-  [/(?<![\w.,$/–-])(\d{1,3})[- ]days?\b(?!-old|\s+(?:old|ago)\b)/giu, ([, n]) => [`${Number(n)}天`]],
+  [/(?<![\w.,\p{Sc}/–-])(\d{1,2})[- ]months?\b(?!-old|\s+(?:old|ago)\b)/giu, ([, n]) => [`${Number(n)}个月`]],
+  [/(?<![\w.,\p{Sc}/–-])(\d{1,3})[- ]days?\b(?!-old|\s+(?:old|ago)\b)/giu, ([, n]) => [`${Number(n)}天`]],
   [new RegExp(`${START}(${SIGN}${N})\\s*(?:[Bb]asis [Pp]oints?|bps?)\\b`, 'gu'), ([, n]) => [`${digits(n)}基点`]],
   [new RegExp(`${START}(${SIGN}${N})\\s*percentage points?\\b`, 'giu'), ([, n]) => [`${digits(n)}个百分点`]],
   [new RegExp(`${START}(${SIGN}${N})\\s*%`, 'gu'), ([, n]) => [`${digits(n)}%`]],
-  [new RegExp(`${START}(?:US|HK|AU|CA|NZ|[ACS])?[$€£]${N}(?:\\s*(?:trillion|billion|million|thousand|tn|bn|[bmk])(?![\\w–-])|${ENDS}|(?=\\s+(?:an?|per)\\s))(?:\\s+(?:(per)|an?)\\s+([a-z]+))?`, 'giu'), ([text, per, unit]) => {
+  [new RegExp(`${START}(?:US|HK|AU|CA|NZ|[ACS])?[$€£]${N}(?:\\s*(?:trillion|billion|million|thousand|tn|bn|[bmk])(?![\\w–-])|${SHARED}(?:${ENDS}|(?=\\s+(?:an?|per)\\s)))(?:\\s+(?:(per)|an?)\\s+([a-z]+))?`, 'giu'), ([text, per, unit]) => {
     const money = atomOf(text, 'money:'), label = CURRENCY[money?.kind.slice(6)];
     return label && [`${per && PER[unit.toLowerCase()] ? `每${PER[unit.toLowerCase()]}` : ''}${scaled(money.key)}${label}`];
   }],
-  [new RegExp(`(?<!\\b(?:[A-Z]{2,3}|Rs\\.?)\\s?)${START}${N}\\s+(?:thousand|million|billion|trillion)(?![\\w–-])${MONEY_WORD}${NOUN}`, 'gu'), ([text]) => { const count = atomOf(text, 'scaled-number'); return count && [scaled(count.key)]; }],
-  [new RegExp(`(?<!\\b(?:[A-Z]{2,3}|Rs\\.?)\\s?)${START}(\\d{1,3}(?:,\\d{3})+)(?![\\w.%–-]\\d?|,\\d|\\s*(?:%|(?:per\\s?cent|pct|basis|percentage|hundred|dozen|thousand|crore|lakh|[mbt]r?illion|[mbt]r?l?n|[A-Za-z])\\b))${MONEY_WORD}${NOUN}`, 'gu'), ([, n]) => [digits(n)]],
-  [new RegExp(`(?:[A-Za-z]+ ){0,3}${START}(${SIGN}(?:\\d{1,3}(?:,\\d{3})+|\\d+)\\.\\d+)${ENDS}`, 'gu'), ([, n]) => [digits(n)]],
+  [new RegExp(`(?<!\\b(?:[A-Z]{2,3}|Rs\\.?)\\s?)${AFTER_MONEY}${START}${N}\\s+(?:thousand|million|billion|trillion)(?![\\w–-])${MONEY_WORD}${NOUN}`, 'gu'), ([text]) => { const count = atomOf(text, 'scaled-number'); return count && [scaled(count.key)]; }],
+  [new RegExp(`(?<!\\b(?:[A-Z]{2,3}|Rs\\.?)\\s?)${AFTER_MONEY}${START}(\\d{1,3}(?:,\\d{3})+)(?![\\w.%–-]\\d?|,\\d|\\s*(?:%|(?:per\\s?cent|pct|basis|percentage|hundred|dozen|thousand|crore|lakh|[mbt]r?illion|[mbt]r?l?n|[A-Za-z])\\b))${MONEY_WORD}${NOUN}`, 'gu'), ([, n]) => [digits(n)]],
+  [new RegExp(`(?:[A-Za-z]+ ){0,3}${AFTER_MONEY}${START}(${SIGN}(?:\\d{1,3}(?:,\\d{3})+|\\d+)\\.\\d+)${SHARED}${ENDS}`, 'gu'), ([, n]) => [digits(n)]],
   [new RegExp(`\\b(?:(?:${MONTH})\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}|\\d{1,2}\\s+(?:${MONTH})\\.?\\s+\\d{4}|\\d{4}-\\d{2}-\\d{2})\\b`, 'gu'), ([text]) => {
     const date = atomOf(text, 'date'), [year, month, day] = date ? size(date.key).split('-').map(Number) : [];
     return date && [`${year}年${month}月${day}日`];
@@ -101,19 +105,27 @@ const READERS = [
   // The contract knows no Chinese form for a day without a year; its month passes.
   [new RegExp(`\\b(${MONTH})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?!,?\\s+\\d{4}|[.:,]\\d|%)`, 'gu'), ([, month, day]) => [`${monthOf(month)}月`, `${monthOf(month)}月${Number(day)}日`]],
   [new RegExp(`\\b(?:in|of|during|by|since|through|for|this|last)\\s+(${MONTH})\\b(?!\\.?\\s+\\d{1,2}\\b)`, 'gu'), ([, month]) => [`${monthOf(month)}月`]],
-  [new RegExp(`\\b(?:in|since|until|during|early|late|${MONTH})\\.? ((?:19|20)\\d{2})\\b(?![-–,.]\\d|\\s*%|\\s+[a-z]+s\\b)`, 'gu'), ([, year]) => [`${year}年`]],
+  [new RegExp(`(?<!\\d(?:st|nd|rd|th)?\\s)\\b(${MONTH})\\.?,?\\s((?:19|20)\\d{2})\\b(?![-–,.]\\d|\\s*%)`, 'gu'), ([, month, year]) => [`${year}年${monthOf(month)}月`]],
+  [new RegExp(`\\b(?:in|since|until|during|early|late) ((?:19|20)\\d{2})\\b(?![-–,.]\\d|\\s*%|\\s+[a-z]+s\\b)`, 'gu'), ([, year]) => [`${year}年`]],
   // Chinese articles: the figure exactly as written.
-  [new RegExp(`(?:\\d{4}年\\s*)?(?<!\\d)\\d{1,2}月\\s*\\d{1,2}日|(?:每(?:桶|吨|千克|小时)\\s*)?${START}${SIGN}${N}\\s*(?:年期|年|个月|月|天|个?基点|个百分点|(?:万亿|亿|百万|万|千)(?:美元|人民币|欧元|英镑|港元|澳元|加元|日元|元)?|美元|人民币|欧元|英镑|港元|澳元|加元|日元|元)`, 'gu'), ([text]) => [text.replace(/\s+/gu, '')]]
+  [new RegExp(`(?:\\d{4}年\\s*)?(?<!\\d)\\d{1,2}月\\s*\\d{1,2}日|(?:每(?:桶|吨|千克|小时)\\s*)?${START}${SIGN}${N}\\s*(?:年期|年|个月|月|天|个?基点|个百分点|(?:万亿|亿|百万|万|千)(?:美元|人民币|欧元|英镑|港元|澳元|加元|日元|元)?|美元|人民币|欧元|英镑|港元|澳元|加元|日元|元)(?!\\p{Script=Han}{0,3}(?:元|币|镑|盾|铢|卢比|卢布|法郎|里拉|比索|雷亚尔|兰特))`, 'gu'), ([text]) => [text.replace(/\s+/gu, '')]]
 ];
 // Everything the contract asks of a figure: value, unit, date and, for money, the denominator.
 function acceptedBy(evidence) {
   const supported = supportedNumbers(evidence), money = new Set(compoundUnitAtoms(evidence));
   return form => ofrNumericEvidenceAtoms(form).every(atom => isSupportedNumber(atom, supported)) && compoundUnitAtoms(form).every(atom => money.has(atom));
 }
+// Excerpts are cut to length with "…", which may fall inside a figure ("$5…" for
+// "$5 trillion"): the words beside an ellipsis are not read. Nor is a figure
+// joined to a character that normalization would turn into digits ("4½%", "5²").
+function readable(source) {
+  const text = String(source).replace(/[^\p{ASCII}０-９]/gu, char => /\d/u.test(char.normalize('NFKC')) ? '/' : char)
+    .normalize('NFKC').replace(/−/gu, '-').replace(/[^\S\n]+/gu, ' ');
+  return text.replace(/(?<![\w.,%+\p{Sc}–-])[\w.,%+\p{Sc}–-]*[^\n]{0,24}?\.{3,}\s?/gu, '/');
+}
 // `evidence` is what the contract compares with, when it is more than the text read.
 export function numberForms(source, evidence = source) {
-  const text = String(source).normalize('NFKC').replace(/−/gu, '-').replace(/[^\S\n]+/gu, ' ');
-  const accepted = acceptedBy(evidence), rows = [];
+  const text = readable(source), accepted = acceptedBy(evidence), rows = [];
   for (const [pattern, read] of READERS) for (const match of text.matchAll(pattern)) {
     const [form, usual = form] = read(match) || [];
     if (form && !rows.some(row => row.form === form && row.usual === usual) && accepted(form)) rows.push({ source: match[0].trim(), form, usual });
@@ -148,7 +160,8 @@ export function refusedFigures(atom, value, rows) {
   for (const match of value.matchAll(WRITTEN)) {
     const written = match[0].trim();
     // "10年美债" is the tenor; "10年来" is not.
-    const bond = /年$/u.test(written) && /^(?:期|美国国债|[国美]?债)/u.test(value.slice(match.index + match[0].length));
+    const bond = /年$/u.test(written) && /^(?:美国国债|[国美英德日]债|债(?:券|息))/u.test(value.slice(match.index + match[0].length))
+      && !/(?:过去|近|未来|前|后|最近|这|超过|长达|为期)\s*$/u.test(value.slice(0, match.index));
     const full = `${written}${match[1] || (bond ? '期' : '')}`;
     if (found.has(written) || !ofrNumericEvidenceAtoms(full).some(candidate => candidate.key === atom.key)) continue;
     found.set(written, { written, at: match.index, forms: [...new Set(rows.filter(row => quantity(row.usual) === quantity(full)).map(row => row.form))] });

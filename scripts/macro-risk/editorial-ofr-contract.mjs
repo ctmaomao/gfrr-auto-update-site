@@ -18,8 +18,8 @@ const RETIRED_ADVICE = /(?:总分|综合分|风险评分|模块分)(?:为|是|�
 // Draft text for the rewrite request only; diagnostics leaving the process drop it.
 const quote = (term, text, at) => `“${term}”（见“${text.slice(Math.max(0, at - 18), at + term.length + 18).replace(/\s+/gu, ' ').trim().toWellFormed()}”）`;
 // A figure as the draft wrote it: atoms keep a canonical key the model cannot read.
-const numberExcerpts = (atom, value, rows) => refusedFigures(atom, value, rows)
-  .map(({ written, at, forms, spelledOut }) => `${quote(written, value, at)}${forms.length ? `改写成${forms.map(form => `“${form}”`).join('或')}`
+const numberExcerpts = (atom, value, rows, isDate) => refusedFigures(atom, value, rows)
+  .map(({ written, at, forms, spelledOut }) => `${quote(written, value, at)}${isDate ? '改成所引新闻的 reportDate' : forms.length ? `改写成${forms.map(form => `“${form}”`).join('或')}`
     : spelledOut ? '用中文数字写的比率不能核对，改用数字写法表里的写法，表里没有就删掉' : '所引来源没有可用写法，删掉'}`);
 const excerptList = quotes => {
   const all = [...new Set(quotes)];
@@ -146,11 +146,11 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
         const places = numericFields.filter(([, value]) => typeof value === 'string' && ofrNumericEvidenceAtoms(value).some(candidate => candidate.key === atom.key));
         const [fieldPath, value] = places[Math.min(refused.get(atom.key) || 0, places.length - 1)] || [claimPath, ''];
         refused.set(atom.key, (refused.get(atom.key) || 0) + 1);
-        diagnostics.push({ claimPath, fieldPath, ruleCode: 'unsupported_numeric', atom, sourceRefIds: refs, excerpts: numberExcerpts(atom, value, rows ??= numberForms(evidence)) });
+        diagnostics.push({ claimPath, fieldPath, ruleCode: 'unsupported_numeric', atom, sourceRefIds: refs, excerpts: numberExcerpts(atom, value, rows ??= numberForms(evidence), fieldPath.endsWith('.date')) });
       }
     }
     const compoundEvidence = new Set(compoundUnitAtoms(evidence));
-    for (const atom of compoundUnitAtoms(text)) if (!compoundEvidence.has(atom)) { errors.push(`OFR compound financial unit unsupported: ${atom}`); diagnostics.push({claimPath,fieldPath:claimPath,ruleCode:'unsupported_compound_unit',sourceRefIds:refs}); }
+    for (const atom of compoundUnitAtoms(text)) if (!compoundEvidence.has(atom)) { errors.push(`OFR compound financial unit unsupported: ${atom}`); diagnostics.push({claimPath,fieldPath:claimPath,ruleCode:'unsupported_compound_unit',sourceRefIds:refs,excerpts:['金额带不带“每桶”“每吨”这类单位要与数字写法表一致：表里只写金额的，去掉单位']}); }
     for(const match of text.matchAll(/(?:称|表示|写道|原文|指出|宣布|强调|宣称|声称|警告|报告|透露|提到|认为|said|stated|announced|emphasized|claimed|warned|reported|noted)\s*[:：]?\s*[“「"]([^”」"]+)[”」"]/giu))if(!evidence.includes(match[1])) { errors.push('OFR explicit quotation not supported by cited evidence'); diagnostics.push({claimPath,fieldPath:claimPath,ruleCode:'unsupported_quote',sourceRefIds:refs}); }
     if(claim.date && (!/^\d{4}-\d{2}-\d{2}$/u.test(claim.date)||!Number.isFinite(Date.parse(`${claim.date}T00:00:00Z`))||new Date(`${claim.date}T00:00:00Z`).toISOString().slice(0,10)!==claim.date)) { errors.push('OFR timeline date invalid'); diagnostics.push({claimPath,fieldPath:`${claimPath}.date`,ruleCode:'timeline_date',sourceRefIds:refs}); }
   }
