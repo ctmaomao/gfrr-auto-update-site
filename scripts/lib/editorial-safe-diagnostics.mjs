@@ -2,9 +2,9 @@
 import { numericEvidenceAtoms } from '../bubble-watch/weekly-editorial-numeric-grounding.mjs';
 import { OFR_SEMANTIC_RULE_CODES } from '../macro-risk/editorial-ofr-semantics.mjs';
 const count = value => Number.isSafeInteger(value) && value >= 0 && value <= 1e9 ? value : null;
-const pathPattern = /^(?:root\.dataGaps\[\d{1,3}\]|root\.confidence\.reasonZh|root|pressureSynthesis|historicalComparison|weeklyTimeline\[\d{1,3}\]|keyTensions\[\d{1,3}\]|contextAnalysis\[\d{1,3}\]|crossMarketAnalysis\[\d{1,3}\]|watchNext\[\d{1,3}\])(?:\.(?:headlineZh|leadZh|detailZh|titleZh|assessmentZh|labelZh|assetZh|observationZh|implicationZh|periodZh|similaritiesZh|differencesZh|conditionZh|whyItMattersZh|invalidationZh|reasonZh|date))?$/u;
+const pathPattern = /^(?:root\.dataGaps\[\d{1,3}\]|root\.confidence\.reasonZh|root|pressureSynthesis|confidence|historicalComparison|weeklyTimeline\[\d{1,3}\]|keyTensions\[\d{1,3}\]|contextAnalysis\[\d{1,3}\]|crossMarketAnalysis\[\d{1,3}\]|watchNext\[\d{1,3}\])(?:\.(?:headlineZh|leadZh|detailZh|titleZh|assessmentZh|labelZh|assetZh|observationZh|implicationZh|periodZh|similaritiesZh|differencesZh|conditionZh|whyItMattersZh|invalidationZh|reasonZh|date))?$/u;
 const codes = new Set(['unsupported_numeric', 'unsupported_compound_unit', 'unsupported_quote', 'unknown_source', 'pressure_numeric_prose', 'ofr_semantic_boundary', 'contract_invalid',
-  'source_ref_count', 'discovery_only_support', 'timeline_date', 'unsafe_wording', 'retired_score_or_allocation']);
+  'source_ref_count', 'discovery_only_support', 'timeline_date', 'unsafe_wording', 'retired_score_or_allocation', 'object_shape']);
 // Macro contract messages that had no code of their own. First match wins.
 const MACRO_ERRORS = [[/^claim sourceRefIds array bounds invalid$/u, 'source_ref_count'], [/^OFR claim relies only on discovery_only$/u, 'discovery_only_support'],
   [/^OFR timeline date invalid$/u, 'timeline_date'], [/^OFR output unsafe wording$/u, 'unsafe_wording'],
@@ -76,10 +76,10 @@ export function gateRejectionFacts(error, responseJson) {
 // field paths and fixed codes. Errors without a located field are listed by code.
 function rejectionSummary(response) {
   const claims = response?.contract?.claims || [];
-  const located = claims.map(row => `${row.fieldPath}:${row.subRule || row.ruleCode}`);
+  const located = claims.map(row => `${row.fieldPath}:${row.subRule || row.ruleCode}${row.atom?.key ? `(${row.atom.key})` : ''}`);
   const general = (response?.contract?.errors || []).filter(code => !claims.some(row => row.ruleCode === code));
   const all = [...new Set([...located, ...general])];
-  return [...all.slice(0, 8), ...(all.length > 8 ? [`+${all.length - 8}`] : [])].join(',');
+  return [...all.slice(0, 16), ...(all.length > 16 ? [`+${all.length - 16}`] : [])].join(',');
 }
 // One fixed line for the Actions log, which outlives the three-day receipt.
 // Both arguments must already be safeProviderDiagnostics() output.

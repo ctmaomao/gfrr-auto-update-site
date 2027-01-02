@@ -2,7 +2,7 @@ import { inspectOfrSemanticFindings } from './editorial-ofr-semantics.mjs';
 import { pressureContainsNumericContent } from '../modules/editorialNumericView.js';
 import { validatePublishedOfrComponent } from '../daily/ofr-publication-contract.mjs';
 import { isUsableNews, namesPublisher } from '../bubble-watch/editorial-evidence-policy.mjs';
-import { numericEvidenceAtoms } from '../bubble-watch/weekly-editorial-numeric-grounding.mjs';
+import { compoundUnitAtoms, isSupportedNumber, numberForms, ofrNumericEvidenceAtoms, refusedFigures, storyEvidence, supportedNumbers } from './editorial-number-forms.mjs';
 
 export const OFR_INPUT_SCHEMA = 'macro-risk-editorial-ofr-input-v2';
 export const OFR_OUTPUT_SCHEMA = 'macro-risk-editorial-ofr-output-v2';
@@ -12,10 +12,15 @@ const list = x => Array.isArray(x) ? x : [];
 const strings = x => Array.isArray(x) ? x.filter(v => typeof v === 'string') : [];
 const textFields = ['headlineZh','leadZh','titleZh','detailZh','assessmentZh','labelZh','assetZh','observationZh','implicationZh','periodZh','similaritiesZh','differencesZh','conditionZh','whyItMattersZh','invalidationZh','reasonZh'];
 const rootKeys = new Set(['schemaVersion','generatedAt','sourceDataUpdatedAt','provider','model','mode','headlineZh','leadZh','sourceRefIds','weeklyTimeline','pressureSynthesis','keyTensions','contextAnalysis','crossMarketAnalysis','historicalComparison','watchNext','dataGaps','sourceAttribution','confidence','auditFlags','boundaries']);
+const extraFields = (extra, allowed) => `多余字段 ${extra.slice(0, 4).map(key => `“${key.slice(0, 30).toWellFormed()}”`).join('、')}，只保留 ${allowed.join('、')}`;
 const claimKeys = new Set([...textFields, 'date','topic','sourceRefIds']);
 const RETIRED_ADVICE = /(?:总分|综合分|风险评分|模块分)(?:为|是|达到|升至|降至|[:：])\s*[\d零一二三四五六七八九十]|(?:仓位|配置|现金|敞口)(?:比例|建议|上限)|(?:建议|应当).{0,8}(?:买入|卖出|加仓|减仓|做多|做空)/u;
 // Draft text for the rewrite request only; diagnostics leaving the process drop it.
 const quote = (term, text, at) => `“${term}”（见“${text.slice(Math.max(0, at - 18), at + term.length + 18).replace(/\s+/gu, ' ').trim().toWellFormed()}”）`;
+// A figure as the draft wrote it: atoms keep a canonical key the model cannot read.
+const numberExcerpts = (atom, value, rows, isDate) => refusedFigures(atom, value, rows)
+  .map(({ written, at, forms, spelledOut }) => `${quote(written, value, at)}${isDate ? '改成所引新闻的 reportDate' : forms.length ? `改写成${forms.map(form => `“${form}”`).join('或')}`
+    : spelledOut ? '用中文数字写的比率不能核对，改用数字写法表里的写法，表里没有就删掉' : '所引来源没有可用写法，删掉'}`);
 const excerptList = quotes => {
   const all = [...new Set(quotes)];
   return all.length > 3 ? [...all.slice(0, 3), `另有 ${all.length - 3} 处同类`] : all;
@@ -74,15 +79,19 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
   arr(root.weeklyTimeline,'weeklyTimeline',0,5); arr(root.keyTensions,'keyTensions',0,4); arr(root.contextAnalysis,'contextAnalysis',0,6); arr(root.crossMarketAnalysis,'crossMarketAnalysis',0,5);
   if(root.historicalComparison!==null && !record(root.historicalComparison))errors.push('historicalComparison must be object or null');
   for (const [key, fields] of [['weeklyTimeline',['date','titleZh','detailZh']],['keyTensions',['titleZh','detailZh']],['contextAnalysis',['topic','labelZh','assessmentZh']],['crossMarketAnalysis',['assetZh','observationZh','implicationZh']]]) {
-    for (const row of list(root[key])) {
-      if (!record(row)) { errors.push(`${key} contains non-object claim`); continue; }
+    for (const [index, row] of list(root[key]).entries()) {
+      const shape = reason => diagnostics.push({ claimPath: `${key}[${index}]`, fieldPath: `${key}[${index}]`, ruleCode: 'object_shape', sourceRefIds: [], excerpts: [reason] });
+      if (!record(row)) { errors.push(`${key} contains non-object claim`); shape('不是对象'); continue; }
       for (const field of fields) str(row[field],`${key}.${field}`,1,1000);
-      if (Object.keys(row).some(k=>![...fields,'sourceRefIds'].includes(k))) errors.push(`${key} unexpected field`);
+      const extra = Object.keys(row).filter(k=>![...fields,'sourceRefIds'].includes(k));
+      if (extra.length) { errors.push(`${key} unexpected field`); shape(extraFields(extra, [...fields, 'sourceRefIds'])); }
     }
   }
   if (record(root.historicalComparison)) for (const field of ['periodZh','similaritiesZh','differencesZh']) str(root.historicalComparison[field],`historicalComparison.${field}`,1,1000);
-  if (record(root.pressureSynthesis) && Object.keys(root.pressureSynthesis).some(k=>!['assessmentZh','sourceRefIds'].includes(k))) errors.push('pressureSynthesis unexpected field');
-  if (record(root.confidence) && Object.keys(root.confidence).some(k=>!['level','score','reasonZh'].includes(k))) errors.push('confidence unexpected field');
+  for (const [key, fields] of [['pressureSynthesis', ['assessmentZh', 'sourceRefIds']], ['confidence', ['level', 'score', 'reasonZh']]]) {
+    const extra = record(root[key]) ? Object.keys(root[key]).filter(k => !fields.includes(k)) : [];
+    if (extra.length) { errors.push(`${key} unexpected field`); diagnostics.push({ claimPath: key, fieldPath: key, ruleCode: 'object_shape', sourceRefIds: [], excerpts: [extraFields(extra, fields)] }); }
+  }
   const watch=arr(root.watchNext,'watchNext',1,5); for(const row of watch){str(row?.conditionZh,'watch condition');str(row?.whyItMattersZh,'watch reason');str(row?.invalidationZh,'watch invalidation');}
   const gaps=arr(root.dataGaps,'dataGaps',1,12);for(const gap of gaps)str(gap,'data gap',1,800);
   const attributions=arr(root.sourceAttribution,'sourceAttribution',1,120);
@@ -106,9 +115,9 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
     if(refs.some(id=>typeof id!=='string'||!inputResult.sourceRefIds.has(id))) { errors.push('OFR claim unknown source'); diagnostics.push({claimPath,fieldPath:claimPath,ruleCode:'unknown_source',sourceRefIds:refs}); }
     refs.forEach(id=>referred.add(id));
     if(refs.length && refs.every(id=>stories.get(id)?.evidenceStatus==='discovery_only')) { errors.push('OFR claim relies only on discovery_only'); diagnostics.push({claimPath,fieldPath:claimPath,ruleCode:'discovery_only_support',sourceRefIds:refs}); }
-    const evidence=[...(input?.structuredFacts||[]).filter(f=>(f.sourceRefIds||[]).some(id=>refs.includes(id))).map(f=>f.factZh), ...refs.map(id=>stories.get(id)).filter(isUsableNews).map(s=>`${s.title} ${s.snippet||''} ${s.publishedAt?.slice(0,10)||''}`)].join('\n');
+    const evidence=[...(input?.structuredFacts||[]).filter(f=>(f.sourceRefIds||[]).some(id=>refs.includes(id))).map(f=>f.factZh), ...refs.map(id=>stories.get(id)).filter(isUsableNews).map(storyEvidence)].join('\n');
     const text=[...textFields.map(k=>claim[k]),claim.date].filter(x=>typeof x==='string').join('\n');
-    const supported=new Set(ofrNumericEvidenceAtoms(evidence).filter(a=>!a.kind.startsWith('invalid')).flatMap(a=>[a.key,...(a.alternateKey?[a.alternateKey]:[])]));
+    const supported=supportedNumbers(evidence);
     const numericFields = claimPath === 'root'
       ? [['root.headlineZh', root.headlineZh], ['root.leadZh', root.leadZh],
         ...list(root.dataGaps).map((value, index) => [`root.dataGaps[${index}]`, value]),
@@ -128,16 +137,20 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
     }
     // Preserve whole-claim currency/range context; per-field parsing is only
     // used to locate diagnostics and must not change acceptance semantics.
+    const refused = new Map();
+    let rows;
     for (const atom of ofrNumericEvidenceAtoms(text)) {
-      if (atom.kind.startsWith('invalid') || (!supported.has(atom.key) && !supported.has(atom.alternateKey))) {
+      if (!isSupportedNumber(atom, supported)) {
         errors.push(`OFR claim unsupported numeric/unit/date: ${atom.key}`);
-        const fieldPath = numericFields.find(([, value]) => typeof value === 'string'
-          && ofrNumericEvidenceAtoms(value).some(candidate => candidate.key === atom.key))?.[0] || claimPath;
-        diagnostics.push({ claimPath, fieldPath, ruleCode: 'unsupported_numeric', atom, sourceRefIds: refs });
+        // The same figure may stand in several fields: name each of them in turn.
+        const places = numericFields.filter(([, value]) => typeof value === 'string' && ofrNumericEvidenceAtoms(value).some(candidate => candidate.key === atom.key));
+        const [fieldPath, value] = places[Math.min(refused.get(atom.key) || 0, places.length - 1)] || [claimPath, ''];
+        refused.set(atom.key, (refused.get(atom.key) || 0) + 1);
+        diagnostics.push({ claimPath, fieldPath, ruleCode: 'unsupported_numeric', atom, sourceRefIds: refs, excerpts: numberExcerpts(atom, value, rows ??= numberForms(evidence), fieldPath.endsWith('.date')) });
       }
     }
     const compoundEvidence = new Set(compoundUnitAtoms(evidence));
-    for (const atom of compoundUnitAtoms(text)) if (!compoundEvidence.has(atom)) { errors.push(`OFR compound financial unit unsupported: ${atom}`); diagnostics.push({claimPath,fieldPath:claimPath,ruleCode:'unsupported_compound_unit',sourceRefIds:refs}); }
+    for (const atom of compoundUnitAtoms(text)) if (!compoundEvidence.has(atom)) { errors.push(`OFR compound financial unit unsupported: ${atom}`); diagnostics.push({claimPath,fieldPath:claimPath,ruleCode:'unsupported_compound_unit',sourceRefIds:refs,excerpts:['金额带不带“每桶”“每吨”这类单位要与数字写法表一致：表里只写金额的，去掉单位']}); }
     for(const match of text.matchAll(/(?:称|表示|写道|原文|指出|宣布|强调|宣称|声称|警告|报告|透露|提到|认为|said|stated|announced|emphasized|claimed|warned|reported|noted)\s*[:：]?\s*[“「"]([^”」"]+)[”」"]/giu))if(!evidence.includes(match[1])) { errors.push('OFR explicit quotation not supported by cited evidence'); diagnostics.push({claimPath,fieldPath:claimPath,ruleCode:'unsupported_quote',sourceRefIds:refs}); }
     if(claim.date && (!/^\d{4}-\d{2}-\d{2}$/u.test(claim.date)||!Number.isFinite(Date.parse(`${claim.date}T00:00:00Z`))||new Date(`${claim.date}T00:00:00Z`).toISOString().slice(0,10)!==claim.date)) { errors.push('OFR timeline date invalid'); diagnostics.push({claimPath,fieldPath:`${claimPath}.date`,ruleCode:'timeline_date',sourceRefIds:refs}); }
   }
@@ -167,44 +180,4 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
     }
   }
   return {ok:!errors.length,errors,warnings,diagnostics,visibleTextLength:visible.length,visibleTextSectionLengths:Object.fromEntries(Object.entries(sections).map(([k,v])=>[k,v.length])),referencedSourceCount:referred.size};
-}
-
-
-// OFR requires numeric grounding beyond Bubble's intentionally narrower hard
-// scope. Preserve unparsed Chinese rates as exact evidence tokens rather than
-// treating their absence from the shared parser as absence of a numeric claim.
-// Do not infer equivalence to Arabic figures without an exact numeral parser.
-function ofrNumericEvidenceAtoms(text) {
-  const normalized = String(text).normalize('NFKC');
-  const atoms = numericEvidenceAtoms(normalized);
-  for (const match of normalized.matchAll(/(?:负|正|[+-])?[零〇一二三四五六七八九十百千万亿两点]+\s*(?:个\s*)?(?:基点|百分点|百分比|%|basis points?|percentage points?|bps|bp)(?![A-Za-z])/giu)) {
-    atoms.push({ key: `unparsed-rate:${match[0].replace(/\s+/gu, '').toLowerCase()}`, kind: 'unparsed-financial' });
-  }
-  return atoms;
-}
-
-// A monetary amount and its explicit denominator are one token. This also
-// rejects dropping a denominator entirely, not just changing barrel to tonne.
-function compoundUnitAtoms(text) {
-  const value = String(text).normalize('NFKC');
-  const aliases = { barrel: 'barrel', barrels: 'barrel', bbl: 'barrel', 桶: 'barrel', ton: 'ton', tons: 'ton', tonne: 'ton', tonnes: 'ton', 吨: 'ton', kWh: 'kWh', MWh: 'MWh', kg: 'kg', 千克: 'kg', hour: 'hour', hours: 'hour', 小时: 'hour' };
-  const atoms = [];
-  const currencies = '(?:US dollars?|U\\.S\\. dollars?|US\\$|U\\.S\\.\\$|USD|EUR|GBP|CNY|HKD|AUD|CAD|NZD|SGD|JPY|HK\\$|AU\\$|CA\\$|NZ\\$|A\\$|C\\$|S\\$|\\$|€|£|新西兰元|新加坡元|人民币|美元|欧元|英镑|港元|澳元|加元|日元|元)';
-  const amount = '[+-]?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?';
-  const scale = '(?:trillion|billion|million|thousand|tn|bn|b|m|k|万亿|百万|亿|万|千)';
-  const pattern = new RegExp(`(?:${currencies}\\s*)?${amount}\\s*(?:${scale}\\s*)?(?:${currencies})?`, 'giu');
-  for (const match of value.matchAll(pattern)) {
-    const money = numericEvidenceAtoms(match[0]).find(a => a.kind.startsWith('money:'));
-    if (!money) continue;
-    const before = value.slice(Math.max(0, match.index - 35), match.index);
-    const after = value.slice(match.index + match[0].length);
-    const following = /^\s*(?:[Pp][Ee][Rr]\s+|[／/]\s*|每\s*)([A-Za-z]+|桶|吨|千克|小时)/u.exec(after);
-    const preceding = /(?:每|[Pp][Ee][Rr]\s+|[／/])\s*([A-Za-z]+|桶|吨|千克|小时)\s*$/u.exec(before);
-    const unit = following?.[1] || preceding?.[1];
-    // English words are case-insensitive; SI symbols remain case-sensitive.
-    // Unknown symbols retain their spelling rather than gaining equivalence.
-    const wordAliases = { barrel: 'barrel', barrels: 'barrel', bbl: 'barrel', ton: 'ton', tons: 'ton', tonne: 'ton', tonnes: 'ton', hour: 'hour', hours: 'hour' };
-    atoms.push(unit ? `${money.key}/per:${aliases[unit] || wordAliases[unit.toLowerCase()] || unit}` : `${money.key}/plain`);
-  }
-  return atoms;
 }

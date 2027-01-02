@@ -2,6 +2,7 @@ import { gateRejectionFacts, safeProviderDiagnostics } from '../lib/editorial-sa
 import { isUsableNews } from '../bubble-watch/editorial-evidence-policy.mjs';
 import { withDeepSeekBudget } from '../lib/deepseek-budget.mjs';
 import { EDITORIAL_REPAIR_CALLS_PER_RUN, buildRepairUserPrompt } from '../lib/editorial-repair.mjs';
+import { numberFormGuide } from './editorial-number-forms.mjs';
 import {
   DEFAULT_DEEPSEEK_MODEL
 } from '../external-ai/provider-adapters.mjs';
@@ -15,6 +16,9 @@ import {
   validateEditorialOutput
 } from './editorial-contract.mjs';
 
+// Passes every OFR wording rule for any snapshot, without a source (unit-tested).
+export const SAFE_HEADLINE = '金融压力读数与本期新闻观察';
+const HEADLINE_FIX = `标题只能按 (a) 改：整句重写成事件本身，不提 OFR 和压力高低，不含任何受检词，也不换成另一个受检词；没有把握就原样写“${SAFE_HEADLINE}”。`;
 export const EDITORIAL_PROVIDER_CONFIG = Object.freeze({
   provider: 'deepseek',
   model: DEFAULT_DEEPSEEK_MODEL,
@@ -104,6 +108,8 @@ ${mediaAttributionRule(input)}仅供发现的 discovery_only IDs：${JSON.string
 正文数字、金额、币种、单位、日期必须与同段引用一致；明确引语必须逐字存在于被引证据。
 数值引用池仅为同段sourceRefIds对应的structuredFacts.factZh和合格新闻摘要。pressureSnapshot、pressureFreshness、historicalContext的数值供程序展示或背景理解，不能单独充当正文数值依据；不从这些对象另取历史读数、期限或端点加入正文。
 输入中的 dataGaps、窗口日期、搜索渠道数和新闻条数属于采集元数据，不是 sourceRefIds 所引用的事实正文。不要照抄其中的“近7日”“1条”等数字到正文或 dataGaps；可定性披露“新闻覆盖有限”“搜索渠道响应不完整”，不得把元数据数字移到别处或拼接无关来源来通过核验。
+数字写法表：程序连写法一起核对，数值对、写法不对同样整篇不发稿。例如来源写 10-year，正文写“10年期”被拒，写“十年期”通过；来源写 8 basis points，写“8个基点”被拒，写“8基点”通过；来源写 900,000，写“90万”被拒，写“900000”通过。下表按新闻编号列出新闻里能写的数字和日期，冒号左边是原文，右边是正文写法：意思以原文为准，右边逐字照抄，不换算，也不加单位、币种或“每桶”；该编号必须在同一对象的 sourceRefIds 里。表里没有的新闻数字和日期一律不写，改成“小幅上升”“明显减少”这类定性说法。同一对象还引用了提到加拿大、澳大利亚、新西兰、新加坡或香港的来源时，美元金额会判为币种不明，也不写。structuredFacts 的数字照 factZh 原样写。weeklyTimeline 的 date 写成 YYYY-MM-DD，取 reportDate 或表里的完整日期；reportDate 是报道日期，不是事件日期。
+${JSON.stringify(numberFormGuide(input))}
 ${ofrWordingRules(input)}
 OFR 数字由程序展示。pressureSynthesis.assessmentZh 只写定性解释，不含数字、日期、期限、百分位值或编号列表；也不用中文数字规避。它仍须引用对应的站内来源。
 紧凑证据包：\n${JSON.stringify(input)}
@@ -371,7 +377,8 @@ export async function requestEditorial({ input, apiKey, fetchImpl = fetch, now =
     try {
       rewrite = await send(buildRepairUserPrompt(userPrompt, rejected.content, {
         errors: rejected.validation.errors,
-        fields: (rejected.validation.diagnostics || []).map(row => `${row.fieldPath}：${row.subRule || row.ruleCode}${row.atom?.key ? `（${row.atom.key}）` : ''}${row.excerpts?.length ? `：${row.excerpts.join('、')}` : ''}`)
+        fields: (rejected.validation.diagnostics || []).map(row => `${row.fieldPath}：${row.subRule || row.ruleCode}${row.excerpts?.length ? `：${row.excerpts.join('、')}` : row.atom?.key ? `（${row.atom.key}）` : ''}`),
+        notes: (rejected.validation.diagnostics || []).some(row => row.fieldPath === 'root.headlineZh' && row.subRule) ? [HEADLINE_FIX] : []
       }));
     } catch {
       // The original rejection is reported. `attempted` is true only when the
@@ -417,6 +424,7 @@ export function buildOfrEditorialSystemPrompt() {
 keyTensions: [{"titleZh":"张力标题","detailZh":"两侧证据与限制","sourceRefIds":["..."]}]
 crossMarketAnalysis: [{"assetZh":"市场名称","observationZh":"已知观察","implicationZh":"解释与限制","sourceRefIds":["..."]}]
 historicalComparison: {"periodZh":"有证据的历史时期","similaritiesZh":"有依据的相似点","differencesZh":"有依据的差异点","sourceRefIds":["..."]}，无依据时为null。
+栏目对象多一个字段也会整篇不发稿：weeklyTimeline 只有 date、titleZh、detailZh、sourceRefIds；contextAnalysis 只有 topic、labelZh、assessmentZh、sourceRefIds；keyTensions、crossMarketAnalysis、pressureSynthesis、confidence 只有示例里的字段。
 只返回这些字段，不输出scoreSynthesis/moduleAnalysis或风险score数值标签；confidence.score是唯一编辑信心字段，使用0–100整数，不是风险读数或概率：
 {"headlineZh":"标题","leadZh":"导语","sourceRefIds":["..."],"pressureSynthesis":{"assessmentZh":"只解释，不复述数字","sourceRefIds":["..."]},"weeklyTimeline":[{"date":"YYYY-MM-DD","titleZh":"...","detailZh":"...","sourceRefIds":["..."]}],"keyTensions":[],"contextAnalysis":[{"topic":"independent_context","labelZh":"独立结构观察","assessmentZh":"...","sourceRefIds":["..."]}],"crossMarketAnalysis":[],"historicalComparison":null,"watchNext":[{"conditionZh":"...","whyItMattersZh":"...","invalidationZh":"...","sourceRefIds":["..."]}],"dataGaps":["..."],"confidence":{"level":"low|medium|high","score":50,"reasonZh":"编辑信心，不是风险读数或概率"},"auditFlags":["read_only_editorial","source_attributed"],"boundaries":{"displayOnly":true,"commentaryOnly":true,"externalAiGenerated":true,"usesExternalAiApi":true,"notInvestmentAdvice":true,"affectsGfrrScoring":false,"affectsRiskModules":false,"affectsTailRiskOverlay":false,"affectsDecisionModel":false,"affectsExecutionLock":false,"affectsPositionGuidance":false,"affectsWorldOrder":false,"affectsOdp":false,"affectsBubbleWatch":false}}
 sourceAttribution由程序从实际引用的既有来源生成；不编造来源，不把未知改为零。`;
@@ -442,7 +450,7 @@ function ofrWordingRules(input) {
   return `OFR 表述由程序逐字段、逐分句检查，任何一处不合格整篇都不发稿；其它字段的限定语不能替本字段补救。分句以逗号、分号、句号及“但、却、且、然而、同时、因此、所以”切分。
 受检词：低于、高于、等于、位于中位、低位、高位、偏低、偏高、较低、较高、上半、下半、宽松、紧张。
 受检范围：headlineZh 与 pressureSynthesis.assessmentZh 的每个分句都按 OFR 压力处理，除非该分句点名以下独立指标之一且不提 OFR 或压力（仅限这些原词，VIX、美债等其它名称不算）：NFCI、SOFR、OAS、信用利差、联邦基金利率、政策利率、国债收益率、通胀、失业率、油价、股价、美联储、央行；其它字段中提到 OFR、金融压力或压力原值/指数/读数/水平的分句，以及同一句内其后的所有分句，同样受检，直到某个分句点名上述独立指标为止，换成地缘、就业等别的主语不算。此外，凡 sourceRefIds 含 site:ofr:pressure、site:ofr:percentile 或 site:ofr:weekly-change 的对象（含顶层，即导语、每条数据限制和置信度说明），其中出现“压力”“原值”“百分位”“历史相对”字样的分句也受检，例如“地缘局势紧张加剧市场压力”“银行融资压力偏高”都会被拒。
-标题最常被拒：headlineZh 里一个受检词都不写，下面的合格句也不放进标题。
+标题最常被拒：headlineZh 里一个受检词都不写，下面的合格句也不放进标题，直接写证据里的事件本身，不评高低；没有把握就写“${SAFE_HEADLINE}”。
 最稳妥的写法：全文除下面的合格句外不用受检词；描述其它市场或事件改用上升、下降、回落、收窄、走阔、升温、降温等词，例如写“地缘局势升温”而不是“地缘局势紧张”。
 受检分句里出现受检词时，只有下面的本期合格句能通过，方向已按快照算好，原样使用，不改方向、不合并：
 - ${safe.baseline ? `“${safe.baseline}”，所在对象的 sourceRefIds 必须含 site:ofr:pressure。` : '本期原值缺失，不写任何与校准历史均值的高低比较。'}
