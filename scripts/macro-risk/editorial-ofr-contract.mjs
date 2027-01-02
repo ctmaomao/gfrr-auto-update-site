@@ -2,8 +2,7 @@ import { inspectOfrSemanticFindings } from './editorial-ofr-semantics.mjs';
 import { pressureContainsNumericContent } from '../modules/editorialNumericView.js';
 import { validatePublishedOfrComponent } from '../daily/ofr-publication-contract.mjs';
 import { isUsableNews, namesPublisher } from '../bubble-watch/editorial-evidence-policy.mjs';
-import { numericEvidenceAtoms } from '../bubble-watch/weekly-editorial-numeric-grounding.mjs';
-import { isSupportedNumber, ofrNumericEvidenceAtoms, sameQuantityForms, storyEvidence, supportedNumbers } from './editorial-number-forms.mjs';
+import { compoundUnitAtoms, isSupportedNumber, numberForms, ofrNumericEvidenceAtoms, refusedFigures, storyEvidence, supportedNumbers } from './editorial-number-forms.mjs';
 
 export const OFR_INPUT_SCHEMA = 'macro-risk-editorial-ofr-input-v2';
 export const OFR_OUTPUT_SCHEMA = 'macro-risk-editorial-ofr-output-v2';
@@ -19,15 +18,9 @@ const RETIRED_ADVICE = /(?:总分|综合分|风险评分|模块分)(?:为|是|�
 // Draft text for the rewrite request only; diagnostics leaving the process drop it.
 const quote = (term, text, at) => `“${term}”（见“${text.slice(Math.max(0, at - 18), at + term.length + 18).replace(/\s+/gu, ' ').trim().toWellFormed()}”）`;
 // A figure as the draft wrote it: atoms keep a canonical key the model cannot read.
-function numberExcerpt(atom, value, evidence) {
-  const [, month, day] = /(?:^|-)(\d{1,2})-(\d{1,2})$/u.exec(atom.number || '') || [];
-  const pattern = month ? `(?:\\d{4}年\\s*)?0?${Number(month)}月\\s*0?${Number(day)}日|(?:\\d{4}-)?${month}-${day}`
-    : `(?<![\\d.,])${RegExp.escape(atom.number || atom.key.replace(/^[^:]*:/u, ''))}(?![\\d])(?:年期?|月|日|天|季度|个?基点|个百分点|%|(?:万亿|亿|万|千)?(?:美元|欧元|元)?)`;
-  const match = new RegExp(pattern, 'u').exec(value);
-  if (!match) return [];
-  const forms = sameQuantityForms(atom, match[0], evidence).map(form => `“${form}”`);
-  return [`${quote(match[0], value, match.index)}${forms.length ? `改写成${forms.join('或')}` : '所引来源没有可用写法，删掉'}`];
-}
+const numberExcerpts = (atom, value, rows) => refusedFigures(atom, value, rows)
+  .map(({ written, at, forms, spelledOut }) => `${quote(written, value, at)}${forms.length ? `改写成${forms.map(form => `“${form}”`).join('或')}`
+    : spelledOut ? '用中文数字写的比率不能核对，改用数字写法表里的写法，表里没有就删掉' : '所引来源没有可用写法，删掉'}`);
 const excerptList = quotes => {
   const all = [...new Set(quotes)];
   return all.length > 3 ? [...all.slice(0, 3), `另有 ${all.length - 3} 处同类`] : all;
@@ -144,12 +137,16 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
     }
     // Preserve whole-claim currency/range context; per-field parsing is only
     // used to locate diagnostics and must not change acceptance semantics.
+    const refused = new Map();
+    let rows;
     for (const atom of ofrNumericEvidenceAtoms(text)) {
       if (!isSupportedNumber(atom, supported)) {
         errors.push(`OFR claim unsupported numeric/unit/date: ${atom.key}`);
-        const [fieldPath, value] = numericFields.find(([, value]) => typeof value === 'string'
-          && ofrNumericEvidenceAtoms(value).some(candidate => candidate.key === atom.key)) || [claimPath, ''];
-        diagnostics.push({ claimPath, fieldPath, ruleCode: 'unsupported_numeric', atom, sourceRefIds: refs, excerpts: numberExcerpt(atom, value, evidence) });
+        // The same figure may stand in several fields: name each of them in turn.
+        const places = numericFields.filter(([, value]) => typeof value === 'string' && ofrNumericEvidenceAtoms(value).some(candidate => candidate.key === atom.key));
+        const [fieldPath, value] = places[Math.min(refused.get(atom.key) || 0, places.length - 1)] || [claimPath, ''];
+        refused.set(atom.key, (refused.get(atom.key) || 0) + 1);
+        diagnostics.push({ claimPath, fieldPath, ruleCode: 'unsupported_numeric', atom, sourceRefIds: refs, excerpts: numberExcerpts(atom, value, rows ??= numberForms(evidence)) });
       }
     }
     const compoundEvidence = new Set(compoundUnitAtoms(evidence));
@@ -183,30 +180,4 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
     }
   }
   return {ok:!errors.length,errors,warnings,diagnostics,visibleTextLength:visible.length,visibleTextSectionLengths:Object.fromEntries(Object.entries(sections).map(([k,v])=>[k,v.length])),referencedSourceCount:referred.size};
-}
-
-// A monetary amount and its explicit denominator are one token. This also
-// rejects dropping a denominator entirely, not just changing barrel to tonne.
-function compoundUnitAtoms(text) {
-  const value = String(text).normalize('NFKC');
-  const aliases = { barrel: 'barrel', barrels: 'barrel', bbl: 'barrel', 桶: 'barrel', ton: 'ton', tons: 'ton', tonne: 'ton', tonnes: 'ton', 吨: 'ton', kWh: 'kWh', MWh: 'MWh', kg: 'kg', 千克: 'kg', hour: 'hour', hours: 'hour', 小时: 'hour' };
-  const atoms = [];
-  const currencies = '(?:US dollars?|U\\.S\\. dollars?|US\\$|U\\.S\\.\\$|USD|EUR|GBP|CNY|HKD|AUD|CAD|NZD|SGD|JPY|HK\\$|AU\\$|CA\\$|NZ\\$|A\\$|C\\$|S\\$|\\$|€|£|新西兰元|新加坡元|人民币|美元|欧元|英镑|港元|澳元|加元|日元|元)';
-  const amount = '[+-]?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?';
-  const scale = '(?:trillion|billion|million|thousand|tn|bn|b|m|k|万亿|百万|亿|万|千)';
-  const pattern = new RegExp(`(?:${currencies}\\s*)?${amount}\\s*(?:${scale}\\s*)?(?:${currencies})?`, 'giu');
-  for (const match of value.matchAll(pattern)) {
-    const money = numericEvidenceAtoms(match[0]).find(a => a.kind.startsWith('money:'));
-    if (!money) continue;
-    const before = value.slice(Math.max(0, match.index - 35), match.index);
-    const after = value.slice(match.index + match[0].length);
-    const following = /^\s*(?:[Pp][Ee][Rr]\s+|[／/]\s*|每\s*)([A-Za-z]+|桶|吨|千克|小时)/u.exec(after);
-    const preceding = /(?:每|[Pp][Ee][Rr]\s+|[／/])\s*([A-Za-z]+|桶|吨|千克|小时)\s*$/u.exec(before);
-    const unit = following?.[1] || preceding?.[1];
-    // English words are case-insensitive; SI symbols remain case-sensitive.
-    // Unknown symbols retain their spelling rather than gaining equivalence.
-    const wordAliases = { barrel: 'barrel', barrels: 'barrel', bbl: 'barrel', ton: 'ton', tons: 'ton', tonne: 'ton', tonnes: 'ton', hour: 'hour', hours: 'hour' };
-    atoms.push(unit ? `${money.key}/per:${aliases[unit] || wordAliases[unit.toLowerCase()] || unit}` : `${money.key}/plain`);
-  }
-  return atoms;
 }

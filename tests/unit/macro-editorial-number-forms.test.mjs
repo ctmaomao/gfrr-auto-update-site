@@ -5,7 +5,7 @@ import { fixtureDeepSeekBudget } from '../helpers/deepseek-budget-fixture.mjs';
 import { POLICY, prepareRequest } from '../../scripts/lib/deepseek-budget.mjs';
 import { publicFailureReason, safeProviderDiagnostics } from '../../scripts/lib/editorial-safe-diagnostics.mjs';
 import { validateEditorialOutput } from '../../scripts/macro-risk/editorial-contract.mjs';
-import { isSupportedNumber, numberFormGuide, numberForms, ofrNumericEvidenceAtoms, sameQuantityForms, supportedNumbers } from '../../scripts/macro-risk/editorial-number-forms.mjs';
+import { isSupportedNumber, numberFormGuide, numberForms, ofrNumericEvidenceAtoms, refusedFigures, supportedNumbers } from '../../scripts/macro-risk/editorial-number-forms.mjs';
 import { buildEditorialSystemPrompt, buildEditorialUserPrompt, requestEditorial, SAFE_HEADLINE } from '../../scripts/macro-risk/editorial-provider.mjs';
 import { inspectOfrSemanticField } from '../../scripts/macro-risk/editorial-ofr-semantics.mjs';
 
@@ -16,48 +16,77 @@ const STORY = { provider: 'brave', topic: 'central_bank_inflation', title: 'Fede
 const forms = text => numberForms(text).map(row => row.form);
 const reply = output => ({ ok: true, status: 200, json: async () => ({ model: 'deepseek-flash', choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(output) } }] }) });
 
-test('the offered forms are the ones the contract accepts, and the misleading bare figures are left out', () => {
-  assert.deepEqual(forms(STORY.snippet), ['十年期', '8基点', '4.25%', '900000']);
-  assert.deepEqual(forms('Worth $1.5 trillion, $150 billion, $61.20 a barrel, 1.2 million barrels'), ['1.5万亿美元', '1500亿美元', '61.2美元', '120万']);
-  assert.deepEqual(forms('S&P 500 fell for the first time in 30 years; a 45-year-old trader; over 12 months'), ['三十年', '500', '12']);
-  assert.deepEqual(forms('实际观察日 2026-12-30，为 0.96%，-0.458'), ['2026年12月30日', '12月30日', '2026年', '12月', '0.96%', '-0.458']);
-  // No form rather than a guessed currency or a date whose year the source never gave.
-  for (const text of ['Canadian stocks added $5 million', 'The May 5 vote', 'up 0.3 percent', '']) assert.deepEqual(forms(text), [], text);
-  for (const [count, spoken] of [[1, '一'], [2, '两'], [7, '七'], [10, '十'], [15, '十五'], [20, '二十'], [30, '三十'], [99, '九十九']]) assert.deepEqual(forms(`${count}-year note`), [`${spoken}年期`]);
+test('the offered forms keep the magnitude, unit and currency of the source', () => {
+  for (const [text, expected] of [
+    [STORY.snippet, ['十年期', '8基点', '4.25%', '900000', '10月']],
+    ['Worth $1.5 trillion, $150 billion and US$5bn; A$3 million; €5.5bn; £200m', ['1.5万亿美元', '1500亿美元', '50亿美元', '300万澳元', '55亿欧元', '2亿英镑']],
+    ['Brent settled at $61.20 per barrel. Gold hit $4,100 an ounce', ['每桶61.2美元', '4100美元']],
+    ['a 12-month high, a 90-day pause, 1.2 million barrels per day, up 2.5 percentage points', ['12个月', '90天', '2.5个百分点', '120万']],
+    ['The Dow rose to 43,210.55. The index stood at 48.2 in December', ['43210.55', '48.2', '12月']],
+    ['first fall in 30 years; 10-year and 30-year yields; the yield on the 2-year fell', ['十年期', '三十年期', '两年期', '三十年']],
+    ['target range 3.50%-3.75% since 2023; fell -0.4%; signed Dec. 29, 2026', ['3.50%', '3.75%', '-0.4%', '2026年12月29日', '2023年']],
+    ['美联储降息25个基点，10年期美债收益率升至4.25%；油价每桶61.2美元，12月29日约90万人，2.5年', ['4.25%', '25个基点', '10年期', '每桶61.2美元', '12月29日', '90万', '2.5年']]
+  ]) assert.deepEqual(forms(text).sort(), expected.sort(), text);
+  for (const [count, spoken] of [[1, '一'], [2, '两'], [7, '七'], [10, '十'], [15, '十五'], [20, '二十'], [30, '三十'], [99, '九十九']]) assert.deepEqual(forms(`${count}-year notes`), [`${spoken}年期`]);
 });
 
-test('a rewording keeps the quantity: equal digits of another unit are never suggested', () => {
-  const source = '10-year yields rose 8 basis points to 4.25% in October; 25 banks and 900,000 clients lost $25, 2.5 percentage points, 8 rate moves';
-  const suggest = text => { const atom = ofrNumericEvidenceAtoms(text).at(-1); return sameQuantityForms(atom, text, source); };
-  for (const [written, expected] of [['10年期', ['十年期']], ['8个基点', ['8基点']], ['90万', ['900000']], ['25美元', ['25美元']], ['25%', []], ['25个基点', []], ['4.25个百分点', []], ['2.5%', []], ['10天', []], ['25欧元', []], ['8年', []]])
-    assert.deepEqual(suggest(written), expected, written);
+test('a figure the program cannot read in full is left out, even where the contract would accept a wrong one', () => {
+  for (const text of ['average remaining life of 2.5 years', '3.5-year maturity bonds', '10.25 years', 'a market value of $5T', 'the $1.5-trillion deficit', 'NT$1.2 trillion', 'R$5 billion', 'raised $500mn', 'raised $500 mln', '¥10,000', '10,000 yen',
+    '10 billion euros', '5 trillion yen', '5 million Hong Kong dollars', '-$5 billion', 'minus 5%', '$4,100 per ounce', '$3.05 per gallon', '$300 billion per year', '$20-an-hour wages', 'Canadian stocks added $5 million', '73 years old', 'a 45-year-old trader', 'a 20-year low',
+    '5-year, 5-year forward', '10-year anniversary', 'Russell 2000 fell', 'S&P 500 fell', 'fiscal 2027', 'in 2000 stores', '3-1/2 to 3-3/4 percent', '3 and 4 percent', '29 December', 'a 25-basis-point cut', 'up 0.3 percent', '5 million-barrel draw', 'Covid-19', '1,2345%', '1.2.3%', ''])
+    assert.deepEqual(forms(text), [], text);
+  assert.deepEqual(forms('from $5 to $10 billion'), ['100亿美元']); // never "5美元"
 });
 
-test('every offered form passes the unchanged number check against its own source', () => {
-  const units = ['%', ' percent', ' basis points', ' percentage points', '-year', ' years', ' million', ' billion barrels', ' trillion dollars', ' days', ' months', '年', '月', '亿美元', '万', ''];
-  const before = ['', '$', '€', 'US$', 'rose ', 'Dec. ', 'to ', 'S&P '];
+test('a refused figure is found by its own unit, and a rewording keeps the quantity', () => {
+  const find = (source, draft) => {
+    const supported = supportedNumbers(source), rows = numberForms(source);
+    return Object.fromEntries(ofrNumericEvidenceAtoms(draft).filter(atom => !isSupportedNumber(atom, supported)).flatMap(atom => refusedFigures(atom, draft, rows)).map(row => [row.written, row.forms]));
+  };
+  for (const [source, draft, expected] of [
+    ['10-year Treasury yields rose on Oct. 29', '10月29日公布的数据显示，10年期美债收益率上升。', { '10月29日': ['10月'], '10年期': ['十年期'] }],
+    ['30-year yields rose', '10月30日，30年期美债', { '10月30日': [], '30年期': ['三十年期'] }],
+    ['2-year yields rose', '1月2日，2年期美债', { '1月2日': [], '2年期': ['两年期'] }],
+    ['25% of banks expect a 25-basis-point cut', '25家银行预计降息25基点', { '25基点': [] }],
+    ['the first rise in 10 years', '10年期美债，10年来首次', { '10年期': [], '10年': ['十年'] }],
+    ['the 10-year Treasury yield', '10年美债收益率', { '10年': ['十年期'] }],
+    ['8 basis points and 900,000 clients', '8个基点，8次，8个月，约90万，八个基点', { '8个基点': ['8基点'], '8': [], '8个月': [], '90万': ['900000'], '八个基点': [] }],
+    ['$5 billion and 4.25%', '50亿元，4.25个百分点', { '50亿元': [], '4.25个百分点': [] }],
+    ['rates', '3.5至3.75%', { '3.5': [], '3.75%': [] }],
+    ['on Dec. 29', '2026年12月29日', { '2026年12月29日': [] }]
+  ]) assert.deepEqual(find(source, draft), expected, draft);
+});
+
+test('every offered form passes the whole contract when its source is cited', () => {
+  const units = ['%', ' percent', ' basis points', ' percentage points', '-year', '-year Treasury', ' years', ' million', ' billion barrels', ' trillion dollars', ' days', ' months', ' per barrel', ' a barrel', ' per ounce', 'bn', 'T', '年', '月', '亿美元', '万', ''];
+  const before = ['', '$', '€', 'US$', 'NT$', '-', 'rose ', 'in ', 'Dec. ', 'to ', 'S&P '];
   let seed = 5; const pick = list => list[(seed = (seed * 1103515245 + 12345) % 2147483648) % list.length];
   let offered = 0;
-  for (let index = 0; index < 4000; index++) {
-    const text = Array.from({ length: 4 }, () => `${pick(before)}${pick(['1', '2', '8', '10', '25', '0.3', '4.25', '1,200', '900,000', '2026', '-1.5', '3-4'])}${pick(units)}`).join(', ');
-    const supported = supportedNumbers(text);
-    for (const form of forms(text)) { offered++; for (const atom of ofrNumericEvidenceAtoms(form)) assert.ok(isSupportedNumber(atom, supported), `${form} <= ${text}`); }
+  for (let index = 0; index < 400; index++) {
+    const text = Array.from({ length: 6 }, () => `${pick(before)}${pick(['1', '2', '8', '10', '25', '0.3', '4.25', '1,200', '900,000', '2026', '-1.5', '3-4'])}${pick(units)}`).join(', ');
+    const { input, output } = ofrEditorialFixture({ ...STORY, snippet: `Officials said: ${text}.` });
+    output.weeklyTimeline = [];
+    const offeredForms = Object.values(numberFormGuide(input)[0].forms); offered += offeredForms.length;
+    output.keyTensions = [{ titleZh: '读数', detailZh: offeredForms.join('；') || '无', sourceRefIds: [input.newsContext.stories[0].id] }];
+    assert.deepEqual(validateEditorialOutput(output, input).errors, [], text);
   }
-  assert.ok(offered > 4000);
+  assert.ok(offered > 400, String(offered));
 });
 
 test('the first prompt lists the forms by source, and what it says about them is what the contract does', () => {
   const { input } = ofrEditorialFixture(STORY);
   const prompt = buildEditorialUserPrompt(input), guide = numberFormGuide(input), story = input.newsContext.stories[0];
   assert.ok(prompt.includes(JSON.stringify(guide)));
-  assert.deepEqual(guide.find(row => row.id === story.id), { id: story.id, reportDate: '2026-10-30', forms: ['十年期', '8基点', '4.25%', '900000'] });
-  assert.ok(guide.every(row => !row.id.startsWith('site:ofr:')));
+  assert.deepEqual(guide[0], { id: story.id, reportDate: '2026-10-30',
+    forms: { '10-year': '十年期', '8 basis points': '8基点', '4.25%': '4.25%', '900,000 positions': '900000', 'Oct. 29': '10月' } });
+  assert.equal(guide.length, 1); // site facts are copied as written
   const passes = (source, text) => ofrNumericEvidenceAtoms(text).every(atom => isSupportedNumber(atom, supportedNumbers(source)));
   for (const [source, refused, accepted] of [['10-year', '10年期', '十年期'], ['8 basis points', '8个基点', '8基点'], ['900,000', '90万', '900000']]) {
     for (const part of [source, `“${refused}”`]) assert.ok(prompt.includes(part), part);
     assert.equal(passes(source, refused), false); assert.equal(passes(source, accepted), true);
   }
-  for (const word of ['个月', '次', '点']) assert.ok(passes('12-month', `12${word}`), word);
+  // The note on dollar amounts: another cited source naming Canada makes "$" ambiguous.
+  assert.equal(passes('worth $1.5 trillion', '1.5万亿美元'), true); assert.equal(passes('worth $1.5 trillion\nCanada', '1.5万亿美元'), false);
 });
 
 test('the 2027-01-02 rejection: the rewrite is told each figure and its accepted form, and following that passes', async () => {
@@ -72,7 +101,7 @@ test('the 2027-01-02 rejection: the rewrite is told each figure and its accepted
   const fixed = structuredClone(bad);
   fixed.headlineZh = SAFE_HEADLINE;
   fixed.leadZh = bad.leadZh.replace('10年期', '十年期').replace('8个基点', '8基点');
-  fixed.keyTensions[0].detailZh = '收益率上升，约900000个岗位受影响。';
+  fixed.keyTensions[0].detailZh = '10月收益率上升，约900000个岗位受影响。';
   fixed.contextAnalysis[0].assessmentZh = '物价小幅上升。'; delete fixed.contextAnalysis[0].detailZh;
   const bodies = [];
   const result = await requestEditorial({ budget: fixtureDeepSeekBudget, input, apiKey: secret, now: () => new Date(at),
@@ -80,7 +109,7 @@ test('the 2027-01-02 rejection: the rewrite is told each figure and its accepted
   assert.equal(bodies.length, 2); assert.equal(result.output.leadZh, fixed.leadZh);
   const task = bodies[1].messages[1].content.slice(bodies[0].messages[1].content.length);
   for (const part of ['root.leadZh：unsupported_numeric：“10年期”（见“10年期美债收益率上升8个基点，官方声明与压”）改写成“十年期”\n', '“8个基点”', '改写成“8基点”\n',
-    '“90万”', '改写成“900000”\n', '“10月29日”', '“0.3%”（见“物价上涨0.3%。”）所引来源没有可用写法，删掉', `就原样写“${SAFE_HEADLINE}”`,
+    '“90万”', '改写成“900000”\n', '“10月29日”（见“10月29日收益率上升，约90万个岗位受影响。”）改写成“10月”', '“0.3%”（见“物价上涨0.3%。”）所引来源没有可用写法，删掉', `就原样写“${SAFE_HEADLINE}”`,
     'contextAnalysis[0]：object_shape：多余字段 “detailZh”，只保留 topic、labelZh、assessmentZh、sourceRefIds']) assert.ok(task.includes(part), part);
   assert.doesNotThrow(() => prepareRequest({ key: secret, payload: bodies[1], consumer: 'macro-editorial' }, POLICY.responseModel));
   // The log names the figure by its fixed key; field names and prose the model chose stay out of it.
@@ -103,12 +132,21 @@ test('an extra field is located in every section that has fixed fields, without 
   }
 });
 
-test('the ready-made headline and the example in the prompt pass for any snapshot and any sources', () => {
+test('the ready-made headline passes for any snapshot and any sources', () => {
   const { input } = ofrEditorialFixture(STORY);
-  const example = /例如“([^”]+)”。\n最稳妥的写法/u.exec(buildEditorialUserPrompt(input))[1];
-  for (const headline of [SAFE_HEADLINE, example]) for (const value of [-2, 0, 2, null]) for (const sourceRefIds of [[], ['site:ofr:pressure', 'site:ofr:percentile']]) {
-    assert.deepEqual(inspectOfrSemanticField(headline, { snapshot: { index: { value }, percentile: { value } }, sourceRefIds, defaultPressure: true }), [], headline);
+  assert.ok(buildEditorialUserPrompt(input).includes(`没有把握就写“${SAFE_HEADLINE}”。`));
+  for (const value of [-2, 0, 2, null]) for (const sourceRefIds of [[], ['site:ofr:pressure', 'site:ofr:percentile']]) {
+    assert.deepEqual(inspectOfrSemanticField(SAFE_HEADLINE, { snapshot: { index: { value }, percentile: { value } }, sourceRefIds, defaultPressure: true }), []);
   }
   const system = buildEditorialSystemPrompt(input);
   assert.ok(system.includes('weeklyTimeline 只有 date、titleZh、detailZh、sourceRefIds；contextAnalysis 只有 topic、labelZh、assessmentZh、sourceRefIds'));
+});
+
+test('the same figure in two fields is reported in both', () => {
+  const { input, output } = ofrEditorialFixture(STORY);
+  output.weeklyTimeline = [];
+  output.keyTensions = [{ titleZh: '10年期收益率', detailZh: '10年期收益率上升，10年期为准。', sourceRefIds: output.sourceRefIds }];
+  const rows = validateEditorialOutput(output, input).diagnostics.filter(row => row.ruleCode === 'unsupported_numeric');
+  assert.deepEqual(rows.map(row => row.fieldPath), ['keyTensions[0].titleZh', 'keyTensions[0].detailZh', 'keyTensions[0].detailZh']);
+  assert.ok(rows.every(row => row.excerpts[0].endsWith('改写成“十年期”')));
 });

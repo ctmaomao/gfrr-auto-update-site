@@ -106,13 +106,13 @@ The contract compares how a figure is written as well as its value. Against an E
 
 The owner asked for the prompt to follow the source, number and structure rules, not for looser checks or a paid rerun.
 
-- The first prompt lists, for every non-OFR source, the Chinese forms of its figures that pass. The program renders them from the source and keeps only those the contract's own comparison accepts. Anything else is to be written without a figure.
-- For a refused figure the rewrite request quotes it as written and gives the accepted form of the same quantity, or says to delete it. Equal digits of another unit (ten years, October) are never suggested.
-- An undeclared field is located (`object_shape`) and named to the model. The headline gets one ready-made wording that passes for any snapshot.
+- The first prompt pairs figures of each usable article with a Chinese form, next to the original wording. The program reads only complete English or Chinese figures from fixed patterns, and keeps a form only if the contract's number, unit, date and money-denominator comparisons accept it for that article. A figure it cannot read in full ("2.5 years", "$5T", "NT$1.2 trillion", "$4,100 per ounce") is left out, and the model is told to write such figures in words. The patterns are needed: the shared parser misses some of those units, so its comparison alone would accept "5美元" for "$5T". Site facts are Chinese and are copied as they stand.
+- For a refused figure the rewrite request quotes it as written, found by its own unit, and gives the listed form of the same quantity, or says to delete it. Equal digits of another unit (ten years, October) are never suggested. A figure refused in several fields is reported in each.
+- An undeclared field is located (`object_shape`) and named to the model. The headline gets one ready-made wording that passes every headline wording rule for any snapshot.
 - The log adds the figure's fixed code and lists up to sixteen findings per draft.
 
-Tenors are spelled ("十年期"), which the number check does not read. The form is offered only when the source states that tenor.
+Tenors and year counts are spelled ("十年期", "三十年"), which the number check does not read, so only the pattern guards them: a tenor must stand next to a debt word such as Treasury, yield or note.
 
-Two correct renderings stay unavailable because the contract does not equate them: "0.3%" for "0.3 percent", and a date whose year the article leaves out. Accepting them would change the check and needs the owner's decision.
+Some correct renderings stay unavailable because the contract does not equate them, for example "0.3%" for "0.3 percent", "100亿欧元" for "10 billion euros", a price per ounce, and a day whose year the article leaves out (only its month is offered). A dollar amount is also refused when the same object cites a source that mentions Canada, Australia, New Zealand, Singapore or Hong Kong; the prompt says so. Accepting these would change the check and needs the owner's decision.
 
 No check was relaxed, and the calls per run and the weekly limit are unchanged.
