@@ -1,7 +1,7 @@
 {
   "schemaVersion": "gdelt-news-cache-p37",
   "module": "gdelt-news-cache",
-  "generatedAt": "2027-01-01T02:05:01.110Z",
+  "generatedAt": "2027-01-02T02:11:17.744Z",
   "sourceKey": "gdelt_news_cache",
   "cacheScope": "odp_oil_news_event_watch",
   "status": "error",
@@ -50,13 +50,13 @@
     "minIntervalMs": 8000,
     "maxRetries": 1,
     "retryAfterCapSeconds": 15,
-    "elapsedMs": 28392,
+    "elapsedMs": 27269,
     "errorCode": "network_error"
   },
   "availability": {
     "contractVersion": "gdelt-doc-availability-v1",
     "historyLimit": 64,
-    "latestAttemptAt": "2027-01-01T02:04:32.717Z",
+    "latestAttemptAt": "2027-01-02T02:10:50.475Z",
     "lastLiveSuccessAt": "2026-12-22T02:51:00.517Z",
     "latestOutcome": "network_error",
     "windows": {
@@ -74,15 +74,6 @@
       }
     },
     "history": [
-      {
-        "attemptedAt": "2026-10-19T05:13:14.714Z",
-        "outcome": "rate_limited",
-        "attempts": 1,
-        "retryCount": 0,
-        "status": 429,
-        "errorCode": "rate_limited",
-        "elapsedMs": 11051
-      },
       {
         "attemptedAt": "2026-10-20T12:01:33.413Z",
         "outcome": "network_error",
@@ -649,11 +640,20 @@
         "status": null,
         "errorCode": "network_error",
         "elapsedMs": 28392
+      },
+      {
+        "attemptedAt": "2027-01-02T02:10:50.475Z",
+        "outcome": "network_error",
+        "attempts": 2,
+        "retryCount": 1,
+        "status": null,
+        "errorCode": "network_error",
+        "elapsedMs": 27269
       }
     ]
   },
   "lastFetchFailure": {
-    "at": "2027-01-01T02:04:32.717Z",
+    "at": "2027-01-02T02:10:50.475Z",
     "errorClass": "network_error",
     "cooldownHours": 4
   },
