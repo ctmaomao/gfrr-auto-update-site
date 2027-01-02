@@ -97,3 +97,22 @@ The Macro run of 2027-01-01 ([53079596245](https://github.com/ctmaomao/gfrr-auto
 - The Actions log line of both commentaries lists field paths and fixed codes for the first draft and the rewrite, at most eight each. Bubble findings carry no field path and mostly share `contract_invalid`. The receipt is still written and still kept three days.
 
 No check was relaxed. The contract refuses the same drafts with the same messages; only the location and the wording sent back to the model were added. The number of calls and the weekly limit are unchanged.
+
+## 2027-01-02 amendment: give the model the number forms the contract accepts
+
+The Macro run of 2027-01-02 ([53238235501](https://github.com/ctmaomao/gfrr-auto-update-site/actions/runs/53238235501)) lost its draft and its rewrite again. The log and the receipt (downloaded with the owner's approval) name twelve findings on the rewrite: the headline wording, one section object with an undeclared field, and ten figures with only four codes: `year:1e1` five times, `number:8e0` three times, `month-day:12-29` and `scaled-number:9e5` once each.
+
+The contract compares how a figure is written as well as its value. Against an English source it refuses "10年期" for "10-year", "8个基点" for "8 basis points", "12月29日" for "Dec. 29" and "90万" for "900,000". All ten codes fit that. The draft and the articles are not kept, so this is an inference, not a word-by-word check. The rewrite fixed both wording findings in the confidence note, which it had been given in words. Every field the log lists with a refused figure in the draft was refused again for a figure; those had been given as codes such as `year:1e1`.
+
+The owner asked for the prompt to follow the source, number and structure rules, not for looser checks or a paid rerun.
+
+- The first prompt lists, for every non-OFR source, the Chinese forms of its figures that pass. The program renders them from the source and keeps only those the contract's own comparison accepts. Anything else is to be written without a figure.
+- For a refused figure the rewrite request quotes it as written and gives the accepted form of the same quantity, or says to delete it. Equal digits of another unit (ten years, October) are never suggested.
+- An undeclared field is located (`object_shape`) and named to the model. The headline gets one ready-made wording that passes for any snapshot.
+- The log adds the figure's fixed code and lists up to sixteen findings per draft.
+
+Tenors are spelled ("十年期"), which the number check does not read. The form is offered only when the source states that tenor.
+
+Two correct renderings stay unavailable because the contract does not equate them: "0.3%" for "0.3 percent", and a date whose year the article leaves out. Accepting them would change the check and needs the owner's decision.
+
+No check was relaxed, and the calls per run and the weekly limit are unchanged.

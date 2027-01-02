@@ -371,8 +371,8 @@ test('every Macro rejection that names an object is located, has its own code an
   for (const message of general) assert.ok(buildRepairUserPrompt('ORIGINAL', '{"draft":true}', { errors: [message] }).includes('改法提示：\n'), message);
   const safe = safeProviderDiagnostics({ contract: { errors: general } }, input);
   assert.equal(publicFailureReason('x', safe), 'x; draft=text_bounds,array_bounds,size_limit,object_shape');
-  const many = Array.from({ length: 10 }, (_, i) => ({ fieldPath: `watchNext[${i}]`, claimPath: `watchNext[${i}]`, ruleCode: 'timeline_date' }));
-  assert.match(publicFailureReason('x', safeProviderDiagnostics({ contract: { errors: [], claims: many } }, input)), /watchNext\[7\]:timeline_date,\+2$/u);
+  const many = Array.from({ length: 18 }, (_, i) => ({ fieldPath: `watchNext[${i}]`, claimPath: `watchNext[${i}]`, ruleCode: 'timeline_date' }));
+  assert.match(publicFailureReason('x', safeProviderDiagnostics({ contract: { errors: [], claims: many } }, input)), /watchNext\[15\]:timeline_date,\+2$/u);
 });
 
 // The first prompt now lists the words the contract refuses anywhere, so a draft

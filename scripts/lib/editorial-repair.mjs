@@ -43,7 +43,8 @@ function ofrHints(errorLines) {
 
 const HINTS = [
   [/^OFR pressure prose must leave numeric/u, 'pressureSynthesis.assessmentZh 不得出现任何数字、百分比或日期，改成纯定性表述。'],
-  [/unsupported numeric\/unit\/date|compound financial unit/u, '问题字段里的数字、金额、单位或日期，在该对象所引来源中找不到原样出处：删除它，或改成来源里原样出现的写法，不要换算、取整或换币种。'],
+  [/^OFR claim unsupported numeric\/unit\/date/u, '数字按写法核对：问题字段后给出“改写成”的，逐字换成那种写法；写明没有可用写法的，删掉这个数字或整句，改成“小幅上升”“明显减少”这类定性说法。不要换成别的数字，也不要换一种单位再写一遍。'],
+  [/^(?!OFR claim ).*unsupported numeric\/unit\/date|compound financial unit/u, '问题字段里的数字、金额、单位或日期，在该对象所引来源中找不到原样出处：删除它，或改成来源里原样出现的写法，不要换算、取整或换币种。'],
   // Macro messages only, anchored: Bubble words its own findings differently.
   [/^OFR claim relies only on discovery_only$/u, '该对象的 sourceRefIds 里只有 discovery_only 新闻：补一个内容确实支撑该段的站内来源或可信新闻编号；找不到就删掉整个对象（可选栏目可为空数组，watchNext 至少保留一条）。'],
   [/^claim sourceRefIds array bounds invalid$/u, '该对象的 sourceRefIds 须为 1–12 个输入 sourceRefs 里已有的编号：过多就只留直接支撑该段的，缺少就补上或删掉整个对象。'],

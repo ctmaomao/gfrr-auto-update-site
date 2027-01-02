@@ -3,6 +3,7 @@ import { pressureContainsNumericContent } from '../modules/editorialNumericView.
 import { validatePublishedOfrComponent } from '../daily/ofr-publication-contract.mjs';
 import { isUsableNews, namesPublisher } from '../bubble-watch/editorial-evidence-policy.mjs';
 import { numericEvidenceAtoms } from '../bubble-watch/weekly-editorial-numeric-grounding.mjs';
+import { isSupportedNumber, ofrNumericEvidenceAtoms, sameQuantityForms, storyEvidence, supportedNumbers } from './editorial-number-forms.mjs';
 
 export const OFR_INPUT_SCHEMA = 'macro-risk-editorial-ofr-input-v2';
 export const OFR_OUTPUT_SCHEMA = 'macro-risk-editorial-ofr-output-v2';
@@ -12,10 +13,21 @@ const list = x => Array.isArray(x) ? x : [];
 const strings = x => Array.isArray(x) ? x.filter(v => typeof v === 'string') : [];
 const textFields = ['headlineZh','leadZh','titleZh','detailZh','assessmentZh','labelZh','assetZh','observationZh','implicationZh','periodZh','similaritiesZh','differencesZh','conditionZh','whyItMattersZh','invalidationZh','reasonZh'];
 const rootKeys = new Set(['schemaVersion','generatedAt','sourceDataUpdatedAt','provider','model','mode','headlineZh','leadZh','sourceRefIds','weeklyTimeline','pressureSynthesis','keyTensions','contextAnalysis','crossMarketAnalysis','historicalComparison','watchNext','dataGaps','sourceAttribution','confidence','auditFlags','boundaries']);
+const extraFields = (extra, allowed) => `多余字段 ${extra.slice(0, 4).map(key => `“${key.slice(0, 30).toWellFormed()}”`).join('、')}，只保留 ${allowed.join('、')}`;
 const claimKeys = new Set([...textFields, 'date','topic','sourceRefIds']);
 const RETIRED_ADVICE = /(?:总分|综合分|风险评分|模块分)(?:为|是|达到|升至|降至|[:：])\s*[\d零一二三四五六七八九十]|(?:仓位|配置|现金|敞口)(?:比例|建议|上限)|(?:建议|应当).{0,8}(?:买入|卖出|加仓|减仓|做多|做空)/u;
 // Draft text for the rewrite request only; diagnostics leaving the process drop it.
 const quote = (term, text, at) => `“${term}”（见“${text.slice(Math.max(0, at - 18), at + term.length + 18).replace(/\s+/gu, ' ').trim().toWellFormed()}”）`;
+// A figure as the draft wrote it: atoms keep a canonical key the model cannot read.
+function numberExcerpt(atom, value, evidence) {
+  const [, month, day] = /(?:^|-)(\d{1,2})-(\d{1,2})$/u.exec(atom.number || '') || [];
+  const pattern = month ? `(?:\\d{4}年\\s*)?0?${Number(month)}月\\s*0?${Number(day)}日|(?:\\d{4}-)?${month}-${day}`
+    : `(?<![\\d.,])${RegExp.escape(atom.number || atom.key.replace(/^[^:]*:/u, ''))}(?![\\d])(?:年期?|月|日|天|季度|个?基点|个百分点|%|(?:万亿|亿|万|千)?(?:美元|欧元|元)?)`;
+  const match = new RegExp(pattern, 'u').exec(value);
+  if (!match) return [];
+  const forms = sameQuantityForms(atom, match[0], evidence).map(form => `“${form}”`);
+  return [`${quote(match[0], value, match.index)}${forms.length ? `改写成${forms.join('或')}` : '所引来源没有可用写法，删掉'}`];
+}
 const excerptList = quotes => {
   const all = [...new Set(quotes)];
   return all.length > 3 ? [...all.slice(0, 3), `另有 ${all.length - 3} 处同类`] : all;
@@ -74,15 +86,19 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
   arr(root.weeklyTimeline,'weeklyTimeline',0,5); arr(root.keyTensions,'keyTensions',0,4); arr(root.contextAnalysis,'contextAnalysis',0,6); arr(root.crossMarketAnalysis,'crossMarketAnalysis',0,5);
   if(root.historicalComparison!==null && !record(root.historicalComparison))errors.push('historicalComparison must be object or null');
   for (const [key, fields] of [['weeklyTimeline',['date','titleZh','detailZh']],['keyTensions',['titleZh','detailZh']],['contextAnalysis',['topic','labelZh','assessmentZh']],['crossMarketAnalysis',['assetZh','observationZh','implicationZh']]]) {
-    for (const row of list(root[key])) {
-      if (!record(row)) { errors.push(`${key} contains non-object claim`); continue; }
+    for (const [index, row] of list(root[key]).entries()) {
+      const shape = reason => diagnostics.push({ claimPath: `${key}[${index}]`, fieldPath: `${key}[${index}]`, ruleCode: 'object_shape', sourceRefIds: [], excerpts: [reason] });
+      if (!record(row)) { errors.push(`${key} contains non-object claim`); shape('不是对象'); continue; }
       for (const field of fields) str(row[field],`${key}.${field}`,1,1000);
-      if (Object.keys(row).some(k=>![...fields,'sourceRefIds'].includes(k))) errors.push(`${key} unexpected field`);
+      const extra = Object.keys(row).filter(k=>![...fields,'sourceRefIds'].includes(k));
+      if (extra.length) { errors.push(`${key} unexpected field`); shape(extraFields(extra, [...fields, 'sourceRefIds'])); }
     }
   }
   if (record(root.historicalComparison)) for (const field of ['periodZh','similaritiesZh','differencesZh']) str(root.historicalComparison[field],`historicalComparison.${field}`,1,1000);
-  if (record(root.pressureSynthesis) && Object.keys(root.pressureSynthesis).some(k=>!['assessmentZh','sourceRefIds'].includes(k))) errors.push('pressureSynthesis unexpected field');
-  if (record(root.confidence) && Object.keys(root.confidence).some(k=>!['level','score','reasonZh'].includes(k))) errors.push('confidence unexpected field');
+  for (const [key, fields] of [['pressureSynthesis', ['assessmentZh', 'sourceRefIds']], ['confidence', ['level', 'score', 'reasonZh']]]) {
+    const extra = record(root[key]) ? Object.keys(root[key]).filter(k => !fields.includes(k)) : [];
+    if (extra.length) { errors.push(`${key} unexpected field`); diagnostics.push({ claimPath: key, fieldPath: key, ruleCode: 'object_shape', sourceRefIds: [], excerpts: [extraFields(extra, fields)] }); }
+  }
   const watch=arr(root.watchNext,'watchNext',1,5); for(const row of watch){str(row?.conditionZh,'watch condition');str(row?.whyItMattersZh,'watch reason');str(row?.invalidationZh,'watch invalidation');}
   const gaps=arr(root.dataGaps,'dataGaps',1,12);for(const gap of gaps)str(gap,'data gap',1,800);
   const attributions=arr(root.sourceAttribution,'sourceAttribution',1,120);
@@ -106,9 +122,9 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
     if(refs.some(id=>typeof id!=='string'||!inputResult.sourceRefIds.has(id))) { errors.push('OFR claim unknown source'); diagnostics.push({claimPath,fieldPath:claimPath,ruleCode:'unknown_source',sourceRefIds:refs}); }
     refs.forEach(id=>referred.add(id));
     if(refs.length && refs.every(id=>stories.get(id)?.evidenceStatus==='discovery_only')) { errors.push('OFR claim relies only on discovery_only'); diagnostics.push({claimPath,fieldPath:claimPath,ruleCode:'discovery_only_support',sourceRefIds:refs}); }
-    const evidence=[...(input?.structuredFacts||[]).filter(f=>(f.sourceRefIds||[]).some(id=>refs.includes(id))).map(f=>f.factZh), ...refs.map(id=>stories.get(id)).filter(isUsableNews).map(s=>`${s.title} ${s.snippet||''} ${s.publishedAt?.slice(0,10)||''}`)].join('\n');
+    const evidence=[...(input?.structuredFacts||[]).filter(f=>(f.sourceRefIds||[]).some(id=>refs.includes(id))).map(f=>f.factZh), ...refs.map(id=>stories.get(id)).filter(isUsableNews).map(storyEvidence)].join('\n');
     const text=[...textFields.map(k=>claim[k]),claim.date].filter(x=>typeof x==='string').join('\n');
-    const supported=new Set(ofrNumericEvidenceAtoms(evidence).filter(a=>!a.kind.startsWith('invalid')).flatMap(a=>[a.key,...(a.alternateKey?[a.alternateKey]:[])]));
+    const supported=supportedNumbers(evidence);
     const numericFields = claimPath === 'root'
       ? [['root.headlineZh', root.headlineZh], ['root.leadZh', root.leadZh],
         ...list(root.dataGaps).map((value, index) => [`root.dataGaps[${index}]`, value]),
@@ -129,11 +145,11 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
     // Preserve whole-claim currency/range context; per-field parsing is only
     // used to locate diagnostics and must not change acceptance semantics.
     for (const atom of ofrNumericEvidenceAtoms(text)) {
-      if (atom.kind.startsWith('invalid') || (!supported.has(atom.key) && !supported.has(atom.alternateKey))) {
+      if (!isSupportedNumber(atom, supported)) {
         errors.push(`OFR claim unsupported numeric/unit/date: ${atom.key}`);
-        const fieldPath = numericFields.find(([, value]) => typeof value === 'string'
-          && ofrNumericEvidenceAtoms(value).some(candidate => candidate.key === atom.key))?.[0] || claimPath;
-        diagnostics.push({ claimPath, fieldPath, ruleCode: 'unsupported_numeric', atom, sourceRefIds: refs });
+        const [fieldPath, value] = numericFields.find(([, value]) => typeof value === 'string'
+          && ofrNumericEvidenceAtoms(value).some(candidate => candidate.key === atom.key)) || [claimPath, ''];
+        diagnostics.push({ claimPath, fieldPath, ruleCode: 'unsupported_numeric', atom, sourceRefIds: refs, excerpts: numberExcerpt(atom, value, evidence) });
       }
     }
     const compoundEvidence = new Set(compoundUnitAtoms(evidence));
@@ -167,20 +183,6 @@ export function validateOfrEditorialOutput(output, input, inputResult, unsafePat
     }
   }
   return {ok:!errors.length,errors,warnings,diagnostics,visibleTextLength:visible.length,visibleTextSectionLengths:Object.fromEntries(Object.entries(sections).map(([k,v])=>[k,v.length])),referencedSourceCount:referred.size};
-}
-
-
-// OFR requires numeric grounding beyond Bubble's intentionally narrower hard
-// scope. Preserve unparsed Chinese rates as exact evidence tokens rather than
-// treating their absence from the shared parser as absence of a numeric claim.
-// Do not infer equivalence to Arabic figures without an exact numeral parser.
-function ofrNumericEvidenceAtoms(text) {
-  const normalized = String(text).normalize('NFKC');
-  const atoms = numericEvidenceAtoms(normalized);
-  for (const match of normalized.matchAll(/(?:负|正|[+-])?[零〇一二三四五六七八九十百千万亿两点]+\s*(?:个\s*)?(?:基点|百分点|百分比|%|basis points?|percentage points?|bps|bp)(?![A-Za-z])/giu)) {
-    atoms.push({ key: `unparsed-rate:${match[0].replace(/\s+/gu, '').toLowerCase()}`, kind: 'unparsed-financial' });
-  }
-  return atoms;
 }
 
 // A monetary amount and its explicit denominator are one token. This also
