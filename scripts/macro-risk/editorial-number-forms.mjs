@@ -60,10 +60,11 @@ const ENDS = '(?=[,;:)]?(?:\\s+(?:on|in|at|from|by|after|before|for|as|while|thi
 // "$5, $10 and $15 billion", "2.6 versus 2.7 percent": the unit is at the end of the list.
 const LIST = `(?:(?:\\s*(?:,|and|or|to|from|versus|vs\\.?|[-–—])){1,3}\\s*(?:[A-Z]{0,2}\\p{Sc})?${N}){1,4}`;
 const SHARED = `(?!${LIST}\\s*-?(?:trillion|billion|million|thousand|[tb]n|[bmk]\\b|%|per\\s?cent|pct|percentage|basis|bps?\\b))`;
-const AFTER_MONEY = `(?<!\\p{Sc}\\s?${N}(?:\\s*(?:,|and|or|to|[-–—])){1,3}\\s*)`;
-const MONEY_WORD = '(?!\\s+(?:[A-Za-z.]+\\s+){0,2}(?:yen|yuan|renminbi|euros?|dollars?|pounds?|sterling|won|rupees?|rupiah|francs?|reais|real|pesos?|liras?|roubles?|rubles?|baht|dong|kron[aeo]r?|rand|riyals?|dirhams?|shekels?|ringgit|zlotys?|[A-Z]{3})\\b)';
+const AFTER_MONEY = `(?<!\\p{Sc}\\s?${N}(?:(?:\\s*(?:,|and|or|to|[-–—])){1,3}|\\s*[a-z]{1,8}\\s*(?:to|[-–—]))\\s*)`;
+// "5 trillion yen", "between 10 billion and 12 billion euros"
+const MONEY_WORD = `(?!(?:(?:\\s*(?:,|and|or|to|[-–—])){1,3}\\s*${N}(?:\\s*(?:thousand|[mbtr]{1,2}illion))?){0,3}\\s+(?:[A-Za-z.]+\\s+){0,2}(?:yen|yuan|renminbi|euros?|dollars?|pounds?|sterling|won|rupees?|rupiah|francs?|reais|real|pesos?|liras?|roubles?|rubles?|baht|dong|kron[aeo]r?|rand|riyals?|dirhams?|shekels?|ringgit|zlotys?|[A-Z]{3})\\b)`;
 const NOUN = '(?:\\s+(?!(?:an?|and|as|at|but|by|for|from|in|of|on|or|per|the|to|while|with)\\b)[a-z]+)?';
-const DEBT = '(?:\\s+(?:U\\.?S\\.?|UK|British|German|Japanese|French|Italian|Chinese|government|sovereign|corporate|benchmark|real|nominal|fixed|fixed-rate|inflation-(?:linked|protected)))*\\s+(?:Treasur(?:y|ies)|yields?|notes?|bonds?|gilts?|bunds?|JGBs?|TIPS|break-?evens?|mortgages?|swaps?|maturit(?:y|ies)|tenors?)\\b(?!-|\\s+(?:bull|bear|highs?|lows?|peaks?|records?|rally|slump|rout|crisis|buying|purchases?|programme?|program|ceiling|deal|streak)\\b)';
+const DEBT = '(?:\\s+(?:U\\.?S\\.?|UK|British|German|Japanese|French|Italian|Chinese|government|sovereign|corporate|benchmark|real|nominal|fixed|fixed-rate|inflation-(?:linked|protected)))*\\s+(?:Treasur(?:y|ies)|yields?|notes?|bonds?|gilts?|bunds?|JGBs?|TIPS|break-?evens?|mortgages?|swaps?|maturit(?:y|ies)|tenors?)\\b(?!-|\\s+(?:bull|bear|highs?|lows?|peaks?|records?|rally|slump|rout|crisis|buying|purchases?|programme?|program|ceiling|deal|streak|markets?)\\b)';
 const TENOR = `(?<![\\w.,\\p{Sc}/–-])(\\d{1,2})[- ](?:year|yr)(?:(?=(?:(?:\\s*,)?\\s*(?:and|or|,)\\s*\\d{1,2}[- ](?:year|yr))*${DEBT})|(?<=\\byields? (?:on|for) (?:the )?(?:benchmark )?(?:U\\.?S\\.? )?\\d{1,2}[- ](?:year|yr))(?![\\w-]))`;
 const CURRENCY = { USD: '美元', EUR: '欧元', GBP: '英镑', HKD: '港元', AUD: '澳元', CAD: '加元', NZD: '新西兰元', SGD: '新加坡元' };
 const SCALES = [[12, '万亿'], [8, '亿'], [4, '万']];
@@ -115,18 +116,18 @@ function acceptedBy(evidence) {
   const supported = supportedNumbers(evidence), money = new Set(compoundUnitAtoms(evidence));
   return form => ofrNumericEvidenceAtoms(form).every(atom => isSupportedNumber(atom, supported)) && compoundUnitAtoms(form).every(atom => money.has(atom));
 }
-// Excerpts are cut to length with "…", which may fall inside a figure ("$5…" for
-// "$5 trillion"): the words beside an ellipsis are not read. Nor is a figure
-// joined to a character that normalization would turn into digits ("4½%", "5²").
-function readable(source) {
-  const text = String(source).replace(/[^\p{ASCII}０-９]/gu, char => /\d/u.test(char.normalize('NFKC')) ? '/' : char)
-    .normalize('NFKC').replace(/−/gu, '-').replace(/[^\S\n]+/gu, ' ');
-  return text.replace(/(?<![\w.,%+\p{Sc}–-])[\w.,%+\p{Sc}–-]*[^\n]{0,24}?\.{3,}\s?/gu, '/');
-}
+// A character that normalization would turn into digits ("4½%", "5²") becomes a
+// slash, and no figure is read next to a slash.
+const readable = source => String(source).replace(/⁄|[^\p{ASCII}０-９…]/gu, char => char === '⁄' || /\d/u.test(char.normalize('NFKC')) ? '/' : char)
+  .normalize('NFKC').replace(/[−‐‒]/gu, '-').replace(/[^\S\n]+/gu, ' ');
+// Excerpts are cut to length with "…": the cut may fall inside a figure ("$5…"
+// for "$5 trillion") or take the word that says what it is ("5 trillion y…").
+const besideCut = (text, start, end) => /\.{3}\s?$/u.test(text.slice(0, start)) || /^[^\n]{0,48}?\.{3}/u.test(text.slice(end, end + 52));
 // `evidence` is what the contract compares with, when it is more than the text read.
 export function numberForms(source, evidence = source) {
   const text = readable(source), accepted = acceptedBy(evidence), rows = [];
   for (const [pattern, read] of READERS) for (const match of text.matchAll(pattern)) {
+    if (besideCut(text, match.index, match.index + match[0].length)) continue;
     const [form, usual = form] = read(match) || [];
     if (form && !rows.some(row => row.form === form && row.usual === usual) && accepted(form)) rows.push({ source: match[0].trim(), form, usual });
   }
@@ -161,7 +162,7 @@ export function refusedFigures(atom, value, rows) {
     const written = match[0].trim();
     // "10年美债" is the tenor; "10年来" is not.
     const bond = /年$/u.test(written) && /^(?:美国国债|[国美英德日]债|债(?:券|息))/u.test(value.slice(match.index + match[0].length))
-      && !/(?:过去|近|未来|前|后|最近|这|超过|长达|为期)\s*$/u.test(value.slice(0, match.index));
+      && !/(?:过去|近|未来|前|后|最近|这|超过|长达|为期)的?\s*$/u.test(value.slice(0, match.index));
     const full = `${written}${match[1] || (bond ? '期' : '')}`;
     if (found.has(written) || !ofrNumericEvidenceAtoms(full).some(candidate => candidate.key === atom.key)) continue;
     found.set(written, { written, at: match.index, forms: [...new Set(rows.filter(row => quantity(row.usual) === quantity(full)).map(row => row.form))] });
